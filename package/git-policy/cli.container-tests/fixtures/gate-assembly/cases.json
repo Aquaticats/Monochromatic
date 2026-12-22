@@ -1,0 +1,2574 @@
+{
+  "about": "Reference corpus for the assembled gate entry point of bin/test-native-container.ts",
+  "captureRevision": "4983ae4e1cd1b695c5c2e947b24bc057c12e966e",
+  "nodeVersion": "v26.15.1",
+  "sources": [
+    "package/git-policy/cli/bin/test-native-container.ts",
+    "package/git-policy/cli/bin/native-container-scratch.ts",
+    "package/git-policy/cli/bin/container-limits.ts",
+    "package/git-policy/cli/bin/native-gate-image-tag.ts",
+    "package/git-policy/cli/bin/native-gate-checks.ts",
+    "package/git-policy/cli/bin/native-gate-clippy-toolchain.ts",
+    "package/git-policy/cli/bin/native-gate-container.ts",
+    "package/git-policy/cli/bin/native-gate-container-identity.ts",
+    "package/git-policy/cli/bin/native-gate-test-filter.ts",
+    "package/git-policy/cli/bin/native-gate-run-containers.ts",
+    "package/git-policy/cli/bin/native-gate-run-manifest.ts",
+    "package/git-policy/cli/bin/native-gate-manifest.ts",
+    "package/git-policy/cli/bin/native-gate-manifest-writer.ts",
+    "package/git-policy/cli/bin/native-gate-container-limits.ts",
+    "package/git-policy/cli/bin/native-gate-fixture-root.ts",
+    "package/git-policy/cli/bin/native-gate-proof.ts",
+    "package/git-policy/cli/bin/native-gate-replaced-image.ts",
+    "package/git-policy/cli/bin/native-gate-syscall-profile.ts",
+    "package/git-policy/cli/bin/native-gate-syscall-profile-the-profile-rules.ts",
+    "package/git-policy/cli/bin/native-layered-build.ts",
+    "package/git-policy/cli/bin/native-test-base.ts",
+    "package/git-policy/cli/bin/native-test-base-the-base-image.ts",
+    "package/git-policy/cli/bin/native-scanner-snapshot.ts",
+    "package/git-policy/cli/bin/native-sidecar-lock-check.ts",
+    "package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts",
+    "package/git-policy/cli/bin/native-image-retention.ts",
+    "package/git-policy/cli/bin/native-test-containerfile.ts",
+    "package/git-policy/cli/bin/native-test-settings-file.ts",
+    "package/git-policy/cli/bin/native-test-snapshot.ts",
+    "package/git-policy/cli/bin/native-verification-process.ts",
+    "package/git-policy/cli/bin/native-wrapper-snapshot.ts"
+  ],
+  "normalizedFields": [
+    "The disposable case root becomes <root>.",
+    "The disposable test build context becomes <context> and the derived base build context becomes <base-context>.",
+    "The evidence directory path becomes <evidence> and its random run id becomes <run-id>.",
+    "The pull, build and cleanup limits switch CONTAINER_LIMIT_DISK_WEIGHT=off during the capture so no host control group is read.",
+    "Concurrent cargo metadata calls for the dependency stand-in tree are ordered by manifest path.",
+    "Concurrent suite and Clippy container run and removal calls are ordered suite before Clippy.",
+    "Concurrent container start and ID lines are ordered start lines then ID lines, suite before Clippy."
+  ],
+  "cases": [
+    {
+      "name": "accepted-defaults",
+      "input": {
+        "gateArguments": [],
+        "sidecarStale": false,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "1111111111111111111111111111111111111111111111111111111111111111",
+          "baseImageId": "2222222222222222222222222222222222222222222222222222222222222222",
+          "testImageId": "3333333333333333333333333333333333333333333333333333333333333333",
+          "containerIds": {
+            "suite": "suite-container-id-fixture",
+            "clippy": "clippy-container-id-fixture"
+          },
+          "seccompKind": "profile",
+          "subjectTreeLines": [
+            "alpha v0.0.2"
+          ],
+          "sidecarPackages": [
+            {
+              "name": "alpha",
+              "version": "0.0.1"
+            }
+          ],
+          "imagesBefore": [
+            "4444444444444444444444444444444444444444444444444444444444444444 localhost/git-policy-native-test:development"
+          ],
+          "imagesAfter": [
+            "3333333333333333333333333333333333333333333333333333333333333333 localhost/git-policy-native-test:development",
+            "4444444444444444444444444444444444444444444444444444444444444444 <none>:<none>"
+          ],
+          "imageRmExit": 0,
+          "imageRmStderr": ""
+        }
+      },
+      "expected": {
+        "status": "accepted",
+        "error": null,
+        "exitStatus": 0,
+        "stdout": [
+          "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.",
+          "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.",
+          "The gate's containers allow listmount and statmount through <evidence>/gate-container-seccomp.json, which is the host's seccomp profile <root>/host-seccomp.json with statmount added to the rule that names mount.",
+          "Gate run id <run-id>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<run-id>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<run-id>` lists exactly this run's containers and no other session's.",
+          "Removed the gate image this build replaced: 4444444444444444444444444444444444444444444444444444444444444444",
+          "Native wrapper verification evidence: <evidence>",
+          "The Clippy step runs the repository's locked Rust toolchain nightly-fixture: <root>/toolchains/nightly-fixture",
+          "Gate container suite: name gpc-gate-<run-id>-suite, label dev.monochromatic.git-policy.gate-run=<run-id>, ID file <evidence>/suite.cid",
+          "Gate container clippy: name gpc-gate-<run-id>-clippy, label dev.monochromatic.git-policy.gate-run=<run-id>, ID file <evidence>/clippy.cid",
+          "Gate container suite: ID suite-container-id-fixture (name gpc-gate-<run-id>-suite, label dev.monochromatic.git-policy.gate-run=<run-id>)",
+          "Gate container clippy: ID clippy-container-id-fixture (name gpc-gate-<run-id>-clippy, label dev.monochromatic.git-policy.gate-run=<run-id>)",
+          "Clippy passed beside the test run."
+        ],
+        "stderr": [],
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "node",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-fa25bb48ce62",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--build-arg",
+              "BROWSERSLIST_DATA_LOCK={\n  \"caniuse-lite\": {\n    \"integrity\": \"sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==\",\n    \"version\": \"1.0.30001835\"\n  },\n  \"firefoxEsr\": \"153.9.0esr\",\n  \"lockVersion\": 1,\n  \"node-releases\": {\n    \"integrity\": \"sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==\",\n    \"version\": \"2.0.69\"\n  }\n}\n",
+              "--build-arg",
+              "BROWSERSLIST_DATA_DOWNLOAD=# What:  the download step of the gate image's build: every pinned npm package of the repository's browserslist data\n#        lock, fetched from the npm registry into the cache an offline `file-enforcer check` resolves a\n#        `.browserslistrc` against, each verified against the lock's own sha512.\n# Why:   `bin/native-test-base.ts` hands this program's text to `native-test-base.Containerfile` as the\n#        BROWSERSLIST_DATA_DOWNLOAD build argument, and the image runs it from standard input on the Python it installs,\n#        because the Containerfile copies nothing from its build context. It lives in a file of its own so a control can\n#        run it against a registry of the control's own (`browserslist-data-download-control.py`).\n# Bounds: the reader's own, from package/browserslist/core-rust/src/source.rs and src/fetch.rs: a body of at most\n#        MAX_TARBALL_BYTES, no redirect, a status of exactly 200, and one REQUEST_TIMEOUT_SECONDS on the whole request.\n#        The build's own sentence at that bound is `<name> <version>: no complete answer within <bound> seconds`.\nimport base64\nimport binascii\nimport errno\nimport hashlib\nimport http.client\nimport itertools\nimport json\nimport os\nimport pathlib\nimport selectors\nimport socket\nimport string\nimport threading\nimport time\nimport urllib.error\nimport urllib.request\n\n# The lock's keys that hold no pinned package: the format version and the Firefox ESR value, which the reader validates\n# itself (package/browserslist/core-rust/src/lock.rs, DataLock::from_json). Every other key pins one npm tarball, so a\n# lock that gains or renames a package is followed here without an edit.\nNOT_PACKAGES = (\"lockVersion\", \"firefoxEsr\")\nREGISTRY = \"https://registry.npmjs.org\"\n# The bounds the reader puts on the same download: a body of at most MAX_TARBALL_BYTES\n# (package/browserslist/core-rust/src/source.rs), and no redirect, a status of exactly 200 and one\n# REQUEST_TIMEOUT_SECONDS bound on the whole request (package/browserslist/core-rust/src/fetch.rs, get_bytes).\nREQUEST_TIMEOUT_SECONDS = 60\nMAX_TARBALL_BYTES = 64 * 1024 * 1024\n# The bytes a version may hold so it stays safe in a URL path; the reader refuses others (lock.rs, valid_version).\nVERSION_BYTES = frozenset(string.ascii_letters + string.digits + \".-_\")\n# How long one address may answer nothing before the next address is tried, which is RFC 8305's \"Connection Attempt\n# Delay\": \"One recommended value for a default delay is 250 milliseconds\" (section 5). With it, a name whose first\n# addresses never answer costs this much per address and then reaches the one that does, instead of spending the whole\n# request bound on the first address.\nCONNECTION_ATTEMPT_DELAY_SECONDS = 0.25\n# Owner of the unprivileged home the wrapper's gate image runs from.\nTESTER = 1000\n\n\n# A registry download that refuses a redirect, because the reader refuses one too (fetch.rs, get_bytes)\nclass RefuseRedirects(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        raise urllib.error.HTTPError(\n            req.full_url, code, f\"redirected to {newurl}, and this build follows no redirect\", headers, fp\n        )\n\n\n# Whether every byte of a version may appear in a URL path (lock.rs, valid_version)\ndef url_safe(version):\n    for byte in version:\n        if byte not in VERSION_BYTES:\n            return False\n    return True\n\n\n# The version, the integrity text and the digest bytes of one lock entry, validated as the reader validates them\n# (lock.rs, read_package, and integrity.rs, parse_sha512)\ndef pinned(name, entry):\n    if not isinstance(entry, dict) or set(entry) != {\"version\", \"integrity\"}:\n        raise SystemExit(f\"{name}: a lock entry holds exactly version and integrity\")\n    version = entry[\"version\"]\n    integrity = entry[\"integrity\"]\n    if not isinstance(version, str) or not version or not url_safe(version):\n        raise SystemExit(\n            f\"{name}: version {version!r} holds characters outside letters, digits, dot, dash and underscore\"\n        )\n    if not isinstance(integrity, str) or not integrity.startswith(\"sha512-\"):\n        raise SystemExit(f\"{name}: integrity {integrity!r} is not sha512-<base64>\")\n    try:\n        expected = base64.b64decode(integrity.removeprefix(\"sha512-\"), validate=True)\n    except binascii.Error as error:\n        raise SystemExit(f\"{name}: integrity {integrity} is not base64: {error}\") from error\n    if len(expected) != hashlib.sha512().digest_size:\n        raise SystemExit(f\"{name}: integrity {integrity} decodes to {len(expected)} bytes, not a sha512 digest\")\n    return version, integrity, expected\n\n\n# The addresses of one name, interleaved by family as RFC 8305 section 4 asks: \"Whichever address family is first in the\n# list should be followed by an address of the other address family\", so a family that answers nothing never costs the\n# whole run of its own addresses. This is the reordering `asyncio`'s happy eyeballs makes before it races the addresses\n# (asyncio/base_events.py, _interleave_addrinfos, whose default First Address Family Count of one this keeps).\ndef interleaved_by_family(infos):\n    by_family = {}\n    for info in infos:\n        by_family.setdefault(info[0], []).append(info)\n    interleaved = []\n    for candidates in itertools.zip_longest(*by_family.values()):\n        interleaved.extend(info for info in candidates if info is not None)\n    return interleaved\n\n\n# The attempt that answered, with the timeout its caller asked for and the attempts still in flight closed, because\n# nobody wants what they would have answered now.\n#\n# The absent-timeout sentinel is the one socket.create_connection and urllib.request.urlopen take (socket.py,\n# create_connection, and urllib/request.py, urlopen), so an absent timeout stays absent here too: the whole request's\n# bound, and not this socket, is what ends a request that trickles bytes.\ndef answered(attempt, timeout, waiting):\n    if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:\n        attempt.settimeout(socket.getdefaulttimeout())\n    else:\n        attempt.settimeout(timeout)\n    for other in waiting:\n        other.close()\n    waiting.clear()\n    return attempt\n\n\n# One connection, to the first address that answers, instead of socket.create_connection's address after address: that\n# function tries each address in turn with the caller's whole timeout (socket.py, create_connection), so one address\n# that answers nothing spends the whole bound this program has. This starts a further attempt every\n# CONNECTION_ATTEMPT_DELAY_SECONDS while none has answered, keeps the earlier attempts standing, and answers with the\n# first that connects, which is the scheduler RFC 8305 section 5 describes. It takes no attempt's own deadline, as\n# neither the RFC nor asyncio's staggered_race gives one (asyncio/staggered.py): the whole request's bound ends a name\n# no address of which answers.\ndef connect_to_the_first_answering_address(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):\n    host, port = address\n    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)\n    if not infos:\n        raise OSError(f\"getaddrinfo returned no address for {host}\")\n    candidates = interleaved_by_family(infos)\n    selector = selectors.DefaultSelector()\n    waiting = []\n    failure = None\n    next_candidate = 0\n    start_the_next_at = time.monotonic()\n    try:\n        while True:\n            now = time.monotonic()\n            if next_candidate < len(candidates) and (not waiting or now >= start_the_next_at):\n                family, socktype, proto, _canonical, sockaddr = candidates[next_candidate]\n                next_candidate += 1\n                attempt = socket.socket(family, socktype, proto)\n                attempt.setblocking(False)\n                if source_address:\n                    attempt.bind(source_address)\n                error = attempt.connect_ex(sockaddr)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                if error not in (errno.EINPROGRESS, errno.EWOULDBLOCK, errno.EALREADY, errno.EINTR):\n                    failure = OSError(error, os.strerror(error))\n                    attempt.close()\n                    start_the_next_at = time.monotonic()\n                    continue\n                selector.register(attempt, selectors.EVENT_WRITE)\n                waiting.append(attempt)\n                start_the_next_at = time.monotonic() + CONNECTION_ATTEMPT_DELAY_SECONDS\n                continue\n            if not waiting:\n                raise failure if failure is not None else OSError(f\"no address of {host} was attempted\")\n            until_the_next_start = None\n            if next_candidate < len(candidates):\n                until_the_next_start = max(0.0, start_the_next_at - time.monotonic())\n            for key, _events in selector.select(until_the_next_start):\n                attempt = key.fileobj\n                selector.unregister(attempt)\n                waiting.remove(attempt)\n                error = attempt.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                failure = OSError(error, os.strerror(error))\n                attempt.close()\n                start_the_next_at = time.monotonic()\n    finally:\n        for attempt in waiting:\n            attempt.close()\n        selector.close()\n\n\n# The connections urllib builds take their socket from the scheduler above: http.client's HTTPConnection.connect makes\n# its own with self._create_connection, which defaults to socket.create_connection (http/client.py, connect).\nclass ConnectToTheFirstAnsweringAddress:\n    def __init__(self, *arguments, **keywords):\n        super().__init__(*arguments, **keywords)\n        self._create_connection = connect_to_the_first_answering_address\n\n\nclass PlainConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPConnection):\n    pass\n\n\nclass SecureConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPSConnection):\n    pass\n\n\n# The handlers that hand urllib those connections, which its own two build http.client's (urllib/request.py, http_open\n# and https_open).\nclass RequestsOverEveryAddress(urllib.request.HTTPHandler):\n    def http_open(self, req):\n        return self.do_open(PlainConnection, req)\n\n\nclass SecureRequestsOverEveryAddress(urllib.request.HTTPSHandler):\n    def https_open(self, req):\n        return self.do_open(SecureConnection, req, context=self._context)\n\n\n# One download, refusing any non-200 answer, redirect, transport failure or oversized body with a named line\ndef fetch_tarball(name, version):\n    url = f\"{REGISTRY}/{name}/-/{name}-{version}.tgz\"\n    # The opener that refuses a redirect and takes each connection's socket from the scheduler above\n    opener = urllib.request.build_opener(RefuseRedirects, RequestsOverEveryAddress, SecureRequestsOverEveryAddress)\n    try:\n        with opener.open(url) as answer:\n            if answer.status != 200:\n                raise SystemExit(f\"{name} {version}: {url} answered HTTP {answer.status}, not 200\")\n            tarball = answer.read(MAX_TARBALL_BYTES + 1)\n    except (urllib.error.HTTPError, urllib.error.URLError) as error:\n        raise SystemExit(f\"{name} {version}: {url}: {error}\") from error\n    if len(tarball) > MAX_TARBALL_BYTES:\n        raise SystemExit(f\"{name} {version}: the download is longer than the reader's {MAX_TARBALL_BYTES} bytes\")\n    return tarball\n\n\n# The tarball bytes of one pinned package, the whole request bounded as the reader bounds it: a registry that trickles\n# bytes cannot hold this build past REQUEST_TIMEOUT_SECONDS, and one that stalls speaks the reader's own sentence.\ndef download(name, version):\n    outcome = {}\n\n    def attempt():\n        try:\n            outcome[\"tarball\"] = fetch_tarball(name, version)\n        except BaseException as error:\n            outcome[\"error\"] = error\n\n    worker = threading.Thread(target=attempt, name=f\"download {name} {version}\", daemon=True)\n    worker.start()\n    worker.join(REQUEST_TIMEOUT_SECONDS)\n    if worker.is_alive():\n        raise SystemExit(f\"{name} {version}: no complete answer within {REQUEST_TIMEOUT_SECONDS} seconds\")\n    if \"error\" in outcome:\n        raise outcome[\"error\"]\n    return outcome[\"tarball\"]\n\n\ndef main():\n    lock_text = os.environ.get(\"BROWSERSLIST_DATA_LOCK\", \"\")\n    if not lock_text.strip():\n        raise SystemExit(\n            \"BROWSERSLIST_DATA_LOCK is empty: build with the text of browserslist-data.lock.json as that argument\"\n        )\n    lock = json.loads(lock_text)\n    tester_home = pathlib.Path(\"/opt/tester-home\")\n    cache = tester_home / \".cache\" / \"browserslist\"\n    cache.mkdir(parents=True, exist_ok=True)\n    for directory in (tester_home, cache.parent, cache):\n        os.chown(directory, TESTER, TESTER)\n    for name, entry in lock.items():\n        if name in NOT_PACKAGES:\n            continue\n        version, integrity, expected = pinned(name, entry)\n        tarball = download(name, version)\n        actual = hashlib.sha512(tarball).digest()\n        if actual != expected:\n            raise SystemExit(\n                f\"{name} {version}: the download is sha512-{base64.b64encode(actual).decode()}, \"\n                f\"the lock pins {integrity}\"\n            )\n        cached = cache / f\"{actual.hex()}.tgz\"\n        cached.write_bytes(tarball)\n        os.chown(cached, TESTER, TESTER)\n        print(f\"{name} {version}: {cached} matches the lock\")\n    root_cache = pathlib.Path(\"/root/.cache/browserslist\")\n    root_cache.parent.mkdir(parents=True, exist_ok=True)\n    if not root_cache.exists():\n        root_cache.symlink_to(cache, target_is_directory=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+              "--build-arg",
+              "RUST_TOOLCHAIN=nightly-fixture",
+              "--memory=4g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test-base:111111111111-fa25bb48ce62",
+              "--file",
+              "<root>/package/git-policy/cli/native-test-base.Containerfile",
+              "<base-context>"
+            ],
+            "tmpdir": "/dev/shm"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-fa25bb48ce62",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/catalog-specifier/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/disposable-test-folders/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/forbidden-strings/cli/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/forbidden-strings/core/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/git-policy/cli/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/jsonc-edit/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/linter/monochromatic-lint/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<context>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<context>/image-root/vendor"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=8g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test:development",
+              "<context>"
+            ],
+            "tmpdir": null,
+            "containerfile": "FROM 2222222222222222222222222222222222222222222222222222222222222222\nRUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]\nENV HOME=/opt/tester-home CARGO_HOME=/opt/tester-home/.cargo CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1 CLI_GIT_REQUIRE_REAL_GIT_LFS=1\nUSER 1000:1000\nCOPY --chown=1000:1000 image-root /work\nWORKDIR /work/package/git-policy/cli\nCMD [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-fail-fast\",\"--success-output=final\"]\nRUN [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-run\"]\nCOPY clippy.toml monochromatic-git-policy-cli.config.jsonc /work/\nCOPY --chown=1000:1000 package/disposable-test-folders /work/package/disposable-test-folders\nCOPY --chown=1000:1000 package/jsonc-edit /work/package/jsonc-edit\nCOPY --chown=1000:1000 package/catalog-specifier /work/package/catalog-specifier\nCOPY --chown=1000:1000 package/dependent-version-bump-check /work/package/dependent-version-bump-check\nCOPY --chown=1000:1000 package/parallel-work-within-a-budget /work/package/parallel-work-within-a-budget\nCOPY --chown=1000:1000 package/starting-and-watching-programs /work/package/starting-and-watching-programs\nCOPY --chown=1000:1000 package/fix-packages-after-copying-a-folder /work/package/fix-packages-after-copying-a-folder\nCOPY --chown=1000:1000 package/forbidden-strings /work/package/forbidden-strings\nCOPY --chown=1000:1000 package/linter /work/package/linter\nCOPY --chown=1000:1000 package/zfs /work/package/zfs\nRUN [\"sh\",\"-c\",\"find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/catalog-specifier/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\nCOPY --chown=1000:1000 package/git-policy/cli /work/package/git-policy/cli\nRUN [\"sh\",\"-c\",\"find '/work/package/git-policy/cli/src' '/work/package/git-policy/cli/README.md' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\n"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "rm",
+              "4444444444444444444444444444444444444444444444444444444444444444"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "rustup",
+            "args": [
+              "which",
+              "--toolchain",
+              "nightly-fixture",
+              "rustc"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<evidence>/suite.cid",
+              "--name",
+              "gpc-gate-<run-id>-suite",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<run-id>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--security-opt",
+              "seccomp=<evidence>/gate-container-seccomp.json",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=4g",
+              "--cpus=4",
+              "--pids-limit=1024",
+              "--tmpfs",
+              "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+              "--env",
+              "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+              "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<evidence>/clippy.cid",
+              "--name",
+              "gpc-gate-<run-id>-clippy",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<run-id>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--security-opt",
+              "seccomp=<evidence>/gate-container-seccomp.json",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=8g",
+              "--cpus=4",
+              "--pids-limit=1024",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "<root>/toolchains/nightly-fixture:/toolchain:ro",
+              "--env",
+              "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "--env",
+              "RUSTC=/toolchain/bin/rustc",
+              "--env",
+              "RUSTDOC=/toolchain/bin/rustdoc",
+              "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+              "/toolchain/bin/cargo",
+              "clippy",
+              "--offline",
+              "--locked",
+              "--all-targets",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<evidence>/suite.cid"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<evidence>/clippy.cid"
+            ],
+            "tmpdir": null
+          }
+        ],
+        "evidenceFiles": {
+          "gate-container-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+          "host-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"listmount\",\n\t\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+          "manifest.json": "{\n  \"base\": \"2222222222222222222222222222222222222222222222222222222222222222\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:111111111111-fa25bb48ce62\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"1111111111111111111111111111111111111111111111111111111111111111\",\n  \"image\": \"sha256:3333333333333333333333333333333333333333333333333333333333333333\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=<evidence>/gate-container-seccomp.json\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=<evidence>/gate-container-seccomp.json\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"<run-id>\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=<run-id>\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-<run-id>-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<run-id>\",\n        \"cidFile\": \"<evidence>/suite.cid\",\n        \"id\": \"suite-container-id-fixture\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-<run-id>-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<run-id>\",\n        \"cidFile\": \"<evidence>/clippy.cid\",\n        \"id\": \"clippy-container-id-fixture\"\n      }\n    ]\n  }\n}\n",
+          "passed.json": "{\"tests\":true,\"clippy\":true,\"image\":\"sha256:3333333333333333333333333333333333333333333333333333333333333333\"}\n"
+        },
+        "leftoverContexts": []
+      }
+    },
+    {
+      "name": "accepted-overrides-filter",
+      "input": {
+        "gateArguments": [
+          "--memory",
+          "3g",
+          "--cpus",
+          "2",
+          "--pids-limit",
+          "100",
+          "--test-filter",
+          "alpha::test"
+        ],
+        "sidecarStale": false,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "1111111111111111111111111111111111111111111111111111111111111111",
+          "baseImageId": "2222222222222222222222222222222222222222222222222222222222222222",
+          "testImageId": "3333333333333333333333333333333333333333333333333333333333333333",
+          "containerIds": {
+            "suite": "suite-container-id-fixture",
+            "clippy": "clippy-container-id-fixture"
+          },
+          "seccompKind": "profile",
+          "subjectTreeLines": [
+            "alpha v0.0.2"
+          ],
+          "sidecarPackages": [
+            {
+              "name": "alpha",
+              "version": "0.0.1"
+            }
+          ],
+          "imagesBefore": [
+            "4444444444444444444444444444444444444444444444444444444444444444 localhost/git-policy-native-test:development"
+          ],
+          "imagesAfter": [
+            "3333333333333333333333333333333333333333333333333333333333333333 localhost/git-policy-native-test:development",
+            "4444444444444444444444444444444444444444444444444444444444444444 <none>:<none>"
+          ],
+          "imageRmExit": 1,
+          "imageRmStderr": "Error: image is in use\n",
+          "basePresent": true
+        }
+      },
+      "expected": {
+        "status": "accepted",
+        "error": null,
+        "exitStatus": 0,
+        "stdout": [
+          "The gate runs 2 test threads at once, which need 512 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 100.",
+          "The image build, the suite's container and Clippy's are bounded at 3g, the memory this gate was given.",
+          "The gate's containers allow listmount and statmount through <evidence>/gate-container-seccomp.json, which is the host's seccomp profile <root>/host-seccomp.json with statmount added to the rule that names mount.",
+          "Gate run id <run-id>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<run-id>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<run-id>` lists exactly this run's containers and no other session's.",
+          "Kept the gate image this build replaced: 4444444444444444444444444444444444444444444444444444444444444444 (Error: image is in use)",
+          "Native wrapper verification evidence: <evidence>",
+          "The Clippy step runs the repository's locked Rust toolchain nightly-fixture: <root>/toolchains/nightly-fixture",
+          "Gate container suite: name gpc-gate-<run-id>-suite, label dev.monochromatic.git-policy.gate-run=<run-id>, ID file <evidence>/suite.cid",
+          "Gate container clippy: name gpc-gate-<run-id>-clippy, label dev.monochromatic.git-policy.gate-run=<run-id>, ID file <evidence>/clippy.cid",
+          "Gate container suite: ID suite-container-id-fixture (name gpc-gate-<run-id>-suite, label dev.monochromatic.git-policy.gate-run=<run-id>)",
+          "Gate container clippy: ID clippy-container-id-fixture (name gpc-gate-<run-id>-clippy, label dev.monochromatic.git-policy.gate-run=<run-id>)",
+          "Clippy passed beside the test run."
+        ],
+        "stderr": [],
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "node",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-fa25bb48ce62",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/catalog-specifier/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/disposable-test-folders/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/forbidden-strings/cli/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/forbidden-strings/core/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/git-policy/cli/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/jsonc-edit/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/linter/monochromatic-lint/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<context>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<context>/image-root/vendor"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=3g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-native-test:development",
+              "<context>"
+            ],
+            "tmpdir": null,
+            "containerfile": "FROM 2222222222222222222222222222222222222222222222222222222222222222\nRUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]\nENV HOME=/opt/tester-home CARGO_HOME=/opt/tester-home/.cargo CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1 CLI_GIT_REQUIRE_REAL_GIT_LFS=1\nUSER 1000:1000\nCOPY --chown=1000:1000 image-root /work\nWORKDIR /work/package/git-policy/cli\nCMD [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-fail-fast\",\"--success-output=final\"]\nRUN [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-run\"]\nCOPY clippy.toml monochromatic-git-policy-cli.config.jsonc /work/\nCOPY --chown=1000:1000 package/disposable-test-folders /work/package/disposable-test-folders\nCOPY --chown=1000:1000 package/jsonc-edit /work/package/jsonc-edit\nCOPY --chown=1000:1000 package/catalog-specifier /work/package/catalog-specifier\nCOPY --chown=1000:1000 package/dependent-version-bump-check /work/package/dependent-version-bump-check\nCOPY --chown=1000:1000 package/parallel-work-within-a-budget /work/package/parallel-work-within-a-budget\nCOPY --chown=1000:1000 package/starting-and-watching-programs /work/package/starting-and-watching-programs\nCOPY --chown=1000:1000 package/fix-packages-after-copying-a-folder /work/package/fix-packages-after-copying-a-folder\nCOPY --chown=1000:1000 package/forbidden-strings /work/package/forbidden-strings\nCOPY --chown=1000:1000 package/linter /work/package/linter\nCOPY --chown=1000:1000 package/zfs /work/package/zfs\nRUN [\"sh\",\"-c\",\"find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/catalog-specifier/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\nCOPY --chown=1000:1000 package/git-policy/cli /work/package/git-policy/cli\nRUN [\"sh\",\"-c\",\"find '/work/package/git-policy/cli/src' '/work/package/git-policy/cli/README.md' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\n"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "rm",
+              "4444444444444444444444444444444444444444444444444444444444444444"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "rustup",
+            "args": [
+              "which",
+              "--toolchain",
+              "nightly-fixture",
+              "rustc"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<evidence>/suite.cid",
+              "--name",
+              "gpc-gate-<run-id>-suite",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<run-id>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--security-opt",
+              "seccomp=<evidence>/gate-container-seccomp.json",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=3g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--tmpfs",
+              "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+              "--env",
+              "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+              "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+              "cargo",
+              "nextest",
+              "run",
+              "--offline",
+              "--locked",
+              "--features",
+              "test-only-switches",
+              "--all-targets",
+              "--no-fail-fast",
+              "--success-output=final",
+              "alpha::test"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<evidence>/clippy.cid",
+              "--name",
+              "gpc-gate-<run-id>-clippy",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<run-id>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--security-opt",
+              "seccomp=<evidence>/gate-container-seccomp.json",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=3g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "<root>/toolchains/nightly-fixture:/toolchain:ro",
+              "--env",
+              "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "--env",
+              "RUSTC=/toolchain/bin/rustc",
+              "--env",
+              "RUSTDOC=/toolchain/bin/rustdoc",
+              "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+              "/toolchain/bin/cargo",
+              "clippy",
+              "--offline",
+              "--locked",
+              "--all-targets",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<evidence>/suite.cid"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<evidence>/clippy.cid"
+            ],
+            "tmpdir": null
+          }
+        ],
+        "evidenceFiles": {
+          "gate-container-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+          "host-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"listmount\",\n\t\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+          "manifest.json": "{\n  \"base\": \"2222222222222222222222222222222222222222222222222222222222222222\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:111111111111-fa25bb48ce62\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"1111111111111111111111111111111111111111111111111111111111111111\",\n  \"image\": \"sha256:3333333333333333333333333333333333333333333333333333333333333333\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=<evidence>/gate-container-seccomp.json\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=3g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=<evidence>/gate-container-seccomp.json\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=3g\",\n    \"--cpus=2\",\n    \"--pids-limit=512\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"<run-id>\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=<run-id>\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-<run-id>-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<run-id>\",\n        \"cidFile\": \"<evidence>/suite.cid\",\n        \"id\": \"suite-container-id-fixture\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-<run-id>-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<run-id>\",\n        \"cidFile\": \"<evidence>/clippy.cid\",\n        \"id\": \"clippy-container-id-fixture\"\n      }\n    ]\n  }\n}\n",
+          "passed.json": "{\"tests\":true,\"clippy\":true,\"image\":\"sha256:3333333333333333333333333333333333333333333333333333333333333333\"}\n"
+        },
+        "leftoverContexts": []
+      }
+    },
+    {
+      "name": "rejected-unknown-option",
+      "input": {
+        "gateArguments": [
+          "--unknown",
+          "value"
+        ],
+        "sidecarStale": false,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "1111111111111111111111111111111111111111111111111111111111111111",
+          "baseImageId": "2222222222222222222222222222222222222222222222222222222222222222",
+          "testImageId": "3333333333333333333333333333333333333333333333333333333333333333",
+          "containerIds": {
+            "suite": "suite-container-id-fixture",
+            "clippy": "clippy-container-id-fixture"
+          },
+          "seccompKind": "profile",
+          "subjectTreeLines": [
+            "alpha v0.0.2"
+          ],
+          "sidecarPackages": [
+            {
+              "name": "alpha",
+              "version": "0.0.1"
+            }
+          ],
+          "imagesBefore": [
+            "4444444444444444444444444444444444444444444444444444444444444444 localhost/git-policy-native-test:development"
+          ],
+          "imagesAfter": [
+            "3333333333333333333333333333333333333333333333333333333333333333 localhost/git-policy-native-test:development",
+            "4444444444444444444444444444444444444444444444444444444444444444 <none>:<none>"
+          ],
+          "imageRmExit": 0,
+          "imageRmStderr": ""
+        }
+      },
+      "expected": {
+        "status": "rejected",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Only --memory <size>, --cpus <count>, --pids-limit <count> and --test-filter <name> are accepted, got --unknown value."
+        },
+        "exitStatus": 0,
+        "stdout": [],
+        "stderr": [],
+        "calls": [],
+        "evidenceFiles": null,
+        "leftoverContexts": []
+      }
+    },
+    {
+      "name": "rejected-malformed-memory",
+      "input": {
+        "gateArguments": [
+          "--memory",
+          "bogus"
+        ],
+        "sidecarStale": false,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "1111111111111111111111111111111111111111111111111111111111111111",
+          "baseImageId": "2222222222222222222222222222222222222222222222222222222222222222",
+          "testImageId": "3333333333333333333333333333333333333333333333333333333333333333",
+          "containerIds": {
+            "suite": "suite-container-id-fixture",
+            "clippy": "clippy-container-id-fixture"
+          },
+          "seccompKind": "profile",
+          "subjectTreeLines": [
+            "alpha v0.0.2"
+          ],
+          "sidecarPackages": [
+            {
+              "name": "alpha",
+              "version": "0.0.1"
+            }
+          ],
+          "imagesBefore": [
+            "4444444444444444444444444444444444444444444444444444444444444444 localhost/git-policy-native-test:development"
+          ],
+          "imagesAfter": [
+            "3333333333333333333333333333333333333333333333333333333333333333 localhost/git-policy-native-test:development",
+            "4444444444444444444444444444444444444444444444444444444444444444 <none>:<none>"
+          ],
+          "imageRmExit": 0,
+          "imageRmStderr": ""
+        }
+      },
+      "expected": {
+        "status": "rejected",
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got bogus."
+        },
+        "exitStatus": 0,
+        "stdout": [],
+        "stderr": [],
+        "calls": [],
+        "evidenceFiles": null,
+        "leftoverContexts": []
+      }
+    },
+    {
+      "name": "rejected-test-filter-empty",
+      "input": {
+        "gateArguments": [
+          "--test-filter",
+          ""
+        ],
+        "sidecarStale": false,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "1111111111111111111111111111111111111111111111111111111111111111",
+          "baseImageId": "2222222222222222222222222222222222222222222222222222222222222222",
+          "testImageId": "3333333333333333333333333333333333333333333333333333333333333333",
+          "containerIds": {
+            "suite": "suite-container-id-fixture",
+            "clippy": "clippy-container-id-fixture"
+          },
+          "seccompKind": "profile",
+          "subjectTreeLines": [
+            "alpha v0.0.2"
+          ],
+          "sidecarPackages": [
+            {
+              "name": "alpha",
+              "version": "0.0.1"
+            }
+          ],
+          "imagesBefore": [
+            "4444444444444444444444444444444444444444444444444444444444444444 localhost/git-policy-native-test:development"
+          ],
+          "imagesAfter": [
+            "3333333333333333333333333333333333333333333333333333333333333333 localhost/git-policy-native-test:development",
+            "4444444444444444444444444444444444444444444444444444444444444444 <none>:<none>"
+          ],
+          "imageRmExit": 0,
+          "imageRmStderr": ""
+        }
+      },
+      "expected": {
+        "status": "rejected",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--test-filter was given an empty test name filter, which names no test and would leave the suite running every one; give a test's own name, as in --test-filter waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control."
+        },
+        "exitStatus": 0,
+        "stdout": [],
+        "stderr": [],
+        "calls": [],
+        "evidenceFiles": null,
+        "leftoverContexts": []
+      }
+    },
+    {
+      "name": "rejected-sidecar-lock",
+      "input": {
+        "gateArguments": [],
+        "sidecarStale": true,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "1111111111111111111111111111111111111111111111111111111111111111",
+          "baseImageId": "2222222222222222222222222222222222222222222222222222222222222222",
+          "testImageId": "3333333333333333333333333333333333333333333333333333333333333333",
+          "containerIds": {
+            "suite": "suite-container-id-fixture",
+            "clippy": "clippy-container-id-fixture"
+          },
+          "seccompKind": "profile",
+          "subjectTreeLines": [
+            "alpha v0.0.2"
+          ],
+          "sidecarPackages": [
+            {
+              "name": "alpha",
+              "version": "0.0.1"
+            }
+          ],
+          "imagesBefore": [
+            "4444444444444444444444444444444444444444444444444444444444444444 localhost/git-policy-native-test:development"
+          ],
+          "imagesAfter": [
+            "3333333333333333333333333333333333333333333333333333333333333333 localhost/git-policy-native-test:development",
+            "4444444444444444444444444444444444444444444444444444444444444444 <none>:<none>"
+          ],
+          "imageRmExit": 0,
+          "imageRmStderr": ""
+        }
+      },
+      "expected": {
+        "status": "rejected",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cli.checkside: its Cargo.lock no longer agrees with cli/Cargo.lock\n  alpha: cli locks 0.0.2, where it locks 0.0.1\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.checkside:lock.members` to record these versions, then commit its Cargo.lock."
+        },
+        "exitStatus": 0,
+        "stdout": [
+          "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.",
+          "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three."
+        ],
+        "stderr": [],
+        "calls": [
+          {
+            "program": "cargo",
+            "args": [
+              "tree",
+              "--edges",
+              "normal,build",
+              "--target",
+              "all",
+              "--prefix",
+              "none",
+              "--format",
+              "{p}",
+              "--color",
+              "never",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<root>/package/git-policy/cli/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--format-version",
+              "1",
+              "--locked",
+              "--offline",
+              "--manifest-path",
+              "<root>/package/git-policy/cli.checkside/Cargo.toml"
+            ],
+            "tmpdir": null
+          }
+        ],
+        "evidenceFiles": null,
+        "leftoverContexts": []
+      }
+    },
+    {
+      "name": "rejected-security-report",
+      "input": {
+        "gateArguments": [],
+        "sidecarStale": false,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "1111111111111111111111111111111111111111111111111111111111111111",
+          "baseImageId": "2222222222222222222222222222222222222222222222222222222222222222",
+          "testImageId": "3333333333333333333333333333333333333333333333333333333333333333",
+          "containerIds": {
+            "suite": "suite-container-id-fixture",
+            "clippy": "clippy-container-id-fixture"
+          },
+          "seccompKind": "invalid",
+          "subjectTreeLines": [
+            "alpha v0.0.2"
+          ],
+          "sidecarPackages": [
+            {
+              "name": "alpha",
+              "version": "0.0.1"
+            }
+          ],
+          "imagesBefore": [
+            "4444444444444444444444444444444444444444444444444444444444444444 localhost/git-policy-native-test:development"
+          ],
+          "imagesAfter": [
+            "3333333333333333333333333333333333333333333333333333333333333333 localhost/git-policy-native-test:development",
+            "4444444444444444444444444444444444444444444444444444444444444444 <none>:<none>"
+          ],
+          "imageRmExit": 0,
+          "imageRmStderr": ""
+        }
+      },
+      "expected": {
+        "status": "rejected",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "podman reported its security settings in a form this gate cannot read: not-json (SyntaxError: Unexpected token 'o', \"not-json\" is not valid JSON)"
+        },
+        "exitStatus": 0,
+        "stdout": [
+          "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.",
+          "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three."
+        ],
+        "stderr": [],
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ],
+            "tmpdir": null
+          }
+        ],
+        "evidenceFiles": {},
+        "leftoverContexts": []
+      }
+    },
+    {
+      "name": "rejected-test-build",
+      "input": {
+        "gateArguments": [],
+        "sidecarStale": false,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "1111111111111111111111111111111111111111111111111111111111111111",
+          "baseImageId": "2222222222222222222222222222222222222222222222222222222222222222",
+          "testImageId": "3333333333333333333333333333333333333333333333333333333333333333",
+          "containerIds": {
+            "suite": "suite-container-id-fixture",
+            "clippy": "clippy-container-id-fixture"
+          },
+          "seccompKind": "profile",
+          "subjectTreeLines": [
+            "alpha v0.0.2"
+          ],
+          "sidecarPackages": [
+            {
+              "name": "alpha",
+              "version": "0.0.1"
+            }
+          ],
+          "imagesBefore": [
+            "4444444444444444444444444444444444444444444444444444444444444444 localhost/git-policy-native-test:development"
+          ],
+          "imagesAfter": [
+            "3333333333333333333333333333333333333333333333333333333333333333 localhost/git-policy-native-test:development",
+            "4444444444444444444444444444444444444444444444444444444444444444 <none>:<none>"
+          ],
+          "imageRmExit": 0,
+          "imageRmStderr": "",
+          "basePresent": true,
+          "testBuildExit": 1,
+          "testBuildStderr": "build failed fixture\n"
+        }
+      },
+      "expected": {
+        "status": "rejected",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "podman build failed (status 1, signal none). "
+        },
+        "exitStatus": 0,
+        "stdout": [
+          "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.",
+          "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.",
+          "The gate's containers allow listmount and statmount through <evidence>/gate-container-seccomp.json, which is the host's seccomp profile <root>/host-seccomp.json with statmount added to the rule that names mount.",
+          "Gate run id <run-id>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<run-id>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<run-id>` lists exactly this run's containers and no other session's."
+        ],
+        "stderr": [
+          "build failed fixture"
+        ],
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "node",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-fa25bb48ce62",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/catalog-specifier/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/disposable-test-folders/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/forbidden-strings/cli/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/forbidden-strings/core/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/git-policy/cli/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/jsonc-edit/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/linter/monochromatic-lint/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<context>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<context>/image-root/vendor"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=8g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test:development",
+              "<context>"
+            ],
+            "tmpdir": null,
+            "containerfile": "FROM 2222222222222222222222222222222222222222222222222222222222222222\nRUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]\nENV HOME=/opt/tester-home CARGO_HOME=/opt/tester-home/.cargo CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1 CLI_GIT_REQUIRE_REAL_GIT_LFS=1\nUSER 1000:1000\nCOPY --chown=1000:1000 image-root /work\nWORKDIR /work/package/git-policy/cli\nCMD [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-fail-fast\",\"--success-output=final\"]\nRUN [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-run\"]\nCOPY clippy.toml monochromatic-git-policy-cli.config.jsonc /work/\nCOPY --chown=1000:1000 package/disposable-test-folders /work/package/disposable-test-folders\nCOPY --chown=1000:1000 package/jsonc-edit /work/package/jsonc-edit\nCOPY --chown=1000:1000 package/catalog-specifier /work/package/catalog-specifier\nCOPY --chown=1000:1000 package/dependent-version-bump-check /work/package/dependent-version-bump-check\nCOPY --chown=1000:1000 package/parallel-work-within-a-budget /work/package/parallel-work-within-a-budget\nCOPY --chown=1000:1000 package/starting-and-watching-programs /work/package/starting-and-watching-programs\nCOPY --chown=1000:1000 package/fix-packages-after-copying-a-folder /work/package/fix-packages-after-copying-a-folder\nCOPY --chown=1000:1000 package/forbidden-strings /work/package/forbidden-strings\nCOPY --chown=1000:1000 package/linter /work/package/linter\nCOPY --chown=1000:1000 package/zfs /work/package/zfs\nRUN [\"sh\",\"-c\",\"find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/catalog-specifier/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\nCOPY --chown=1000:1000 package/git-policy/cli /work/package/git-policy/cli\nRUN [\"sh\",\"-c\",\"find '/work/package/git-policy/cli/src' '/work/package/git-policy/cli/README.md' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\n"
+          }
+        ],
+        "evidenceFiles": {
+          "gate-container-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+          "host-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"listmount\",\n\t\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n"
+        },
+        "leftoverContexts": []
+      }
+    },
+    {
+      "name": "rejected-suite-failure",
+      "input": {
+        "gateArguments": [],
+        "sidecarStale": false,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "1111111111111111111111111111111111111111111111111111111111111111",
+          "baseImageId": "2222222222222222222222222222222222222222222222222222222222222222",
+          "testImageId": "3333333333333333333333333333333333333333333333333333333333333333",
+          "containerIds": {
+            "suite": "suite-container-id-fixture",
+            "clippy": "clippy-container-id-fixture"
+          },
+          "seccompKind": "profile",
+          "subjectTreeLines": [
+            "alpha v0.0.2"
+          ],
+          "sidecarPackages": [
+            {
+              "name": "alpha",
+              "version": "0.0.1"
+            }
+          ],
+          "imagesBefore": [
+            "4444444444444444444444444444444444444444444444444444444444444444 localhost/git-policy-native-test:development"
+          ],
+          "imagesAfter": [
+            "3333333333333333333333333333333333333333333333333333333333333333 localhost/git-policy-native-test:development",
+            "4444444444444444444444444444444444444444444444444444444444444444 <none>:<none>"
+          ],
+          "imageRmExit": 0,
+          "imageRmStderr": "",
+          "basePresent": true,
+          "suiteExit": 3
+        }
+      },
+      "expected": {
+        "status": "rejected",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "the test run failed: podman run failed (status 3, signal none). "
+        },
+        "exitStatus": 0,
+        "stdout": [
+          "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.",
+          "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.",
+          "The gate's containers allow listmount and statmount through <evidence>/gate-container-seccomp.json, which is the host's seccomp profile <root>/host-seccomp.json with statmount added to the rule that names mount.",
+          "Gate run id <run-id>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<run-id>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<run-id>` lists exactly this run's containers and no other session's.",
+          "Removed the gate image this build replaced: 4444444444444444444444444444444444444444444444444444444444444444",
+          "Native wrapper verification evidence: <evidence>",
+          "The Clippy step runs the repository's locked Rust toolchain nightly-fixture: <root>/toolchains/nightly-fixture",
+          "Gate container suite: name gpc-gate-<run-id>-suite, label dev.monochromatic.git-policy.gate-run=<run-id>, ID file <evidence>/suite.cid",
+          "Gate container clippy: name gpc-gate-<run-id>-clippy, label dev.monochromatic.git-policy.gate-run=<run-id>, ID file <evidence>/clippy.cid",
+          "Gate container suite: ID suite-container-id-fixture (name gpc-gate-<run-id>-suite, label dev.monochromatic.git-policy.gate-run=<run-id>)",
+          "Gate container clippy: ID clippy-container-id-fixture (name gpc-gate-<run-id>-clippy, label dev.monochromatic.git-policy.gate-run=<run-id>)"
+        ],
+        "stderr": [],
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "node",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-fa25bb48ce62",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/catalog-specifier/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/disposable-test-folders/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/forbidden-strings/cli/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/forbidden-strings/core/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/git-policy/cli/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/jsonc-edit/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/linter/monochromatic-lint/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<context>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<context>/image-root/vendor"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=8g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test:development",
+              "<context>"
+            ],
+            "tmpdir": null,
+            "containerfile": "FROM 2222222222222222222222222222222222222222222222222222222222222222\nRUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]\nENV HOME=/opt/tester-home CARGO_HOME=/opt/tester-home/.cargo CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1 CLI_GIT_REQUIRE_REAL_GIT_LFS=1\nUSER 1000:1000\nCOPY --chown=1000:1000 image-root /work\nWORKDIR /work/package/git-policy/cli\nCMD [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-fail-fast\",\"--success-output=final\"]\nRUN [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-run\"]\nCOPY clippy.toml monochromatic-git-policy-cli.config.jsonc /work/\nCOPY --chown=1000:1000 package/disposable-test-folders /work/package/disposable-test-folders\nCOPY --chown=1000:1000 package/jsonc-edit /work/package/jsonc-edit\nCOPY --chown=1000:1000 package/catalog-specifier /work/package/catalog-specifier\nCOPY --chown=1000:1000 package/dependent-version-bump-check /work/package/dependent-version-bump-check\nCOPY --chown=1000:1000 package/parallel-work-within-a-budget /work/package/parallel-work-within-a-budget\nCOPY --chown=1000:1000 package/starting-and-watching-programs /work/package/starting-and-watching-programs\nCOPY --chown=1000:1000 package/fix-packages-after-copying-a-folder /work/package/fix-packages-after-copying-a-folder\nCOPY --chown=1000:1000 package/forbidden-strings /work/package/forbidden-strings\nCOPY --chown=1000:1000 package/linter /work/package/linter\nCOPY --chown=1000:1000 package/zfs /work/package/zfs\nRUN [\"sh\",\"-c\",\"find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/catalog-specifier/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\nCOPY --chown=1000:1000 package/git-policy/cli /work/package/git-policy/cli\nRUN [\"sh\",\"-c\",\"find '/work/package/git-policy/cli/src' '/work/package/git-policy/cli/README.md' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\n"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "rm",
+              "4444444444444444444444444444444444444444444444444444444444444444"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "rustup",
+            "args": [
+              "which",
+              "--toolchain",
+              "nightly-fixture",
+              "rustc"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<evidence>/suite.cid",
+              "--name",
+              "gpc-gate-<run-id>-suite",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<run-id>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--security-opt",
+              "seccomp=<evidence>/gate-container-seccomp.json",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=4g",
+              "--cpus=4",
+              "--pids-limit=1024",
+              "--tmpfs",
+              "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+              "--env",
+              "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+              "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<evidence>/clippy.cid",
+              "--name",
+              "gpc-gate-<run-id>-clippy",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<run-id>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--security-opt",
+              "seccomp=<evidence>/gate-container-seccomp.json",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=8g",
+              "--cpus=4",
+              "--pids-limit=1024",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "<root>/toolchains/nightly-fixture:/toolchain:ro",
+              "--env",
+              "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "--env",
+              "RUSTC=/toolchain/bin/rustc",
+              "--env",
+              "RUSTDOC=/toolchain/bin/rustdoc",
+              "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+              "/toolchain/bin/cargo",
+              "clippy",
+              "--offline",
+              "--locked",
+              "--all-targets",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<evidence>/suite.cid"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<evidence>/clippy.cid"
+            ],
+            "tmpdir": null
+          }
+        ],
+        "evidenceFiles": {
+          "gate-container-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+          "host-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"listmount\",\n\t\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+          "manifest.json": "{\n  \"base\": \"2222222222222222222222222222222222222222222222222222222222222222\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:111111111111-fa25bb48ce62\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"1111111111111111111111111111111111111111111111111111111111111111\",\n  \"image\": \"sha256:3333333333333333333333333333333333333333333333333333333333333333\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=<evidence>/gate-container-seccomp.json\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=<evidence>/gate-container-seccomp.json\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"<run-id>\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=<run-id>\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-<run-id>-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<run-id>\",\n        \"cidFile\": \"<evidence>/suite.cid\",\n        \"id\": \"suite-container-id-fixture\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-<run-id>-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<run-id>\",\n        \"cidFile\": \"<evidence>/clippy.cid\",\n        \"id\": \"clippy-container-id-fixture\"\n      }\n    ]\n  }\n}\n"
+        },
+        "leftoverContexts": []
+      }
+    },
+    {
+      "name": "rejected-clippy-failure",
+      "input": {
+        "gateArguments": [],
+        "sidecarStale": false,
+        "scenario": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "1111111111111111111111111111111111111111111111111111111111111111",
+          "baseImageId": "2222222222222222222222222222222222222222222222222222222222222222",
+          "testImageId": "3333333333333333333333333333333333333333333333333333333333333333",
+          "containerIds": {
+            "suite": "suite-container-id-fixture",
+            "clippy": "clippy-container-id-fixture"
+          },
+          "seccompKind": "profile",
+          "subjectTreeLines": [
+            "alpha v0.0.2"
+          ],
+          "sidecarPackages": [
+            {
+              "name": "alpha",
+              "version": "0.0.1"
+            }
+          ],
+          "imagesBefore": [
+            "4444444444444444444444444444444444444444444444444444444444444444 localhost/git-policy-native-test:development"
+          ],
+          "imagesAfter": [
+            "3333333333333333333333333333333333333333333333333333333333333333 localhost/git-policy-native-test:development",
+            "4444444444444444444444444444444444444444444444444444444444444444 <none>:<none>"
+          ],
+          "imageRmExit": 0,
+          "imageRmStderr": "",
+          "basePresent": true,
+          "clippyExit": 1,
+          "clippyStderr": "clippy fixture diagnostic\n"
+        }
+      },
+      "expected": {
+        "status": "rejected",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Clippy failed with status 1: clippy fixture diagnostic"
+        },
+        "exitStatus": 0,
+        "stdout": [
+          "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512.",
+          "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three.",
+          "The gate's containers allow listmount and statmount through <evidence>/gate-container-seccomp.json, which is the host's seccomp profile <root>/host-seccomp.json with statmount added to the rule that names mount.",
+          "Gate run id <run-id>: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=<run-id>, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=<run-id>` lists exactly this run's containers and no other session's.",
+          "Removed the gate image this build replaced: 4444444444444444444444444444444444444444444444444444444444444444",
+          "Native wrapper verification evidence: <evidence>",
+          "The Clippy step runs the repository's locked Rust toolchain nightly-fixture: <root>/toolchains/nightly-fixture",
+          "Gate container suite: name gpc-gate-<run-id>-suite, label dev.monochromatic.git-policy.gate-run=<run-id>, ID file <evidence>/suite.cid",
+          "Gate container clippy: name gpc-gate-<run-id>-clippy, label dev.monochromatic.git-policy.gate-run=<run-id>, ID file <evidence>/clippy.cid",
+          "Gate container suite: ID suite-container-id-fixture (name gpc-gate-<run-id>-suite, label dev.monochromatic.git-policy.gate-run=<run-id>)",
+          "Gate container clippy: ID clippy-container-id-fixture (name gpc-gate-<run-id>-clippy, label dev.monochromatic.git-policy.gate-run=<run-id>)"
+        ],
+        "stderr": [],
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "node",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:111111111111-fa25bb48ce62",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/catalog-specifier/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/disposable-test-folders/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/forbidden-strings/cli/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/forbidden-strings/core/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/git-policy/cli/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/jsonc-edit/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/linter/monochromatic-lint/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<context>/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<context>/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<context>/image-root/vendor"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=8g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test:development",
+              "<context>"
+            ],
+            "tmpdir": null,
+            "containerfile": "FROM 2222222222222222222222222222222222222222222222222222222222222222\nRUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]\nENV HOME=/opt/tester-home CARGO_HOME=/opt/tester-home/.cargo CARGO_NET_OFFLINE=true CARGO_BUILD_JOBS=4 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1 CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE=1 CLI_GIT_REQUIRE_REAL_GIT_LFS=1\nUSER 1000:1000\nCOPY --chown=1000:1000 image-root /work\nWORKDIR /work/package/git-policy/cli\nCMD [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-fail-fast\",\"--success-output=final\"]\nRUN [\"cargo\",\"nextest\",\"run\",\"--offline\",\"--locked\",\"--features\",\"test-only-switches\",\"--all-targets\",\"--no-run\"]\nCOPY clippy.toml monochromatic-git-policy-cli.config.jsonc /work/\nCOPY --chown=1000:1000 package/disposable-test-folders /work/package/disposable-test-folders\nCOPY --chown=1000:1000 package/jsonc-edit /work/package/jsonc-edit\nCOPY --chown=1000:1000 package/catalog-specifier /work/package/catalog-specifier\nCOPY --chown=1000:1000 package/dependent-version-bump-check /work/package/dependent-version-bump-check\nCOPY --chown=1000:1000 package/parallel-work-within-a-budget /work/package/parallel-work-within-a-budget\nCOPY --chown=1000:1000 package/starting-and-watching-programs /work/package/starting-and-watching-programs\nCOPY --chown=1000:1000 package/fix-packages-after-copying-a-folder /work/package/fix-packages-after-copying-a-folder\nCOPY --chown=1000:1000 package/forbidden-strings /work/package/forbidden-strings\nCOPY --chown=1000:1000 package/linter /work/package/linter\nCOPY --chown=1000:1000 package/zfs /work/package/zfs\nRUN [\"sh\",\"-c\",\"find '/work/package/disposable-test-folders/core-rust' '/work/package/jsonc-edit/core-rust' '/work/package/catalog-specifier/core-rust' '/work/package/dependent-version-bump-check/core-rust' '/work/package/parallel-work-within-a-budget/core-rust' '/work/package/starting-and-watching-programs/core-rust' '/work/package/fix-packages-after-copying-a-folder/core-rust' '/work/package/forbidden-strings/cli' '/work/package/forbidden-strings/core' '/work/package/linter/monochromatic-lint' '/work/package/zfs/request-to-openzfs-kernel-device' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\nCOPY --chown=1000:1000 package/git-policy/cli /work/package/git-policy/cli\nRUN [\"sh\",\"-c\",\"find '/work/package/git-policy/cli/src' '/work/package/git-policy/cli/README.md' -type f -exec touch {} + && cargo 'nextest' 'run' '--offline' '--locked' '--features' 'test-only-switches' '--all-targets' '--no-run'\"]\n"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "rm",
+              "4444444444444444444444444444444444444444444444444444444444444444"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "rustup",
+            "args": [
+              "which",
+              "--toolchain",
+              "nightly-fixture",
+              "rustc"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<evidence>/suite.cid",
+              "--name",
+              "gpc-gate-<run-id>-suite",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<run-id>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--security-opt",
+              "seccomp=<evidence>/gate-container-seccomp.json",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=4g",
+              "--cpus=4",
+              "--pids-limit=1024",
+              "--tmpfs",
+              "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+              "--env",
+              "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+              "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--cidfile",
+              "<evidence>/clippy.cid",
+              "--name",
+              "gpc-gate-<run-id>-clippy",
+              "--label",
+              "dev.monochromatic.git-policy.gate-run=<run-id>",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--security-opt",
+              "seccomp=<evidence>/gate-container-seccomp.json",
+              "--env",
+              "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1",
+              "--memory=8g",
+              "--cpus=4",
+              "--pids-limit=1024",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "<root>/toolchains/nightly-fixture:/toolchain:ro",
+              "--env",
+              "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "--env",
+              "RUSTC=/toolchain/bin/rustc",
+              "--env",
+              "RUSTDOC=/toolchain/bin/rustdoc",
+              "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+              "/toolchain/bin/cargo",
+              "clippy",
+              "--offline",
+              "--locked",
+              "--all-targets",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<evidence>/suite.cid"
+            ],
+            "tmpdir": null
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "--ignore",
+              "--time",
+              "0",
+              "--cidfile",
+              "<evidence>/clippy.cid"
+            ],
+            "tmpdir": null
+          }
+        ],
+        "evidenceFiles": {
+          "gate-container-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+          "host-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"listmount\",\n\t\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+          "manifest.json": "{\n  \"base\": \"2222222222222222222222222222222222222222222222222222222222222222\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:111111111111-fa25bb48ce62\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"1111111111111111111111111111111111111111111111111111111111111111\",\n  \"image\": \"sha256:3333333333333333333333333333333333333333333333333333333333333333\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=<evidence>/gate-container-seccomp.json\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=<evidence>/gate-container-seccomp.json\",\n    \"--env\",\n    \"CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"<run-id>\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=<run-id>\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-<run-id>-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<run-id>\",\n        \"cidFile\": \"<evidence>/suite.cid\",\n        \"id\": \"suite-container-id-fixture\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-<run-id>-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=<run-id>\",\n        \"cidFile\": \"<evidence>/clippy.cid\",\n        \"id\": \"clippy-container-id-fixture\"\n      }\n    ]\n  }\n}\n"
+        },
+        "leftoverContexts": []
+      }
+    }
+  ]
+}
