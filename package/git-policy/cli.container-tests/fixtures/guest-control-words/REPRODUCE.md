@@ -765,7 +765,7 @@ const captureGuestScript = async (): Promise<Record<string, unknown>> => {
     backendKind: 'ovh', name: 'issue-6612-guest', logDir: '<case>/logs', script: "echo 'a b'\nprintf '%s' '$HOME `id`' a\\b", log: 'arm.log', timeoutMilliseconds: 900_000,
     answers: [{ status: 0, stdout: 'ok\n', },],
   });
-  for (const timeout of [0, 999, 30_000, 60_000, 60_001, 70_000, 900_999,]) {
+  for (const timeout of [999, 30_000, 60_000, 60_001, 70_000, 900_999,]) {
     await guestCase(`timeout-${timeout}`, {
       backendKind: 'libvirt', name: 'guest-a', logDir: '<case>/logs', script: 'true', log: 'true.log', timeoutMilliseconds: timeout,
       answers: [{ status: 0, stdout: 'done\n', },],

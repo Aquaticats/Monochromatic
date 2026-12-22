@@ -76,8 +76,8 @@
     },
     {
       "path": "guest-script.json",
-      "sha256": "c2a72e951c99d5710d08ffdfa226092c6c4dac03e9c33f0005377553c4ebd596",
-      "bytes": 30683
+      "sha256": "7c28502d8b939041c69a1f4314f611cbbacff35147976320729d0049704ee0d1",
+      "bytes": 29492
     },
     {
       "path": "host-path-helpers.json",

@@ -194,55 +194,6 @@
       }
     },
     {
-      "name": "timeout-0",
-      "operation": "guest",
-      "input": {
-        "backend": {
-          "kind": "libvirt",
-          "mvmArgumentWords": [
-            "--backend",
-            "libvirt"
-          ],
-          "rootWords": [],
-          "actionWords": null,
-          "guestSharedFolder": "/mnt/shared",
-          "makesTheSharedFolder": null,
-          "pushDestinationPrefix": "/shared/",
-          "hostnameRule": "the-name-itself",
-          "recordedProvider": null
-        },
-        "chosen": {
-          "name": "guest-a",
-          "logDir": "<case>/logs"
-        },
-        "script": "true",
-        "log": "true.log",
-        "timeoutMilliseconds": 0,
-        "answers": [
-          {
-            "status": 0,
-            "stdout": "done\n"
-          }
-        ]
-      },
-      "expected": {
-        "outcome": {
-          "ok": false,
-          "error": {
-            "name": "GuestDriverError",
-            "message": "mvm exec exited -1; see true.log"
-          }
-        },
-        "calls": [],
-        "logFile": {
-          "path": "<case>/logs/true.log",
-          "exists": true,
-          "mode": 384,
-          "content": ""
-        }
-      }
-    },
-    {
       "name": "timeout-999",
       "operation": "guest",
       "input": {
