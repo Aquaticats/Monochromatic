@@ -47,8 +47,10 @@ without installing it.
   fix each command or output that recording proves wrong,
   and add a short opening on what the tool does and how to run it where that is missing.
 - **Outdated recordings**:
-  the daily update replays the scenarios and reports those whose output changed.
+  a scheduled check replays the scenarios and reports those whose output changed.
   A person or agent then remakes and reviews them.
+  Which schedule is open,
+  as "Open questions" says.
 - **A CLI that calls an outside service,
   needs an account or publishes something**:
   the real CLI talks to a small local stand-in that returns invented answers,
@@ -87,6 +89,32 @@ without installing it.
 - **Light and dark versions** of each image,
   picked by the same `<picture>` element as the still image.
 - **The player never starts by itself** for a reader who has reduced motion on.
+- **Privacy**:
+  asciinema itself runs inside the throwaway environment,
+  with an invented user,
+  host name and home folder,
+  and with no folder or variable of the host.
+  Each `.cast` and `.svg` is scanned for private data,
+  and someone views it before it is committed.
+- **What counts as changed output**:
+  the text of the whole session is compared,
+  with declared masks over clocks,
+  durations,
+  versions and process numbers,
+  and with chosen checkpoints for a full-screen program.
+  Two replays of unchanged code must match,
+  and a deliberate change must be reported.
+- **Sample hardware**:
+  a CLI that needs real hardware,
+  such as `set-max-cpu-temp`,
+  runs against labelled sample data,
+  for the same reasons as a stand-in service.
+- **The recorded program** is built from the current source,
+  because the README on `main` describes that source.
+- **The still image** is made from one chosen screen of the recording,
+  because `termsvg` has no option for a single frame.
+- **Typing waits for expected output**,
+  never for a fixed delay.
 - **An own color theme**:
   the default purple of `termsvg` is hard to read on its dark background.
 - **Files** go in the package's `asset/readme/` folder,
@@ -142,11 +170,20 @@ Images made from pixels were made with a frame cap of 15 per second.
   so a page on another address may read the files.
 - Moving the player to another address later means changing every README link.
 - [asciinema does not run on Windows](https://github.com/asciinema/asciinema#readme).
-  A Windows CLI such as `wfwc` is recorded from Linux over SSH into the guest.
-- `node-pty`,
+  A Windows CLI such as `wfwc` is to be recorded from Linux over SSH into the guest.
+  The Windows guests of `mvm` run commands through a guest agent and have no SSH service set up,
+  so that service,
+  a route to it and elevation inside the session must be built and proven first.
+- `asciinema`,
+  `node-pty`,
   `termsvg` and `asciinema-player` are new here and must pass the repository's vetting before use.
 
 ## Open questions
+
+- When the replay runs.
+  The owner chose the daily update on 2026-12-21,
+  but the [daily update must finish within about a minute](../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md),
+  which was not named in that question.
 
 - Whether the owner confirms this design as a whole,
   after its review.
