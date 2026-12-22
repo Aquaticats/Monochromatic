@@ -535,7 +535,10 @@ fn every_link_a_rebuild_cannot_make_is_reported_and_the_rest_still_link() {
         third_program,
         "the third name points at its own installed program"
     );
-    assert!(first_link.is_dir() && second_link.is_dir(), "both directories stay");
+    assert!(
+        first_link.is_dir() && second_link.is_dir(),
+        "both directories stay"
+    );
     let message: String = error.text();
     for (name, link, program) in [
         ("first", &first_link, &first_program),
