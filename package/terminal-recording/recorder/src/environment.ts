@@ -169,11 +169,11 @@ async function runRecordingContainer({
     return result;
   }
   catch (error) {
-    if (error instanceof RecordingInterruptedError)
-      throw error;
     if (!isAbortSignalAborted(signal,))
       throw error;
     await removeInterruptedContainer(containerName,);
+    if (error instanceof RecordingInterruptedError)
+      throw error;
     throw new RecordingInterruptedError(
       `recording ${castFileName} was interrupted; its container was removed`,
       { cause: error, },
