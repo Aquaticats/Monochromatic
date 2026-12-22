@@ -36,10 +36,12 @@ use clap::Parser;
     trailing_var_arg = true
 )]
 pub struct GateSlotFlags {
-    /// Value of `--slot-count`, accepting a hyphen-leading value like the raw splitter.
+    /// Value of `--slot-count`,
+    /// accepting a hyphen-leading value like the raw splitter.
     #[arg(long = "slot-count", value_name = "count", allow_hyphen_values = true)]
     pub slot_count: Option<String>,
-    /// Value of `--lock-dir`, accepting a hyphen-leading directory name.
+    /// Value of `--lock-dir`,
+    /// accepting a hyphen-leading directory name.
     #[arg(long = "lock-dir", value_name = "dir", allow_hyphen_values = true)]
     pub lock_dir: Option<String>,
     /// Value of `--poll-interval-ms`.

@@ -50,7 +50,8 @@ fn release_held(taken: &mut SlotTaken) {
         .expect("claim released");
 }
 
-/// Each look closes its watch before the next, keeping one watch open at most.
+/// Each look closes its watch before the next,
+/// keeping one watch open at most.
 #[tokio::test]
 async fn keeps_at_most_one_watch_open() {
     let temp: TempDir = gate_slot_tree::disposable_tree("gate-slot-watches-");

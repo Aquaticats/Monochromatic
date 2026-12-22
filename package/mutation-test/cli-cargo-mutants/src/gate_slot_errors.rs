@@ -89,7 +89,8 @@ impl GateSlotError {
     /// What:
     ///  Convert a Rust I/O failure into the shared system error.
     /// Why:
-    ///  Standard library calls return `std::io::Error`, while fixtures compare Node codes.
+    ///  Standard library calls return `std::io::Error`,
+    ///  while fixtures compare Node codes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

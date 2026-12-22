@@ -121,7 +121,8 @@ impl DirectoryWatch for InotifyDirectoryWatch {
         });
     }
 
-    /// Dropping the watch closes the descriptor; nothing else is needed here.
+    /// Dropping the watch closes the descriptor;
+    /// nothing else is needed here.
     fn close(&mut self) {}
 }
 

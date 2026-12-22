@@ -1,5 +1,6 @@
 //! What:
-//!  The gate loop: acquire a slot,
+//!  The gate loop:
+//!  acquire a slot,
 //!  wait only while every slot is held,
 //!  notice the holders and give the slot back after the command.
 //! Why:
@@ -60,7 +61,8 @@ pub struct GateSlotEnvironment<'a> {
 }
 
 /// What:
-///  Where a wait stands: its start,
+///  Where a wait stands:
+///  its start,
 ///  next notice due time and whether a notice was written.
 /// Why:
 ///  The notice interval is measured from the gate's start and from the last notice.

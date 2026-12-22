@@ -59,7 +59,8 @@ pub const SLOT_CONFLICT_EXIT_CODE: i32 = 200;
 ///  `u64` holds millisecond durations without a sign (siblings `f64`,
 ///  `u32`).
 /// Why:
-///  A holder that died makes no filesystem event, so the wait still rechecks.
+///  A holder that died makes no filesystem event,
+///  so the wait still rechecks.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -239,7 +239,8 @@ async fn writes_first_and_repeated_notices() {
     assert!(written[1].contains("after 1 seconds"));
 }
 
-/// A killed holder makes no event, so the fallback poll frees its slot.
+/// A killed holder makes no event,
+/// so the fallback poll frees its slot.
 #[tokio::test]
 async fn wakes_within_fallback_when_holder_killed() {
     let temp: TempDir = gate_slot_tree::disposable_tree("gate-slot-killed-wake-");
