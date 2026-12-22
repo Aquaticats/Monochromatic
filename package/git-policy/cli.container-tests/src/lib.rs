@@ -3508,3 +3508,43 @@ pub mod split_file_and_library_readings_round_eleven;
 /// Why:
 ///  Follow-up bindings import every round and record from one path.
 pub mod split_file_and_library_readings;
+
+/// Scope caps and cap refusals for the bounded check command group.
+/// Why:
+///  Every check starts under one validated cap record.
+pub mod bounded_check_command_scope_caps;
+
+/// Scope names, run tokens and `systemd-run` argument arrays.
+/// Why:
+///  Two runs in one second need distinct unit names and exact arguments.
+pub mod bounded_check_command_scope_names;
+
+/// Ending one check scope by its unit name through systemctl.
+/// Why:
+///  A scope holds its processes after the client is killed.
+pub mod bounded_check_command_scope_end;
+
+/// Running one command in its capped scope with accounting and leftovers.
+/// Why:
+///  This is the bounded execution core of the verification checks command.
+pub mod bounded_check_command_scope_run;
+
+/// Failure lines, result lines and pass verdicts of one checked task.
+/// Why:
+///  Bounds and leftovers are printed beside a check's own status.
+pub mod bounded_check_command_results;
+
+/// The verification-checks command line, caps, tasks and answer writers.
+/// Why:
+///  Existing option readers and answer writers keep the CLI contract.
+pub mod bounded_check_command_cli_arguments;
+
+/// The bounded Git query behind the verification-checks commit line.
+/// Why:
+///  The deployed CLI prints Node's start-problem words for a missing Git.
+pub mod bounded_check_command_commit_query;
+
+/// The verification-checks command body and its concurrent checks.
+/// Why:
+///  This is the Rust equivalent of the native-ts-checks entry point.
+pub mod bounded_check_command_cli_run;
