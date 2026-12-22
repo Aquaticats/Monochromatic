@@ -1,0 +1,54 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "crateRoot": "<crate>",
+      "folderPaths": {
+        "target_folder": "target_folder"
+      },
+      "group": {
+        "libraries": {},
+        "rows": {},
+        "shelves": {}
+      },
+      "levelTake": false,
+      "line": "uses src/native/source_folder -> src/native/target_one",
+      "links": [
+        {
+          "from": "src/native/source_folder/uses/old",
+          "to": "src/native/target_folder/uses/old"
+        }
+      ],
+      "modulePaths": {
+        "target_folder": "target_folder"
+      },
+      "newSourceText": {
+        "src/native/source_folder/alpha.rs": "use crate::target_one;"
+      },
+      "oldFolder": "source_folder",
+      "oldSourceText": {
+        "src/native/source_folder/alpha.rs": "use crate::other;"
+      },
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "alpha",
+          "modulePath": "target_folder",
+          "rule": "the planning data's row for this module",
+          "source": "native/source_folder/alpha.rs",
+          "target": "native/target_folder/alpha.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "alpha"
+        }
+      ],
+      "sourceFolder": "native/source_folder",
+      "sourceRoot": "native",
+      "splitIndexes": []
+    }
+  },
+  "name": "allow-line-options-shape",
+  "request": {
+    "operation": "shape",
+    "value": "allow-line-options"
+  }
+}

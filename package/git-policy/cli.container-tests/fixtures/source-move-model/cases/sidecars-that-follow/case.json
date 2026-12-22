@@ -1,0 +1,103 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        "native/lock/index_lock_tests.rs",
+        "native/lock/index_lock_extra_tests.rs",
+        "native/lock/index_lock_extra_tests_tests.rs"
+      ],
+      [],
+      [],
+      [
+        "native/lock/index_lock_tests.rs"
+      ]
+    ]
+  },
+  "name": "sidecars-that-follow",
+  "request": {
+    "cases": [
+      {
+        "followed": [],
+        "subjectPath": "native/lock/index_lock.rs"
+      },
+      {
+        "followed": [],
+        "subjectPath": "native/lock/mod.rs"
+      },
+      {
+        "followed": [],
+        "subjectPath": "native/lock/other.rs"
+      },
+      {
+        "followed": [
+          "native/lock/index_lock_extra_tests.rs"
+        ],
+        "subjectPath": "native/lock/index_lock.rs"
+      }
+    ],
+    "files": [
+      {
+        "declaredBy": [],
+        "module": "mod",
+        "path": "native/lock/mod.rs",
+        "sidecar": false,
+        "testTarget": false,
+        "text": ""
+      },
+      {
+        "declaredBy": [],
+        "module": "index_lock",
+        "path": "native/lock/index_lock.rs",
+        "sidecar": false,
+        "testTarget": false,
+        "text": ""
+      },
+      {
+        "declaredBy": [],
+        "module": "index_lock_tests",
+        "path": "native/lock/index_lock_tests.rs",
+        "sidecar": true,
+        "testTarget": false,
+        "text": ""
+      },
+      {
+        "declaredBy": [
+          "native/lock/index_lock.rs"
+        ],
+        "module": "index_lock_extra_tests",
+        "path": "native/lock/index_lock_extra_tests.rs",
+        "sidecar": true,
+        "testTarget": false,
+        "text": ""
+      },
+      {
+        "declaredBy": [],
+        "module": "index_lock_extra_tests_tests",
+        "path": "native/lock/index_lock_extra_tests_tests.rs",
+        "sidecar": true,
+        "testTarget": false,
+        "text": ""
+      },
+      {
+        "declaredBy": [
+          "native/lock/index_lock.rs"
+        ],
+        "module": "other_tests",
+        "path": "native/lock/other_tests.rs",
+        "sidecar": true,
+        "testTarget": true,
+        "text": ""
+      },
+      {
+        "declaredBy": [],
+        "module": "other",
+        "path": "native/lock/other.rs",
+        "sidecar": false,
+        "testTarget": false,
+        "text": ""
+      }
+    ],
+    "operation": "sidecars-that-follow"
+  }
+}

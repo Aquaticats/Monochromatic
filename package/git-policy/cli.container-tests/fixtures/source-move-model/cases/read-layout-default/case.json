@@ -1,0 +1,21 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "edition": "2024",
+      "programCrate": "cli",
+      "sourceFolder": "native"
+    }
+  },
+  "name": "read-layout-default",
+  "request": {
+    "crateRoot": "<crate>",
+    "dataPath": "data.json",
+    "layout": {
+      "edition": "2024",
+      "programCrate": "cli",
+      "sourceFolder": "native"
+    },
+    "operation": "read-layout"
+  }
+}

@@ -1,0 +1,4 @@
+//! The fixture folder.
+
+pub mod alpha;
+pub mod beta;

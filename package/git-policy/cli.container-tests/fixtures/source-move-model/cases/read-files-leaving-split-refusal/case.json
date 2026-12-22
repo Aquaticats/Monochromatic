@@ -1,0 +1,21 @@
+{
+  "expected": {
+    "error": {
+      "message": "every file of 'native/split_folder' would leave it, and the folder's own index is one the data splits across target folders: a folder whose index splits is moved as a folder",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "name": "read-files-leaving-split-refusal",
+  "request": {
+    "dataPath": "data.json",
+    "decidedPath": "decided",
+    "folder": "native/split_folder",
+    "layout": {
+      "edition": "2024",
+      "programCrate": "cli",
+      "sourceFolder": "native"
+    },
+    "operation": "read-files-leaving"
+  }
+}

@@ -1,0 +1,311 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "carried": [],
+      "childFolders": [
+        "child_folder"
+      ],
+      "declaredPairs": [],
+      "folderOf": {
+        "src/native/source_folder/alpha.rs": "target_folder",
+        "src/native/source_folder/alpha_tests.rs": "target_folder",
+        "src/native/source_folder/beta.rs": "source_folder",
+        "src/native/source_folder/mod.rs": "source_folder"
+      },
+      "folderPaths": {
+        "source_folder": "native/source_folder",
+        "target_folder": "native/target_folder"
+      },
+      "group": {
+        "libraries": {},
+        "rows": {
+          "cli/another_group_folder": {
+            "crate": "cli",
+            "folder": "another_group_folder",
+            "stands_under": "a_group",
+            "why": "The fixture puts it in the group."
+          },
+          "cli/group_folder": {
+            "crate": "cli",
+            "folder": "group_folder",
+            "stands_under": "a_group",
+            "why": "The fixture puts it in the group."
+          },
+          "cli/target_folder": {
+            "crate": "cli",
+            "folder": "target_folder",
+            "stands_under": "target_folder",
+            "what_it_holds": "The fixture target folder holds modules.",
+            "why": "The fixture keeps it as an entry."
+          },
+          "cli/target_one": {
+            "crate": "cli",
+            "folder": "target_one",
+            "stands_under": "target_one",
+            "why": "The fixture keeps it as an entry."
+          },
+          "cli/target_two": {
+            "crate": "cli",
+            "folder": "target_two",
+            "stands_under": "target_two",
+            "why": "The fixture keeps it as an entry."
+          }
+        },
+        "shelves": {
+          "a_group": {
+            "children": [
+              "group_folder",
+              "another_group_folder"
+            ],
+            "kind": "group",
+            "purpose": "The fixture group of two folders."
+          },
+          "target_folder": {
+            "children": [
+              "target_folder"
+            ],
+            "kind": "entry",
+            "purpose": "The fixture target_folder entry."
+          },
+          "target_one": {
+            "children": [
+              "target_one"
+            ],
+            "kind": "entry",
+            "purpose": "The fixture target_one entry."
+          },
+          "target_two": {
+            "children": [
+              "target_two"
+            ],
+            "kind": "entry",
+            "purpose": "The fixture target_two entry."
+          }
+        }
+      },
+      "leavingFiles": {
+        "everyPlacement": [
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the one target of its source folder native/source_folder",
+            "source": "native/source_folder/alpha.rs",
+            "target": "native/target_folder/alpha.rs",
+            "targetFolder": "target_folder",
+            "targetModule": "alpha"
+          },
+          {
+            "crate": "cli",
+            "module": "alpha_tests",
+            "modulePath": "target_folder",
+            "rule": "the sidecar rule, which follows alpha (its `#[path]` line in native/source_folder/alpha.rs)",
+            "source": "native/source_folder/alpha_tests.rs",
+            "target": "native/target_folder/alpha_tests.rs",
+            "targetFolder": "target_folder",
+            "targetModule": "alpha_tests"
+          },
+          {
+            "crate": "cli",
+            "module": "beta",
+            "modulePath": "source_folder",
+            "rule": "the file stays in its folder",
+            "source": "native/source_folder/beta.rs",
+            "target": "native/source_folder/beta.rs",
+            "targetFolder": "source_folder",
+            "targetModule": "beta"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "source_folder",
+            "rule": "the file stays in its folder",
+            "source": "native/source_folder/mod.rs",
+            "target": "native/source_folder/mod.rs",
+            "targetFolder": "source_folder",
+            "targetModule": "mod"
+          }
+        ],
+        "folder": "native/source_folder",
+        "folderName": "source_folder",
+        "modules": [
+          "alpha",
+          "alpha_tests"
+        ],
+        "sources": [
+          "native/source_folder/alpha.rs",
+          "native/source_folder/alpha_tests.rs"
+        ],
+        "theFolderGoes": false
+      },
+      "levelTake": false,
+      "modulePaths": {
+        "source_folder": "source_folder",
+        "target_folder": "target_folder"
+      },
+      "newPathOf": {
+        "src/native/source_folder/alpha.rs": "src/native/target_folder/alpha.rs",
+        "src/native/source_folder/alpha_tests.rs": "src/native/target_folder/alpha_tests.rs"
+      },
+      "oldFolder": "source_folder",
+      "paths": [
+        {
+          "from": "src/native/source_folder/alpha_tests.rs",
+          "to": "src/native/target_folder/alpha_tests.rs"
+        },
+        {
+          "from": "native/source_folder/alpha_tests.rs",
+          "to": "native/target_folder/alpha_tests.rs"
+        },
+        {
+          "from": "src/native/source_folder/alpha.rs",
+          "to": "src/native/target_folder/alpha.rs"
+        },
+        {
+          "from": "src/native/source_folder/beta.rs",
+          "to": "src/native/source_folder/beta.rs"
+        },
+        {
+          "from": "src/native/source_folder/mod.rs",
+          "to": "src/native/source_folder/mod.rs"
+        },
+        {
+          "from": "native/source_folder/alpha.rs",
+          "to": "native/target_folder/alpha.rs"
+        },
+        {
+          "from": "native/source_folder/beta.rs",
+          "to": "native/source_folder/beta.rs"
+        },
+        {
+          "from": "native/source_folder/mod.rs",
+          "to": "native/source_folder/mod.rs"
+        }
+      ],
+      "placementMoved": [
+        {
+          "from": "src/native/source_folder/alpha.rs",
+          "to": "src/native/target_folder/alpha.rs"
+        },
+        {
+          "from": "src/native/source_folder/alpha_tests.rs",
+          "to": "src/native/target_folder/alpha_tests.rs"
+        }
+      ],
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "alpha",
+          "modulePath": "target_folder",
+          "rule": "the one target of its source folder native/source_folder",
+          "source": "native/source_folder/alpha.rs",
+          "target": "native/target_folder/alpha.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "alpha"
+        },
+        {
+          "crate": "cli",
+          "module": "alpha_tests",
+          "modulePath": "target_folder",
+          "rule": "the sidecar rule, which follows alpha (its `#[path]` line in native/source_folder/alpha.rs)",
+          "source": "native/source_folder/alpha_tests.rs",
+          "target": "native/target_folder/alpha_tests.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "alpha_tests"
+        },
+        {
+          "crate": "cli",
+          "module": "beta",
+          "modulePath": "source_folder",
+          "rule": "the file stays in its folder",
+          "source": "native/source_folder/beta.rs",
+          "target": "native/source_folder/beta.rs",
+          "targetFolder": "source_folder",
+          "targetModule": "beta"
+        },
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "source_folder",
+          "rule": "the file stays in its folder",
+          "source": "native/source_folder/mod.rs",
+          "target": "native/source_folder/mod.rs",
+          "targetFolder": "source_folder",
+          "targetModule": "mod"
+        }
+      ],
+      "reexports": [],
+      "removed": [],
+      "sourceRoot": "native",
+      "splitIndexes": [],
+      "theFolderGoes": false
+    }
+  },
+  "name": "the-paths-of-a-move-leaving",
+  "request": {
+    "boundaryAnswers": {
+      "carried": [],
+      "childFolders": [
+        "child_folder"
+      ],
+      "declaredPairs": [],
+      "reexports": [],
+      "rewritePaths": [
+        {
+          "from": "src/native/source_folder/alpha_tests.rs",
+          "to": "src/native/target_folder/alpha_tests.rs"
+        },
+        {
+          "from": "native/source_folder/alpha_tests.rs",
+          "to": "native/target_folder/alpha_tests.rs"
+        },
+        {
+          "from": "src/native/source_folder/alpha.rs",
+          "to": "src/native/target_folder/alpha.rs"
+        },
+        {
+          "from": "src/native/source_folder/beta.rs",
+          "to": "src/native/source_folder/beta.rs"
+        },
+        {
+          "from": "src/native/source_folder/mod.rs",
+          "to": "src/native/source_folder/mod.rs"
+        },
+        {
+          "from": "native/source_folder/alpha.rs",
+          "to": "native/target_folder/alpha.rs"
+        },
+        {
+          "from": "native/source_folder/beta.rs",
+          "to": "native/source_folder/beta.rs"
+        },
+        {
+          "from": "native/source_folder/mod.rs",
+          "to": "native/source_folder/mod.rs"
+        }
+      ]
+    },
+    "files": [
+      "native/source_folder/alpha.rs"
+    ],
+    "layout": {
+      "edition": "2024",
+      "programCrate": "cli",
+      "sourceFolder": "native"
+    },
+    "levelTake": false,
+    "mode": "leaving",
+    "operation": "the-paths-of-a-move",
+    "options": {
+      "crateRoot": "<crate>",
+      "dataPath": "data.json",
+      "decidedPath": "decided",
+      "dryRun": false,
+      "repositoryRoot": "<crate>",
+      "sourceFolder": "native/source_folder",
+      "targetTreeFilesPath": "doc/target-tree.md"
+    },
+    "sourceFolder": "native/source_folder"
+  }
+}

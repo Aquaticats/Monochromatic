@@ -1,0 +1,2 @@
+//! Alpha.
+pub fn alpha() {}

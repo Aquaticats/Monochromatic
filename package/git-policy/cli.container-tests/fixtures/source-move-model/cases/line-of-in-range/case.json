@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "ok": true,
+    "value": "b"
+  },
+  "name": "line-of-in-range",
+  "request": {
+    "lines": [
+      "a",
+      "b"
+    ],
+    "operation": "line-of",
+    "position": 1
+  }
+}

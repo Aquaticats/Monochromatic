@@ -1,0 +1,24 @@
+{
+  "expected": {
+    "error": {
+      "message": "the source file 'native/source_folder/missing.rs' is not in this crate: '<crate>/src/native/source_folder/missing.rs' holds nothing",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "name": "read-files-leaving-missing-file",
+  "request": {
+    "dataPath": "data.json",
+    "decidedPath": "decided",
+    "files": [
+      "native/source_folder/missing.rs"
+    ],
+    "folder": "native/source_folder",
+    "layout": {
+      "edition": "2024",
+      "programCrate": "cli",
+      "sourceFolder": "native"
+    },
+    "operation": "read-files-leaving"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "ok": true,
+    "value": "->"
+  },
+  "name": "word-of-in-range",
+  "request": {
+    "operation": "word-of",
+    "position": 2,
+    "words": [
+      "uses",
+      "a",
+      "->",
+      "b"
+    ]
+  }
+}

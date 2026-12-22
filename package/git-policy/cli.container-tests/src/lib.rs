@@ -1928,3 +1928,54 @@ pub mod gate_child_run_containers;
 /// Why:
 ///  A stopped client leaves its container running unless the runner removes it.
 pub mod gate_child_container;
+
+/// Node POSIX path join and relative results for the mover path rules.
+pub mod source_move_model_node_paths;
+
+/// Runtime constants and sentinels of the source move model.
+pub mod source_move_model_constants;
+
+/// Refusal class and typed failures of the source move model.
+pub mod source_move_model_error;
+
+/// JSON wire shape of the group record inside mover records.
+pub mod source_move_model_group_wire;
+
+/// Report records one source-folder move answers with.
+pub mod source_move_model_report_records;
+
+/// Plan, option, block, path and undo records of the mover.
+pub mod source_move_model_records;
+
+/// Allow-list line options, context and answer records.
+pub mod source_move_model_allow_line_records;
+
+/// Path helpers of the source-folder mover.
+pub mod source_move_model_path_of_each_move;
+
+/// Files one folder keeps, with sidecars and staying placements.
+pub mod source_move_model_files_a_folder_keeps;
+
+/// Typed integration seams for sibling modules the model calls.
+pub mod source_move_model_boundaries;
+
+/// Target folder maps and nested-folder rewrite pairs of a move.
+pub mod source_move_model_folder_paths_of_a_move;
+
+/// Target tree block reader and checked line and word lookups.
+pub mod source_move_model_reading_the_target_blocks;
+
+/// Target folder files, standing files and test-only mounted names.
+pub mod source_move_model_files_a_target_folder_holds;
+
+/// Placement reading with single-item proof and collision checks.
+pub mod source_move_model_reading_the_placement;
+
+/// Files one folder leaves, read from its rows and placements.
+pub mod source_move_model_files_a_folder_leaves;
+
+/// Paths one source-folder move writes, worked out before any write.
+pub mod source_move_model_paths_a_move_writes;
+
+/// Authoritative shared data model of the source-folder mover.
+pub mod source_move_model;

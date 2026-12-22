@@ -1,0 +1,22 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "edition": "2024",
+      "programCrate": "cli",
+      "sourceFolder": "native"
+    }
+  },
+  "name": "read-layout-explicit",
+  "request": {
+    "crateRoot": "<crate>",
+    "dataPath": "data.json",
+    "layout": {
+      "edition": "2024",
+      "programCrate": "cli",
+      "sourceFolder": "native"
+    },
+    "liftsPath": "layout-placement/lifts.json",
+    "operation": "read-layout"
+  }
+}

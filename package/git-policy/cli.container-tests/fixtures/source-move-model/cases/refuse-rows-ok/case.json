@@ -1,0 +1,13 @@
+{
+  "expected": {
+    "ok": true,
+    "value": null
+  },
+  "name": "refuse-rows-ok",
+  "request": {
+    "crateRoot": "<crate>",
+    "dataPath": "data.json",
+    "operation": "refuse-rows-that-place-nothing",
+    "sourceRoot": "native"
+  }
+}

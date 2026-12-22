@@ -1,0 +1,32 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "module": "alpha",
+        "name": "alpha.rs",
+        "text": "//! Alpha.\n#[path = \"alpha_tests.rs\"]\nmod alpha_tests;\n\npub fn alpha() {}\n"
+      },
+      {
+        "module": "alpha_tests",
+        "name": "alpha_tests.rs",
+        "text": "//! Alpha tests.\n"
+      }
+    ]
+  },
+  "name": "files-standing-beside",
+  "request": {
+    "crateRoot": "<crate>",
+    "folderPath": "src/native/source_folder",
+    "listed": [
+      "alpha.rs",
+      "missing.rs",
+      "beta.rs",
+      "alpha_tests.rs"
+    ],
+    "operation": "files-standing-beside",
+    "writing": [
+      "beta.rs"
+    ]
+  }
+}
