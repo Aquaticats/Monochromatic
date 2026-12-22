@@ -1,0 +1,1131 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded TypeScript behavior of the image retention decision, container scratch ownership, gate container identity and container ID file wait modules.",
+  "captureCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sourceFiles": [
+    "package/git-policy/cli/bin/native-image-retention.ts",
+    "package/git-policy/cli/bin/native-container-scratch.ts",
+    "package/git-policy/cli/bin/native-gate-container-identity.ts",
+    "package/git-policy/cli/bin/native-gate-container-id-file.ts"
+  ],
+  "sourceTestFiles": [
+    "package/git-policy/cli/bin/native-image-retention.unit.test.ts",
+    "package/git-policy/cli/bin/native-container-scratch.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-container-identity.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-container.unit.test.ts"
+  ],
+  "normalizedFields": [
+    "A disposable fixture directory path in an error message or printed line is recorded as <root>.",
+    "The operating-system error detail after the stable ID-file unreadable prefix is recorded as <os error>.",
+    "A random mkdtemp context directory name is recorded as <first> or <second>; only prefix, parent and presence are recorded.",
+    "A real clock reading or wait duration of the deadline case is not recorded; only the deadline outcome kind is recorded."
+  ],
+  "gaps": [
+    "No live Podman, container, image or machine state is read or changed. localImageNames is captured with an inert stand-in program in a disposable fixture folder.",
+    "The TypeScript localImageNames has no deadline; the Rust port adds a bounded wait through the shared program supervisor and reports that as a port limitation.",
+    "The TypeScript capture limit of 64 MiB for captured command output is not reproduced by the shared Rust bounded runner, which keeps the last 8 MiB; no oversized listing case is captured.",
+    "The async onStarted callback of announceContainerId is captured as a recorded ID list; the Rust integration point and synchronous evidence order are described in the fixture README.",
+    "Only the environment and explicit inputs of the captured runs are recorded; host paths, timings and machine identifiers are absent."
+  ],
+  "cases": [
+    {
+      "id": "image-names/standard-listing",
+      "group": "image-names",
+      "sourceTest": "native-image-retention.unit.test.ts: imageNames: reads one name per line, keeps the untagged marker, and drops a line it cannot read",
+      "operation": "imageNames",
+      "input": {
+        "output": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\na1b2c3d4e5f6 localhost/git-policy-native-test:coordinator-tokio-062\n0f0f0f0f0f0f <none>:<none>\n999999999999 localhost/git-policy-native-test-base:9c2c03d16a57-97221c29742b\n\nno-name-here"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          {
+            "id": "a1b2c3d4e5f6",
+            "repository": "localhost/git-policy-native-test",
+            "tag": "development"
+          },
+          {
+            "id": "a1b2c3d4e5f6",
+            "repository": "localhost/git-policy-native-test",
+            "tag": "coordinator-tokio-062"
+          },
+          {
+            "id": "0f0f0f0f0f0f",
+            "repository": "<none>",
+            "tag": "<none>"
+          },
+          {
+            "id": "999999999999",
+            "repository": "localhost/git-policy-native-test-base",
+            "tag": "9c2c03d16a57-97221c29742b"
+          }
+        ]
+      }
+    },
+    {
+      "id": "image-names/trims-and-keeps-first-space",
+      "group": "image-names",
+      "sourceTest": "native-image-retention.unit.test.ts: imageNames: trims each line and splits at the first space, leaving extra whitespace in the name",
+      "operation": "imageNames",
+      "input": {
+        "output": "  abc   repo:tag  \nabc\trepo:tag\nabc\t repo:tag"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          {
+            "id": "abc",
+            "repository": "  repo",
+            "tag": "tag"
+          },
+          {
+            "id": "abc\t",
+            "repository": "repo",
+            "tag": "tag"
+          }
+        ]
+      }
+    },
+    {
+      "id": "image-names/colon-in-repository",
+      "group": "image-names",
+      "sourceTest": "native-image-retention.unit.test.ts: imageNames: splits repository and tag at the last colon",
+      "operation": "imageNames",
+      "input": {
+        "output": "id registry:5000/team/repo:tag\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          {
+            "id": "id",
+            "repository": "registry:5000/team/repo",
+            "tag": "tag"
+          }
+        ]
+      }
+    },
+    {
+      "id": "image-names/drops-malformed-lines",
+      "group": "image-names",
+      "sourceTest": "native-image-retention.unit.test.ts: imageNames: drops an empty line, a line without a space and a line without a colon",
+      "operation": "imageNames",
+      "input": {
+        "output": "\n   \nno-name-here\nabc\nid \nid repo\nid :tag\nid repo:\n id repo"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          {
+            "id": "id",
+            "repository": "",
+            "tag": "tag"
+          },
+          {
+            "id": "id",
+            "repository": "repo",
+            "tag": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "image-names/crlf-and-javascript-whitespace",
+      "group": "image-names",
+      "sourceTest": "native-image-retention.unit.test.ts: imageNames: trims carriage returns and JavaScript whitespace around each line",
+      "operation": "imageNames",
+      "input": {
+        "output": "﻿id repo:tag\r\n id2 repo2:tag2 \n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          {
+            "id": "id",
+            "repository": "repo",
+            "tag": "tag"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unnamed-image/untagged-marker-only",
+      "group": "unnamed-image",
+      "sourceTest": "native-image-retention.unit.test.ts: isUnnamedImage: holds for an image only the untagged marker names",
+      "operation": "isUnnamedImage",
+      "input": {
+        "listing": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\na1b2c3d4e5f6 localhost/git-policy-native-test:coordinator-tokio-062\n0f0f0f0f0f0f <none>:<none>\n999999999999 localhost/git-policy-native-test-base:9c2c03d16a57-97221c29742b\n\nno-name-here",
+        "id": "0f0f0f0f0f0f"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": true
+      }
+    },
+    {
+      "id": "unnamed-image/another-tag-still-names-it",
+      "group": "unnamed-image",
+      "sourceTest": "native-image-retention.unit.test.ts: isUnnamedImage: fails while another tag still names the image",
+      "operation": "isUnnamedImage",
+      "input": {
+        "listing": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\na1b2c3d4e5f6 localhost/git-policy-native-test:coordinator-tokio-062\n0f0f0f0f0f0f <none>:<none>\n999999999999 localhost/git-policy-native-test-base:9c2c03d16a57-97221c29742b\n\nno-name-here",
+        "id": "a1b2c3d4e5f6"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": false
+      }
+    },
+    {
+      "id": "unnamed-image/absent-from-store",
+      "group": "unnamed-image",
+      "sourceTest": "native-image-retention.unit.test.ts: isUnnamedImage: fails for an ID the store no longer lists",
+      "operation": "isUnnamedImage",
+      "input": {
+        "listing": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\na1b2c3d4e5f6 localhost/git-policy-native-test:coordinator-tokio-062\n0f0f0f0f0f0f <none>:<none>\n999999999999 localhost/git-policy-native-test-base:9c2c03d16a57-97221c29742b\n\nno-name-here",
+        "id": "ffffffffffff"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": false
+      }
+    },
+    {
+      "id": "unnamed-image/repeated-untagged-entries",
+      "group": "unnamed-image",
+      "sourceTest": "native-image-retention.unit.test.ts: isUnnamedImage: holds when every entry of the ID is the untagged marker",
+      "operation": "isUnnamedImage",
+      "input": {
+        "listing": "abc <none>:<none>\nabc <none>:<none>\n",
+        "id": "abc"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": true
+      }
+    },
+    {
+      "id": "unnamed-image/other-untagged-tag",
+      "group": "unnamed-image",
+      "sourceTest": "native-image-retention.unit.test.ts: isUnnamedImage: fails when a name has the untagged repository but another tag",
+      "operation": "isUnnamedImage",
+      "input": {
+        "listing": "abc <none>:other\n",
+        "id": "abc"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": false
+      }
+    },
+    {
+      "id": "unnamed-image/empty-store",
+      "group": "unnamed-image",
+      "sourceTest": "native-image-retention.unit.test.ts: isUnnamedImage: fails in an empty store",
+      "operation": "isUnnamedImage",
+      "input": {
+        "listing": "",
+        "id": "abc"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": false
+      }
+    },
+    {
+      "id": "images-to-remove/replaced-image-left-untagged",
+      "group": "images-to-remove",
+      "sourceTest": "native-image-retention.unit.test.ts: imagesToRemove: removes the image the build left untagged behind its tag",
+      "operation": "imagesToRemove",
+      "input": {
+        "beforeOutput": "0f0f0f0f0f0f localhost/git-policy-native-test:development\n",
+        "afterOutput": "b2c3d4e5f6a1 localhost/git-policy-native-test:development\n0f0f0f0f0f0f <none>:<none>",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "0f0f0f0f0f0f"
+        ]
+      }
+    },
+    {
+      "id": "images-to-remove/foreign-tag-keeps-image",
+      "group": "images-to-remove",
+      "sourceTest": "native-image-retention.unit.test.ts: imagesToRemove: keeps an image another tag still names",
+      "operation": "imagesToRemove",
+      "input": {
+        "beforeOutput": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\n",
+        "afterOutput": "b2c3d4e5f6a1 localhost/git-policy-native-test:development\na1b2c3d4e5f6 localhost/git-policy-native-test:coordinator-tokio-062",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": []
+      }
+    },
+    {
+      "id": "images-to-remove/build-reused-same-image",
+      "group": "images-to-remove",
+      "sourceTest": "native-image-retention.unit.test.ts: imagesToRemove: keeps the image when the build reused the one the tag already carried",
+      "operation": "imagesToRemove",
+      "input": {
+        "beforeOutput": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\n",
+        "afterOutput": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\n",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": []
+      }
+    },
+    {
+      "id": "images-to-remove/tag-carried-no-image",
+      "group": "images-to-remove",
+      "sourceTest": "native-image-retention.unit.test.ts: imagesToRemove: removes nothing when no image carried the tag before the build",
+      "operation": "imagesToRemove",
+      "input": {
+        "beforeOutput": "",
+        "afterOutput": "b2c3d4e5f6a1 localhost/git-policy-native-test:development\n0f0f0f0f0f0f <none>:<none>",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": []
+      }
+    },
+    {
+      "id": "images-to-remove/current-name-still-holds-candidate",
+      "group": "images-to-remove",
+      "sourceTest": "native-image-retention.unit.test.ts: imagesToRemove: keeps a candidate the tag still carries after the build",
+      "operation": "imagesToRemove",
+      "input": {
+        "beforeOutput": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\n",
+        "afterOutput": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\na1b2c3d4e5f6 <none>:<none>",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": []
+      }
+    },
+    {
+      "id": "images-to-remove/two-carried-images-in-order",
+      "group": "images-to-remove",
+      "sourceTest": "native-image-retention.unit.test.ts: imagesToRemove: keeps carried order for two untagged replaced IDs",
+      "operation": "imagesToRemove",
+      "input": {
+        "beforeOutput": "111111111111 localhost/git-policy-native-test:development\n222222222222 localhost/git-policy-native-test:development",
+        "afterOutput": "333333333333 localhost/git-policy-native-test:development\n111111111111 <none>:<none>\n222222222222 <none>:<none>",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "111111111111",
+          "222222222222"
+        ]
+      }
+    },
+    {
+      "id": "images-to-remove/after-empty-keeps-everything",
+      "group": "images-to-remove",
+      "sourceTest": "native-image-retention.unit.test.ts: imagesToRemove: removes nothing when the ID is absent from the after listing",
+      "operation": "imagesToRemove",
+      "input": {
+        "beforeOutput": "111111111111 localhost/git-policy-native-test:development\n",
+        "afterOutput": "",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": []
+      }
+    },
+    {
+      "id": "images-to-remove/repeated-carried-id-preserved",
+      "group": "images-to-remove",
+      "sourceTest": "native-image-retention.unit.test.ts: imagesToRemove: preserves duplicate carried IDs the filter passes",
+      "operation": "imagesToRemove",
+      "input": {
+        "beforeOutput": "111111111111 localhost/git-policy-native-test:development\n111111111111 localhost/git-policy-native-test:development",
+        "afterOutput": "333333333333 localhost/git-policy-native-test:development\n111111111111 <none>:<none>",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "111111111111",
+          "111111111111"
+        ]
+      }
+    },
+    {
+      "id": "images-to-remove/malformed-before-line-ignored",
+      "group": "images-to-remove",
+      "sourceTest": "native-image-retention.unit.test.ts: imagesToRemove: ignores a malformed before line while keeping readable named entries",
+      "operation": "imagesToRemove",
+      "input": {
+        "beforeOutput": "no-name-here\n111111111111 localhost/git-policy-native-test:development\n222222222222 localhost/git-policy-native-test:development",
+        "afterOutput": "333333333333 localhost/git-policy-native-test:development\n111111111111 localhost/git-policy-native-test:coordinator-tokio-062\n222222222222 <none>:<none>",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "222222222222"
+        ]
+      }
+    },
+    {
+      "id": "local-image-names/listing-success",
+      "group": "local-image-names",
+      "sourceTest": "native-image-retention.ts: localImageNames: asks podman images for ID and name and parses its listing",
+      "operation": "localImageNames",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\na1b2c3d4e5f6 localhost/git-policy-native-test:coordinator-tokio-062\n0f0f0f0f0f0f <none>:<none>\n999999999999 localhost/git-policy-native-test-base:9c2c03d16a57-97221c29742b\n\nno-name-here\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "names": [
+            {
+              "id": "a1b2c3d4e5f6",
+              "repository": "localhost/git-policy-native-test",
+              "tag": "development"
+            },
+            {
+              "id": "a1b2c3d4e5f6",
+              "repository": "localhost/git-policy-native-test",
+              "tag": "coordinator-tokio-062"
+            },
+            {
+              "id": "0f0f0f0f0f0f",
+              "repository": "<none>",
+              "tag": "<none>"
+            },
+            {
+              "id": "999999999999",
+              "repository": "localhost/git-policy-native-test-base",
+              "tag": "9c2c03d16a57-97221c29742b"
+            }
+          ],
+          "invocations": [
+            [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "local-image-names/nonzero-keeps-listing",
+      "group": "local-image-names",
+      "sourceTest": "native-image-retention.ts: localImageNames: allows a failed listing and parses whatever standard output it printed",
+      "operation": "localImageNames",
+      "input": {
+        "outcome": {
+          "status": 125,
+          "stdout": "abc localhost/git-policy-native-test:development\n",
+          "stderr": "podman refused\n"
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "names": [
+            {
+              "id": "abc",
+              "repository": "localhost/git-policy-native-test",
+              "tag": "development"
+            }
+          ],
+          "invocations": [
+            [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "local-image-names/nonzero-empty-output",
+      "group": "local-image-names",
+      "sourceTest": "native-image-retention.ts: localImageNames: answers an empty store when podman fails with no standard output",
+      "operation": "localImageNames",
+      "input": {
+        "outcome": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "no store\n"
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "names": [],
+          "invocations": [
+            [
+              "images",
+              "--format",
+              "{{.ID}} {{.Repository}}:{{.Tag}}"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "local-image-names/start-failure-refuses",
+      "group": "local-image-names",
+      "sourceTest": "native-image-retention.ts: localImageNames: refuses when podman cannot start or its output cannot be read",
+      "operation": "localImageNames",
+      "input": {
+        "startFailure": true
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "podman images could not start or its output could not be read."
+      }
+    },
+    {
+      "id": "scratch/default-base-relative-path",
+      "group": "scratch",
+      "sourceTest": "native-container-scratch.unit.test.ts: nativeScratchBase",
+      "operation": "nativeScratchBase",
+      "input": {
+        "repositoryRelative": true
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "package/git-policy/cli/node_modules/.monochromatic"
+      }
+    },
+    {
+      "id": "scratch/overlapping-runs-keep-own-context",
+      "group": "scratch",
+      "sourceTest": "native-container-scratch.unit.test.ts: createNativeContext keeps overlapping runs separate and leaves no empty Git parent beside the logs",
+      "operation": "createNativeContext",
+      "input": {
+        "scenario": "overlapping",
+        "base": ".monochromatic",
+        "prefix": "monochromatic-git-policy-cli-test-",
+        "keepFile": "keep.log"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "baseAbsentBefore": true,
+          "firstParentIsBase": true,
+          "secondParentIsBase": true,
+          "firstHasPrefix": true,
+          "secondHasPrefix": true,
+          "contextsDistinct": true,
+          "entriesWhileBoth": [
+            "<first>",
+            "<second>",
+            "keep.log"
+          ],
+          "entriesAfterSecond": [
+            "<first>",
+            "keep.log"
+          ],
+          "entriesAfterAll": [
+            "keep.log"
+          ],
+          "firstRemoved": true,
+          "secondRemoved": true,
+          "baseRemains": true
+        }
+      }
+    },
+    {
+      "id": "scratch/base-is-a-file-refuses",
+      "group": "scratch",
+      "sourceTest": "native-container-scratch.unit.test.ts: createNativeContext rejection on an unusable base",
+      "operation": "createNativeContext",
+      "input": {
+        "scenario": "base-is-file",
+        "base": "blocked",
+        "prefix": "image-retention-test-"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "Error",
+        "code": "EEXIST"
+      }
+    },
+    {
+      "id": "gate-identity/run-label-name",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.ts: gateRunLabelName",
+      "operation": "gateRunLabelName",
+      "input": {},
+      "expected": {
+        "kind": "ok",
+        "value": "dev.monochromatic.git-policy.gate-run"
+      }
+    },
+    {
+      "id": "gate-identity/run-id-last-segment",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateRunIdOf",
+      "operation": "gateRunIdOf",
+      "input": {
+        "evidenceDirectory": "/repo/target/verification/native-HZPg8O"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "native-HZPg8O"
+      }
+    },
+    {
+      "id": "gate-identity/run-id-trailing-slash",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateRunIdOf",
+      "operation": "gateRunIdOf",
+      "input": {
+        "evidenceDirectory": "/repo/target/verification/native-HZPg8O/"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "native-HZPg8O"
+      }
+    },
+    {
+      "id": "gate-identity/run-id-bare-word",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateRunIdOf",
+      "operation": "gateRunIdOf",
+      "input": {
+        "evidenceDirectory": "native-HZPg8O"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "native-HZPg8O"
+      }
+    },
+    {
+      "id": "gate-identity/run-id-empty",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateRunIdOf",
+      "operation": "gateRunIdOf",
+      "input": {
+        "evidenceDirectory": ""
+      },
+      "expected": {
+        "kind": "ok",
+        "value": ""
+      }
+    },
+    {
+      "id": "gate-identity/run-id-root",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateRunIdOf",
+      "operation": "gateRunIdOf",
+      "input": {
+        "evidenceDirectory": "/"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": ""
+      }
+    },
+    {
+      "id": "gate-identity/run-id-double-slashes",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateRunIdOf",
+      "operation": "gateRunIdOf",
+      "input": {
+        "evidenceDirectory": "/repo//target//verification//"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "verification"
+      }
+    },
+    {
+      "id": "gate-identity/run-id-dot-dot",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateRunIdOf",
+      "operation": "gateRunIdOf",
+      "input": {
+        "evidenceDirectory": "/repo/target/.."
+      },
+      "expected": {
+        "kind": "ok",
+        "value": ".."
+      }
+    },
+    {
+      "id": "gate-identity/identity-suite-native-HZPg8O",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateContainerIdentityOf",
+      "operation": "gateContainerIdentityOf",
+      "input": {
+        "runId": "native-HZPg8O",
+        "role": "suite"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "role": "suite",
+          "name": "gpc-gate-native-HZPg8O-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        }
+      }
+    },
+    {
+      "id": "gate-identity/arguments-suite-native-HZPg8O",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateContainerArgumentsOf",
+      "operation": "gateContainerArgumentsOf",
+      "input": {
+        "runId": "native-HZPg8O",
+        "role": "suite"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "--name",
+          "gpc-gate-native-HZPg8O-suite",
+          "--label",
+          "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        ]
+      }
+    },
+    {
+      "id": "gate-identity/identity-clippy-native-HZPg8O",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateContainerIdentityOf",
+      "operation": "gateContainerIdentityOf",
+      "input": {
+        "runId": "native-HZPg8O",
+        "role": "clippy"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "role": "clippy",
+          "name": "gpc-gate-native-HZPg8O-clippy",
+          "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        }
+      }
+    },
+    {
+      "id": "gate-identity/arguments-clippy-native-HZPg8O",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateContainerArgumentsOf",
+      "operation": "gateContainerArgumentsOf",
+      "input": {
+        "runId": "native-HZPg8O",
+        "role": "clippy"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "--name",
+          "gpc-gate-native-HZPg8O-clippy",
+          "--label",
+          "dev.monochromatic.git-policy.gate-run=native-HZPg8O"
+        ]
+      }
+    },
+    {
+      "id": "gate-identity/identity-suite-native-OTHER1",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateContainerIdentityOf",
+      "operation": "gateContainerIdentityOf",
+      "input": {
+        "runId": "native-OTHER1",
+        "role": "suite"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "role": "suite",
+          "name": "gpc-gate-native-OTHER1-suite",
+          "label": "dev.monochromatic.git-policy.gate-run=native-OTHER1"
+        }
+      }
+    },
+    {
+      "id": "gate-identity/arguments-suite-native-OTHER1",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateContainerArgumentsOf",
+      "operation": "gateContainerArgumentsOf",
+      "input": {
+        "runId": "native-OTHER1",
+        "role": "suite"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "--name",
+          "gpc-gate-native-OTHER1-suite",
+          "--label",
+          "dev.monochromatic.git-policy.gate-run=native-OTHER1"
+        ]
+      }
+    },
+    {
+      "id": "gate-identity/run-line",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateRunLineOf",
+      "operation": "gateRunLineOf",
+      "input": {
+        "runId": "native-HZPg8O"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "Gate run id native-HZPg8O: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=native-HZPg8O, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=native-HZPg8O` lists exactly this run's containers and no other session's."
+      }
+    },
+    {
+      "id": "gate-identity/run-line-foreign",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateRunLineOf",
+      "operation": "gateRunLineOf",
+      "input": {
+        "runId": "native-OTHER1"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "Gate run id native-OTHER1: every container this gate starts carries the label dev.monochromatic.git-policy.gate-run=native-OTHER1, so `podman ps --filter label=dev.monochromatic.git-policy.gate-run=native-OTHER1` lists exactly this run's containers and no other session's."
+      }
+    },
+    {
+      "id": "gate-identity/container-line-suite",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateContainerLineOf",
+      "operation": "gateContainerLineOf",
+      "input": {
+        "runId": "native-HZPg8O",
+        "role": "suite",
+        "cidFile": "target/verification/native-HZPg8O/suite.cid"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file target/verification/native-HZPg8O/suite.cid"
+      }
+    },
+    {
+      "id": "gate-identity/container-id-line-suite",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateContainerIdLineOf",
+      "operation": "gateContainerIdLineOf",
+      "input": {
+        "runId": "native-HZPg8O",
+        "role": "suite",
+        "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+      }
+    },
+    {
+      "id": "gate-identity/container-not-created-line-suite",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateContainerNotCreatedLineOf",
+      "operation": "gateContainerNotCreatedLineOf",
+      "input": {
+        "runId": "native-HZPg8O",
+        "role": "suite",
+        "cidFile": "target/verification/native-HZPg8O/suite.cid"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "Gate container suite: its client ended before writing an ID to target/verification/native-HZPg8O/suite.cid, so it created no container, and podman's own failure is what the gate refuses with."
+      }
+    },
+    {
+      "id": "gate-identity/container-no-id-line-120000",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateContainerNoIdLineOf",
+      "operation": "gateContainerNoIdLineOf",
+      "input": {
+        "runId": "native-HZPg8O",
+        "role": "suite",
+        "cidFile": "target/verification/native-HZPg8O/suite.cid",
+        "waitedMilliseconds": 120000
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "Gate container suite: no ID reached target/verification/native-HZPg8O/suite.cid in 120000 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+      }
+    },
+    {
+      "id": "gate-identity/container-no-id-line-0",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateContainerNoIdLineOf",
+      "operation": "gateContainerNoIdLineOf",
+      "input": {
+        "runId": "native-HZPg8O",
+        "role": "suite",
+        "cidFile": "target/verification/native-HZPg8O/suite.cid",
+        "waitedMilliseconds": 0
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "Gate container suite: no ID reached target/verification/native-HZPg8O/suite.cid in 0 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+      }
+    },
+    {
+      "id": "gate-identity/container-no-id-line-20",
+      "group": "gate-identity",
+      "sourceTest": "native-gate-container-identity.unit.test.ts: gateContainerNoIdLineOf",
+      "operation": "gateContainerNoIdLineOf",
+      "input": {
+        "runId": "native-HZPg8O",
+        "role": "suite",
+        "cidFile": "target/verification/native-HZPg8O/suite.cid",
+        "waitedMilliseconds": 20
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "Gate container suite: no ID reached target/verification/native-HZPg8O/suite.cid in 20 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+      }
+    },
+    {
+      "id": "container-id-file/deadline-constant",
+      "group": "container-id-file",
+      "sourceTest": "native-gate-container.unit.test.ts: containerIdDeadlineMilliseconds",
+      "operation": "containerIdDeadlineMilliseconds",
+      "input": {},
+      "expected": {
+        "kind": "ok",
+        "value": 120000
+      }
+    },
+    {
+      "id": "container-id-file/written-before-look",
+      "group": "container-id-file",
+      "sourceTest": "native-gate-container.unit.test.ts: containerIdWhenWritten: answers at once with an ID its client wrote before this wait looked",
+      "operation": "containerIdWhenWritten",
+      "input": {
+        "fileState": "written",
+        "ended": "pending",
+        "wait": "none",
+        "recordWaitCalls": true
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "kind": "written",
+          "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+          "waitMillisecondsCalled": []
+        }
+      }
+    },
+    {
+      "id": "container-id-file/written-during-wait",
+      "group": "container-id-file",
+      "sourceTest": "native-gate-container.unit.test.ts: containerIdWhenWritten: reads an ID its client writes while the gate waits",
+      "operation": "containerIdWhenWritten",
+      "input": {
+        "fileState": "missing",
+        "ended": "pending",
+        "wait": "write-id",
+        "recordWaitCalls": true
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "kind": "written",
+          "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+          "waitMillisecondsCalled": [
+            25
+          ]
+        }
+      }
+    },
+    {
+      "id": "container-id-file/ends-with-id-written-before-race",
+      "group": "container-id-file",
+      "sourceTest": "native-gate-container.unit.test.ts: containerIdWhenWritten: looks once more when the client ended, so an ID written before it ended is read",
+      "operation": "containerIdWhenWritten",
+      "input": {
+        "fileState": "missing",
+        "ended": "resolved",
+        "wait": "write-id",
+        "recordWaitCalls": true
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "kind": "written",
+          "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+          "waitMillisecondsCalled": [
+            25
+          ]
+        }
+      }
+    },
+    {
+      "id": "container-id-file/client-ended-without-id",
+      "group": "container-id-file",
+      "sourceTest": "native-gate-container.unit.test.ts: containerIdWhenWritten: answers that the client ended when no ID was ever written",
+      "operation": "containerIdWhenWritten",
+      "input": {
+        "fileState": "missing",
+        "ended": "resolved",
+        "wait": "return",
+        "recordWaitCalls": true
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "kind": "client-ended",
+          "waitMillisecondsCalled": [
+            25
+          ]
+        }
+      }
+    },
+    {
+      "id": "container-id-file/empty-file-client-ended",
+      "group": "container-id-file",
+      "sourceTest": "native-gate-container.unit.test.ts: containerIdWhenWritten: treats an empty file as no ID and answers that the client ended",
+      "operation": "containerIdWhenWritten",
+      "input": {
+        "fileState": "empty",
+        "ended": "resolved",
+        "wait": "return",
+        "recordWaitCalls": true
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "kind": "client-ended",
+          "waitMillisecondsCalled": [
+            25
+          ]
+        }
+      }
+    },
+    {
+      "id": "container-id-file/whitespace-trimmed",
+      "group": "container-id-file",
+      "sourceTest": "native-gate-container.unit.test.ts: containerIdWhenWritten: trims the ID file with JavaScript whitespace rules",
+      "operation": "containerIdWhenWritten",
+      "input": {
+        "fileState": "written",
+        "fileContent": " \t3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\r\n\n ",
+        "ended": "pending",
+        "wait": "none",
+        "recordWaitCalls": true
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "kind": "written",
+          "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+          "waitMillisecondsCalled": []
+        }
+      }
+    },
+    {
+      "id": "container-id-file/deadline",
+      "group": "container-id-file",
+      "sourceTest": "native-gate-container.unit.test.ts: containerIdWhenWritten: answers at its own bound when the client neither ends nor writes an ID",
+      "operation": "containerIdWhenWritten",
+      "input": {
+        "fileState": "missing",
+        "ended": "pending",
+        "wait": "default",
+        "deadlineMilliseconds": 20
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "kind": "deadline"
+        }
+      }
+    },
+    {
+      "id": "container-id-file/unreadable-directory-refuses",
+      "group": "container-id-file",
+      "sourceTest": "native-gate-container.unit.test.ts: containerIdWhenWritten: refuses to name a container when its ID file is there and cannot be read",
+      "operation": "containerIdWhenWritten",
+      "input": {
+        "fileState": "directory",
+        "ended": "pending",
+        "wait": "none"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "NativeVerificationError",
+        "message": "The ID file <root>/cid of this gate's container is there and could not be read, so the container cannot be named by its ID: <os error>"
+      }
+    },
+    {
+      "id": "container-id-file/announce-written",
+      "group": "container-id-file",
+      "sourceTest": "native-gate-container.unit.test.ts: announceContainerId: prints the ID its client wrote and hands it to the run as soon as it is read",
+      "operation": "announceContainerId",
+      "input": {
+        "fileState": "written",
+        "ended": "pending"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "lines": [
+            "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+          ],
+          "started": [
+            "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+          ]
+        }
+      }
+    },
+    {
+      "id": "container-id-file/announce-client-ended",
+      "group": "container-id-file",
+      "sourceTest": "native-gate-container.unit.test.ts: announceContainerId: prints that a client which ended before writing an ID created no container",
+      "operation": "announceContainerId",
+      "input": {
+        "fileState": "missing",
+        "ended": "resolved"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "lines": [
+            "Gate container suite: its client ended before writing an ID to <root>/suite.cid, so it created no container, and podman's own failure is what the gate refuses with."
+          ],
+          "started": []
+        }
+      }
+    },
+    {
+      "id": "container-id-file/announce-deadline",
+      "group": "container-id-file",
+      "sourceTest": "native-gate-container.unit.test.ts: announceContainerId: prints the name and label left to stop a container by when no ID arrived in the time it waited",
+      "operation": "announceContainerId",
+      "input": {
+        "fileState": "missing",
+        "ended": "pending",
+        "deadlineMilliseconds": 20
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "lines": [
+            "Gate container suite: no ID reached <root>/suite.cid in 20 ms, so this container is known by its name gpc-gate-native-HZPg8O-suite and its label dev.monochromatic.git-policy.gate-run=native-HZPg8O alone."
+          ],
+          "started": []
+        }
+      }
+    }
+  ]
+}
