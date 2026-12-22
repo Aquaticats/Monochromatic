@@ -1,0 +1,42 @@
+{
+  "about": "The TypeScript capped scope run of a command whose status and both streams are read, with its program and script forwarded after the systemd separator.",
+  "source": "package/git-policy/cli/bin/native-capped-scope-command.unit.test.ts",
+  "capturedProbe": "keep/ts-probe-caps-and-args.json",
+  "name": "gpc-check-unit-test-20261111T133700-0500",
+  "caps": {
+    "unitCpuQuota": "800%",
+    "unitMemoryMax": "5G",
+    "unitTasksMax": 1024,
+    "unitIoWeight": 1
+  },
+  "deadlineMilliseconds": 60000,
+  "behavior": "write-and-exit-3",
+  "tsScript": "process.stdout.write(\"the check ran\\n\"); process.stderr.write(\"and said why\\n\"); process.exit(3);",
+  "expected": {
+    "status": 3,
+    "timedOut": false,
+    "stdout": "the check ran\n",
+    "stderr": "and said why\n",
+    "start": [
+      "--user",
+      "--scope",
+      "--quiet",
+      "--expand-environment=no",
+      "--slice=app.slice",
+      "--unit=gpc-check-unit-test-20261111T133700-0500",
+      "--property=CPUQuota=800%",
+      "--property=MemoryMax=5G",
+      "--property=TasksMax=1024",
+      "--property=IOWeight=1",
+      "--",
+      "<node>",
+      "-e",
+      "write-and-exit-3"
+    ],
+    "tsScriptAfterSeparator": [
+      "<node>",
+      "-e",
+      "process.stdout.write(\"the check ran\\n\"); process.stderr.write(\"and said why\\n\"); process.exit(3);"
+    ]
+  }
+}

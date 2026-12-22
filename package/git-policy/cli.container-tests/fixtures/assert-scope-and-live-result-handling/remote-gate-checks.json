@@ -1,0 +1,54 @@
+{
+  "about": "Captured TypeScript assertions for a checks call whose middle mark is missing and a whole gate with a green log and one red check.",
+  "sources": [
+    "package/git-policy/cli/bin/a-checks-call-whose-script-passed-a-mark-that-did-not.unit.test.ts",
+    "package/git-policy/cli/bin/a-whole-gate-whose-test-unit-check-exits-1-ends-non-zero.unit.test.ts"
+  ],
+  "capturedProbe": "keep/ts-probe-behavior.json",
+  "checksStampSeconds": 1796091005,
+  "tasks": [
+    "test.unit",
+    "lint.types",
+    "lint.oxlint"
+  ],
+  "cases": [
+    {
+      "name": "checks-call-missing-middle-mark",
+      "step": "checks",
+      "gateLogStatus": null,
+      "checksStatuses": [
+        0,
+        null,
+        0
+      ],
+      "expected": {
+        "status": 1,
+        "stdoutLines": [
+          "check test.unit: exit 0",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: exit 0"
+        ]
+      }
+    },
+    {
+      "name": "whole-gate-green-log-red-test-unit",
+      "step": "gate",
+      "gateLogStatus": 0,
+      "checksStatuses": [
+        1,
+        0,
+        0
+      ],
+      "expected": {
+        "status": 1,
+        "stdoutContains": [
+          "check test.unit: exit 1, so this gate is not green",
+          "check lint.types: exit 0",
+          "check lint.oxlint: exit 0",
+          "gate status: 0",
+          "pid-namespace controls: 4 of 4 passed"
+        ]
+      }
+    }
+  ]
+}

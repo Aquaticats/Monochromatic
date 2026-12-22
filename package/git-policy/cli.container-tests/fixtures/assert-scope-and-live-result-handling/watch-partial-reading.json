@@ -1,0 +1,70 @@
+{
+  "about": "A held read at pids.events.local, then the control group goes away; the watch keeps the whole sample read before it.",
+  "source": "package/git-policy/cli/bin/native-check-scope-watch-accounting.unit.test.ts",
+  "capturedProbe": "keep/ts-probe-behavior-2.json",
+  "pollMilliseconds": 20,
+  "heldFile": "pids.events.local",
+  "initialEntries": [
+    {
+      "kind": "file",
+      "path": "pids.current",
+      "text": "30\n"
+    },
+    {
+      "kind": "file",
+      "path": "pids.peak",
+      "text": "434\n"
+    },
+    {
+      "kind": "file",
+      "path": "pids.max",
+      "text": "1024\n"
+    },
+    {
+      "kind": "file",
+      "path": "pids.events",
+      "text": "max 9\n"
+    },
+    {
+      "kind": "file",
+      "path": "memory.current",
+      "text": "893263872\n"
+    },
+    {
+      "kind": "file",
+      "path": "memory.peak",
+      "text": "1953531904\n"
+    },
+    {
+      "kind": "file",
+      "path": "memory.max",
+      "text": "4294967296\n"
+    },
+    {
+      "kind": "file",
+      "path": "memory.events",
+      "text": "low 0\nhigh 0\nmax 1\noom 5\noom_kill 5\noom_group_kill 0\n"
+    },
+    {
+      "kind": "file",
+      "path": "memory.events.local",
+      "text": "low 0\nhigh 0\nmax 0\noom 2\noom_kill 2\noom_group_kill 0\n"
+    },
+    {
+      "kind": "file",
+      "path": "cpu.max",
+      "text": "800000 100000\n"
+    },
+    {
+      "kind": "file",
+      "path": "cpu.stat",
+      "text": "usage_usec 76928181\nuser_usec 54543767\nsystem_usec 22384414\nnr_periods 160\nnr_throttled 68\nthrottled_usec 97294323\n"
+    }
+  ],
+  "expected": {
+    "pidsPeak": 434,
+    "pidsEventsMax": 9,
+    "memoryEventsOomKill": 2,
+    "nrThrottled": 68
+  }
+}

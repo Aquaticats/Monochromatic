@@ -1,0 +1,20 @@
+{
+  "about": "The exact TypeScript input with three unusable scope caps: empty CPU quota, zero task limit and disk weight above ten.",
+  "source": "package/git-policy/cli/bin/native-capped-scope-command.unit.test.ts",
+  "capturedProbe": "keep/ts-probe-caps-and-args.json",
+  "caps": {
+    "unitCpuQuota": "",
+    "unitMemoryMax": "4G",
+    "unitTasksMax": 0,
+    "unitIoWeight": 11
+  },
+  "problems": [
+    "--unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%.",
+    "--unit-tasks-max 0 is not a whole number from one.",
+    "--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+  ],
+  "checked": {
+    "name": "NativeGateError",
+    "message": "the check scope's caps cannot be used: --unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%.\n--unit-tasks-max 0 is not a whole number from one.\n--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+  }
+}

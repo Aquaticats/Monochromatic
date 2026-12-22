@@ -1,0 +1,14 @@
+{
+  "about": "Two answer folders for the same worktree stem at different commits; a reader names this gate's folder and never the other commit's.",
+  "source": "package/git-policy/cli/bin/native-check-answers.unit.test.ts",
+  "capturedProbe": "keep/ts-probe-behavior.json",
+  "gateUnit": "gpc-gate-under-test-on-0123456789-20261130T101500-0500",
+  "gateCommit": "0123456789",
+  "otherGateUnit": "gpc-gate-under-test-on-fedcba9876-20261130T110000-0500",
+  "otherGateCommit": "fedcba9876",
+  "worktree": "/w",
+  "tasks": [
+    "//package/a:test.unit",
+    "//package/a:lint.types"
+  ]
+}

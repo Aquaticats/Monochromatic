@@ -1,0 +1,49 @@
+{
+  "about": "The ts-checks deadline case: its one record of the stand-in systemd-run start and the one systemctl stop it was asked for.",
+  "source": "package/git-policy/cli/bin/native-ts-checks.unit.test.ts",
+  "capturedProbe": "keep/ts-probe-behavior-2.json",
+  "input": {
+    "args": [
+      "--deadline-seconds",
+      "1",
+      "//package/hangs"
+    ],
+    "extraEnvironment": {
+      "CHECK_TEST_HANG_TASK": "//package/hangs"
+    }
+  },
+  "expected": {
+    "status": 2,
+    "stdoutContains": [
+      "//package/hangs: stopped at its deadline, so the scope gpc-check-package-hangs-<stamp>-<token> was ended"
+    ],
+    "starts": [
+      [
+        "--user",
+        "--scope",
+        "--quiet",
+        "--expand-environment=no",
+        "--slice=app.slice",
+        "--unit=gpc-check-package-hangs-<stamp>-<token>",
+        "--property=CPUQuota=800%",
+        "--property=MemoryMax=5G",
+        "--property=TasksMax=1024",
+        "--property=IOWeight=1",
+        "--",
+        "pants",
+        "--no-pantsd",
+        "export-codegen",
+        "//package/hangs"
+      ]
+    ],
+    "stops": [
+      [
+        "--user",
+        "kill",
+        "--signal=SIGKILL",
+        "--kill-whom=all",
+        "gpc-check-package-hangs-<stamp>-<token>.scope"
+      ]
+    ]
+  }
+}

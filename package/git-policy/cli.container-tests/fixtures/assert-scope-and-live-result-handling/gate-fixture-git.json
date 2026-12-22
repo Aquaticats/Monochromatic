@@ -1,0 +1,13 @@
+{
+  "about": "The gate scope fixture's Git program and environment: the standing Git by absolute path, no session bus, and the fixture's own runtime directory.",
+  "source": "package/git-policy/cli/bin/native-gate-main-tip.unit.test.ts",
+  "capturedProbe": "keep/ts-probe-behavior.json",
+  "standingGitProgram": "/usr/bin/git",
+  "standingGitSearchPath": "/usr/bin:/bin",
+  "versionOutputMarker": "git version",
+  "wrapperName": "monochromatic-git-policy-cli",
+  "sourceFiles": [
+    "tests/gate_scope_corpus/gate_scope_git_fixture_support.rs",
+    "tests/gate_scope_corpus/gate_scope_fixture_support.rs"
+  ]
+}

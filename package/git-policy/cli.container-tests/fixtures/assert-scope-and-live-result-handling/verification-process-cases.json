@@ -1,0 +1,33 @@
+{
+  "about": "The native verification process controls: deadline refusal sentence and elapsed bound, process group ownership, successful and nonzero output under a bound, an escaped child holding output, and the build environment.",
+  "source": "package/git-policy/cli/bin/native-verification-process.unit.test.ts",
+  "capturedProbe": "keep/ts-probe-behavior.json and keep/ts-probe-behavior-2.json",
+  "shortDeadlineMilliseconds": 300,
+  "holdMilliseconds": 3000,
+  "deadlineElapsedBoundMilliseconds": 2500,
+  "deadlineSuccessOutput": "answered",
+  "deadlineNonzeroStatus": 2,
+  "deadlineNonzeroStderr": "refused\n",
+  "processGroupDeadlineMilliseconds": 5000,
+  "escapedDeadlineMilliseconds": 1500,
+  "escapedElapsedBoundMilliseconds": 30000,
+  "escapedChildHoldSeconds": 60,
+  "baseExpectedErrorName": "CommandStoppedAtItsDeadlineError",
+  "remoteExpectedErrorName": "NativeVerificationError",
+  "expectedMessageParts": [
+    "--eval",
+    "was still running after 300 ms"
+  ],
+  "tmpdir": "/dev/shm",
+  "oldTmpdir": "/old-tmp",
+  "inheritedMarkerValue": "kept-across-the-build",
+  "buildInspectOutput": "sha256:fixture-built-image-id",
+  "buildImageId": "fixture-built-image-id",
+  "sourceImage": "docker.io/cachyos/cachyos:latest",
+  "sourceImageId": "fixture-source-id",
+  "limits": {
+    "memory": "512m",
+    "cpus": 1,
+    "pidsLimit": 64
+  }
+}
