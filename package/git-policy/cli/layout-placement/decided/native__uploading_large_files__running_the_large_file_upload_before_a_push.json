@@ -1,0 +1,8 @@
+{
+  "native/uploading_large_files/running_the_large_file_upload_before_a_push/where_a_service_transfer_starts.rs": {
+    "crate": "cli",
+    "folder": "running_the_large_file_upload_before_a_push",
+    "file": "where_a_service_transfer_starts",
+    "why": "It chooses the working directory for the service's Git and Git LFS children while keeping the committing checkout available to the upload planner."
+  }
+}
