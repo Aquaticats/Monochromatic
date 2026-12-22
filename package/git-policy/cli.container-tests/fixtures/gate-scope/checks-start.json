@@ -1,5 +1,5 @@
 {
-  "about": "The checks unit started beside a gate, its arguments, record writing and start refusal.",
+  "about": "The checks unit started beside a gate, its arguments, record writing and start refusal. The recorded TypeScript did not pass --setenv=PATH, which was added on 2026-12-22 because the checks could not find pants.",
   "captureRevision": "2d62fe86f14607f7458401a242d814985ab8f450",
   "sources": [
     "package/git-policy/cli/bin/native-gate-checks-start.ts",
@@ -53,6 +53,7 @@
           "--collect",
           "--expand-environment=no",
           "--working-directory=/w",
+          "--setenv=PATH",
           "--property=CPUQuota=800%",
           "--property=MemoryMax=5G",
           "--property=TasksMax=1024",
@@ -94,6 +95,7 @@
           "--collect",
           "--expand-environment=no",
           "--working-directory=/w/${NAME}/$NAME/$$",
+          "--setenv=PATH",
           "--property=CPUQuota=400%",
           "--property=MemoryMax=5G",
           "--property=TasksMax=128",
@@ -143,6 +145,7 @@
             "--collect",
             "--expand-environment=no",
             "--working-directory=<root>/worktree",
+            "--setenv=PATH",
             "--property=CPUQuota=200%",
             "--property=MemoryMax=1G",
             "--property=TasksMax=256",
@@ -224,6 +227,7 @@
             "--collect",
             "--expand-environment=no",
             "--working-directory=<root>/worktree",
+            "--setenv=PATH",
             "--property=CPUQuota=200%",
             "--property=MemoryMax=1G",
             "--property=TasksMax=256",

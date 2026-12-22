@@ -8,6 +8,8 @@
 //! Files in this folder,
 //! each using only files listed before it:
 //!
+//! - `sweep_unmount_already_happened.rs`:
+//!   the answer to an unmount request whose clone is already unmounted.
 //! - `sweep_unmount_request_may_be_answered.rs`:
 //!   whether one durable unmount request's command still waits or a destruction plan names it.
 //! - `sweep_unmount_under_the_claim_end_record.rs`:
@@ -44,6 +46,9 @@
 //! ```ts
 //! process.exit(worktreeCloneMountHandler.run(words));
 //! ```
+/// The answer to a request whose clone is already unmounted.
+mod sweep_unmount_already_happened;
+
 /// Whether one durable unmount request may be answered.
 pub mod sweep_unmount_request_may_be_answered;
 

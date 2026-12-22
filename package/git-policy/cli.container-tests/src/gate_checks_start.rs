@@ -232,6 +232,15 @@ pub fn checks_unit_arguments(input: &StartChecksArgumentsInput<'_>) -> Vec<Strin
         String::from("--collect"),
         String::from("--expand-environment=no"),
         format!("--working-directory={}", input.worktree),
+        // What: `--setenv=PATH` tells `systemd-run` to copy its own search path.
+        // Why:  the user manager's does not hold `pants`,
+        //  so every check beside the first real gate failed to start.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // '--setenv=PATH',
+        // ```
+        String::from("--setenv=PATH"),
         format!("--property=CPUQuota={}", input.caps.unit_cpu_quota),
         format!("--property=MemoryMax={}", input.caps.unit_memory_max),
         format!("--property=TasksMax={}", input.caps.unit_tasks_max),

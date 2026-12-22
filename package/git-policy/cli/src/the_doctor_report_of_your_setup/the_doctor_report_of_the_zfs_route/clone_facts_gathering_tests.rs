@@ -130,6 +130,9 @@ struct ScriptedReads {
     mount_rows: Vec<MountFacts>,
     /// What stands at the registration's path.
     path_state: PathState,
+    /// The path of the slot's own `.git`,
+    /// and what stands there.
+    slot_git: (PathBuf, PathState),
     /// The registration's `gitdir` answer.
     gitdir: Reading<PathBuf>,
     /// The managed Git lock's state.
@@ -174,8 +177,20 @@ impl CloneFactsReads for ScriptedReads {
 
     fn path_state(
         &self,
-        _path: &Path,
+        path: &Path,
     ) -> PathState {
+        // What: the slot's `.git` has an answer of its own,
+        //  and every other path has the registration's.
+        // Why:  the report asks about both,
+        //  and a healthy slot holds a pointer file where the registration is a folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return path === slotGit.path ? slotGit.state : pathState;
+        // ```
+        if path == self.slot_git.0 {
+            return self.slot_git.1.clone();
+        }
         return self.path_state.clone();
     }
 
@@ -296,6 +311,10 @@ fn reads_of_the_healthy_clone(facts: &CloneFacts) -> ScriptedReads {
         readings: facts.state.readings.clone(),
         mount_rows: Vec::new(),
         path_state: facts.registration.at_the_path.clone(),
+        slot_git: (
+            facts.registration.slot_git.clone(),
+            facts.registration.slot_git_state.clone(),
+        ),
         gitdir: Reading::Read(
             facts
                 .registration
