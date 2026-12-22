@@ -117,6 +117,7 @@ use crate::concurrent_image_layers::ConcurrentImageLayers;
 /// ```
 use crate::concurrent_image_request::{
     ConcurrentImageRequest,
+    ConcurrentSuiteConsumer,
     native_image_containerfile,
     native_image_reference,
 };
@@ -341,11 +342,18 @@ fn build_image<L: ConcurrentImageLayers + ?Sized>(
     };
     let context = layers.create_build_context(IMAGE_CONTEXT_PREFIX)?;
     let package_root: PathBuf = request.locations.repository_root.join("package");
-    copy_end_to_end_snapshot(package_root.as_path(), context.path())?;
-    layers.vendor_dependencies(context.path(), request.working_directory)?;
+    let compiled = matches!(request.consumer, ConcurrentSuiteConsumer::RustEntry { .. });
+    let extra_manifest = if compiled {
+        crate::concurrent_image_programs::copy_compiled_suite_sources(&package_root, context.path())?;
+        Some(crate::concurrent_image_programs::SUITE_MANIFEST)
+    } else {
+        copy_end_to_end_snapshot(package_root.as_path(), context.path())?;
+        None
+    };
+    layers.vendor_dependencies(context.path(), request.working_directory, extra_manifest)?;
     let jobs: u64 = parallel_jobs(limits);
     let containerfile_text: String =
-        native_image_containerfile(&compile_base.id, &end_to_end_base.id, jobs);
+        native_image_containerfile(&compile_base.id, &end_to_end_base.id, jobs, compiled);
     let containerfile_path: PathBuf = context.path().join("Containerfile");
     if let Err(error) = std::fs::write(containerfile_path.as_path(), containerfile_text) {
         return Err(ConcurrentImageError::io(error.to_string()));
@@ -429,21 +437,23 @@ fn run_suite<L: ConcurrentImageLayers + ?Sized>(
         String::from("--env"),
         format!("E2E_GIT_VERSIONS={versions}"),
     ]);
-    let e2e_volume: PathBuf = resolve_lexically(request.working_directory, Path::new("e2e"));
-    let caught_volume: PathBuf = resolve_lexically(
-        request.working_directory,
-        Path::new("../../caught-value/core"),
-    );
-    arguments.extend([
-        String::from("--volume"),
-        format!("{}:/fixture/e2e:ro,z", path_text(e2e_volume.as_path())),
-        String::from("--volume"),
-        format!(
-            "{}:/fixture/caught-value:ro,z",
-            path_text(caught_volume.as_path())
-        ),
-        native_image_reference(request.environment),
-    ]);
+    match request.consumer {
+        ConcurrentSuiteConsumer::TypeScriptEntry => {
+            let e2e = resolve_lexically(request.working_directory, Path::new("e2e"));
+            let caught = resolve_lexically(request.working_directory, Path::new("../../caught-value/core"));
+            arguments.extend([
+                String::from("--volume"),
+                format!("{}:/fixture/e2e:ro,z", path_text(&e2e)),
+                String::from("--volume"),
+                format!("{}:/fixture/caught-value:ro,z", path_text(&caught)),
+            ]);
+        }
+        ConcurrentSuiteConsumer::RustEntry { .. } => {
+            // Killing a service can orphan Git processes. Podman's init reaps them throughout the run.
+            arguments.push(String::from("--init"));
+        }
+    }
+    arguments.push(native_image_reference(request.environment));
     arguments.extend(request.consumer.command_arguments());
     let command = TestBaseCommandRequest {
         program: String::from("podman"),

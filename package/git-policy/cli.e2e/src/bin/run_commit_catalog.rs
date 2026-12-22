@@ -2,6 +2,7 @@
 //! The outer command supplies the seed and selection through the existing environment.
 //! Git hooks and editors are sibling binaries. Report lines go to stdout and launch errors to stderr.
 
+use git_policy_cli_container_tests::concurrent_image_programs::TRACE_PATH;
 use git_policy_cli_container_tests::fuzz_command_environment::process_environment;
 use git_policy_cli_e2e::concurrent_catalog_consumer::{
     CONTAINER_WORK_ROOT, load_commit_shape_trace, run_concurrent_suite,
@@ -12,9 +13,6 @@ use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 use std::process::ExitCode;
-
-/// The image provides the versioned trace in the read-only suite fixture.
-const TRACE: &str = "/fixture/e2e/commit-shape-trace.json";
 
 /// Sample the entire unsigned seed range only when a seed was not supplied.
 /// The seed is printed by the consumer before it starts the scenarios.
@@ -38,7 +36,7 @@ async fn run() -> Result<(), String> {
     let supplied = environment.get("E2E_SEED").is_some_and(|text| return seed_is_supplied(text));
     let fresh = if supplied { None } else { Some(fresh_seed()?) };
     let runner = LiveCatalog::new(directory, environment.clone());
-    let trace = load_commit_shape_trace(Path::new(TRACE))?;
+    let trace = load_commit_shape_trace(Path::new(TRACE_PATH))?;
     let mut output = std::io::stdout().lock();
     run_concurrent_suite(
         &runner,

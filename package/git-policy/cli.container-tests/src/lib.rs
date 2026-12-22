@@ -1545,6 +1545,9 @@ pub mod source_snapshot_command;
 /// Wrapper crate snapshot entries and recursive verbatim-symlink copying.
 pub mod source_snapshot_wrapper;
 
+/// Build and install the Rust catalog and Git helpers inside the isolated image.
+pub mod concurrent_image_programs;
+
 /// Gate source snapshot with the repository settings and placement files.
 pub mod source_snapshot_test_tree;
 
