@@ -1154,3 +1154,40 @@ pub(crate) mod concurrent_git_read_test_repository;
 /// ```
 #[cfg(test)]
 pub(crate) mod concurrent_git_read_test_repository_recipe;
+
+/// What:
+///  Public entry point for the scenario helper port.
+/// Why:
+///  Scenario definitions import seed files,
+///  repository options,
+///  plans and worker helpers from one module matching the TypeScript helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { repositoryOptions, disjointPlans, runDisjointWorkers } from './scenario-helper-fixture.ts';
+/// ```
+pub mod scenario_worker_plans;
+
+/// What:
+///  Repository option defaults and deterministic seed file synthesis.
+/// Why:
+///  Scenario repository builders share the TypeScript helper's defaults and seed bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { seedTexts, repositoryOptions } from './scenario-helper-fixture.ts';
+/// ```
+pub mod scenario_worker_plans_repository_options;
+
+/// What:
+///  Disjoint worker plans,
+///  file rewrites and sequential or concurrent commit workers.
+/// Why:
+///  Concurrent scenario workloads start,
+///  finish and run explicit-path workers through these typed helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { disjointPlans, rewritePaths, startWorkers, finishAll } from './scenario-helper-fixture.ts';
+/// ```
+pub mod scenario_worker_plans_workers;
