@@ -978,6 +978,8 @@
         "base": "sha256:base-id",
         "testImage": "localhost/git-policy-native-test:capture",
         "buildStatus": 0,
+        "buildStdout": "",
+        "buildStderr": "",
         "imageId": "sha256:image-id\n"
       },
       "expected": {
@@ -1196,6 +1198,8 @@
         "base": "sha256:base-id",
         "testImage": "localhost/git-policy-native-test:failed",
         "buildStatus": 1,
+        "buildStdout": "",
+        "buildStderr": "compile failed\n",
         "imageId": "sha256:image-id\n"
       },
       "expected": {
@@ -1403,6 +1407,8 @@
         "base": "sha256:base-id",
         "testImage": "localhost/git-policy-native-test:empty",
         "buildStatus": 0,
+        "buildStdout": "",
+        "buildStderr": "",
         "imageId": " \n"
       },
       "expected": {
