@@ -37,7 +37,10 @@ use crate::concurrent_report_ledger_model::AttemptRecord;
 
 /// Import the live repository record types used by test helpers.
 /// What:
-///     `ScenarioRepository`, `RepositoryOptions`, `RepositoryWorktree`, `RepositoryHooks` and `ScenarioService` build one live record.
+///     `ScenarioRepository`,
+/// `RepositoryOptions`,
+/// `RepositoryWorktree`,
+/// `RepositoryHooks` and `ScenarioService` build one live record.
 /// Why:
 ///     The prepared commit and landing kill controls exercise the live repository argument shape.
 ///
@@ -102,7 +105,8 @@ pub(crate) struct FixtureSource {
 /// What:
 ///  The normalization limits a fixture document records.
 /// Why:
-///  Tests verify sorting, path replacement and injected clocks are declared rather than hidden.
+///  Tests verify sorting,
+///  path replacement and injected clocks are declared rather than hidden.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,7 +122,8 @@ pub(crate) struct FixtureNormalization {
 }
 
 /// What:
-///  A captured rejection outcome with error name, optional code and message.
+///  A captured rejection outcome with error name,
+///  optional code and message.
 /// Why:
 ///  Rejection controls compare the operating-system error class and deterministic failure text.
 ///
@@ -140,7 +145,8 @@ pub(crate) struct RejectionRecord {
 /// What:
 ///  One recorded stand-in invocation from the capture.
 /// Why:
-///  Prepared barrier cases compare the launched argument vector, directory and complete environment.
+///  Prepared barrier cases compare the launched argument vector,
+///  directory and complete environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -226,7 +232,9 @@ pub(crate) struct PreparedAttemptsCase {
 /// What:
 ///  Inputs of one captured captured-text expectation case.
 /// Why:
-///  Tests replay the caller name, path, attempts and intended text map.
+///  Tests replay the caller name,
+///  path,
+///  attempts and intended text map.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -314,7 +322,10 @@ pub(crate) struct StartInput {
 /// What:
 ///  Observed output of one captured startPreparedAttempt case.
 /// Why:
-///  Tests compare the directory files, arrival, finished attempt, ledger count and invocation records.
+///  Tests compare the directory files,
+///  arrival,
+///  finished attempt,
+///  ledger count and invocation records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -329,7 +340,8 @@ pub(crate) struct StartOutput {
     pub(crate) arrival: Option<String>,
     /// Marker directory files after the marker wait.
     pub(crate) files_before_release: Option<BTreeMap<String, String>>,
-    /// Marker directory files after release, when the case released the attempt.
+    /// Marker directory files after release,
+    /// when the case released the attempt.
     pub(crate) files_after_release: Option<BTreeMap<String, String>>,
     /// Finished attempt record with timing fields zeroed.
     pub(crate) finished_attempt: Option<AttemptRecord>,
@@ -366,7 +378,8 @@ pub(crate) struct StartCase {
 /// What:
 ///  One file setup of a releasePreparedAttempt case.
 /// Why:
-///  The case either prepares a directory with files, misses the directory or supplies a file in its place.
+///  The case either prepares a directory with files,
+///  misses the directory or supplies a file in its place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -401,7 +414,8 @@ pub(crate) struct ReleaseInput {
 /// What:
 ///  Observed output of one captured releasePreparedAttempt case.
 /// Why:
-///  Tests compare success files, rejection records and rejected status.
+///  Tests compare success files,
+///  rejection records and rejected status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -421,7 +435,8 @@ pub(crate) struct ReleaseOutput {
 /// What:
 ///  One captured releasePreparedAttempt case.
 /// Why:
-///  Tests replay writes, overwrites and rejected directory states.
+///  Tests replay writes,
+///  overwrites and rejected directory states.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -441,7 +456,8 @@ pub(crate) struct ReleaseCase {
 /// What:
 ///  The committed prepared commit barrier fixture document.
 /// Why:
-///  Barrier start, release and expectation tests share one typed reader.
+///  Barrier start,
+///  release and expectation tests share one typed reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -480,7 +496,8 @@ pub(crate) struct PreparedFixture {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct KillInput {
-    /// Loose branch reference content, absent when the file is missing.
+    /// Loose branch reference content,
+    /// absent when the file is missing.
     pub(crate) branch_ref: Option<String>,
     /// Tip before the victim started.
     pub(crate) from: String,
@@ -497,7 +514,9 @@ pub(crate) struct KillInput {
 /// What:
 ///  Observed output of one captured killWhenLanded case.
 /// Why:
-///  Tests compare arrival, rejection, stall and kill order and settled callback count.
+///  Tests compare arrival,
+///  rejection,
+///  stall and kill order and settled callback count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

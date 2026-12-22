@@ -1,7 +1,10 @@
 //! What:
 //!  Captured-fixture controls for prepared commit barrier starts and timeout.
 //! Why:
-//!  The cases pin marker directories, later release files, phase environment, arrivals,
+//!  The cases pin marker directories,
+//!  later release files,
+//!  phase environment,
+//!  arrivals,
 //!  finished attempts and invocation records against the TypeScript oracle.
 //!
 //! In TS you'd write (pseudocode):
@@ -40,7 +43,11 @@ use std::time::Duration;
 /// What:
 ///  Replay every captured startPreparedAttempt case.
 /// Why:
-///  Marker setup, phase environment, arrivals, attempts, invocations and refusals must match TypeScript.
+///  Marker setup,
+///  phase environment,
+///  arrivals,
+///  attempts,
+///  invocations and refusals must match TypeScript.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

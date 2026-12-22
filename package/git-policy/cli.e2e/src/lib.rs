@@ -50,7 +50,9 @@ pub mod seeded_schedule;
 /// What:
 ///  Declares the scenario service configuration records and constants.
 /// Why:
-///  The lifecycle and its helpers share one mode word list, fault variable, timing and supplied inputs.
+///  The lifecycle and its helpers share one mode word list,
+///  fault variable,
+///  timing and supplied inputs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,7 +61,9 @@ pub mod seeded_schedule;
 pub mod concurrent_service_model;
 
 /// What:
-///  Computes the deterministic runtime, socket, journal and instance paths.
+///  Computes the deterministic runtime,
+///  socket,
+///  journal and instance paths.
 /// Why:
 ///  The scenario service and its controls must name one worktree and one directory the way TypeScript does.
 ///
@@ -81,9 +85,12 @@ pub mod concurrent_service_paths;
 pub mod concurrent_service_connection;
 
 /// What:
-///  Builds the service arguments, environment and shared-supervisor launch.
+///  Builds the service arguments,
+///  environment and shared-supervisor launch.
 /// Why:
-///  The lifecycle delegates the supplied wrapper, Git path, fault switch and stderr capture to one module.
+///  The lifecycle delegates the supplied wrapper,
+///  Git path,
+///  fault switch and stderr capture to one module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,7 +99,9 @@ pub mod concurrent_service_connection;
 pub mod concurrent_service_launch;
 
 /// What:
-///  Holds the process records, log captures, exit notices and lockable lifecycle state.
+///  Holds the process records,
+///  log captures,
+///  exit notices and lockable lifecycle state.
 /// Why:
 ///  The service lifecycle shares these typed records between sync reads and background exit waits.
 ///
@@ -105,7 +114,12 @@ pub mod concurrent_service_state;
 /// What:
 ///  Implements the scenario commit service lifecycle over the real launched helper.
 /// Why:
-///  Scenarios need bind, stall, resume, kill, restart, ensureRunning and disposal with shared logs.
+///  Scenarios need bind,
+///  stall,
+///  resume,
+///  kill,
+///  restart,
+///  ensureRunning and disposal with shared logs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,7 +128,10 @@ pub mod concurrent_service_state;
 pub mod concurrent_service;
 
 /// What:
-///  Adds the stall, resume, kill, stop and wait-for-exit methods to the scenario service.
+///  Adds the stall,
+///  resume,
+///  kill,
+///  stop and wait-for-exit methods to the scenario service.
 /// Why:
 ///  Signals travel through pinned pidfds and waits carry the configured stop deadline.
 ///
@@ -654,7 +671,8 @@ pub mod concurrent_repository_setup;
 /// What:
 ///  Creation of a ready scenario repository with injectable service and helpers.
 /// Why:
-///  One call assembles paths, environments and options for a scenario workload.
+///  One call assembles paths,
+///  environments and options for a scenario workload.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1156,7 +1174,8 @@ pub(crate) mod concurrent_git_read_test_repository;
 pub(crate) mod concurrent_git_read_test_repository_recipe;
 
 /// What:
-///  Preparation-phase barrier that creates marker directories, starts held commits and releases them.
+///  Preparation-phase barrier that creates marker directories,
+///  starts held commits and releases them.
 /// Why:
 ///  Shared-file and adjacent-edit scenarios prepare two agents against one base before either lands.
 ///

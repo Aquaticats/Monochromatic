@@ -111,7 +111,8 @@ impl RunningWorkerProcess for FakeRunning {
 /// What:
 ///  Recording worker process stand-in for prepared barrier cases.
 /// Why:
-///  It records launch specifications, answers the head query and writes the marker file for marker cases.
+///  It records launch specifications,
+///  answers the head query and writes the marker file for marker cases.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -122,7 +123,8 @@ pub(super) struct ArrivalTestProcess {
     pub(super) head: String,
     /// Whether the real Git stand-in refuses the head query.
     pub(super) real_git_fails: bool,
-    /// Behavior word selecting marker, settled or failed stand-in behavior.
+    /// Behavior word selecting marker,
+    /// settled or failed stand-in behavior.
     pub(super) mode: String,
     /// Recorded process specifications in call order.
     pub(super) invocations: Mutex<Vec<ProcessSpec>>,
@@ -199,9 +201,11 @@ impl ArrivalTestProcess {
 /// ```
 impl ConcurrentWorkerProcess for ArrivalTestProcess {
     /// What:
-    ///  Record one start, write a marker when requested and return its running handle.
+    ///  Record one start,
+    ///  write a marker when requested and return its running handle.
     /// Why:
-    ///  The barrier observes either the marker file, a settled process or a failed outcome.
+    ///  The barrier observes either the marker file,
+    ///  a settled process or a failed outcome.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

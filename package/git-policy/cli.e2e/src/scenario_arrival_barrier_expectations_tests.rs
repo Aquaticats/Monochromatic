@@ -51,7 +51,8 @@ fn expectation_fixture_names_covering_tests() {
 /// What:
 ///  Replay every captured preparedAttemptsExpectation case.
 /// Why:
-///  Holds flags, names and joined failure details must match the TypeScript oracle.
+///  Holds flags,
+///  names and joined failure details must match the TypeScript oracle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,7 +80,10 @@ fn prepared_attempts_expectation_matches_capture() {
 /// What:
 ///  Replay every captured capturedTextExpectation case.
 /// Why:
-///  Match, mismatch, missing bytes, unknown labels and UTF-8 decoding must match the oracle.
+///  Match,
+///  mismatch,
+///  missing bytes,
+///  unknown labels and UTF-8 decoding must match the oracle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -25,7 +25,8 @@ use crate::scenario_arrival_barrier_prepared_commit::PreparedArrivalEntry;
 
 /// Import the expectation observation record.
 /// What:
-///     `ExpectationObservation` holds the expectation name, holds flag and failure detail.
+///     `ExpectationObservation` holds the expectation name,
+/// holds flag and failure detail.
 /// Why:
 ///     Both helpers return the scenario runner's expectation shape.
 ///
@@ -131,7 +132,8 @@ pub fn prepared_attempts_expectation(
 /// What:
 ///  Check whether one attempt captured exactly the intended text for one path.
 /// Why:
-///  Each agent must have captured the bytes its own preparation wrote, not another agent's bytes.
+///  Each agent must have captured the bytes its own preparation wrote,
+///  not another agent's bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

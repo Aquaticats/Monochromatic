@@ -14,7 +14,8 @@
 
 /// Import the shared marker wait result and polling wait.
 /// What:
-///     `MarkerWait` is the `marker`, `settled` or `timeout` outcome and `wait_for_marker` polls a path against a deadline.
+///     `MarkerWait` is the `marker`,
+/// `settled` or `timeout` outcome and `wait_for_marker` polls a path against a deadline.
 /// Why:
 ///     The preparation barrier uses the same marker waiting function as every other scenario barrier.
 ///
@@ -68,9 +69,11 @@ use crate::concurrent_repository_model::{
 
 /// Import the started attempt type and launch function.
 /// What:
-///     `start_attempt` captures paths and head and starts the wrapper commit, returning `StartedAttempt`.
+///     `start_attempt` captures paths and head and starts the wrapper commit,
+/// returning `StartedAttempt`.
 /// Why:
-///     The barrier adds only the marker setup, phase environment and marker wait around one commit launch.
+///     The barrier adds only the marker setup,
+/// phase environment and marker wait around one commit launch.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,7 +98,9 @@ use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 
 /// Import the worker repository metadata trait.
 /// What:
-///     `ConcurrentWorkerRepository` supplies worktree, branch, real Git path and environments.
+///     `ConcurrentWorkerRepository` supplies worktree,
+/// branch,
+/// real Git path and environments.
 /// Why:
 ///     Another module owns the adapter from the live scenario repository,
 ///     so this module accepts the trait separately while it is built first.
@@ -182,7 +187,8 @@ const PREPARED_PHASE: &str = "service-prepared";
 /// What:
 ///  First occurrence of the preparation phase in one wrapper process.
 /// Why:
-///  Only the first preparation waits; later replays are released in advance.
+///  Only the first preparation waits;
+///  later replays are released in advance.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -215,7 +221,8 @@ pub type PreparedArrival = MarkerWait;
 /// What:
 ///  Wrapper held at the preparation phase with its marker directory.
 /// Why:
-///  Callers keep the started attempt, how the wait ended and the directory holding the marker pair.
+///  Callers keep the started attempt,
+///  how the wait ended and the directory holding the marker pair.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -276,7 +283,8 @@ fn release_name(occurrence: u32) -> String {
 /// What:
 ///  Create the marker directory and start a commit held before it is sent to the service.
 /// Why:
-///  Two agents prepare against the same branch and only the first waits; later occurrences release at once.
+///  Two agents prepare against the same branch and only the first waits;
+///  later occurrences release at once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -285,7 +293,8 @@ fn release_name(occurrence: u32) -> String {
 ///
 /// # Errors
 ///  Returns the filesystem error when the directory or a later release cannot be written,
-///  the launch error when the commit cannot start, or the marker wait error.
+///  the launch error when the commit cannot start,
+///  or the marker wait error.
 pub async fn start_prepared_attempt(
     process: &dyn ConcurrentWorkerProcess,
     repository: &ScenarioRepository,
@@ -463,7 +472,8 @@ mod standin_tests;
 /// What:
 ///  Captured-fixture controls for prepared commit barrier starts and timeout.
 /// Why:
-///  The cases replay TypeScript start, marker and refusal behavior against disposable inputs.
+///  The cases replay TypeScript start,
+///  marker and refusal behavior against disposable inputs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

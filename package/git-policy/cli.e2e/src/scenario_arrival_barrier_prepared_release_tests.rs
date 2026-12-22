@@ -2,7 +2,8 @@
 //!  Captured-fixture controls for prepared commit barrier metadata and releases.
 //! Why:
 //!  The cases pin observed constants,
-//!  release file writes, overwrites and rejected directory states against the TypeScript oracle.
+//!  release file writes,
+//!  overwrites and rejected directory states against the TypeScript oracle.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -71,7 +72,8 @@ fn prepared_fixture_metadata_matches_capture() {
 /// What:
 ///  Replay every captured releasePreparedAttempt case.
 /// Why:
-///  Release files, overwrites and missing or non-directory refusals must match TypeScript.
+///  Release files,
+///  overwrites and missing or non-directory refusals must match TypeScript.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

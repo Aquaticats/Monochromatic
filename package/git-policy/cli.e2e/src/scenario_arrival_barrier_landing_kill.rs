@@ -12,7 +12,9 @@
 
 /// Import the branch-move wait result and bounded poll function.
 /// What:
-///     `BranchMoveWait` is `moved`, `settled` or `timeout`, and `wait_for_branch_move_with` polls the loose branch reference.
+///     `BranchMoveWait` is `moved`,
+/// `settled` or `timeout`,
+/// and `wait_for_branch_move_with` polls the loose branch reference.
 /// Why:
 ///     The landing kill delegates its branch observation to the existing work-record wait rather than duplicating polling.
 ///
@@ -233,7 +235,9 @@ impl LandingKillService for ScenarioService {
 }
 
 /// What:
-///  Wait for the branch to move, freeze the service, and kill the agent.
+///  Wait for the branch to move,
+///  freeze the service,
+///  and kill the agent.
 /// Why:
 ///  The caller resumes the service after the victim is killed at the landed instant.
 ///
@@ -342,7 +346,8 @@ where
 /// What:
 ///  Captured-fixture controls for landing kills.
 /// Why:
-///  The cases replay arrival states, call ordering and rejection paths with recording stand-ins.
+///  The cases replay arrival states,
+///  call ordering and rejection paths with recording stand-ins.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

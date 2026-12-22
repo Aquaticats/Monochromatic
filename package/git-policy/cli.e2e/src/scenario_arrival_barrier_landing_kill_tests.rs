@@ -1,7 +1,9 @@
 //! What:
 //!  Captured-fixture controls for landing kills.
 //! Why:
-//!  The cases pin branch-move arrivals, stall and kill ordering, settlement reads and rejected inputs
+//!  The cases pin branch-move arrivals,
+//!  stall and kill ordering,
+//!  settlement reads and rejected inputs
 //!  using recording stand-ins without signalling any real process.
 //!
 //! In TS you'd write (pseudocode):
@@ -83,7 +85,8 @@ impl LandingKillService for RecordingService {
 /// What:
 ///  Recording victim stand-in for landing kill cases.
 /// Why:
-///  It counts settlement reads, records the kill call and can refuse the kill with a fixture message.
+///  It counts settlement reads,
+///  records the kill call and can refuse the kill with a fixture message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -152,7 +155,9 @@ impl LandingKillVictim for RecordingVictim {
 /// What:
 ///  Replay every captured killWhenLanded case.
 /// Why:
-///  Arrivals, call order, settlement reads and rejections must match the TypeScript oracle.
+///  Arrivals,
+///  call order,
+///  settlement reads and rejections must match the TypeScript oracle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
