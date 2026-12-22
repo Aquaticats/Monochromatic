@@ -31,12 +31,12 @@
   "fixtures": [
     {
       "path": "README.md",
-      "sha256": "b45e9a7c84d5c8115370ff1f806821cd899216672b935138d8913ef3e158a494",
-      "bytes": 6506
+      "sha256": "687dcf2450bc9279f403868aae62639be7767c2f828fcadc0a092e9449a95a1d",
+      "bytes": 6550
     },
     {
       "path": "REPRODUCE.md",
-      "sha256": "730205c4a90224d023ebf6cd78e0821aad28ced64c3ec70ad7d7fd5251c17d03",
+      "sha256": "2b9ca37220783bef5194e372832a01b27f53e727de8241aaef16475e7c20b39b",
       "bytes": 13245
     },
     {
