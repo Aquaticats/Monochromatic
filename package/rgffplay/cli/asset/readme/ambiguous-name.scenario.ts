@@ -35,6 +35,16 @@ const LOGGER_FALLBACK =
   'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
 
 /**
+ Path line of the song ripgrep may list first in the refusal.
+ */
+const DEVIL_PATH_LINE = '/home/recorder/Music/Sweet Devil.mp3';
+
+/**
+ Path line of the song ripgrep may list second in the refusal.
+ */
+const ANGEL_PATH_LINE = '/home/recorder/Music/Sweet Angel.mp3';
+
+/**
  What the recorder types, waits for and checks.
  */
 const scenario: Scenario = {
@@ -66,6 +76,12 @@ const scenario: Scenario = {
       text: LOGGER_FALLBACK,
       maxOccurrences: 1,
     },
+  ],
+  // ripgrep walks folders in parallel and prints matches as it finds them, so
+  // the two path lines can swap between runs.
+  unorderedLines: [
+    DEVIL_PATH_LINE,
+    ANGEL_PATH_LINE,
   ],
   steps: [
     {
