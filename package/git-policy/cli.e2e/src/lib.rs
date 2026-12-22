@@ -1132,6 +1132,30 @@ pub mod concurrent_git_read_push_rejection;
 pub mod concurrent_git_read_push_notice;
 
 /// What:
+///  Adjacent-edit content for one shared file in the subsumption scenario.
+/// Why:
+///  The second agent edits next to a first agent's prepared edit,
+///  so its captured bytes hold both edits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { adjacentEditContent } from './subsumption-adjacent-edits-fixture.ts';
+/// ```
+pub mod scenario_neighbor_edits_adjacent_edits;
+
+/// What:
+///  Expectations of the adjacent-edit subsumption scenario.
+/// Why:
+///  Both edits must land,
+///  each attempt must capture its intended content and the tip must hold the second agent's bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { adjacentExpectations } from './subsumption-adjacent-edits-expectations-fixture.ts';
+/// ```
+pub mod scenario_neighbor_edits_adjacent_expectations;
+
+/// What:
 ///  Test-only materialization of the captured Git read repository recipe.
 /// Why:
 ///  Real Git read cases run against one deterministic disposable repository with symbolic commit names.
