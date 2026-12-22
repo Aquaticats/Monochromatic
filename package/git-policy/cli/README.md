@@ -1577,7 +1577,8 @@ run the real Git unchanged.
    in every other case,
    a second force among them,
    Git removes it.
-  Every removal, whether this wrapper destroys the tree or hands it to Git,
+  Every removal,
+     whether this wrapper destroys the tree or hands it to Git,
    names each ignored entry it is about to delete in
    `monochromatic-git-policy-cli-worktree-deletions.jsonl`
    under the common Git directory before anything of the worktree goes.

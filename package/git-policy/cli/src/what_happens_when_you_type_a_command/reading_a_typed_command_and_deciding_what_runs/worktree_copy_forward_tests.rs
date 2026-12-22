@@ -1404,7 +1404,8 @@ fn a_removal_of_a_worktree_that_still_stands_still_goes_to_git() {
 ///  The owner's answer of 2026-11-12 is that ignored files deleted by a removal are logged,
 ///  and an ordinary directory on ZFS is removed by Git rather than by this program's destroy,
 ///  so the delegated path writes the same record as the wrapper-managed route.
-///  The line is written before Git runs, so it names the entry even when Git deletes it.
+///  The line is written before Git runs,
+///  so it names the entry even when Git deletes it.
 #[cfg(unix)]
 #[test]
 fn a_typed_removal_git_performs_records_the_ignored_entries_it_takes() {
@@ -1564,10 +1565,13 @@ fn a_typed_removal_git_performs_records_a_nested_repository_it_takes() {
 }
 
 /// What:
-///  A typed removal of a dirty worktree stays Git's refusal, keeps the files, and names the
+///  A typed removal of a dirty worktree stays Git's refusal,
+///  keeps the files,
+///  and names the
 ///  ignored entry in the deletion record before Git starts.
 /// Why:
-///  The record is evidence of intent before deletion, not proof the command succeeded,
+///  The record is evidence of intent before deletion,
+///  not proof the command succeeded,
 ///  so a refused attempt leaves it while Git's own sentence and status stay unchanged.
 #[cfg(unix)]
 #[test]
@@ -1637,7 +1641,8 @@ fn a_typed_removal_git_refuses_writes_the_record_before_git_decides() {
 }
 
 /// What:
-///  A typed removal of a worktree a process is working in stays refused, names the process,
+///  A typed removal of a worktree a process is working in stays refused,
+///  names the process,
 ///  and writes no deletion record because nothing was handed to Git.
 /// Why:
 ///  The busy guard runs before the delegated path,

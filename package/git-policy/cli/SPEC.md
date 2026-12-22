@@ -4402,7 +4402,8 @@ A temporary read failure or a detached head keeps the record for another sweep.
 The sweep saves the retry before waking the service,
 and places the landing proof inside the registration before handing over a clean worktree.
 Even when a later sweep retires the shared retry,
-the service checks the registration, branch and tip and verifies that the destination still contains that tip.
+the service checks the registration,
+branch and tip and verifies that the destination still contains that tip.
 A changed registration or a new worktree at the same path is left alone,
 even when the superseded request is done or the new branch and tip match,
 and the record is dropped.
@@ -4415,7 +4416,15 @@ Codex measured one kept worktree with an ignored draft in the debug build at `f9
 on 2026-12-21T16:09:10-05:00.
 The same nextest case alternated an empty process table with the live one.
 Empty controls took 18.636 and 18.785 ms,
-then live, empty, live, empty, live and empty took 44.453, 19.176, 45.128, 19.302, 44.945 and 18.215 ms.
+then live,
+empty,
+live,
+empty,
+live and empty took 44.453,
+19.176,
+45.128,
+19.302,
+44.945 and 18.215 ms.
 The host had 1,036 to 1,037 processes.
 Using the live table took 2.32 to 2.47 times each adjacent control,
 a difference of 25.277 to 26.730 ms.

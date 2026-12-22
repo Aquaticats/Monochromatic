@@ -1433,7 +1433,8 @@ fn the_service_records_the_ignored_entries_before_git_removes_a_handed_over_work
 ///  The service writes the deletion record before Git refuses a dirty worktree,
 ///  and keeps Git's refusal and the files.
 /// Why:
-///  The record is evidence of intent before deletion, not proof the command succeeded;
+///  The record is evidence of intent before deletion,
+///  not proof the command succeeded;
 ///  Git's own refusal and status stay unchanged.
 #[test]
 fn the_service_records_ignored_entries_before_git_refuses_a_dirty_worktree() {
