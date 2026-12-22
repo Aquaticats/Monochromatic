@@ -264,7 +264,9 @@ export async function settledPushRecords(repository: Pick<ScenarioRepository, 'b
    Names of every settled record.
    */
   const names = await pushRecordNames({ repository, states: SETTLED_STATES, },);
+  /** The branch was checked while listing the push names. */
   const suffix = pushBranchSuffix(repository.branch,);
+  /** Count both copies when an item is present in more than one final state. */
   const oids = names.map(function pushOid(name,) {
     return name.slice(PUSH_RECORD_PREFIX.length, -suffix.length,);
   },);

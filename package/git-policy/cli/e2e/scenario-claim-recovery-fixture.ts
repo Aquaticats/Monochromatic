@@ -80,6 +80,7 @@ async function itemsOf({
   placements: Awaited<ReturnType<typeof workRecordPlacements>>
 }>[]> {
   return await Promise.all(CLAIMED_KINDS.map(async function placementsOf(kind,) {
+    /** Only a push distinguishes two destinations of the same commit. */
     const id = kind === 'push'
       ? pushRecordId({ branch: repository.branch, commit, },)
       : `${kind}-${commit}`;
