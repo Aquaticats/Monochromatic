@@ -2544,7 +2544,12 @@
       "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
       "operation": "followGuestLog",
       "input": {
-        "pages": [],
+        "pages": [
+          "compiling one\r\n",
+          "compiling two",
+          "compiling two\r\nwarning: a line\r\n",
+          "DONE=0\n"
+        ],
         "summarizeNotRunControls": false
       },
       "expected": {
@@ -2567,7 +2572,14 @@
       "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
       "operation": "followGuestLog",
       "input": {
-        "pages": [],
+        "pages": [
+          "        PASS [   0.004s] (1/2) suite a_test\n",
+          "    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)\n",
+          "    BTRFS CONTROL NOT RUN: b_module::tests::b_control (fixture root is on tmpfs)\n",
+          "        PASS [   0.005s] (2/2) suite b_test\n",
+          "     Summary [   0.005s] 2 tests run: 2 passed\n",
+          "DONE=0\n"
+        ],
         "summarizeNotRunControls": true
       },
       "expected": {
@@ -2592,7 +2604,9 @@
       "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
       "operation": "followGuestLog",
       "input": {
-        "pages": [],
+        "pages": [
+          "error: a finding\nDONE=1\n"
+        ],
         "summarizeNotRunControls": false
       },
       "expected": {

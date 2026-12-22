@@ -83,11 +83,11 @@ ran each case over inert inputs and disposable fake `mvm` and `node` programs,
 and wrote the document with `JSON.stringify(document, null, 2)` plus one newline.
 The generator was not committed.
 
-Two complete runs wrote `capture-one-fixed/cases.json` and `capture-two-fixed/cases.json`.
+Two complete runs wrote `capture-one-final/cases.json` and `capture-two-final/cases.json`.
 `diff --unified --text` reported no difference,
 and both files had SHA-256
-`90256f11a30f91bcb312c87b1d5f794c303fa2e31500fab857e4133929ff376c`.
-The logs are `keep/capture-run-one-fixed.log` and `keep/capture-run-two-fixed.log`.
+`01854d2029c7c52674a92c2cd3998d4dc068c97c2660b0fa2590b10429ffd4d6`.
+The logs are `keep/capture-run-one-final.log` and `keep/capture-run-two-final.log`.
 
 ## Normalization and limits
 
