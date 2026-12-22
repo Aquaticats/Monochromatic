@@ -6,6 +6,52 @@ and says whether that identity survives a reboot.
 `fs-id` is the command-line front end of [`monochromatic-fs-id`](../core-rust/README.md).
 It starts at once and needs no Node.
 
+## What it does
+
+Give it one or more paths:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/print-identities.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/print-identities-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/print-identities-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/print-identities-still-light.svg">
+<img src="asset/readme/print-identities-animated-light.svg" width="984" height="156" alt="Terminal recording: fs-id prints the runtime filesystem identity and reason for . and /proc.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The recording's container stores no UUID on either filesystem,
+so both lines are runtime identities with the reason `findmnt` gave.
+
+A missing path prints its error on standard error and does not stop the other paths;
+the command ends with status 1:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/failed-path.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-path-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-path-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-path-still-light.svg">
+<img src="asset/readme/failed-path-animated-light.svg" width="1064" height="200" alt="Terminal recording: fs-id prints the identities of /proc and /home/recorder, reports missing-notes.txt on standard error, and exits with status 1.">
+</picture>
+</a>
+
+The shell shows the status with `echo "exit status: $?"`.
+
+`--no-canonicalize` names a file that was deleted while it stayed open on a file descriptor:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/deleted-open-file.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/deleted-open-file-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/deleted-open-file-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/deleted-open-file-still-light.svg">
+<img src="asset/readme/deleted-open-file-animated-light.svg" width="1064" height="200" alt="Terminal recording: fs-id cannot canonicalize /proc/self/fd/3 of a deleted open file, then --no-canonicalize prints its runtime identity.">
+</picture>
+</a>
+
+The first `fs-id` call refuses the path because it cannot be canonicalized;
+the second prints the runtime identity of the filesystem that still holds the open file.
+
 ## Use
 
 Install the command from the repository root.
@@ -99,6 +145,7 @@ The tests start the built binary on real paths and compare each line with what t
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-18T23:03:16-05:00;
 updated by Pi on 2026-12-18T23:31:34-05:00 after the gate review;
+terminal recordings added by Pi on 2026-12-22T11:20:00-05:00;
 no reviewer from another vendor has read it.
 Built,
 linted and tested on Linux;
