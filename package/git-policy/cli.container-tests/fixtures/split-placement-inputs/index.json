@@ -120,8 +120,8 @@
     },
     {
       "path": "trees/decided-valid/package/git-policy/cli/layout-placement/decided/ignored.txt",
-      "bytes": 9,
-      "sha256": "92072df399cb74703f8e86f450d552bc0bb01eeeb98a90985a1b7772c8fd0016"
+      "bytes": 10,
+      "sha256": "23790cf84da5ce5aa8d3f1334fd03b9f55f822513916071a7b2c38e78a2cacef"
     },
     {
       "path": "trees/decided-valid/package/git-policy/cli/layout-placement/decided/native.json",
