@@ -100,6 +100,10 @@ async function checkChild({
    A signal reported as a shell status uses the reserved offset.
    */
   const SIGNAL_OFFSET = 128;
+  /**
+   Compare the reported signal to the operating system's signal number.
+   */
+  const { signals, } = constants;
   if (action === 'signal') {
     assert.equal(
       result.signal,
@@ -107,15 +111,13 @@ async function checkChild({
     );
     assert.equal(
       result.exitCode,
-      SIGNAL_OFFSET + constants.signals
-        .SIGTERM,
+      SIGNAL_OFFSET + signals.SIGTERM,
     );
   }
   else if (action === 'cancel') {
     assert.equal(
       result.exitCode,
-      SIGNAL_OFFSET + constants.signals
-        .SIGKILL,
+      SIGNAL_OFFSET + signals.SIGKILL,
     );
   }
   else {

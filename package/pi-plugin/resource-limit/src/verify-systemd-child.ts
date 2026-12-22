@@ -22,7 +22,9 @@ import { inheritedSession, } from './session-owner.ts';
 const [profile, action,] = process.argv
   .slice(FIRST_ARGUMENT,);
 assert.ok(
-  (profile === 'session') || (profile === 'command') || (profile === 'process'),
+  (profile === 'session')
+    || (profile === 'command')
+    || (profile === 'process'),
 );
 /**
  Check both the inherited owner and the caller's kernel membership.
