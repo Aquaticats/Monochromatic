@@ -262,6 +262,24 @@ pub(super) fn command() -> Command {
     );
     command = command.arg(screen_reader_settings);
 
+    let mut at_driver = Arg::new("at-driver");
+    at_driver = at_driver.long("at-driver").value_name("PORT");
+    // What: `.range(1..=u64::from(u16::MAX))` narrows clap's unsigned parser to a usable TCP port.
+    // Why:  Port 0 lets the kernel choose a port the client cannot learn from the logged URL.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // atDriver.valueParser(uint16Parser().range(1, 65535));
+    // ```
+    at_driver = at_driver.value_parser(
+        RangedU64ValueParser::<u16>::new().range(1..=u64::from(u16::MAX)),
+    );
+    at_driver = at_driver.help(
+        "Serve the W3C AT Driver draft over WebSocket on 127.0.0.1:PORT with a random per-session secret \
+         path; off unless given and requires --screen-reader orca",
+    );
+    command = command.arg(at_driver);
+
     let mut screen_reader_audible_voice = Arg::new("screen-reader-audible-voice");
     screen_reader_audible_voice = screen_reader_audible_voice
         .long("screen-reader-audible-voice")

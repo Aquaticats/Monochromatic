@@ -294,6 +294,7 @@ impl Compositor {
             screen_reader: None,
             pending_speech_reads: Vec::new(),
             pending_hosted_child: None,
+            at_driver: None,
             cursor_image: smithay::input::pointer::CursorImageStatus::default_named(),
             _cursor_shape: cursor_shape,
             repeat_info: (DEFAULT_REPEAT_RATE, DEFAULT_REPEAT_DELAY_MS),
