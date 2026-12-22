@@ -17,8 +17,6 @@ their `README.md`,
 - `package/page-weight/cli`.
 - `package/css/cli`.
 - `package/wg/cli-allowedips`.
-- `package/linter/monochromatic-lint`,
-  recorded and waiting for its merge.
 - `package/file-enforcer/cli`.
 - `package/dependency-catalog/cli-tighten`.
 - `package/mutation-test/cli-unused-export`.
@@ -32,7 +30,8 @@ and may change `package/terminal-recording`.
 `package/async-prompt/cli`,
 `package/wg/cli-quicker`,
 `package/fs-id/cli`,
-`package/forbidden-strings/cli` and `package/backup-path/cli`.
+`package/forbidden-strings/cli`,
+`package/backup-path/cli` and `package/linter/monochromatic-lint`.
 
 ## When you change the output of a recorded tool
 
@@ -55,6 +54,11 @@ A moved entry file or build command also needs a change in the package's `asset/
 
 A package that another session is rebuilding is recorded after that work lands.
 Known now:
-`package/windows-firewall/cli` comes last.
+
+- `package/windows-firewall/cli` comes last,
+  after its session says that the commands have settled.
+  The `.cast` files in `doc/planning/windows-firewall-wfwc-design-round-2026-12-22/recording/` are mock-ups of designs
+  and go into no README.
+
 To move a package later in the queue,
 write it here or tell the session.
