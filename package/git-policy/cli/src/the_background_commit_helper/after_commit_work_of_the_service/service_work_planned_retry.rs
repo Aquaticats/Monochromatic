@@ -28,7 +28,10 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::wait_after_a_lost_connection;
 /// The reading that says Git's words name a connection lost before any data moved.
 use crate::running_the_real_git_program::running_a_git_command_reading_its_answers_and_naming_git_processes::a_connection_git_lost_before_data_moved::connection_lost_before_data_moved;
-use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::RetryChange;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::{
+    Due,
+    RetryChange,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::log_entry;
 use std::path::Path;
@@ -158,6 +161,31 @@ pub(crate) async fn planned_retry(
         words,
         kept,
     };
+}
+
+/// What:
+///  Keep a due push's plan when the person's record of its end could not be written,
+///  planned again after a pause so a later look says the same words and writes them.
+/// Why:
+///  The plan is the only durable record that the branch waits for a person,
+///  so it stays until the record is written;
+///  planning it again makes the look that writes it come after a pause rather than in a busy loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (replanning.first) await plannedRetry(gitDir, replanning, replanning.first, due.item, due.attempt + 1, text);
+/// ```
+pub(crate) async fn keep_the_plan_for_a_record_the_storage_refused(
+    git_dir: &Path,
+    replanning: &mut Replanning,
+    due: &Due,
+    text: &str,
+) {
+    let Some(first) = replanning.first else {
+        return;
+    };
+    let _planned: PlannedRetry =
+        planned_retry(git_dir, replanning, first, &due.item, due.attempt + 1, text).await;
 }
 
 /// What:

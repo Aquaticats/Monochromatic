@@ -3976,6 +3976,346 @@ fn a_terminal_refusal_whose_record_was_refused_keeps_the_plan_and_says_its_words
 }
 
 /// What:
+///  A disposable repository with one retry plan due at once,
+///  and handlers that answer its push from a script.
+/// Why:
+///  A due retry's failed and skipped arms end a plan only after the person's record is written,
+///  and no commit or network is needed to hold either arm to that.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { root, gitDir, plans, handlers } = dueRetryWorld('name', [Verdict.Failed(REFUSAL)]);
+/// ```
+fn due_retry_world(
+    name: &str,
+    verdicts: Vec<Verdict>,
+) -> (PathBuf, PathBuf, PathBuf, Arc<Scripted>) {
+    const DUE_OID: &str = "0123456789abcdef0123456789abcdef01234567";
+    let root: PathBuf = fixture(name);
+    let repo: PathBuf = root.join("worktree");
+    let git_dir: PathBuf = repo.join(".git");
+    std::fs::create_dir_all(git_dir.as_path()).expect("Git directory");
+    let plans: PathBuf = root.join("journal").join(PLAN_DIRECTORY);
+    let item: WorkItem = push_item(repo.as_path(), DUE_OID);
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
+        plans.as_path(),
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
+            git_dir: git_dir.clone(),
+            item,
+            attempt: 1,
+        },
+    )
+    .expect("the plan of a try that failed");
+    let handlers: Arc<Scripted> = Arc::new(Scripted {
+        verdicts: Mutex::new(verdicts),
+        pushes: AtomicUsize::new(0),
+    });
+    return (root, git_dir, plans, handlers);
+}
+
+/// What:
+///  A file where the notices folder must be,
+///  so the storage refuses every notice of this Git directory.
+/// Why:
+///  A full or read-only disk refuses the write the same way,
+///  and this fault can be mended between two rounds.
+fn refuse_the_notices(git_dir: &Path) -> PathBuf {
+    let directory: PathBuf = notice_directory(git_dir);
+    std::fs::create_dir_all(
+        directory.parent().expect("the notices folder has a parent"),
+    )
+    .expect("the folder the notices go in");
+    std::fs::write(directory.as_path(), b"not a directory\n").expect("the blocker");
+    return directory;
+}
+
+/// What:
+///  How many plans the journal holds.
+fn plan_count(plans: &Path) -> usize {
+    return crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans).len();
+}
+
+/// What:
+///  The try numbers of every plan the journal holds.
+fn plan_attempts(plans: &Path) -> Vec<u32> {
+    return crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_loaded::load(plans)
+        .into_iter()
+        .map(|plan| {
+            return plan.attempt;
+        })
+        .collect();
+}
+
+/// What:
+///  The words of every notice the person can be shown for this Git directory.
+fn notices_text(git_dir: &Path) -> String {
+    return crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::shown_notices(push_failures(git_dir)).join("\n");
+}
+
+/// What:
+///  A failed due retry whose record the storage refused keeps its plan and its words,
+///  and a later look writes the record once the storage can and then ends the plan.
+/// Why:
+///  The plan is the only durable record that the branch waits for a person,
+///  so a plan removed before its refusal is written leaves neither the plan nor the notice.
+#[test]
+fn a_failed_due_retry_whose_record_was_refused_keeps_the_plan_and_writes_it_once_mended() {
+    const REFUSAL: &str = "error: the server refused this push: a hook on the server declined it";
+    let (root, git_dir, plans, handlers): (PathBuf, PathBuf, PathBuf, Arc<Scripted>) =
+        due_retry_world(
+            "due-retry-failed-record-refused",
+            vec![
+                Verdict::Failed(String::from(REFUSAL)),
+                Verdict::Failed(String::from(REFUSAL)),
+            ],
+        );
+    let notices: PathBuf = refuse_the_notices(git_dir.as_path());
+    let mut retries: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
+    let _ran: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
+    assert_eq!(
+        handlers.pushes.load(Ordering::SeqCst),
+        1,
+        "the plan's try ran"
+    );
+    assert_eq!(
+        plan_attempts(plans.as_path()),
+        vec![2],
+        "the plan that owes the refusal is gone although no notice was written"
+    );
+    assert!(
+        notices_text(git_dir.as_path()).is_empty(),
+        "a notice exists although the storage refused one"
+    );
+    std::fs::remove_file(notices.as_path()).expect("the fault is mended");
+    let mut after: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
+    let _again: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut after);
+    let shown: String = notices_text(git_dir.as_path());
+    assert!(
+        shown.contains(REFUSAL),
+        "the refusal the plan kept reached nobody on its next look: {shown:?}"
+    );
+    assert_eq!(
+        plan_count(plans.as_path()),
+        0,
+        "the plan is still there although its refusal was written"
+    );
+    assert_eq!(
+        handlers.pushes.load(Ordering::SeqCst),
+        2,
+        "the recovery look did not run the try again whose refusal it wrote"
+    );
+    let _quiet: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut after);
+    assert_eq!(
+        handlers.pushes.load(Ordering::SeqCst),
+        2,
+        "the branch was pushed again after its refusal was durably saved"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A skip whose record the storage refused keeps its plan and its words,
+///  and a later look writes the skip once the storage can and then ends the plan.
+/// Why:
+///  A skip is the service's own reason for a backup that does not exist,
+///  so nothing else would ever say it.
+#[test]
+fn a_skipped_due_retry_whose_record_was_refused_keeps_the_plan_and_writes_it_once_mended() {
+    const SKIP: &str = "monochromatic-git-policy-cli: the branch main no longer exists in this repository, so this push was not made";
+    let (root, git_dir, plans, handlers): (PathBuf, PathBuf, PathBuf, Arc<Scripted>) =
+        due_retry_world(
+            "due-retry-skipped-record-refused",
+            vec![
+                Verdict::Skipped(String::from(SKIP)),
+                Verdict::Skipped(String::from(SKIP)),
+            ],
+        );
+    let notices: PathBuf = refuse_the_notices(git_dir.as_path());
+    let mut retries: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
+    let _ran: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
+    assert_eq!(
+        handlers.pushes.load(Ordering::SeqCst),
+        1,
+        "the plan's try ran"
+    );
+    assert_eq!(
+        plan_attempts(plans.as_path()),
+        vec![2],
+        "the plan that owes the skip is gone although no notice was written"
+    );
+    assert!(
+        notices_text(git_dir.as_path()).is_empty(),
+        "a notice exists although the storage refused one"
+    );
+    std::fs::remove_file(notices.as_path()).expect("the fault is mended");
+    let mut after: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
+    let _again: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut after);
+    let shown: String = notices_text(git_dir.as_path());
+    assert!(
+        shown.contains(SKIP),
+        "the skip the plan kept reached nobody on its next look: {shown:?}"
+    );
+    assert_eq!(
+        plan_count(plans.as_path()),
+        0,
+        "the plan is still there although its skip was written"
+    );
+    assert_eq!(
+        handlers.pushes.load(Ordering::SeqCst),
+        2,
+        "the recovery look did not run the try again whose skip it wrote"
+    );
+    let _quiet: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut after);
+    assert_eq!(
+        handlers.pushes.load(Ordering::SeqCst),
+        2,
+        "the branch was pushed again after its skip was durably saved"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A failed due retry whose record the storage took ends its plan in the same round,
+///  and no later look pushes the branch again.
+/// Why:
+///  The record is durable,
+///  so the plan that was only its placeholder must go;
+///  keeping it would ask the server for a refusal already recorded.
+#[test]
+fn a_failed_due_retry_whose_record_was_written_ends_the_plan_without_another_push() {
+    const REFUSAL: &str = "error: the remote wants a login the service does not have";
+    let (root, git_dir, plans, handlers): (PathBuf, PathBuf, PathBuf, Arc<Scripted>) =
+        due_retry_world(
+            "due-retry-failed-record-written",
+            vec![Verdict::Failed(String::from(REFUSAL))],
+        );
+    let mut retries: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
+    let _ran: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
+    let shown: String = notices_text(git_dir.as_path());
+    assert!(
+        shown.contains(REFUSAL),
+        "the refusal reached nobody although the storage took it: {shown:?}"
+    );
+    assert_eq!(
+        plan_count(plans.as_path()),
+        0,
+        "the plan outlived the record it owed"
+    );
+    assert_eq!(
+        handlers.pushes.load(Ordering::SeqCst),
+        1,
+        "the round pushed the commit more than once"
+    );
+    let _again: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
+    assert_eq!(
+        handlers.pushes.load(Ordering::SeqCst),
+        1,
+        "a later look pushed the branch again after its refusal was durably saved"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A skipped due retry whose record the storage took ends its plan in the same round,
+///  and no later look runs its try again.
+/// Why:
+///  The record is durable,
+///  so keeping the plan would repeat a try whose outcome is already written.
+#[test]
+fn a_skipped_due_retry_whose_record_was_written_ends_the_plan_without_another_push() {
+    const SKIP: &str = "monochromatic-git-policy-cli: the branch main no longer exists in this repository, so this push was not made";
+    let (root, git_dir, plans, handlers): (PathBuf, PathBuf, PathBuf, Arc<Scripted>) =
+        due_retry_world(
+            "due-retry-skipped-record-written",
+            vec![Verdict::Skipped(String::from(SKIP))],
+        );
+    let mut retries: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
+    let _ran: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
+    let shown: String = notices_text(git_dir.as_path());
+    assert!(
+        shown.contains(SKIP),
+        "the skip reached nobody although the storage took it: {shown:?}"
+    );
+    assert_eq!(
+        plan_count(plans.as_path()),
+        0,
+        "the plan outlived the record it owed"
+    );
+    assert_eq!(
+        handlers.pushes.load(Ordering::SeqCst),
+        1,
+        "the round pushed the commit more than once"
+    );
+    let _again: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
+    assert_eq!(
+        handlers.pushes.load(Ordering::SeqCst),
+        1,
+        "a later look pushed the branch again after its skip was durably saved"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A refused record of one due plan leaves every other due plan of the same repository standing and worked.
+/// Why:
+///  A storage refusal of one branch's notice must not stop the drain from running or keeping the other branch's plan.
+#[test]
+fn a_refused_notice_keeps_the_other_due_plan_and_its_try() {
+    const FIRST: &str = "error: the first branch's server hook declined the push";
+    const SECOND: &str = "error: the second branch's server hook declined the push";
+    let (root, git_dir, plans, handlers): (PathBuf, PathBuf, PathBuf, Arc<Scripted>) =
+        due_retry_world(
+            "due-retry-two-branches-record-refused",
+            vec![
+                Verdict::Failed(String::from(FIRST)),
+                Verdict::Failed(String::from(SECOND)),
+                Verdict::Failed(String::from(FIRST)),
+                Verdict::Failed(String::from(SECOND)),
+            ],
+        );
+    const OTHER_OID: &str = "89abcdef0123456789abcdef0123456789abcdef";
+    let repo: PathBuf = root.join("worktree");
+    let mut other: WorkItem = push_item(repo.as_path(), OTHER_OID);
+    other.branch_ref = String::from("refs/heads/topic");
+    crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::save(
+        plans.as_path(),
+        &crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_store_plan_record::StoredPlan {
+            git_dir: git_dir.clone(),
+            item: other,
+            attempt: 1,
+        },
+    )
+    .expect("the other branch's plan");
+    let notices: PathBuf = refuse_the_notices(git_dir.as_path());
+    let mut retries: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
+    let _ran: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut retries);
+    assert_eq!(
+        handlers.pushes.load(Ordering::SeqCst),
+        2,
+        "both due plans ran although the first branch's notice was refused"
+    );
+    let mut attempts: Vec<u32> = plan_attempts(plans.as_path());
+    attempts.sort_unstable();
+    assert_eq!(
+        attempts,
+        vec![2, 2],
+        "a refused notice dropped one of the two due plans"
+    );
+    std::fs::remove_file(notices.as_path()).expect("the fault is mended");
+    let mut after: PushRetries = PushRetries::restored(Duration::ZERO, plans.as_path());
+    let _again: Option<Duration> = round_of(git_dir.as_path(), &handlers, &mut after);
+    let shown: String = notices_text(git_dir.as_path());
+    assert!(shown.contains(FIRST), "the first plan's notice was not written: {shown:?}");
+    assert!(shown.contains(SECOND), "the second plan's notice was not written: {shown:?}");
+    assert_eq!(
+        plan_count(plans.as_path()),
+        0,
+        "a plan outlived the record it owed"
+    );
+    remove(root.as_path());
+}
+
+/// What:
 ///  A push the retry plan makes,
 /// which lands and has something to say,
 /// leaves the same record a round's push does.
