@@ -42,7 +42,8 @@
     "The pull, build and cleanup limits switch CONTAINER_LIMIT_DISK_WEIGHT=off during the capture so no host control group is read.",
     "Concurrent cargo metadata calls for the dependency stand-in tree are ordered by manifest path.",
     "Concurrent suite and Clippy container run and removal calls are ordered suite before Clippy.",
-    "Concurrent container start and ID lines are ordered start lines then ID lines, suite before Clippy."
+    "Concurrent container start and ID lines are ordered start lines then ID lines, suite before Clippy.",
+    "A JSON parser detail in the podman security report refusal becomes <json-error>."
   ],
   "cases": [
     {
@@ -1297,7 +1298,7 @@
         "status": "rejected",
         "error": {
           "name": "NativeVerificationError",
-          "message": "podman reported its security settings in a form this gate cannot read: not-json (SyntaxError: Unexpected token 'o', \"not-json\" is not valid JSON)"
+          "message": "podman reported its security settings in a form this gate cannot read: not-json (<json-error>)"
         },
         "exitStatus": 0,
         "stdout": [

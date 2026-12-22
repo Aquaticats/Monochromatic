@@ -9,7 +9,8 @@
     "The pull, build and cleanup limits switch CONTAINER_LIMIT_DISK_WEIGHT=off during the capture so no host control group is read.",
     "Concurrent cargo metadata calls for the dependency stand-in tree are ordered by manifest path.",
     "Concurrent suite and Clippy container run and removal calls are ordered suite before Clippy.",
-    "Concurrent container start and ID lines are ordered start lines then ID lines, suite before Clippy."
+    "Concurrent container start and ID lines are ordered start lines then ID lines, suite before Clippy.",
+    "A JSON parser detail in the podman security report refusal becomes <json-error>."
   ],
   "limitations": [
     "No real container, Podman daemon, image pull, image build, network request or host change is used.",
@@ -196,8 +197,8 @@
   "fixtureFiles": [
     {
       "path": "cases.json",
-      "bytes": 128392,
-      "sha256": "a6f9a1c9be2937051db765f277431dc84b44cc0a01f7e97de9d4dca7eb3f4635"
+      "bytes": 128427,
+      "sha256": "700278acb5033d73b166bc2d37e738d5b648c440b5cb08d28d92225d69af5d4d"
     },
     {
       "path": "inputs/browserslist-data-download.py",

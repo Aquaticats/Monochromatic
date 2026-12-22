@@ -68,6 +68,8 @@ The capture normalized only these fields:
   and the derived base build context as `<base-context>`;
 - the evidence directory path is recorded as `<evidence>`,
   and its random run id as `<run-id>`;
+- a JSON parser detail in the podman security report refusal
+  is recorded as `<json-error>`;
 - `CONTAINER_LIMIT_DISK_WEIGHT` is `off` during the capture,
   so the container bounds carry no host control-group probe;
 - concurrent dependency stand-in `cargo metadata` calls
