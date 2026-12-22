@@ -1,5 +1,7 @@
 //! Runs one captured CLI case through the reusable Rust driver module and
-//! compares its reporter lines, refusal, commands and artifacts.
+//! compares its reporter lines,
+//! refusal,
+//! commands and artifacts.
 
 use crate::case_runner::check_recorded_details;
 use crate::probe;

@@ -68,7 +68,8 @@ impl LostEventOutput for TerminalLostEventOutput {
     }
 }
 
-/// The JavaScript string length of one UTF-16 text, in code units.
+/// The JavaScript string length of one UTF-16 text,
+/// in code units.
 fn utf16_length(text: &str) -> usize {
     // UTF-16 code units match the JavaScript string length property.
     return text.encode_utf16().count();
