@@ -17,6 +17,10 @@ shadow_same = "deny"
 shadow_unrelated = "deny"
 
 [dependencies]
+# The verification formats have one production reader each.
+git-policy-cli-container-tests = { path = "../cli.container-tests", version = "=0.0.0" }
+git-policy-cli-e2e = { path = "../cli.e2e", version = "=0.0.0" }
+git-policy-cli-mutation = { path = "../cli.mutation", version = "=0.0.0" }
 # Existing repository libFuzzer harness; no structured-generator crate is needed because
 # every generator here builds values through the subject's own types.
 libfuzzer-sys = { workspace = true, features = ["arbitrary-derive"] }
@@ -147,6 +151,41 @@ bench = false
 [[bin]]
 name = "linter_config"
 path = "fuzz_targets/linter_config.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commit_shape_log"
+path = "fuzz_targets/commit_shape_log.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "commit_shape_trace"
+path = "fuzz_targets/commit_shape_trace.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "policy_events"
+path = "fuzz_targets/policy_events.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "gate_record"
+path = "fuzz_targets/gate_record.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "controls_record"
+path = "fuzz_targets/controls_record.rs"
 test = false
 doc = false
 bench = false
