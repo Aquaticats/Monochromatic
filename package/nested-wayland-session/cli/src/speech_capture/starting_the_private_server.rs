@@ -50,6 +50,7 @@ use crate::bus_step_bound::BUS_STEP_BOUND;
 
 /// Imports the shared helper supervisor entry points.
 use crate::helper_process_lifetime::{
+    HELPER_IGNORE_BROKEN_PIPE_VARIABLE,
     SUPERVISOR_ARGUMENT,
     supervision_pipe,
     supervisor_program,
@@ -214,20 +215,6 @@ impl SpeechCapture {
                 return format!("creating private speech subdirectory {}", path.display());
             })?;
         }
-        // speech-dispatcher 0.12.1 always adds fallback modules named sd_espeak-ng and sd_dummy
-        // even when AddModule is configured, and sends INIT to them before ignoring SIGPIPE.
-        // A missing fallback closes its pipe at once and can kill the server with SIGPIPE 141;
-        // symlinks to cat keep each fallback pipe open long enough for the load to fail cleanly.
-        // See doc/troubleshooting/speech-dispatcher-output-module-has-no-cancel-and-forces-fallback-modules.md.
-        for fallback_name in ["sd_espeak-ng", "sd_dummy"] {
-            let fallback_path = module_directory.join(fallback_name);
-            std::os::unix::fs::symlink("/bin/cat", &fallback_path).with_context(|| {
-                return format!(
-                    "creating the fallback module symlink {}",
-                    fallback_path.display(),
-                );
-            })?;
-        }
         let socket_path = directory.join("speechd.sock");
         let record_file = directory.join("records.log");
         write_text_file(&record_file, "")?;
@@ -282,6 +269,10 @@ impl SpeechCapture {
             .env_remove("SPEECHD_ADDRESS")
             .env_remove("SPEECHD_PORT")
             .env(SPEECH_RECORDING_MODULE_VARIABLE, "1")
+            // speech-dispatcher 0.12.1 always adds two fallback modules that the empty module
+            // directory cannot start, and writes to them before it ignores SIGPIPE itself.
+            // See doc/troubleshooting/speech-dispatcher-output-module-has-no-cancel-and-forces-fallback-modules.md.
+            .env(HELPER_IGNORE_BROKEN_PIPE_VARIABLE, "1")
             .stdin(Stdio::from(read_end))
             .stdout(Stdio::piped())
             .stderr(Stdio::null());
