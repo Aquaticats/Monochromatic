@@ -1,0 +1,99 @@
+{
+  "read_folders": {
+    "folderOfFile": [
+      [
+        "a/one.rs",
+        "cli/alpha"
+      ],
+      [
+        "a/two.rs",
+        "cli/alpha"
+      ],
+      [
+        "b/two.rs",
+        "cli/beta"
+      ],
+      [
+        "only/helper.rs",
+        "cli/alpha"
+      ]
+    ],
+    "unplaced": []
+  },
+  "count_uses": {
+    "placedUses": [
+      {
+        "from": "a/one.rs",
+        "written": "crate::b::two",
+        "item": "two",
+        "to": "b/two.rs"
+      },
+      {
+        "from": "a/one.rs",
+        "written": "crate::a::two",
+        "item": "two",
+        "to": "a/two.rs"
+      },
+      {
+        "from": "b/two.rs",
+        "written": "crate::a::one",
+        "item": "one",
+        "to": "a/one.rs"
+      }
+    ],
+    "usesNamingAnUnplacedFile": 0,
+    "usesNamingATestOnlyFile": 2
+  },
+  "file_loops": [
+    {
+      "size": 2,
+      "files": [
+        "a/one.rs",
+        "b/two.rs"
+      ],
+      "usesInside": 2
+    }
+  ],
+  "folder_graph": {
+    "nodes": [
+      "cli/alpha",
+      "cli/beta"
+    ],
+    "edges": [
+      [
+        "cli/alpha",
+        [
+          "cli/beta"
+        ]
+      ],
+      [
+        "cli/beta",
+        [
+          "cli/alpha"
+        ]
+      ]
+    ]
+  },
+  "folder_loops": [
+    {
+      "size": 2,
+      "folders": [
+        "cli/alpha",
+        "cli/beta"
+      ],
+      "crates": [
+        "cli"
+      ]
+    }
+  ],
+  "group_loops": [
+    {
+      "size": 2,
+      "groups": [
+        "g1",
+        "g2"
+      ]
+    }
+  ],
+  "group_loops_absent_groups": []
+}

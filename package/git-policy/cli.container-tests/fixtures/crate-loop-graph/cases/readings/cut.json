@@ -1,0 +1,120 @@
+{
+  "reading": {
+    "read": {
+      "sourceFiles": 8,
+      "releaseFiles": 8,
+      "testOnlyFiles": 0,
+      "unreachedFiles": [],
+      "pathsWritten": 4,
+      "usesInsideOneFile": 0,
+      "pathsOfAnotherCrate": 0,
+      "targetFolders": 2,
+      "mutualPairs": 1,
+      "usesFollowed": 4,
+      "usesNamingAnUnplacedFile": 0,
+      "usesNamingATestOnlyFile": 0
+    },
+    "uses": [
+      {
+        "from": "native/aitch/aitch_one.rs",
+        "written": "crate::aitch::aitch_three::THREE",
+        "item": "THREE",
+        "to": "native/aitch/aitch_three.rs"
+      },
+      {
+        "from": "native/aitch/aitch_one.rs",
+        "written": "crate::bee::bee_two::TWO",
+        "item": "TWO",
+        "to": "native/bee/bee_two.rs"
+      },
+      {
+        "from": "native/aitch/aitch_two.rs",
+        "written": "crate::aitch::aitch_one::ONE",
+        "item": "ONE",
+        "to": "native/aitch/aitch_one.rs"
+      },
+      {
+        "from": "native/bee/bee_one.rs",
+        "written": "crate::aitch::aitch_one::ONE",
+        "item": "ONE",
+        "to": "native/aitch/aitch_one.rs"
+      }
+    ],
+    "unfollowed": [],
+    "fileLoops": [],
+    "folderLoops": [
+      {
+        "size": 2,
+        "folders": [
+          "cli/aitch",
+          "cli/bee"
+        ],
+        "crates": [
+          "cli"
+        ]
+      }
+    ],
+    "groups": {
+      "stands": false,
+      "file": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "ungroupedFolders": [
+        "cli/aitch",
+        "cli/bee"
+      ]
+    },
+    "groupLoops": [],
+    "pairs": [
+      {
+        "first": "cli/aitch",
+        "second": "cli/bee",
+        "ends": "ROW",
+        "why": "",
+        "moved": [
+          "native/bee/bee_one.rs"
+        ],
+        "fileLoop": [],
+        "afterTheMove": {
+          "firstToSecond": 1,
+          "secondToFirst": 0
+        },
+        "firstToSecond": [
+          {
+            "from": "native/aitch/aitch_one.rs",
+            "written": "crate::bee::bee_two::TWO",
+            "item": "TWO",
+            "to": "native/bee/bee_two.rs"
+          }
+        ],
+        "secondToFirst": [
+          {
+            "from": "native/bee/bee_one.rs",
+            "written": "crate::aitch::aitch_one::ONE",
+            "item": "ONE",
+            "to": "native/aitch/aitch_one.rs"
+          }
+        ]
+      }
+    ],
+    "unplaced": [
+      "native/lib.rs"
+    ],
+    "anyLoop": true
+  },
+  "lines": [
+    "split:loops: the loops between the files, the target folders and the groups of package/git-policy/cli's sources, each use followed to the file that defines the item it names",
+    "read 8 source files: 8 the build compiles and 0 only a test-gated declaration reaches",
+    "wrote 4 paths and followed 4 uses at the file that defines the item; 0 paths named only names of the file that writes them, 0 named a file no placement covers, and 0 a file only tests compile",
+    "every use was followed to the file that defines the item",
+    "loops between files: 0 of two or more, holding 0 of the 8 release files",
+    "loops between target folders: 1 of two or more, holding 2 of the 2 folders the placement data gives the release files",
+    "  folder loop 1: 2 folders of cli; cli/aitch, cli/bee",
+    "loops between groups: the group data does not stand at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, so this reading prints the loops between files and between target folders and no group level",
+    "pairs of target folders that use each other: 1; CODE ends 0 (0 by a loop between files and 0 because no set of files ends it without moving every file of one folder), ROW ends 1",
+    "folder pair 1 of 1: cli/aitch and cli/bee: ROW ends it: 1 file moves to the other folder of the pair, native/bee/bee_one.rs, and after the move 1 use runs cli/aitch -> cli/bee and 0 uses run cli/bee -> cli/aitch",
+    "  cli/aitch -> cli/bee: 1 use",
+    "    native/aitch/aitch_one.rs -> native/bee/bee_two.rs (TWO)",
+    "  cli/bee -> cli/aitch: 1 use",
+    "    native/bee/bee_one.rs -> native/aitch/aitch_one.rs (ONE)",
+    "no placement covers 1 release files: native/lib.rs"
+  ]
+}

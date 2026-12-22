@@ -1,0 +1,63 @@
+{
+  "baseline": {
+    "status": 1,
+    "signal": null,
+    "stdout": "split:loops: the loops between the files, the target folders and the groups of package/git-policy/cli's sources, each use followed to the file that defines the item it names\nread 18 source files: 18 the build compiles and 0 only a test-gated declaration reaches\nwrote 11 paths and followed 11 uses at the file that defines the item; 0 paths named only names of the file that writes them, 0 named a file no placement covers, and 0 a file only tests compile\nevery use was followed to the file that defines the item\nloops between files: 1 of two or more, holding 2 of the 18 release files\n  file loop 1: 2 files and 2 uses; native/x/ex_one.rs, native/y/why_two.rs\nloops between target folders: 2 of two or more, holding 4 of the 8 folders the placement data gives the release files\n  folder loop 1: 2 folders of cli; cli/ex, cli/why\n  folder loop 2: 2 folders of cli; cli/pee, cli/queue\nloops between groups: the group data does not stand at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, so this reading prints the loops between files and between target folders and no group level\npairs of target folders that use each other: 2; CODE ends 1 (1 by a loop between files and 0 because no set of files ends it without moving every file of one folder), ROW ends 1\nfolder pair 1 of 2: cli/ex and cli/why: CODE ends it: 2 files stand in one loop between files, native/x/ex_one.rs, native/y/why_two.rs\n  cli/ex -> cli/why: 1 use\n    native/x/ex_one.rs -> native/y/why_two.rs (TWO)\n  cli/why -> cli/ex: 1 use\n    native/y/why_two.rs -> native/x/ex_one.rs (ONE)\nfolder pair 2 of 2: cli/pee and cli/queue: ROW ends it: 1 file moves to the other folder of the pair, native/p/pee_three.rs, and after the move 1 use runs cli/pee -> cli/queue and 0 uses run cli/queue -> cli/pee\n  cli/pee -> cli/queue: 1 use\n    native/p/pee_one.rs -> native/q/queue_two.rs (TWO)\n  cli/queue -> cli/pee: 1 use\n    native/q/queue_two.rs -> native/p/pee_three.rs (THREE)\nno placement covers 1 release files: native/lib.rs\n",
+    "stderr": ""
+  },
+  "one_folder": {
+    "status": 0,
+    "signal": null,
+    "stdout": "split:loops: the loops between the files, the target folders and the groups of package/git-policy/cli's sources, each use followed to the file that defines the item it names\nread 4 source files: 4 the build compiles and 0 only a test-gated declaration reaches\nwrote 1 paths and followed 1 uses at the file that defines the item; 0 paths named only names of the file that writes them, 0 named a file no placement covers, and 0 a file only tests compile\nevery use was followed to the file that defines the item\nloops between files: 0 of two or more, holding 0 of the 4 release files\nloops between target folders: 0 of two or more, holding 0 of the 0 folders the placement data gives the release files\nloops between groups: the group data does not stand at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, so this reading prints the loops between files and between target folders and no group level\npairs of target folders that use each other: 0; CODE ends 0 (0 by a loop between files and 0 because no set of files ends it without moving every file of one folder), ROW ends 0\nno placement covers 1 release files: native/lib.rs\n",
+    "stderr": ""
+  },
+  "json_output": {
+    "status": 1,
+    "signal": null,
+    "stdout": "split:loops: the loops between the files, the target folders and the groups of package/git-policy/cli's sources, each use followed to the file that defines the item it names\nread 18 source files: 18 the build compiles and 0 only a test-gated declaration reaches\nwrote 11 paths and followed 11 uses at the file that defines the item; 0 paths named only names of the file that writes them, 0 named a file no placement covers, and 0 a file only tests compile\nevery use was followed to the file that defines the item\nloops between files: 1 of two or more, holding 2 of the 18 release files\n  file loop 1: 2 files and 2 uses; native/x/ex_one.rs, native/y/why_two.rs\nloops between target folders: 2 of two or more, holding 4 of the 8 folders the placement data gives the release files\n  folder loop 1: 2 folders of cli; cli/ex, cli/why\n  folder loop 2: 2 folders of cli; cli/pee, cli/queue\nloops between groups: the group data does not stand at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, so this reading prints the loops between files and between target folders and no group level\npairs of target folders that use each other: 2; CODE ends 1 (1 by a loop between files and 0 because no set of files ends it without moving every file of one folder), ROW ends 1\nfolder pair 1 of 2: cli/ex and cli/why: CODE ends it: 2 files stand in one loop between files, native/x/ex_one.rs, native/y/why_two.rs\n  cli/ex -> cli/why: 1 use\n    native/x/ex_one.rs -> native/y/why_two.rs (TWO)\n  cli/why -> cli/ex: 1 use\n    native/y/why_two.rs -> native/x/ex_one.rs (ONE)\nfolder pair 2 of 2: cli/pee and cli/queue: ROW ends it: 1 file moves to the other folder of the pair, native/p/pee_three.rs, and after the move 1 use runs cli/pee -> cli/queue and 0 uses run cli/queue -> cli/pee\n  cli/pee -> cli/queue: 1 use\n    native/p/pee_one.rs -> native/q/queue_two.rs (TWO)\n  cli/queue -> cli/pee: 1 use\n    native/q/queue_two.rs -> native/p/pee_three.rs (THREE)\nno placement covers 1 release files: native/lib.rs\nthe whole reading as data: <WORK_BASE>/the-loops.json\n",
+    "stderr": "",
+    "written": "{\n  \"read\": {\n    \"sourceFiles\": 18,\n    \"releaseFiles\": 18,\n    \"testOnlyFiles\": 0,\n    \"unreachedFiles\": [],\n    \"pathsWritten\": 11,\n    \"usesInsideOneFile\": 0,\n    \"pathsOfAnotherCrate\": 0,\n    \"targetFolders\": 8,\n    \"mutualPairs\": 2,\n    \"usesFollowed\": 11,\n    \"usesNamingAnUnplacedFile\": 0,\n    \"usesNamingATestOnlyFile\": 0\n  },\n  \"uses\": [\n    {\n      \"from\": \"native/b.rs\",\n      \"written\": \"crate::a::item\",\n      \"item\": \"item\",\n      \"to\": \"native/a.rs\"\n    },\n    {\n      \"from\": \"native/c.rs\",\n      \"written\": \"crate::b::item\",\n      \"item\": \"item\",\n      \"to\": \"native/a.rs\"\n    },\n    {\n      \"from\": \"native/d.rs\",\n      \"written\": \"crate::b::item\",\n      \"item\": \"item\",\n      \"to\": \"native/a.rs\"\n    },\n    {\n      \"from\": \"native/d.rs\",\n      \"written\": \"crate::c::item\",\n      \"item\": \"item\",\n      \"to\": \"native/a.rs\"\n    },\n    {\n      \"from\": \"native/d.rs\",\n      \"written\": \"crate::a::other\",\n      \"item\": \"other\",\n      \"to\": \"native/a.rs\"\n    },\n    {\n      \"from\": \"native/d.rs\",\n      \"written\": \"crate::a::SPARE\",\n      \"item\": \"SPARE\",\n      \"to\": \"native/a.rs\"\n    },\n    {\n      \"from\": \"native/m/em_one.rs\",\n      \"written\": \"super::em_two::thing\",\n      \"item\": \"thing\",\n      \"to\": \"native/m/em_two.rs\"\n    },\n    {\n      \"from\": \"native/p/pee_one.rs\",\n      \"written\": \"crate::q::queue_two::TWO\",\n      \"item\": \"TWO\",\n      \"to\": \"native/q/queue_two.rs\"\n    },\n    {\n      \"from\": \"native/q/queue_two.rs\",\n      \"written\": \"crate::p::pee_three::THREE\",\n      \"item\": \"THREE\",\n      \"to\": \"native/p/pee_three.rs\"\n    },\n    {\n      \"from\": \"native/x/ex_one.rs\",\n      \"written\": \"crate::y::why_two::TWO\",\n      \"item\": \"TWO\",\n      \"to\": \"native/y/why_two.rs\"\n    },\n    {\n      \"from\": \"native/y/why_two.rs\",\n      \"written\": \"crate::x::ex_one::ONE\",\n      \"item\": \"ONE\",\n      \"to\": \"native/x/ex_one.rs\"\n    }\n  ],\n  \"unfollowed\": [],\n  \"fileLoops\": [\n    {\n      \"size\": 2,\n      \"files\": [\n        \"native/x/ex_one.rs\",\n        \"native/y/why_two.rs\"\n      ],\n      \"usesInside\": 2\n    }\n  ],\n  \"folderLoops\": [\n    {\n      \"size\": 2,\n      \"folders\": [\n        \"cli/ex\",\n        \"cli/why\"\n      ],\n      \"crates\": [\n        \"cli\"\n      ]\n    },\n    {\n      \"size\": 2,\n      \"folders\": [\n        \"cli/pee\",\n        \"cli/queue\"\n      ],\n      \"crates\": [\n        \"cli\"\n      ]\n    }\n  ],\n  \"groups\": {\n    \"stands\": false,\n    \"file\": \"package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json\",\n    \"ungroupedFolders\": [\n      \"cli/a_chain_of_two\",\n      \"cli/ex\",\n      \"cli/one_re_export\",\n      \"cli/pee\",\n      \"cli/queue\",\n      \"cli/the_definitions\",\n      \"cli/the_uses\",\n      \"cli/why\"\n    ]\n  },\n  \"groupLoops\": [],\n  \"pairs\": [\n    {\n      \"first\": \"cli/ex\",\n      \"second\": \"cli/why\",\n      \"ends\": \"CODE\",\n      \"why\": \"a loop between files\",\n      \"moved\": [],\n      \"fileLoop\": [\n        \"native/x/ex_one.rs\",\n        \"native/y/why_two.rs\"\n      ],\n      \"afterTheMove\": {\n        \"firstToSecond\": 1,\n        \"secondToFirst\": 1\n      },\n      \"firstToSecond\": [\n        {\n          \"from\": \"native/x/ex_one.rs\",\n          \"written\": \"crate::y::why_two::TWO\",\n          \"item\": \"TWO\",\n          \"to\": \"native/y/why_two.rs\"\n        }\n      ],\n      \"secondToFirst\": [\n        {\n          \"from\": \"native/y/why_two.rs\",\n          \"written\": \"crate::x::ex_one::ONE\",\n          \"item\": \"ONE\",\n          \"to\": \"native/x/ex_one.rs\"\n        }\n      ]\n    },\n    {\n      \"first\": \"cli/pee\",\n      \"second\": \"cli/queue\",\n      \"ends\": \"ROW\",\n      \"why\": \"\",\n      \"moved\": [\n        \"native/p/pee_three.rs\"\n      ],\n      \"fileLoop\": [],\n      \"afterTheMove\": {\n        \"firstToSecond\": 1,\n        \"secondToFirst\": 0\n      },\n      \"firstToSecond\": [\n        {\n          \"from\": \"native/p/pee_one.rs\",\n          \"written\": \"crate::q::queue_two::TWO\",\n          \"item\": \"TWO\",\n          \"to\": \"native/q/queue_two.rs\"\n        }\n      ],\n      \"secondToFirst\": [\n        {\n          \"from\": \"native/q/queue_two.rs\",\n          \"written\": \"crate::p::pee_three::THREE\",\n          \"item\": \"THREE\",\n          \"to\": \"native/p/pee_three.rs\"\n        }\n      ]\n    }\n  ],\n  \"unplaced\": [\n    \"native/lib.rs\"\n  ],\n  \"anyLoop\": true\n}\n"
+  },
+  "unknown_option": {
+    "status": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "Unknown option '--nope'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--nope\" This command takes --repository, --json, and everything after -- is a positional argument.\n"
+  },
+  "positional": {
+    "status": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "split:loops takes no positional words. usage: split:loops [--repository <path>] [--json <file>]\n"
+  },
+  "repeated": {
+    "status": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "--repository is given twice, so which of the two values names the gate is unknown.\n"
+  },
+  "missing_repository_value": {
+    "status": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "Option '--repository <value>' argument missing This command takes --repository, --json, and everything after -- is a positional argument.\n"
+  },
+  "missing_json_value": {
+    "status": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "Option '--json <value>' argument missing This command takes --repository, --json, and everything after -- is a positional argument.\n"
+  },
+  "positional_after_separator": {
+    "status": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "split:loops takes no positional words. usage: split:loops [--repository <path>] [--json <file>]\n"
+  },
+  "unknown_before_repository": {
+    "status": 1,
+    "signal": null,
+    "stdout": "",
+    "stderr": "Unknown option '--nope'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--nope\" This command takes --repository, --json, and everything after -- is a positional argument.\n"
+  }
+}

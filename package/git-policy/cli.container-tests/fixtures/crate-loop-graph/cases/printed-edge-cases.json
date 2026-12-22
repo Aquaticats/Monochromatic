@@ -1,0 +1,418 @@
+{
+  "unfollowed_and_unreached": {
+    "reading": {
+      "read": {
+        "sourceFiles": 3,
+        "releaseFiles": 2,
+        "testOnlyFiles": 0,
+        "unreachedFiles": [
+          "native/orphan_a.rs",
+          "native/orphan_b.rs"
+        ],
+        "pathsWritten": 2,
+        "usesInsideOneFile": 0,
+        "pathsOfAnotherCrate": 1,
+        "targetFolders": 2,
+        "mutualPairs": 1,
+        "usesFollowed": 2,
+        "usesNamingAnUnplacedFile": 0,
+        "usesNamingATestOnlyFile": 0
+      },
+      "uses": [],
+      "unfollowed": [
+        {
+          "from": "native/a.rs",
+          "written": "crate::ghost::A",
+          "kind": "no module of the crate holds the path"
+        },
+        {
+          "from": "native/b.rs",
+          "written": "crate::x::Y",
+          "kind": "the item is defined in no file the path reaches"
+        },
+        {
+          "from": "native/b.rs",
+          "written": "crate::y::Z",
+          "kind": "the item is defined in no file the path reaches"
+        }
+      ],
+      "fileLoops": [],
+      "folderLoops": [],
+      "groups": {
+        "stands": true,
+        "file": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+        "ungroupedFolders": []
+      },
+      "groupLoops": [],
+      "pairs": [],
+      "unplaced": [
+        "native/u1.rs",
+        "native/u2.rs",
+        "native/u3.rs",
+        "native/u4.rs"
+      ],
+      "anyLoop": false
+    },
+    "lines": [
+      "split:loops: the loops between the files, the target folders and the groups of package/git-policy/cli's sources, each use followed to the file that defines the item it names",
+      "read 3 source files: 2 the build compiles and 0 only a test-gated declaration reaches, and 2 no `mod` declaration reaches",
+      "wrote 2 paths and followed 2 uses at the file that defines the item; 0 paths named only names of the file that writes them, 0 named a file no placement covers, and 0 a file only tests compile",
+      "could not follow 3 uses: no module of the crate holds the path, 1; the item is defined in no file the path reaches, 2",
+      "  native/a.rs: crate::ghost::A (no module of the crate holds the path)",
+      "  native/b.rs: crate::x::Y (the item is defined in no file the path reaches)",
+      "  native/b.rs: crate::y::Z (the item is defined in no file the path reaches)",
+      "loops between files: 0 of two or more, holding 0 of the 2 release files",
+      "loops between target folders: 0 of two or more, holding 0 of the 2 folders the placement data gives the release files",
+      "loops between groups: 0 of two or more, read from package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json; 0 folders of the graph are in no group of that data",
+      "pairs of target folders that use each other: 0; CODE ends 0 (0 by a loop between files and 0 because no set of files ends it without moving every file of one folder), ROW ends 0",
+      "no placement covers 4 release files: native/u1.rs, native/u2.rs, native/u3.rs, ..."
+    ]
+  },
+  "groups_absent": {
+    "reading": {
+      "read": {
+        "sourceFiles": 3,
+        "releaseFiles": 2,
+        "testOnlyFiles": 0,
+        "unreachedFiles": [],
+        "pathsWritten": 2,
+        "usesInsideOneFile": 0,
+        "pathsOfAnotherCrate": 1,
+        "targetFolders": 2,
+        "mutualPairs": 1,
+        "usesFollowed": 2,
+        "usesNamingAnUnplacedFile": 0,
+        "usesNamingATestOnlyFile": 0
+      },
+      "uses": [],
+      "unfollowed": [],
+      "fileLoops": [],
+      "folderLoops": [],
+      "groups": {
+        "stands": false,
+        "file": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+        "ungroupedFolders": []
+      },
+      "groupLoops": [],
+      "pairs": [],
+      "unplaced": [],
+      "anyLoop": false
+    },
+    "lines": [
+      "split:loops: the loops between the files, the target folders and the groups of package/git-policy/cli's sources, each use followed to the file that defines the item it names",
+      "read 3 source files: 2 the build compiles and 0 only a test-gated declaration reaches",
+      "wrote 2 paths and followed 2 uses at the file that defines the item; 0 paths named only names of the file that writes them, 0 named a file no placement covers, and 0 a file only tests compile",
+      "every use was followed to the file that defines the item",
+      "loops between files: 0 of two or more, holding 0 of the 2 release files",
+      "loops between target folders: 0 of two or more, holding 0 of the 2 folders the placement data gives the release files",
+      "loops between groups: the group data does not stand at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, so this reading prints the loops between files and between target folders and no group level",
+      "pairs of target folders that use each other: 0; CODE ends 0 (0 by a loop between files and 0 because no set of files ends it without moving every file of one folder), ROW ends 0",
+      "every release file has a placement row"
+    ]
+  },
+  "groups_present_with_loops": {
+    "reading": {
+      "read": {
+        "sourceFiles": 3,
+        "releaseFiles": 2,
+        "testOnlyFiles": 0,
+        "unreachedFiles": [],
+        "pathsWritten": 2,
+        "usesInsideOneFile": 0,
+        "pathsOfAnotherCrate": 1,
+        "targetFolders": 2,
+        "mutualPairs": 1,
+        "usesFollowed": 2,
+        "usesNamingAnUnplacedFile": 0,
+        "usesNamingATestOnlyFile": 0
+      },
+      "uses": [],
+      "unfollowed": [],
+      "fileLoops": [
+        {
+          "size": 2,
+          "files": [
+            "native/a.rs",
+            "native/b.rs"
+          ],
+          "usesInside": 2
+        }
+      ],
+      "folderLoops": [
+        {
+          "size": 2,
+          "folders": [
+            "cli/a",
+            "cli/b"
+          ],
+          "crates": [
+            "cli"
+          ]
+        }
+      ],
+      "groups": {
+        "stands": true,
+        "file": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+        "ungroupedFolders": [
+          "cli/x"
+        ]
+      },
+      "groupLoops": [
+        {
+          "size": 2,
+          "groups": [
+            "g1",
+            "g2"
+          ]
+        },
+        {
+          "size": 3,
+          "groups": [
+            "g3",
+            "g4",
+            "g5"
+          ]
+        }
+      ],
+      "pairs": [],
+      "unplaced": [],
+      "anyLoop": false
+    },
+    "lines": [
+      "split:loops: the loops between the files, the target folders and the groups of package/git-policy/cli's sources, each use followed to the file that defines the item it names",
+      "read 3 source files: 2 the build compiles and 0 only a test-gated declaration reaches",
+      "wrote 2 paths and followed 2 uses at the file that defines the item; 0 paths named only names of the file that writes them, 0 named a file no placement covers, and 0 a file only tests compile",
+      "every use was followed to the file that defines the item",
+      "loops between files: 1 of two or more, holding 2 of the 2 release files",
+      "  file loop 1: 2 files and 2 uses; native/a.rs, native/b.rs",
+      "loops between target folders: 1 of two or more, holding 2 of the 2 folders the placement data gives the release files",
+      "  folder loop 1: 2 folders of cli; cli/a, cli/b",
+      "loops between groups: 2 of two or more, read from package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json; 1 folders of the graph are in no group of that data",
+      "  group loop 1: 2 groups; g1, g2",
+      "  group loop 2: 3 groups; g3, g4, g5",
+      "pairs of target folders that use each other: 0; CODE ends 0 (0 by a loop between files and 0 because no set of files ends it without moving every file of one folder), ROW ends 0",
+      "every release file has a placement row"
+    ]
+  },
+  "pairs_variants": {
+    "reading": {
+      "read": {
+        "sourceFiles": 3,
+        "releaseFiles": 2,
+        "testOnlyFiles": 0,
+        "unreachedFiles": [],
+        "pathsWritten": 2,
+        "usesInsideOneFile": 0,
+        "pathsOfAnotherCrate": 1,
+        "targetFolders": 2,
+        "mutualPairs": 1,
+        "usesFollowed": 2,
+        "usesNamingAnUnplacedFile": 0,
+        "usesNamingATestOnlyFile": 0
+      },
+      "uses": [],
+      "unfollowed": [],
+      "fileLoops": [],
+      "folderLoops": [],
+      "groups": {
+        "stands": true,
+        "file": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+        "ungroupedFolders": []
+      },
+      "groupLoops": [],
+      "pairs": [
+        {
+          "first": "cli/a",
+          "second": "cli/b",
+          "ends": "CODE",
+          "why": "a loop between files",
+          "moved": [],
+          "fileLoop": [
+            "native/a.rs",
+            "native/b.rs"
+          ],
+          "afterTheMove": {
+            "firstToSecond": 1,
+            "secondToFirst": 1
+          },
+          "firstToSecond": [
+            {
+              "from": "native/a.rs",
+              "written": "crate::b::item",
+              "item": "item",
+              "to": "native/b.rs"
+            }
+          ],
+          "secondToFirst": [
+            {
+              "from": "native/a.rs",
+              "written": "crate::b::item",
+              "item": "item",
+              "to": "native/b.rs"
+            }
+          ]
+        },
+        {
+          "first": "cli/a",
+          "second": "cli/b",
+          "ends": "CODE",
+          "why": "every file of one folder",
+          "moved": [],
+          "fileLoop": [],
+          "afterTheMove": {
+            "firstToSecond": 2,
+            "secondToFirst": 1
+          },
+          "firstToSecond": [
+            {
+              "from": "native/a.rs",
+              "written": "crate::b::item",
+              "item": "item",
+              "to": "native/b.rs"
+            },
+            {
+              "from": "native/a.rs",
+              "written": "crate::b::other",
+              "item": "other",
+              "to": "native/b.rs"
+            }
+          ],
+          "secondToFirst": [
+            {
+              "from": "native/a.rs",
+              "written": "crate::b::item",
+              "item": "item",
+              "to": "native/b.rs"
+            }
+          ]
+        },
+        {
+          "first": "cli/a",
+          "second": "cli/b",
+          "ends": "ROW",
+          "why": "",
+          "moved": [
+            "native/a.rs"
+          ],
+          "fileLoop": [],
+          "afterTheMove": {
+            "firstToSecond": 0,
+            "secondToFirst": 1
+          },
+          "firstToSecond": [
+            {
+              "from": "native/a.rs",
+              "written": "crate::b::item",
+              "item": "item",
+              "to": "native/b.rs"
+            }
+          ],
+          "secondToFirst": [
+            {
+              "from": "native/a.rs",
+              "written": "crate::b::item",
+              "item": "item",
+              "to": "native/b.rs"
+            }
+          ]
+        },
+        {
+          "first": "cli/a",
+          "second": "cli/b",
+          "ends": "ROW",
+          "why": "",
+          "moved": [
+            "native/a.rs",
+            "native/b.rs"
+          ],
+          "fileLoop": [],
+          "afterTheMove": {
+            "firstToSecond": 0,
+            "secondToFirst": 0
+          },
+          "firstToSecond": [
+            {
+              "from": "native/a.rs",
+              "written": "crate::b::item",
+              "item": "item",
+              "to": "native/b.rs"
+            },
+            {
+              "from": "native/a.rs",
+              "written": "crate::b::other",
+              "item": "other",
+              "to": "native/b.rs"
+            }
+          ],
+          "secondToFirst": [
+            {
+              "from": "native/a.rs",
+              "written": "crate::b::item",
+              "item": "item",
+              "to": "native/b.rs"
+            },
+            {
+              "from": "native/a.rs",
+              "written": "crate::b::other",
+              "item": "other",
+              "to": "native/b.rs"
+            }
+          ]
+        },
+        {
+          "first": "cli/a",
+          "second": "cli/b",
+          "ends": "ROW",
+          "why": "",
+          "moved": [],
+          "fileLoop": [],
+          "afterTheMove": {
+            "firstToSecond": 0,
+            "secondToFirst": 0
+          },
+          "firstToSecond": [],
+          "secondToFirst": []
+        }
+      ],
+      "unplaced": [],
+      "anyLoop": false
+    },
+    "lines": [
+      "split:loops: the loops between the files, the target folders and the groups of package/git-policy/cli's sources, each use followed to the file that defines the item it names",
+      "read 3 source files: 2 the build compiles and 0 only a test-gated declaration reaches",
+      "wrote 2 paths and followed 2 uses at the file that defines the item; 0 paths named only names of the file that writes them, 0 named a file no placement covers, and 0 a file only tests compile",
+      "every use was followed to the file that defines the item",
+      "loops between files: 0 of two or more, holding 0 of the 2 release files",
+      "loops between target folders: 0 of two or more, holding 0 of the 2 folders the placement data gives the release files",
+      "loops between groups: 0 of two or more, read from package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json; 0 folders of the graph are in no group of that data",
+      "pairs of target folders that use each other: 5; CODE ends 2 (1 by a loop between files and 1 because no set of files ends it without moving every file of one folder), ROW ends 3",
+      "folder pair 1 of 5: cli/a and cli/b: CODE ends it: 2 files stand in one loop between files, native/a.rs, native/b.rs",
+      "  cli/a -> cli/b: 1 use",
+      "    native/a.rs -> native/b.rs (item)",
+      "  cli/b -> cli/a: 1 use",
+      "    native/a.rs -> native/b.rs (item)",
+      "folder pair 2 of 5: cli/a and cli/b: CODE ends it: no set of files ends it without moving every file of one folder, which is no placement row (2 uses run each way)",
+      "  cli/a -> cli/b: 2 uses",
+      "    native/a.rs -> native/b.rs (item)",
+      "    native/a.rs -> native/b.rs (other)",
+      "  cli/b -> cli/a: 1 use",
+      "    native/a.rs -> native/b.rs (item)",
+      "folder pair 3 of 5: cli/a and cli/b: ROW ends it: 1 file moves to the other folder of the pair, native/a.rs, and after the move 0 uses run cli/a -> cli/b and 1 use runs cli/b -> cli/a",
+      "  cli/a -> cli/b: 1 use",
+      "    native/a.rs -> native/b.rs (item)",
+      "  cli/b -> cli/a: 1 use",
+      "    native/a.rs -> native/b.rs (item)",
+      "folder pair 4 of 5: cli/a and cli/b: ROW ends it: 2 files move to the other folder of the pair, native/a.rs, native/b.rs, and after the move 0 uses run cli/a -> cli/b and 0 uses run cli/b -> cli/a",
+      "  cli/a -> cli/b: 2 uses",
+      "    native/a.rs -> native/b.rs (item)",
+      "    native/a.rs -> native/b.rs (other)",
+      "  cli/b -> cli/a: 2 uses",
+      "    native/a.rs -> native/b.rs (item)",
+      "    native/a.rs -> native/b.rs (other)",
+      "folder pair 5 of 5: cli/a and cli/b: ROW ends it: 0 files move to the other folder of the pair, none named, and after the move 0 uses run cli/a -> cli/b and 0 uses run cli/b -> cli/a",
+      "  cli/a -> cli/b: 0 uses",
+      "  cli/b -> cli/a: 0 uses",
+      "every release file has a placement row"
+    ]
+  }
+}
