@@ -1661,3 +1661,16 @@ pub(crate) mod scenario_live_observations_reader_command_steps;
 /// ```
 #[cfg(test)]
 pub(crate) mod scenario_live_observations_reader_observation_steps;
+
+/// What:
+///  Concurrent foreign-lock and hooked-repository scenario workloads.
+/// Why:
+///  The foreign-unproven and hooked scenarios dispatch repository options and
+///  run sequencing through their Rust equivalents.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HOOKED_SCENARIOS } from './scenario-hooked-fixture.ts';
+/// import { FOREIGN_UNPROVEN_SCENARIOS } from './scenario-foreign-unproven-fixture.ts';
+/// ```
+pub mod workload_foreign_and_hooked;
