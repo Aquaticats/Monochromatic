@@ -32,7 +32,7 @@ import {
   extractHtmlRefs,
   extractHtmlRefsFromTree,
   firstNonWhitespaceToken,
-} from './html.ts';
+} from '../dist/final/node/html.mjs';
 
 /** Run length for the long-input cases; large enough to overflow a per-character recursion on V8, trivial for a linear scan. */
 const LONG_RUN = 200_000;

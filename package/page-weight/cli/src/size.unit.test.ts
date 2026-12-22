@@ -28,7 +28,7 @@ import {
 import {
   WIRE_SIZE_UNAVAILABLE,
   wireSize,
-} from './size.ts';
+} from '../dist/final/node/size.mjs';
 
 /** Body written to the fixture files; its byte length is the expected raw size. */
 const FILE_BODY = 'hello';
