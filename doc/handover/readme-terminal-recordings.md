@@ -19,7 +19,6 @@ their `README.md`,
 - `package/llm/image-diff`.
 - `package/open-code-review-issue/cli`.
 - `package/rgffplay/cli`.
-- `package/search-fetch/cli`.
 - `package/claude-code-plugin/session-transcript`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
@@ -51,7 +50,8 @@ and may change `package/terminal-recording`.
 `package/cargo-shadow/cli`,
 `package/env-local-json/core`,
 `package/terminal-exec/cli`,
-`package/repository-link/check` and `package/llm/token-count`.
+`package/repository-link/check`,
+`package/llm/token-count` and `package/search-fetch/cli`.
 
 ## When you change the output of a recorded tool
 
