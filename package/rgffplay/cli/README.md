@@ -28,7 +28,7 @@ seek and copy the text.
 
 **Known issue**:
 the line that starts with `logger file sink:` is an internal notice.
-It appears in a folder with no `node_modules` in it or above it,
+It appears in a folder with no `node_modules` in it or in a parent folder,
 and nothing is wrong when you see it
 ([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 
@@ -49,7 +49,7 @@ and the matched paths are listed:
 **Known issue**:
 the `[info]` log lines on standard output,
 the bundled source line and the Node.js stack trace after the refusal are
-[issue 7219](https://github.com/Aquaticats/Monochromatic/issues/7219).
+tracked in [issue 7219](https://github.com/Aquaticats/Monochromatic/issues/7219).
 
 ## Usage
 
