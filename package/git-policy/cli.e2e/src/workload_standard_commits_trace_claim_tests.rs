@@ -2,7 +2,7 @@
 //!  Native trace claim and connection seam controls.
 //! Why:
 //!  Path claims must wait for capture or landing by rule and release waiters on failure,
-//!  and the public entry must report its missing process-number reader.
+//!  and the public entry must reject a running worker without a process ID.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -231,16 +231,16 @@ async fn failed_operation_releases_its_claim_signals() {
 }
 
 /// What:
-///  Check the integration seam refusal when the default entry has no process-number observer.
+///  Check that an active worker without a process ID cannot prove a connection.
 /// Why:
-///  The exact public entry must report the missing prerequisite instead of a stub success.
+///  An early release can let another commit change a path before capture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// await expectRejects(run('baseline-trace-sequential', context, process));
 /// ```
 #[tokio::test(flavor = "multi_thread")]
-async fn default_entry_reports_the_missing_connection_prerequisite() {
+async fn default_entry_reports_the_missing_worker_pid() {
     let (_root, layout) = trace_layout();
     let process = NativeWorkerProcess::trace();
     let mut ledger = create_ledger();
@@ -258,18 +258,18 @@ async fn default_entry_reports_the_missing_connection_prerequisite() {
         run("baseline-trace-sequential", context, &process),
     )
     .await
-    .expect("the default entry returns the missing prerequisite within the bound");
-    let error = result.expect_err("the trace entry reports the missing connection observer");
+    .expect("the default entry reports the missing worker ID within the bound");
+    let error = result.expect_err("the trace entry reports an unidentifiable active worker");
     assert!(
-        error.contains("process number"),
-        "the error names the missing reader: {error}"
+        error.contains("no process ID"),
+        "the error identifies the missing worker ID: {error}"
     );
 }
 
 /// What:
 ///  Check the explicit connection observer reaches the first trace operation.
 /// Why:
-///  The integration point is proven usable without the missing default observer.
+///  A recording observer exercises trace release independently of a live process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
