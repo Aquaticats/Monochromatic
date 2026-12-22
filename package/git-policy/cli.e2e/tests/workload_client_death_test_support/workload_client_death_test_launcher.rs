@@ -47,9 +47,9 @@ use git_policy_cli_e2e::concurrent_catalog_scenario_queue::{
 /// ```
 use git_policy_cli_e2e::concurrent_catalog_scenario_lifecycle::ConcurrentCatalogFuture;
 use git_policy_cli_e2e::concurrent_repository_model::ScenarioRepository;
-/// Import the attempt launch helper and queued wrapper.
+/// Import the attempt launch helper and its returned attempt.
 /// What:
-///     `start_attempt` launches one wrapper attempt and `ClientDeathQueuedAttempt` exposes its token.
+///     `start_attempt` launches one wrapper attempt and `StartedAttempt` exposes its token.
 /// Why:
 ///     The queued helper consumes exactly that started type.
 ///
@@ -57,11 +57,11 @@ use git_policy_cli_e2e::concurrent_repository_model::ScenarioRepository;
 /// ```ts
 /// startAttempt({ ...context, label, paths, mode });
 /// ```
-use git_policy_cli_e2e::concurrent_worker_attempt_launch::start_attempt;
-use git_policy_cli_e2e::workload_client_death::{
-    ClientDeathQueuedAttempt,
-    ClientDeathService,
+use git_policy_cli_e2e::concurrent_worker_attempt_launch::{
+    StartedAttempt,
+    start_attempt,
 };
+use git_policy_cli_e2e::workload_client_death::ClientDeathService;
 /// Import the landing-kill service trait.
 /// What:
 ///     `LandingKillService` names the stall operation.
@@ -231,7 +231,7 @@ impl QueuedAttemptLauncher for TestLauncher<'_> {
     /// The scenario repository passed to each queued start.
     type Context = ScenarioRepository;
     /// The wrapper carrying the started attempt.
-    type Started = ClientDeathQueuedAttempt;
+    type Started = StartedAttempt;
 
     /// What:
     ///  Start one explicit queued attempt through the injected process.
@@ -260,7 +260,7 @@ impl QueuedAttemptLauncher for TestLauncher<'_> {
                 &[],
             )
             .await?;
-            return Ok(ClientDeathQueuedAttempt::new(attempt));
+            return Ok(attempt);
         });
     }
 

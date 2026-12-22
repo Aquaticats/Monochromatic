@@ -70,8 +70,6 @@ use crate::trace_replay_content::synthesize_text;
 use super::git_runner::ProcessRealGitRunner;
 /// Import the service control boundary.
 use super::service::ClientDeathService;
-/// Import the queued attempt wrapper.
-use super::queue::ClientDeathQueuedAttempt;
 
 /// What:
 ///  The seeded kill window after start,
@@ -413,7 +411,7 @@ pub(crate) async fn reach_point<L, S>(
     launcher: &L,
 ) -> Result<ReachedPoint, String>
 where
-    L: QueuedAttemptLauncher<Context = ScenarioRepository, Started = ClientDeathQueuedAttempt>,
+    L: QueuedAttemptLauncher<Context = ScenarioRepository, Started = StartedAttempt>,
     S: ClientDeathService + ?Sized,
 {
     // What: Hold the victim at one of its editor points.
@@ -464,7 +462,7 @@ where
         let paths = vec![String::from("victim.txt")];
         let victim = start_queued(launcher, repository, "victim", paths.as_slice(), None).await?;
         let expectations: Expectations = vec![queued_expectation(std::slice::from_ref(&victim))];
-        let victim_attempt: StartedAttempt = victim.attempt.attempt;
+        let victim_attempt: StartedAttempt = victim.attempt;
         return Ok(ReachedPoint {
             victim: victim_attempt,
             expectations,

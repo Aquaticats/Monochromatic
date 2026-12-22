@@ -307,7 +307,7 @@ impl ConcurrentCatalogScenarioRuntime for FakeRuntime {
     fn observe_run<'a>(
         &'a self,
         _repository: &'a Self::Repository,
-        ledger: &'a WorkloadLedger,
+        ledger: &'a mut WorkloadLedger,
         checks: ScenarioHookChecks,
         expectations: &'a [ExpectationObservation],
     ) -> ConcurrentCatalogFuture<'a, Result<RunObservation, String>> {

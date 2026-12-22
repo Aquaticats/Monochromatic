@@ -37,7 +37,10 @@ use crate::concurrent_repository_model::ScenarioRepository;
 /// Import worker process boundary.
 use crate::concurrent_worker_process::ConcurrentWorkerProcess;
 /// Import worker launch and finish helpers.
-use crate::concurrent_worker_attempt_launch::run_wrapper;
+use crate::concurrent_worker_attempt_launch::{
+    StartedAttempt,
+    run_wrapper,
+};
 use crate::concurrent_worker_foreign_commit::start_foreign_commit;
 use crate::scenario_worker_plans_workers::{
     finish_all,
@@ -51,8 +54,6 @@ use super::kill_points::{
 };
 /// Import scenario input plans.
 use super::scenarios::bystander_plans;
-/// Import the queued attempt wrapper.
-use super::queue::ClientDeathQueuedAttempt;
 /// Import the service control boundary.
 use super::service::ClientDeathService;
 /// Import seeded random source.
@@ -243,7 +244,7 @@ pub(crate) async fn run_gc_prune<L, S>(
     launcher: &L,
 ) -> Result<Expectations, String>
 where
-    L: QueuedAttemptLauncher<Context = ScenarioRepository, Started = ClientDeathQueuedAttempt>,
+    L: QueuedAttemptLauncher<Context = ScenarioRepository, Started = StartedAttempt>,
     S: ClientDeathService + ?Sized,
 {
     // What: Write the held commit's large seeded file.
@@ -296,7 +297,7 @@ where
     // ```ts
     // const queued = [held, ...await Promise.all(plans.map(plan => startQueued({ context, label: plan.label, paths: plan.paths })))];
     // ```
-    let mut queued: Vec<QueuedAttempt<ClientDeathQueuedAttempt>> = Vec::with_capacity(plans.len() + 1);
+    let mut queued: Vec<QueuedAttempt<StartedAttempt>> = Vec::with_capacity(plans.len() + 1);
     queued.push(held);
     let (first, second, third) = match plans.as_slice() {
         [first, second, third] => tokio::join!(
@@ -360,7 +361,7 @@ where
     // ```
     let attempts: Vec<crate::concurrent_worker_attempt_launch::StartedAttempt> = queued
         .into_iter()
-        .map(|entry| return entry.attempt.attempt)
+        .map(|entry| return entry.attempt)
         .collect();
     // What: Settle every queued attempt and record it in the ledger.
     // Why: Each commit must land or report why it could not.

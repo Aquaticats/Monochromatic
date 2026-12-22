@@ -146,18 +146,6 @@ mod kill_scenarios;
 /// ```
 #[path = "workload_client_death_lock_gc.rs"]
 mod lock_gc;
-/// Import the queued attempt wrapper.
-/// What:
-///     `ClientDeathQueuedAttempt` carries the started attempt through `start_queued`.
-/// Why:
-///     The extra launcher parameter names this started type.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type QueuedAttempt = { attempt: StartedAttempt; queued: boolean };
-/// ```
-#[path = "workload_client_death_queue.rs"]
-mod queue;
 /// Import the service control boundary.
 /// What:
 ///     `ClientDeathService` exposes stall and resume to the workload.
@@ -201,17 +189,8 @@ pub use kill_points::{
     VictimOutcome,
     victim_outcome,
 };
-/// Re-export the queued attempt wrapper.
-/// What:
-///     `ClientDeathQueuedAttempt` is the `QueuedAttemptLauncher::Started` type of `run`.
-/// Why:
-///     A live queue adapter must name the wrapper it returns.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export type { QueuedAttempt };
-/// ```
-pub use queue::ClientDeathQueuedAttempt;
+/// The service and client interruption paths keep the actual queued worker.
+use crate::concurrent_worker_attempt_launch::StartedAttempt;
 /// Re-export the service control boundary.
 /// What:
 ///     `ClientDeathService` is the service handle type the workload takes.
@@ -305,7 +284,7 @@ pub async fn run<L>(
     max_jitter_ms: f64,
 ) -> Result<Expectations, String>
 where
-    L: QueuedAttemptLauncher<Context = ScenarioRepository, Started = ClientDeathQueuedAttempt>,
+    L: QueuedAttemptLauncher<Context = ScenarioRepository, Started = StartedAttempt>,
 {
     // What: Resolve the exact assigned scenario name before any process action.
     // Why: An unknown name must leave the ledger and repository untouched.

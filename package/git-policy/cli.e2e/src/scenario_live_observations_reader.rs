@@ -75,18 +75,6 @@ use crate::concurrent_observations_repository_reads::{
     ScenarioRepository as ObservationScenarioRepository,
 };
 
-/// Import the live scenario repository model.
-/// What:
-///     `ScenarioRepository` is the ready repository record scenario creation returns.
-/// Why:
-///     The public `From` conversion projects its shared fields for observation.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { ScenarioRepository } from './repository-model-fixture.ts';
-/// ```
-use crate::concurrent_repository_model::ScenarioRepository as LiveScenarioRepository;
-
 /// Import the converter functions used by the trait implementation.
 /// What:
 ///     The helper module builds real-Git targets,
@@ -240,43 +228,6 @@ impl ScenarioLiveObservationReads {
     {
         return ScenarioLiveObservationReads {
             settle_service_work: Arc::new(settle_service_work),
-        };
-    }
-}
-
-/// What:
-///  Project a ready scenario repository into the observation repository record.
-/// Why:
-///  Live scenario runners hold `concurrent_repository_model::ScenarioRepository`
-///  and pass the converted record to `observe_run`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// {
-///   root, worktree, commonDir, gitDir, remote, branch, realGit, realEnv, wrapperEnv
-/// }
-/// ```
-impl From<&LiveScenarioRepository> for ObservationScenarioRepository {
-    /// What:
-    ///  Copy the nine observation fields from the live repository.
-    /// Why:
-    ///  Observation reads only these fields and must not need the setup-only fields.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// return { root: repository.root, ... };
-    /// ```
-    fn from(repository: &LiveScenarioRepository) -> ObservationScenarioRepository {
-        return ObservationScenarioRepository {
-            root: repository.root.clone(),
-            worktree: repository.worktree.clone(),
-            common_dir: repository.common_dir.clone(),
-            git_dir: repository.git_dir.clone(),
-            remote: repository.remote.clone(),
-            branch: repository.branch.clone(),
-            real_git: repository.real_git.clone(),
-            real_env: repository.real_env.clone(),
-            wrapper_env: repository.wrapper_env.clone(),
         };
     }
 }

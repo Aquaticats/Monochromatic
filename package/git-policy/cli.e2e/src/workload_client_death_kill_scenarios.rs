@@ -52,8 +52,6 @@ use super::kill_points::{
     victim_outcome,
     write_seeded,
 };
-/// Import the queued attempt wrapper.
-use super::queue::ClientDeathQueuedAttempt;
 /// Import the service control boundary.
 use super::service::ClientDeathService;
 
@@ -107,7 +105,7 @@ async fn start_bystander<L>(
     launcher: &L,
 ) -> Result<StartedAttempt, String>
 where
-    L: QueuedAttemptLauncher<Context = ScenarioRepository, Started = ClientDeathQueuedAttempt>,
+    L: QueuedAttemptLauncher<Context = ScenarioRepository, Started = StartedAttempt>,
 {
     // What: Name the bystander's only explicit path.
     // Why: Both queued and plain starts select the same file.
@@ -126,7 +124,7 @@ where
     // ```
     if point == KillPoint::Queued {
         let queued = start_queued(launcher, repository, "bystander", paths.as_slice(), None).await?;
-        return Ok(queued.attempt.attempt);
+        return Ok(queued.attempt);
     }
     // What: Start an explicit-path bystander commit.
     // Why: Every other kill point starts the bystander with a plain wrapper commit.
@@ -167,7 +165,7 @@ pub(crate) async fn run_kill_scenario<L, S>(
     launcher: &L,
 ) -> Result<Expectations, String>
 where
-    L: QueuedAttemptLauncher<Context = ScenarioRepository, Started = ClientDeathQueuedAttempt>,
+    L: QueuedAttemptLauncher<Context = ScenarioRepository, Started = StartedAttempt>,
     S: ClientDeathService + ?Sized,
 {
     // What: Rewrite both worktree paths before starting the victim.
