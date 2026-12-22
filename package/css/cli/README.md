@@ -3,6 +3,57 @@
 CSS build tool that bundles `@import` statements across monorepo packages and
 processes custom `@mixin`/`@apply` syntax into expanded CSS.
 
+## What it does
+
+Run `build-css` on an entry stylesheet and read the bundle it writes:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/bundle-imports-and-mixins.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/bundle-imports-and-mixins-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/bundle-imports-and-mixins-still-light.svg">
+<img src="asset/readme/bundle-imports-and-mixins-animated-light.svg" width="1284" height="442" alt="Terminal recording: build-css builds src/main.css into dist/bundle.css after cat shows its input files, inlining src/theme.css and expanding mixins, then cat shows the bundled CSS.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+**Known issue**:
+the line that starts with `logger file sink:` is an internal notice.
+It appears at each successful build in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+Imports from a package through its `exports` map keep their layer condition
+and expand mixins:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/import-from-package.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/import-from-package-still-light.svg">
+<img src="asset/readme/import-from-package-animated-light.svg" width="694" height="640" alt="Terminal recording: build-css shows its input files with cat, then builds src/main.css into dist/bundle.css importing CSS from the tokens package through its exports map, keeping the layer condition and expanding mixins, and cat shows the bundle.">
+</picture>
+</a>
+
+A circular mixin reference is refused with the chain that names it:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/css/cli/asset/readme/circular-mixin-error.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/circular-mixin-error-still-light.svg">
+<img src="asset/readme/circular-mixin-error-animated-light.svg" width="844" height="442" alt="Terminal recording: build-css shows src/cycle.css with cat, then refuses its circular mixin reference after printing part of its minified source, and the error message names the chain --a -&gt; --b -&gt; --a.">
+</picture>
+</a>
+
+**Known issue**:
+the minified source before the message,
+the stack trace,
+and the progress line written to standard output although the run failed are
+[issue 7202](https://github.com/Aquaticats/Monochromatic/issues/7202).
+
 ## Why this exists
 
 No single CSS tool handles all three requirements at once:

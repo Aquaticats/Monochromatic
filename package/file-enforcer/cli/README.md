@@ -6,6 +6,52 @@ The `file-enforcer` binary over [`monochromatic-file-enforcer`](../core-rust/REA
 It generates and checks the files this repository derives from other files,
 as described in [`doc/decision/file-enforcer-rust-rewrite.md`](../../../doc/decision/file-enforcer-rust-rewrite.md).
 
+## What it does
+
+`file-enforcer check` reports each generated file that is missing or differs from what its rule produces,
+and `file-enforcer write` regenerates them:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/file-enforcer/cli/asset/readme/check-write-and-check.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-write-and-check-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-write-and-check-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-write-and-check-still-light.svg">
+<img src="asset/readme/check-write-and-check-animated-light.svg" width="1124" height="640" alt="Terminal recording: file-enforcer check reports the missing CLAUDE.md and exits 1, file-enforcer write creates it, and a second check exits 0.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+The recordings use a small invented project whose `file-enforcer.config.jsonc` has one `concat` rule
+that builds `CLAUDE.md` from a short fixed preamble and `AGENTS.md`,
+and each begins by showing both files.
+
+`file-enforcer explain` names the rule that generates or reads a given path:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/file-enforcer/cli/asset/readme/explain-path-rule.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explain-path-rule-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explain-path-rule-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explain-path-rule-still-light.svg">
+<img src="asset/readme/explain-path-rule-animated-light.svg" width="1124" height="420" alt="Terminal recording: file-enforcer explain CLAUDE.md names the rule that generates it and explain AGENTS.md names the rule that reads it.">
+</picture>
+</a>
+
+`file-enforcer watch` keeps the generated files current as their sources change,
+and warns when a generated file is edited by hand before it regenerates it:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/file-enforcer/cli/asset/readme/watch-updates-and-warns.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/watch-updates-and-warns-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/watch-updates-and-warns-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/watch-updates-and-warns-still-light.svg">
+<img src="asset/readme/watch-updates-and-warns-animated-light.svg" width="1124" height="772" alt="Terminal recording: file-enforcer watch writes the missing CLAUDE.md, regenerates it after AGENTS.md changes, and warns and regenerates after CLAUDE.md is edited by hand.">
+</picture>
+</a>
+
+Stop `watch` with Ctrl-C.
+A line that starts with `[outside the terminal]` is the recording's own note that a file was changed.
+
 ## Commands
 
 ```sh

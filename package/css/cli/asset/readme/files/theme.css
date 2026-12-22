@@ -1,0 +1,2 @@
+@mixin --flex-center { display: flex; align-items: center; }
+:root { --primary: #336699; --text: #222222; }
