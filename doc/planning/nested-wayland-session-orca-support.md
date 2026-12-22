@@ -102,9 +102,14 @@ The fix moves first keyboard focus from `new_toplevel` into `handle_commit`,
 after `send_configure`, through `crate::focus::configure_then_focus`.
 The unit test `first_configure_is_sent_before_keyboard_focus` checks the ordering helper.
 
-Still unexplained:
+With the focus fix and the session's own accessibility bus,
+Orca 51.2 started inside `--headless --accessibility` announced `Question dialogue` when `zenity` opened,
+then `Yes button`, `No button` and `Yes button` as `Tab` moved.
+No separate bus or registry was started by hand.
 
-- Orca did not announce the dialog when it opened; no `window:activate` reached it.
+That run also showed `dbus-daemon` refusing replies at its built-in limit of 128 per connection:
+the private bus configuration had left out the stock `<limit>` values.
+With them restored, the refusals are gone.
 
 ## Design details from the reviews
 
