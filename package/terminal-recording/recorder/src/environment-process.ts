@@ -34,7 +34,7 @@ import {
 } from './cli-dependencies.ts';
 import {
   isTypeScriptEntryPath,
-} from './cli-source-imports.ts';
+} from './cli-source-paths.ts';
 import {
   stageTypeScriptCli,
 } from './cli-source-staging.ts';

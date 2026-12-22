@@ -24,8 +24,7 @@ import {
 
 import {
   SKIPPED_COPY_FOLDERS,
-  sourcePackageImports,
-} from './cli-source-imports.ts';
+} from './cli-source-paths.ts';
 import {
   packageDirectoryOf,
   resolveInstalledPackage,
@@ -303,7 +302,7 @@ export async function stageTypeScriptCli({
   /**
    Packages waiting to be staged from the CLI and its dependencies.
    */
-  const pending: PendingPackage[] = (await sourcePackageImports(cliPackageDirectory,))
+  const pending: PendingPackage[] = (await runtimeDependencyNames(cliPackageDirectory,))
     .map(function initial(name,): PendingPackage {
       return {
         name,
@@ -352,24 +351,13 @@ export async function stageTypeScriptCli({
       installedDirectory,
       binDirectory,
     },);
-    /* oxlint-disable eslint/no-await-in-loop -- reads each package's dependencies and imports before queuing them. */
+    /* oxlint-disable eslint/no-await-in-loop -- reads each package's dependencies before queuing them. */
     /**
      Runtime dependency names of the staged package.
      */
     const dependencies = await runtimeDependencyNames(installedDirectory,);
-    /**
-     Bare imports read from the staged package's source.
-     */
-    const imports = await sourcePackageImports(installedDirectory,);
     /* oxlint-enable eslint/no-await-in-loop */
-    /**
-     De-duplicated dependency and import names queued for staging.
-     */
-    const names = new Set([
-      ...dependencies,
-      ...imports,
-    ],);
-    for (const name of names) {
+    for (const name of dependencies) {
       pending.push({
         name,
         fromDirectory: installedDirectory,

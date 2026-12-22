@@ -90,8 +90,7 @@ export {
 } from './cli-dependencies.ts';
 export {
   isTypeScriptEntryPath,
-  sourcePackageImports,
-} from './cli-source-imports.ts';
+} from './cli-source-paths.ts';
 export {
   stageTypeScriptCli,
 } from './cli-source-staging.ts';
