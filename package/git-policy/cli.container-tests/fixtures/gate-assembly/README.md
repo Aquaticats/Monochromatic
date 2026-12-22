@@ -21,13 +21,20 @@ and the modules it imports for one gate run:
 - the image tag and the local image listing before the build,
 - the disposable build context and the evidence directory,
 - the run containers and the seccomp profile derived from the host profile,
-- the gate base image ensure, pull and build,
-- the source snapshot, dependency stand-ins, vendoring and generated Containerfile,
-- the test image build, inspection and replaced image cleanup,
-- the run manifest writes before, during and after the container pair,
+- the gate base image ensure,
+  pull and build,
+- the source snapshot,
+  dependency stand-ins,
+  vendoring and generated Containerfile,
+- the test image build,
+  inspection and replaced image cleanup,
+- the run manifest writes before,
+  during and after the container pair,
 - the Clippy toolchain lookup and printed line,
-- the suite and Clippy container commands, deadline handling and removal,
-- the pass line, the refusal sentences and the exit status,
+- the suite and Clippy container commands,
+  deadline handling and removal,
+- the pass line,
+  the refusal sentences and the exit status,
 - and the `passed.json` record written only after both checks pass.
 
 Each expected case records:
@@ -77,7 +84,8 @@ The capture normalized only these fields:
 - concurrent suite and Clippy container run and removal calls
   are ordered suite before Clippy;
 - concurrent container start and ID lines
-  are ordered start lines then ID lines, suite before Clippy.
+  are ordered start lines then ID lines,
+  suite before Clippy.
 
 Two complete capture runs into separate output folders produced
 byte-identical `cases.json` files.
@@ -93,7 +101,9 @@ and are not committed.
   both containers passing,
   and `passed.json` written.
 - `accepted-overrides-filter`:
-  `--memory 3g`, `--cpus 2`, `--pids-limit 100` and
+  `--memory 3g`,
+  `--cpus 2`,
+  `--pids-limit 100` and
   `--test-filter alpha::test`,
   with an existing base and a replaced image podman refused to remove.
 - `rejected-unknown-option`:
@@ -151,8 +161,11 @@ The corpus covers the behavior of the imported modules whose tests are:
 - TypeScript `bin/test-native-container.ts` against the live wrapper layers
   over `cases.json`,
   with native inert stand-in children on `PATH` and a disposable minimal repository.
-- Captured stdout lines, caught error name and message, exit status,
-  external command arrays, generated Containerfile text,
+- Captured stdout lines,
+  caught error name and message,
+  exit status,
+  external command arrays,
+  generated Containerfile text,
   evidence file bytes and leftover context listing are compared exactly.
 - The digest control hashes every captured TypeScript source and
   every committed fixture file listed in `index.json`.

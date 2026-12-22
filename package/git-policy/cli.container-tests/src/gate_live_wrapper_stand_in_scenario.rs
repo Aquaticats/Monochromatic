@@ -1,5 +1,7 @@
 //! What:
-//!  Scenario, state, call-log and outcome records shared by the gate assembly stand-in binary.
+//!  Scenario,
+//!  state,
+//!  call-log and outcome records shared by the gate assembly stand-in binary.
 //! Why:
 //!  The stand-in replays one recorded scenario and logs every invocation in a fixed JSON shape.
 //!
@@ -209,7 +211,8 @@ pub(crate) fn after<'a>(
     return None;
 }
 
-/// Answer the environment variable named by a control, or refuse.
+/// Answer the environment variable named by a control,
+/// or refuse.
 pub(crate) fn required_env(name: &str) -> Result<String, String> {
     return std::env::var(name).map_err(|_error| return format!("missing {name}"));
 }

@@ -4,7 +4,8 @@
 //!  The standalone `check_wrapper` executable binds these layers instead of
 //!  refusing every operation,
 //!  so its pair command drives the assembled gate entry point and its other commands
-//!  drive the real base, command and selection implementations.
+//!  drive the real base,
+//!  command and selection implementations.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -53,9 +54,11 @@ pub const LIVE_PAIR_DIRECT_CALL_MESSAGE: &str =
 /// The production layer record the standalone wrapper binary binds.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LiveWrapper {
-    /// The live test base, selection and gate command layers.
+    /// The live test base,
+    /// selection and gate command layers.
     base: LiveBase,
-    /// The paths, environment and programs of this gate run.
+    /// The paths,
+    /// environment and programs of this gate run.
     configuration: LiveWrapperConfiguration,
 }
 

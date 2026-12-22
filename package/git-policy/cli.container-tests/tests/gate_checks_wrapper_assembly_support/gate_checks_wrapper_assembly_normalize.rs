@@ -27,7 +27,9 @@ use crate::fixture::{
 
 /// The ordered path and identifier replacements of one run.
 pub struct Normalization {
-    /// Pairs to replace in output, arguments, evidence and Containerfile text.
+    /// Pairs to replace in output,
+    /// arguments,
+    /// evidence and Containerfile text.
     replacements: Vec<(String, String)>,
 }
 
@@ -40,7 +42,8 @@ fn call_arguments(call: &Value) -> Vec<String> {
     return words;
 }
 
-/// The context path one podman build call names, and whether it is the base build.
+/// The context path one podman build call names,
+/// and whether it is the base build.
 fn build_context(call: &Value) -> Option<(String, bool)> {
     if call["program"].as_str() != Some("podman") {
         return None;
@@ -54,7 +57,8 @@ fn build_context(call: &Value) -> Option<(String, bool)> {
     return Some((context, is_base));
 }
 
-/// Build the normalization for one run from its root, raw calls and evidence directory.
+/// Build the normalization for one run from its root,
+/// raw calls and evidence directory.
 pub fn normalization_for(
     root: &Path,
     raw_calls: &[Value],

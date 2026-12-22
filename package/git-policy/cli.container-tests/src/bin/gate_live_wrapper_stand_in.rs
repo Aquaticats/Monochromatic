@@ -1,9 +1,13 @@
 //! What:
 //!  Native inert stand-in children for the gate assembly binary controls.
 //! Why:
-//!  The live gate run invokes podman, cargo, rustup, node and systemd-run;
+//!  The live gate run invokes podman,
+//!  cargo,
+//!  rustup,
+//!  node and systemd-run;
 //!  this helper records each call and replays one recorded scenario without
-//!  starting a container, Cargo build or network request.
+//!  starting a container,
+//!  Cargo build or network request.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

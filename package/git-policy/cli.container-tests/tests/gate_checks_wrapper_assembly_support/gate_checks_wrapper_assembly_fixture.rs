@@ -65,7 +65,8 @@ pub fn scratch_dir(prefix: &str) -> tempfile::TempDir {
         .expect("assembly scratch directory is made");
 }
 
-/// Write one file, creating its parent folders.
+/// Write one file,
+/// creating its parent folders.
 pub fn write_file(
     path: &Path,
     text: &str,
@@ -89,7 +90,8 @@ pub fn read_calls(root: &Path) -> Vec<Value> {
     return calls;
 }
 
-/// Answer the evidence directory created under one repository, when any.
+/// Answer the evidence directory created under one repository,
+/// when any.
 pub fn find_evidence(root: &Path) -> Option<(PathBuf, String)> {
     let verification: PathBuf = root.join("package/git-policy/cli/target/verification");
     if !verification.exists() {

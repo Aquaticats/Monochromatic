@@ -37,9 +37,11 @@ pub enum GateLiveWrapperError {
     Clippy(GateClippyToolchainError),
     /// A syscall profile or podman security report failure.
     Profile(GateProfileError),
-    /// A test image build, inspection or cleanup failure.
+    /// A test image build,
+    /// inspection or cleanup failure.
     Build(GateLiveBuildError),
-    /// A source snapshot, dependency stand-in or vendor failure.
+    /// A source snapshot,
+    /// dependency stand-in or vendor failure.
     Snapshot(SourceSnapshotError),
     /// A manifest write failure.
     Manifest(GateManifestError),

@@ -6,7 +6,8 @@
 //!  and checks the live base and command subcommands return useful results.
 //! Why:
 //!  The binary must drive the assembled live implementations rather than refusing
-//!  every operation, and each refusal must keep the captured class name and sentence.
+//!  every operation,
+//!  and each refusal must keep the captured class name and sentence.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

@@ -1,5 +1,6 @@
 //! What:
-//!  The evidence directory, container bounds and line printing shared by the
+//!  The evidence directory,
+//!  container bounds and line printing shared by the
 //!  assembled gate entry point.
 //! Why:
 //!  The TypeScript creates `target/verification/native-<random>` under its working
@@ -45,7 +46,8 @@ pub fn path_text(path: &Path) -> String {
 /// Build the shared `podman run` limits before the per-role resource bounds.
 ///
 /// What:
-///  starts with removal on exit, init and no network,
+///  starts with removal on exit,
+///  init and no network,
 ///  then appends the seccomp profile arguments and the allowance statement;
 ///  its sibling rebuilding the profile arguments would duplicate that module.
 /// Why:

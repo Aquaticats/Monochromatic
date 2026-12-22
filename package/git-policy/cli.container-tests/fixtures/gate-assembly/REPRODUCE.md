@@ -21,15 +21,21 @@ Unset `DBUS_SESSION_BUS_ADDRESS` and isolate `HOME` and `XDG_RUNTIME_DIR` for th
      the browserslist inputs,
      the `chromapm.lock.json` toolchain record,
      and the executable fixture sysroot programs;
-   - install inert `podman`, `cargo`, `rustup` and `node` stand-in programs
+   - install inert `podman`,
+     `cargo`,
+     `rustup` and `node` stand-in programs
      that record their complete argument arrays and replay the case scenario;
-   - write the scenario, state and call log files,
+   - write the scenario,
+     state and call log files,
      with `CONTAINER_LIMIT_DISK_WEIGHT=off`;
    - run a small Node driver with `cwd` at the disposable package directory
      that sets `process.argv` from the case `gateArguments`
      and imports the copied `bin/test-native-container.ts`,
      recording the caught error name and message when it throws;
-   - collect stdout, stderr, the call log, the evidence file texts and
+   - collect stdout,
+     stderr,
+     the call log,
+     the evidence file texts and
      any leftover context entries;
    - normalize only the fields listed in `README.md`.
 4. Write `cases.json` with two-space JSON and a final newline.
@@ -46,8 +52,12 @@ The committed `cases.json` is the durable oracle for the Rust live wrapper tests
 The Rust tests materialize the same minimal repository,
 install native inert stand-in children on the child process `PATH`,
 run the `check_wrapper` binary with the recorded gate arguments,
-and compare stdout, stderr, exit status, caught refusal name and message,
-external command arrays, generated Containerfile text,
+and compare stdout,
+stderr,
+exit status,
+caught refusal name and message,
+external command arrays,
+generated Containerfile text,
 evidence file bytes and leftover context entries.
 No real container,
 Podman daemon,

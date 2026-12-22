@@ -1,5 +1,6 @@
 //! What:
-//!  The paths, environment and program words one live gate run uses.
+//!  The paths,
+//!  environment and program words one live gate run uses.
 //! Why:
 //!  The TypeScript resolves its package and repository paths from the script
 //!  and reads its programs from the inherited environment;
@@ -25,7 +26,8 @@ pub struct LiveWrapperConfiguration {
     /// The directory the gate task runs in,
     /// from which `target/verification` and the three parent root files resolve.
     pub working_directory: PathBuf,
-    /// The environment container commands, podman queries and rustup run in.
+    /// The environment container commands,
+    /// podman queries and rustup run in.
     pub environment: BTreeMap<String, String>,
     /// The podman program word or stand-in path.
     pub podman_program: String,

@@ -1,5 +1,6 @@
 //! What:
-//!  Preparing the gate image build context and building, inspecting and cleaning up
+//!  Preparing the gate image build context and building,
+//!  inspecting and cleaning up
 //!  the test image over the live base layer.
 //! Why:
 //!  This is the image segment of `test-native-container.ts` in its recorded order,
@@ -66,7 +67,8 @@ pub fn prepare_gate_image_context(
     };
 }
 
-/// Build the test image, inspect its ID and remove the image it replaced.
+/// Build the test image,
+/// inspect its ID and remove the image it replaced.
 pub fn build_and_inspect_gate_image(
     configuration: &LiveWrapperConfiguration,
     base_layers: &LiveBase,

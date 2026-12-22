@@ -1,5 +1,6 @@
 //! What:
-//!  The gate task's options, limits and test filter parsed exactly as
+//!  The gate task's options,
+//!  limits and test filter parsed exactly as
 //!  `test-native-container.ts` parses them.
 //! Why:
 //!  The live pair starts only after the limits and the optional filter are read,
@@ -30,7 +31,8 @@ use crate::gate_live_wrapper_error::GateLiveWrapperError;
 
 /// What one gate run reads from its task options.
 pub struct GateRunArguments {
-    /// The suite, Clippy and build limits after the process floor and memory rules.
+    /// The suite,
+    /// Clippy and build limits after the process floor and memory rules.
     pub limits: GateLimits,
     /// The optional nextest name filter for the suite container.
     pub filter: Option<String>,

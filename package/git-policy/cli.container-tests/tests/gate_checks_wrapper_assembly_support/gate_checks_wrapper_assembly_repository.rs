@@ -1,7 +1,9 @@
 //! What:
 //!  The disposable minimal repository and inert stand-in installer for the gate assembly controls.
 //! Why:
-//!  The live wrapper reads the repository containerfiles, lock files, crate tree and programs;
+//!  The live wrapper reads the repository containerfiles,
+//!  lock files,
+//!  crate tree and programs;
 //!  materializing them under a temporary folder keeps every run isolated.
 //!
 //! In TS you'd write (pseudocode):
@@ -24,7 +26,8 @@ use crate::fixture::{
     write_file,
 };
 
-/// The crates the wrapper snapshot copies, in the recorded list order.
+/// The crates the wrapper snapshot copies,
+/// in the recorded list order.
 const WRAPPER_CRATES: [&str; 12] = [
     "git-policy/cli",
     "disposable-test-folders/core-rust",
@@ -183,7 +186,8 @@ pub fn install_stand_ins(root: &Path) {
     }
 }
 
-/// Write the scenario file, adding the host profile path for this case root.
+/// Write the scenario file,
+/// adding the host profile path for this case root.
 pub fn write_scenario(
     root: &Path,
     scenario: &Value,
