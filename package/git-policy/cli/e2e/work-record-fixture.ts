@@ -63,9 +63,16 @@ const BRANCH_DIGEST_LENGTH = 16;
  ```
  */
 export function pushBranchSuffix(branch: string,): string {
-  /** Full digest before applying the service's filename limit. */
-  const digest = createHash('sha256',).update(`refs/heads/${branch}`,).digest('hex',);
-  return `-${digest.slice(0, BRANCH_DIGEST_LENGTH,)}`;
+  /**
+   Full digest before applying the service's filename limit.
+   */
+  const digest = createHash('sha256',)
+    .update(`refs/heads/${branch}`,)
+    .digest('hex',);
+  return `-${digest.slice(
+    0,
+    BRANCH_DIGEST_LENGTH,
+  )}`;
 }
 
 /**
@@ -82,7 +89,10 @@ export function pushBranchSuffix(branch: string,): string {
  pushRecordId({ branch: 'work', commit });
  ```
  */
-export function pushRecordId({ branch, commit, }: Readonly<{
+export function pushRecordId({
+  branch,
+  commit,
+}: Readonly<{
   branch: string;
   commit: string;
 }>,): string {
@@ -114,7 +124,9 @@ export async function pushRecordNames({
   repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>;
   states?: readonly string[];
 }>,): Promise<readonly string[]> {
-  /** Keep another branch's push of the same object separate. */
+  /**
+   Keep another branch's push of the same object separate.
+   */
   const suffix = pushBranchSuffix(repository.branch,);
   return (await Promise.all(states.map(async function listState(state,) {
     try {
@@ -134,9 +146,15 @@ export async function pushRecordNames({
     }
   },),)).flat()
     .filter(function isPush(name,) {
-      /** Claimed names append the holder after a tilde. */
-      const [id,] = name.split('~', 1,);
-      return (id !== undefined) && id.startsWith('push-',) && id.endsWith(suffix,);
+      /**
+       Claimed names append the holder after a tilde.
+       */
+      const [id,] = name.split(
+        '~',
+        1,
+      );
+      return (id !== undefined) && id.startsWith('push-',)
+        && id.endsWith(suffix,);
     },);
 }
 
