@@ -177,3 +177,19 @@ pub(super) fn meetings_for(
     }
     return Ok(found);
 }
+
+/// A command can select the registration under the main Git directory directly.
+/// That directory can disappear on rollback even though it is outside the clone.
+pub(super) fn selected_registration(path: &Path) -> Option<(&Path, &Path)> {
+    for candidate in path.ancestors() {
+        let parent = candidate.parent()?;
+        if parent.file_name() != Some(std::ffi::OsStr::new("worktrees")) {
+            continue;
+        }
+        let common = parent.parent()?;
+        if common.file_name() == Some(std::ffi::OsStr::new(".git")) {
+            return Some((common, candidate));
+        }
+    }
+    return None;
+}
