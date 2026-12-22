@@ -53,8 +53,22 @@ Use a fresh run for verification because a running guard retains the source it c
 The [current Rust port](../planning/git-wrapper-rust-port-current-work.md) covers all of issue 6360.
 The [original answer](../decision/git-wrapper-typescript-port-and-current-scope.md) includes the recommended choices.
 The release list guard is on Rust.
-The wrapper has 813 TypeScript files as of `ec6b6c876e6`,
-including the new [concurrent suite checks](https://github.com/Aquaticats/Monochromatic/issues/7161).
+The fuzz commands,
+installation,
+gate verdicts,
+container tests,
+test images,
+the download control and the TypeScript checks run through Rust on main as of `3b83afcb318`.
+Still started as TypeScript:
+the gate launch and main tip,
+release host controls,
+the rented machine commands,
+the guest checks and the mutation commands.
+`test-native-container.ts` stays until the rented gate moves,
+because a test compares their steps.
+Before deleting a script,
+search the whole repository for its path,
+and run `//package/git-policy/cli:test.unit` and `//package/monorepo-task/core-exec:test.unit` before a merge.
 All required TypeScript seeds have passing reference reports.
 The retained commit checks now cover branch reachability and its value at recovery.
 The self-contained Rust image passed all three seeds with 37 passing and two skipped in each.
