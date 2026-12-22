@@ -1,0 +1,579 @@
+{
+  "seed": 4294967295,
+  "rows": [
+    {
+      "scenario": "baseline-explicit-commit",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "c81e7eb1dafd",
+      "exits": [
+        "modify=0",
+        "add=0",
+        "delete=0"
+      ],
+      "violations": []
+    },
+    {
+      "scenario": "baseline-index-commit",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "2c75c98b6191",
+      "exits": [
+        "index=0"
+      ],
+      "violations": []
+    },
+    {
+      "scenario": "baseline-trace-sequential",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "545286bc7ce8",
+      "exits": [
+        "t0=0",
+        "t1=0",
+        "t2=0",
+        "t3=0",
+        "t4=0",
+        "t5=0",
+        "t6=0",
+        "t7=0",
+        "t8=0",
+        "t9=0",
+        "t10=0",
+        "t11=0"
+      ],
+      "violations": []
+    },
+    {
+      "scenario": "baseline-amend",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "8be7fb25b73c",
+      "exits": [
+        "amend=0"
+      ],
+      "violations": []
+    },
+    {
+      "scenario": "baseline-lint-staged",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "3db2064d4371",
+      "exits": [
+        "lint-staged=0"
+      ],
+      "violations": []
+    },
+    {
+      "scenario": "baseline-hooks-config",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "7424490897f3",
+      "exits": [
+        "hooked-a=0",
+        "hooked-b=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once"
+      ]
+    },
+    {
+      "scenario": "baseline-ssh-signing",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "0db844faed3b",
+      "exits": [
+        "hooked-a=0",
+        "hooked-b=0"
+      ],
+      "violations": []
+    },
+    {
+      "scenario": "baseline-checker-positive-control",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "e5265ab1245a",
+      "exits": [
+        "landed=0"
+      ],
+      "violations": [],
+      "planted": [
+        "index-no-revert",
+        "landed-bytes",
+        "no-leftovers",
+        "remote-contains",
+        "worktree-preserved"
+      ]
+    },
+    {
+      "scenario": "baseline-editor-trailer",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "e97b0149038b",
+      "exits": [
+        "edited-a=1",
+        "edited-b=1"
+      ],
+      "violations": [
+        "all-commits-succeed"
+      ]
+    },
+    {
+      "scenario": "baseline-sigkill-after-landing",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "966eabea705f",
+      "exits": [
+        "killed=killed",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-settles"
+      ]
+    },
+    {
+      "scenario": "concurrent-disjoint-paths",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "9128d24b8175",
+      "exits": [
+        "w3=0",
+        "w1=0",
+        "w2=0",
+        "w4=0",
+        "w0=0",
+        "w5=0"
+      ],
+      "violations": []
+    },
+    {
+      "scenario": "concurrent-trace-replay",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "c879901c2448",
+      "exits": [
+        "t2=0",
+        "t1=0",
+        "t0=0",
+        "t3=0",
+        "t4=0",
+        "t5=0",
+        "t7=0",
+        "t6=0",
+        "t8=0",
+        "t9=0",
+        "t10=0",
+        "t12=0",
+        "t11=0",
+        "t14=0",
+        "t15=0",
+        "t13=0"
+      ],
+      "violations": [
+        "command-succeeds"
+      ]
+    },
+    {
+      "scenario": "shared-file-non-overlapping-hunks",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "7b8c4adbdf04",
+      "exits": [
+        "first=0",
+        "second=0"
+      ],
+      "violations": []
+    },
+    {
+      "scenario": "shared-file-overlapping-hunks",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "b714b4b408d4",
+      "exits": [
+        "second=0",
+        "first=1"
+      ],
+      "violations": [
+        "conflict-reported"
+      ]
+    },
+    {
+      "scenario": "shared-file-adjacent-edits",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "6d46bbbc9c74",
+      "exits": [
+        "second=0",
+        "first=1"
+      ],
+      "violations": [
+        "all-commits-succeed"
+      ]
+    },
+    {
+      "scenario": "interleaved-index-writers",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "f78eea3b8ca3",
+      "exits": [
+        "w0=0",
+        "w1=0",
+        "w2=0",
+        "w3=0"
+      ],
+      "violations": []
+    },
+    {
+      "scenario": "hooks-config-concurrent",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "93d97839e758",
+      "exits": [
+        "w1=0",
+        "w3=0",
+        "w2=0",
+        "w0=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once"
+      ]
+    },
+    {
+      "scenario": "ssh-signing-concurrent",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "ecce643c3782",
+      "exits": [
+        "w2=0",
+        "w3=0",
+        "w1=0",
+        "w0=0"
+      ],
+      "violations": []
+    },
+    {
+      "scenario": "lint-staged-stash-concurrent",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "dcae8144363b",
+      "exits": [
+        "w2=0",
+        "w0=0",
+        "w1=0",
+        "index=0"
+      ],
+      "violations": []
+    },
+    {
+      "scenario": "amend-during-commits",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "6581b5a4a882",
+      "exits": [
+        "w0=0",
+        "w1=0",
+        "w2=0",
+        "amend=0"
+      ],
+      "violations": [
+        "landed-scope",
+        "amend-safe"
+      ]
+    },
+    {
+      "scenario": "branch-switch-during-commit",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "49ac46c80938",
+      "exits": [
+        "held=1"
+      ],
+      "violations": [
+        "held-commit-reached-editor"
+      ]
+    },
+    {
+      "scenario": "foreign-index-lock-holder",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "526adc42a3aa",
+      "exits": [
+        "foreign=1",
+        "w1=0",
+        "w0=0",
+        "w2=0"
+      ],
+      "violations": [
+        "foreign-holder-started",
+        "all-commits-succeed"
+      ]
+    },
+    {
+      "scenario": "gc-prune-during-commits",
+      "git": "2.56.1",
+      "result": "PASS",
+      "workload": "102bce0d54f8",
+      "exits": [
+        "held=1",
+        "w0=1",
+        "w2=1",
+        "w1=1"
+      ],
+      "violations": []
+    },
+    {
+      "scenario": "foreign-index-lock-unproven",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "6cae23de35d9",
+      "exits": [
+        "foreign=1",
+        "w2=0",
+        "w1=0",
+        "w0=0"
+      ],
+      "violations": [
+        "foreign-holder-started",
+        "foreign-commit-succeeds"
+      ]
+    },
+    {
+      "scenario": "sigkill-editor-open",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "5c833cb6dc98",
+      "exits": [
+        "victim=1",
+        "bystander=0",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "victim-reached-point",
+        "victim-was-killed"
+      ]
+    },
+    {
+      "scenario": "sigkill-editor-written",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "9d9c2073b53b",
+      "exits": [
+        "victim=1",
+        "bystander=0",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "victim-reached-point",
+        "victim-was-killed"
+      ]
+    },
+    {
+      "scenario": "sigkill-queued",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "e875a7e397d7",
+      "exits": [
+        "victim=killed",
+        "bystander=0",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "no-leftovers"
+      ]
+    },
+    {
+      "scenario": "sigkill-after-landing",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "cdc8834c1fa5",
+      "exits": [
+        "victim=killed",
+        "bystander=0",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once"
+      ]
+    },
+    {
+      "scenario": "sigkill-offset",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "25bb428b99c5",
+      "exits": [
+        "victim=0",
+        "bystander=0",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once"
+      ]
+    },
+    {
+      "scenario": "sigkill-service-after-objects",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "62033d70d68a",
+      "exits": [
+        "victim=0",
+        "bystander=0",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "the-unlanded-commit-is-kept",
+        "the-kept-commit-carries-an-agents-token"
+      ]
+    },
+    {
+      "scenario": "sigkill-service-after-intent",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "c27cbfd2aa1b",
+      "exits": [
+        "victim=0",
+        "bystander=0",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once"
+      ]
+    },
+    {
+      "scenario": "sigkill-service-after-ref",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "75cb4413b954",
+      "exits": [
+        "victim=0",
+        "bystander=0",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once"
+      ]
+    },
+    {
+      "scenario": "sigkill-service-after-index",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "42878a9ebaf0",
+      "exits": [
+        "victim=0",
+        "bystander=0",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once"
+      ]
+    },
+    {
+      "scenario": "sigkill-service-before-ack",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "2970c191d071",
+      "exits": [
+        "victim=0",
+        "bystander=0",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once"
+      ]
+    },
+    {
+      "scenario": "sigkill-service-offset",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "937620971e6c",
+      "exits": [
+        "w4=0",
+        "w2=0",
+        "w5=0",
+        "w1=0",
+        "w0=0",
+        "w3=0",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "after-commit-work-once"
+      ]
+    },
+    {
+      "scenario": "sigkill-service-during-work",
+      "git": "2.56.1",
+      "result": "FAIL",
+      "workload": "31d87ed16e09",
+      "exits": [
+        "victim=0",
+        "follow-up=0"
+      ],
+      "violations": [
+        "after-commit-work-once",
+        "after-commit-work-once",
+        "service-killed-with-work-claimed",
+        "service-killed-holding-the-push-claim",
+        "claimed-work-settled-once-by-the-successor"
+      ]
+    },
+    {
+      "scenario": "sigkill-service-then-idle",
+      "git": "2.56.1",
+      "result": "ERROR",
+      "workload": "bc77708c96fb",
+      "exits": [
+        "victim=0"
+      ],
+      "violations": [],
+      "error": "Error: EIO: i/o error, close"
+    },
+    {
+      "scenario": "replay-unavailable-fails-fast",
+      "git": "2.56.1",
+      "result": "SKIP",
+      "workload": null,
+      "exits": [],
+      "violations": [],
+      "reason": "proves degradation only before Git 2.40.0"
+    },
+    {
+      "scenario": "replay-unavailable-disjoint-burst",
+      "git": "2.56.1",
+      "result": "SKIP",
+      "workload": null,
+      "exits": [],
+      "violations": [],
+      "reason": "proves degradation only before Git 2.40.0"
+    }
+  ]
+}
