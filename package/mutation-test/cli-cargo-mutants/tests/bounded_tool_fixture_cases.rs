@@ -9,17 +9,17 @@
 //! ```
 
 /// Replay of the process-group fixture corpus.
-#[path = "bounded_tool_fixture_cases/process_group.rs"]
+#[path = "bounded_tool_fixture_cases/bounded_tool_process_group.rs"]
 mod process_group;
 /// Replay of the captured program corpus.
-#[path = "bounded_tool_fixture_cases/run_captured.rs"]
+#[path = "bounded_tool_fixture_cases/bounded_tool_run_captured.rs"]
 mod run_captured;
 /// Replay of the fixture program corpus.
-#[path = "bounded_tool_fixture_cases/run_fixture_program.rs"]
+#[path = "bounded_tool_fixture_cases/bounded_tool_run_fixture_program.rs"]
 mod run_fixture_program;
 /// Replay of the run-program corpus.
-#[path = "bounded_tool_fixture_cases/run_program.rs"]
+#[path = "bounded_tool_fixture_cases/bounded_tool_run_program.rs"]
 mod run_program;
 /// Shared fixture readers, normalizers and comparisons.
-#[path = "bounded_tool_fixture_cases/support.rs"]
+#[path = "bounded_tool_fixture_cases/bounded_tool_support.rs"]
 mod support;
