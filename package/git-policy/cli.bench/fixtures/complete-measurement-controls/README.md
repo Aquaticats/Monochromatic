@@ -22,6 +22,9 @@ These fixtures extend the latency statistics corpus with the remaining controls 
   the same cases one millisecond under the bound,
   the three-second commit with six seconds and one millisecond added,
   and the short second round that breaks its flat floor.
+- `derived-statistics-cases.json` stores the paired-delta case where round one
+  failed on the direct side and round two on the wrapped side, plus the five
+  delta summary from the same TypeScript test file.
 
 Every expected value comes from the pinned TypeScript modules at the recorded
 revision under Node `v26.15.1` with `HOME` and `XDG_RUNTIME_DIR` in disposable
