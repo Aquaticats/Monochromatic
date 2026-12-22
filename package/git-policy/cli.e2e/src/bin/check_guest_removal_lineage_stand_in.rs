@@ -1,7 +1,8 @@
 //! What:
 //!  A native inert stand-in for the removal-lineage capture cases.
 //!  It records each invocation and replays one configured answer for the
-//!  `node`, `tar` or `mvm` program name it is invoked under.
+//!  `node`,
+//!  `tar` or `mvm` program name it is invoked under.
 //! Why:
 //!  The reference corpus was captured with inert local Node stand-ins;
 //!  these Rust tests use the same configuration schema through one native
@@ -208,7 +209,8 @@ fn index_of(
     return words.iter().position(|item| return item == word);
 }
 
-/// The words after the first `--`, or the whole list when absent.
+/// The words after the first `--`,
+/// or the whole list when absent.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

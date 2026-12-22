@@ -248,7 +248,8 @@ pub fn suite_of(binary: RemovalLineageBinary) -> String {
     };
 }
 
-/// The last word of an arm's printed test name, which its filterset matches.
+/// The last word of an arm's printed test name,
+/// which its filterset matches.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -328,7 +329,8 @@ pub fn arm_command_line(binary: RemovalLineageBinary) -> String {
     );
 }
 
-/// Every claim line every arm prints, in table order.
+/// Every claim line every arm prints,
+/// in table order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -106,14 +106,17 @@ pub enum GuestRemovalLineageCliError {
     Refusal(GuestScriptRefusal),
 }
 
-/// The resolved options, backend and step one command line selects.
+/// The resolved options,
+/// backend and step one command line selects.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Selected = { options: GuestDriverOptions; backend: GuestBackend; step: Step };
 /// ```
 pub struct SelectedRemovalLineageStep {
-    /// The parsed step, name, log folder and keep flag.
+    /// The parsed step,
+    /// name,
+    /// log folder and keep flag.
     pub options: GuestDriverOptions,
     /// The resolved backend record.
     pub backend: GuestBackend,
@@ -371,7 +374,8 @@ pub fn run_selected_removal_lineage_step<Runner: ProgramRunner, Reporter: GuestR
     };
 }
 
-/// Parse, select and execute one removal-lineage CLI invocation.
+/// Parse,
+/// select and execute one removal-lineage CLI invocation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -174,7 +174,9 @@ pub enum RemovalLineageStep {
     Run,
     /// Destroy the guest through the recipe.
     Destroy,
-    /// Create, prepare, run and destroy in order.
+    /// Create,
+    /// prepare,
+    /// run and destroy in order.
     All,
 }
 

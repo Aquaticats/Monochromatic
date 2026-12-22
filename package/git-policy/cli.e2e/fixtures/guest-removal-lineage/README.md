@@ -46,7 +46,8 @@ their own reference fixtures remain under
   pulled and script paths,
   stdout and stderr lines,
   and single and multiple refusals,
-  replayed with inert local stand-ins for `node`, `mvm` and `tar`.
+  replayed with inert local stand-ins for `node`,
+  `mvm` and `tar`.
 
 ## Normalization and limits
 
@@ -66,7 +67,8 @@ Only these normalizations were applied:
   timestamps and random values never appeared in an output.
 
 The temporary copy of the capture tree replaced the hard-wired ZFS recipe
-runner with an inert file and put inert local `node`, `mvm` and `tar`
+runner with an inert file and put inert local `node`,
+`mvm` and `tar`
 stand-ins alone on a fixed `PATH`.
 No real guest,
 VM,
