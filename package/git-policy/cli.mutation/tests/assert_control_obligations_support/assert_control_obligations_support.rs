@@ -1,4 +1,5 @@
-//! Shared fixture loading, disposable folders and tree snapshots for the added assertion controls.
+//! Shared fixture loading,
+//! disposable folders and tree snapshots for the added assertion controls.
 //!
 //! What:
 //!  Reads the committed assertion-control fixtures,
@@ -99,7 +100,8 @@ pub fn string_field(
 /// What:
 ///  Converts every array entry to `String`.
 /// Why:
-///  Commands, directories and expected names keep their captured order.
+///  Commands,
+///  directories and expected names keep their captured order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -360,7 +362,8 @@ pub fn normalize_root(
 /// What:
 ///  Finds `planted-controls-passed.json.` followed by a suffix ending in `.tmp`.
 /// Why:
-///  The writer's temporary sibling name includes a process id, time and counter.
+///  The writer's temporary sibling name includes a process id,
+///  time and counter.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

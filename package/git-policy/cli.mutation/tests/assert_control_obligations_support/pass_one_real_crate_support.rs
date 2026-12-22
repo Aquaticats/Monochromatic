@@ -3,7 +3,8 @@
 //! What:
 //!  Walks the crate's declared module tree and finds one module by its own name.
 //! Why:
-//!  The pass-one test names modules, and a source split can move their folders without renaming the modules.
+//!  The pass-one test names modules,
+//!  and a source split can move their folders without renaming the modules.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -74,7 +75,8 @@ pub fn declared_modules(crate_directory: &Path) -> Vec<ModuleEntry> {
 /// What:
 ///  Filters the scanned entries by their last path segment and refuses none or several files.
 /// Why:
-///  The pass-one control names modules rather than stale folders, so a move leaves the control red instead of silently green.
+///  The pass-one control names modules rather than stale folders,
+///  so a move leaves the control red instead of silently green.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

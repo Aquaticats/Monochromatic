@@ -88,7 +88,8 @@ fn normalize_root(
 /// What:
 ///  Finds the record name followed by a temporary suffix ending in `.tmp`.
 /// Why:
-///  The writer uses process id, time and counter values that vary per run.
+///  The writer uses process id,
+///  time and counter values that vary per run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

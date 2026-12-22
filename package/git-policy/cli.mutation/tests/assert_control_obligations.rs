@@ -49,7 +49,8 @@ use git_policy_cli_mutation::git_mutation_pass_one::{
 };
 /// Import the gate image record for the launcher input.
 use git_policy_cli_mutation::git_mutation_gate_image_arguments::GitMutationGateImage;
-/// Import the parallel launcher records, trait and error boundary under test.
+/// Import the parallel launcher records,
+/// trait and error boundary under test.
 use git_policy_cli_mutation::git_mutation_parallel_launch::{
     GitMutationLaunchOutcome,
     GitMutationLauncherError,
@@ -256,7 +257,8 @@ fn pass_one_selects_the_measured_killer_folders_of_the_real_git_policy_cli_crate
     }
 }
 
-/// Check that obligation validation writes nothing for missing, no-field and deferred manifests.
+/// Check that obligation validation writes nothing for missing,
+/// no-field and deferred manifests.
 ///
 /// What:
 ///  Snapshots the whole evidence tree and file contents before and after `validate_planted`.
@@ -669,7 +671,8 @@ impl GitMutationParallelLauncher for UnexpectedMkdirLauncher {
 ///  Drives `main_with` with a directory refusal and checks the returned error,
 ///  its process report and the exit boundary.
 /// Why:
-///  The TypeScript assertion checked a Node stack frame; the Rust equivalent is the preserved Error line and unexpected classification.
+///  The TypeScript assertion checked a Node stack frame;
+///  the Rust equivalent is the preserved Error line and unexpected classification.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
