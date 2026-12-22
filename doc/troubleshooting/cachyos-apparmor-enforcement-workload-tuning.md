@@ -6747,3 +6747,16 @@ The denial,
 binary-path control,
 tradeoffs and the recording that changed around it are in
 [the recording-home record](apparmor-git-profile-denies-the-recordings-invented-home.md).
+
+## Reading the Git wrapper's private LFS settings on 2026-12-22T10:57:58-05:00
+
+Claude Code added one rule to `/etc/apparmor.d/local/git` and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/git
+owner @{HOME}/.local/state/monochromatic-git-policy-cli/scratch/.tmp@{rand6}/{,**} r,
+```
+
+The refusal,
+cause and tradeoff are in
+[the private LFS settings record](apparmor-git-profile-denies-the-wrappers-private-lfs-settings.md).
