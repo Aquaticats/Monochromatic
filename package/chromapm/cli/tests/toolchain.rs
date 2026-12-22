@@ -15,8 +15,10 @@ use chromapm::toolchain::lock::{
 use chromapm::toolchain::scope::ScopeKind;
 use chromapm::toolchain::scope::{
     EXPOSURE_DIR_RELATIVE,
+    EnvMap,
     LOCK_FILE_NAME,
     PLAN_FILE_NAME,
+    repo_scope,
 };
 /// Imports the builder of the command a remedy prints,
 /// so a control derives the remedy it expects from the same builder the refusal calls.
@@ -387,7 +389,8 @@ fn text(bytes: &[u8]) -> String {
 /// Every case here that drives `store prune` names a table through `CHROMAPM_TEST_PROCESS_TABLE`,
 /// and a test build without the feature ignores that variable and reads `/proc` again,
 /// so the line it says counts whichever processes this account happens to be running (issue 7030).
-/// The package's `BUILD` test tasks pass `test-seams`, and a bare `cargo test` or `cargo nextest` builds without it;
+/// The package's `BUILD` test tasks pass `test-seams`,
+/// and a bare `cargo test` or `cargo nextest` builds without it;
 /// this control fails with the flag to pass,
 /// before a machine with an unreadable process turns a control of the prune red.
 #[test]
@@ -3772,3 +3775,227 @@ fn outdated_with_a_version_reports_and_writes_nothing() {
 }
 
 //endregion
+
+/// What:
+/// The plan of the exposure collision controls:
+/// two archive rows with one inert executable each,
+/// already installed at the version the lock pins.
+/// Why:
+/// Issue 7181:
+/// a rebuild with two valid executable exposures must link the next row after a directory at the first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_EXPOSURE_COLLISION_PLAN = `{ "schemaVersion": 1, "tools": { "first": {...}, "second": {...} } }`;
+/// ```
+const THE_EXPOSURE_COLLISION_PLAN: &str = r#"{
+  "schemaVersion": 1,
+  "tools": {
+    "first": { "request": "github:example/first@1.0.0", "route": "archive", "bins": ["first"] },
+    "second": { "request": "github:example/second@1.0.0", "route": "archive", "bins": ["second"] },
+  },
+}
+"#;
+
+/// What:
+/// The lock the exposure collision plan projects to,
+/// before the fixture signs it.
+/// Why:
+/// Both rows are at their locked versions,
+/// so the install starts no installer and reaches the exposure rebuild with its inert executables on disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_EXPOSURE_COLLISION_LOCK = `{ "schemaVersion": 1, "generatedFrom": "chromapm.plan.jsonc", "tools": { ... } }`;
+/// ```
+const THE_EXPOSURE_COLLISION_LOCK: &str = r#"{
+  "schemaVersion": 1,
+  "generatedFrom": "chromapm.plan.jsonc",
+  "tools": {
+    "first": {
+      "request": "github:example/first@1.0.0", "version": "1.0.0", "route": "archive", "bins": ["first"],
+      "env": {}, "options": {}, "artifacts": {}
+    },
+    "second": {
+      "request": "github:example/second@1.0.0", "version": "1.0.0", "route": "archive", "bins": ["second"],
+      "env": {}, "options": {}, "artifacts": {}
+    }
+  }
+}
+"#;
+
+/// What:
+/// A disposable checkout with the two exposure collision rows installed as inert programs.
+/// Why:
+/// The real binary reads the plan and lock,
+/// finds both programs at their locked versions,
+/// and rebuilds the exposure farm without downloading or starting anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function anInstalledExposureCollisionFixture(): [Fixture, Scope]
+/// ```
+fn an_installed_exposure_collision_fixture() -> (Fixture, chromapm::toolchain::scope::Scope) {
+    let fixture: Fixture = Fixture::new();
+    fixture.use_plan(THE_EXPOSURE_COLLISION_PLAN);
+    fs::write(
+        fixture.work().join(LOCK_FILE_NAME),
+        THE_EXPOSURE_COLLISION_LOCK,
+    )
+    .expect("write the exposure collision lock");
+    fixture.sign_lock(&fixture.work());
+    let home: PathBuf = fixture.directory.path().join("home");
+    let env: EnvMap = EnvMap::from_pairs(&[("HOME", home.to_str().expect("utf-8"))]);
+    let scope = repo_scope(&fixture.work(), &env).expect("the fixture's repository scope");
+    for (id, name) in [("first", "first"), ("second", "second")] {
+        let version_dir: PathBuf = scope.toolchain_root.join(id).join("1.0.0");
+        write_program(&version_dir.join("bin").join(name));
+        fs::write(
+            version_dir.join(COMPLETE_MARKER),
+            format!("{id} 1.0.0 sha256:{}\n", "0".repeat(64)),
+        )
+        .expect("write the completion marker of the inert install");
+    }
+    return (fixture, scope);
+}
+
+/// What:
+/// A real binary install with a directory at the first row's exposure name still links the second row.
+/// Why:
+/// Issue 7181:
+/// a directory at the first destination stopped the whole rebuild,
+/// so the second valid executable exposure was never linked;
+/// the collision must stay a directory and the run must still fail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a directory at the first exposure link keeps the next row linked', () => { ... });
+/// ```
+#[test]
+fn a_directory_at_the_first_exposure_link_keeps_the_next_row_linked() {
+    let (fixture, scope) = an_installed_exposure_collision_fixture();
+    let first_link: PathBuf = scope.exposure_dir.join("first");
+    fs::create_dir_all(&first_link).expect("plant a directory at the first destination");
+    let foreign_file: PathBuf = first_link.join("a-persons-file");
+    fs::write(&foreign_file, "keep this\n").expect("put a foreign file in the collision directory");
+
+    let output = fixture.run(&["install", "--frozen-lockfile"]);
+    let stdout: String = text(&output.stdout);
+    let stderr: String = text(&output.stderr);
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "the run still fails for the collision: {stdout}{stderr}"
+    );
+    assert!(
+        first_link.is_dir() && !first_link.is_symlink(),
+        "the collision directory stays and no link replaces it: {stdout}{stderr}"
+    );
+    assert_eq!(
+        fs::read_to_string(&foreign_file).expect("the foreign file stays"),
+        "keep this\n",
+        "nothing inside the collision directory is touched"
+    );
+    let second_link: PathBuf = scope.exposure_dir.join("second");
+    assert_eq!(
+        fs::read_link(&second_link).expect("the next row's link is made"),
+        scope
+            .toolchain_root
+            .join("second")
+            .join("1.0.0")
+            .join("bin")
+            .join("second"),
+        "the second row's valid executable is linked: {stdout}{stderr}"
+    );
+    let first_program: PathBuf = scope
+        .toolchain_root
+        .join("first")
+        .join("1.0.0")
+        .join("bin")
+        .join("first");
+    assert!(
+        stdout.contains(&format!(
+            "the exposure link `first` for tool `first` was not made at {} pointing at {}: ",
+            first_link.display(),
+            first_program.display()
+        )),
+        "the report names the bin, tool, destination and target: {stdout}{stderr}"
+    );
+    assert!(
+        stdout.contains("Is a directory"),
+        "the report carries the kernel's reason: {stdout}{stderr}"
+    );
+}
+
+/// What:
+/// A real binary install with a directory at its only exposure name still fails and keeps the directory.
+/// Why:
+/// The control of the collision mend:
+/// continuing the other links must neither remove the foreign directory nor report the run as successful.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a directory at the only exposure name still fails and stays a directory', () => { ... });
+/// ```
+#[test]
+fn a_directory_at_the_only_exposure_name_still_fails_and_stays_a_directory() {
+    let (fixture, scope) = an_installed_exposure_collision_fixture();
+    fixture.use_plan(
+        r#"{
+  "schemaVersion": 1,
+  "tools": {
+    "first": { "request": "github:example/first@1.0.0", "route": "archive", "bins": ["first"] },
+  },
+}
+"#,
+    );
+    fs::write(
+        fixture.work().join(LOCK_FILE_NAME),
+        r#"{
+  "schemaVersion": 1,
+  "generatedFrom": "chromapm.plan.jsonc",
+  "tools": {
+    "first": {
+      "request": "github:example/first@1.0.0", "version": "1.0.0", "route": "archive", "bins": ["first"],
+      "env": {}, "options": {}, "artifacts": {}
+    }
+  }
+}
+"#,
+    )
+    .expect("write the single-row lock");
+    fixture.sign_lock(&fixture.work());
+    let first_link: PathBuf = scope.exposure_dir.join("first");
+    fs::create_dir_all(&first_link).expect("plant a directory at the only destination");
+    let foreign_file: PathBuf = first_link.join("a-persons-file");
+    fs::write(&foreign_file, "keep this\n").expect("put a foreign file in the collision directory");
+
+    let output = fixture.run(&["install", "--frozen-lockfile"]);
+    let stdout: String = text(&output.stdout);
+    let stderr: String = text(&output.stderr);
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "the run still fails for the collision: {stdout}{stderr}"
+    );
+    assert!(
+        first_link.is_dir() && !first_link.is_symlink(),
+        "the collision directory stays: {stdout}{stderr}"
+    );
+    assert_eq!(
+        fs::read_to_string(&foreign_file).expect("the foreign file stays"),
+        "keep this\n",
+        "nothing inside the collision directory is touched"
+    );
+    assert!(
+        stdout.lines().any(|line| {
+            return line.contains("exposure directory failed")
+                && line.contains(&first_link.display().to_string());
+        }),
+        "the report names the destination and the failed phase: {stdout}{stderr}"
+    );
+    assert!(
+        stdout.contains("Is a directory"),
+        "the report carries the kernel's reason: {stdout}{stderr}"
+    );
+}

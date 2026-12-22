@@ -430,3 +430,132 @@ fn a_tool_id_alone_does_not_keep_a_dropped_command_in_the_farm() {
     assert_eq!(result.report.links_removed.len(), 1);
     assert!(result.error.is_none());
 }
+
+/// What:
+/// A rebuild whose first declared name holds a directory leaves that directory and still links the next row.
+/// Why:
+/// Issue 7181:
+/// a directory at the first destination stopped the whole pass,
+/// so every independent link after it stayed missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a directory at one declared destination does not stop the next rows link', () => { ... });
+/// ```
+#[test]
+fn a_directory_at_one_declared_destination_does_not_stop_the_next_rows_link() {
+    let rig: Rig = Rig::new();
+    let mut first = rig.tool("node");
+    first.declaration.bins = vec!["first".to_string()];
+    let mut second = rig.tool("uv");
+    second.declaration.bins = vec!["second".to_string()];
+    let first_program: PathBuf = rig.install_binary("node", "first");
+    let second_program: PathBuf = rig.install_binary("uv", "second");
+    // What: a directory a person put at the first declared name, with one file inside it.
+    // Why: the link write must leave it where it is, and the next row must still be linked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // mkdirSync(join(exposureDir, 'first')); writeFileSync(join(exposureDir, 'first', 'a-persons-file'), 'keep\n');
+    // ```
+    let first_link: PathBuf = rig.scope.exposure_dir.join("first");
+    fs::create_dir_all(&first_link).expect("a directory at the first destination");
+    let foreign_file: PathBuf = first_link.join("a-persons-file");
+    fs::write(&foreign_file, "keep\n").expect("a person's file in the collision directory");
+
+    let outcome = rebuild_exposure(&rig.context(), &[&first, &second]);
+    let error = outcome.error.expect("the link over a directory failed");
+    assert_eq!(
+        outcome.report.linked,
+        vec!["second".to_string()],
+        "the next row's link is still made"
+    );
+    assert_eq!(
+        fs::read_link(rig.scope.exposure_dir.join("second")).expect("a symlink"),
+        second_program,
+        "the next row points at its own installed program"
+    );
+    assert!(first_link.is_dir(), "the directory at the first name stays");
+    assert!(!first_link.is_symlink(), "no link replaces the directory");
+    assert_eq!(
+        fs::read_to_string(&foreign_file).expect("the foreign file stays"),
+        "keep\n",
+        "nothing inside the directory is touched"
+    );
+    let message: String = error.text();
+    assert!(
+        message.contains(&format!(
+            "the exposure link `first` for tool `node` was not made at {} pointing at {}: ",
+            first_link.display(),
+            first_program.display()
+        )),
+        "the failure names the bin, tool, destination and target: {message}"
+    );
+    assert!(
+        message.contains("Is a directory"),
+        "the failure carries the kernel's reason: {message}"
+    );
+}
+
+/// What:
+/// A rebuild reports every declared name it could not link and still links the ones after them.
+/// Why:
+/// The pass stops no independent link for another one's failure,
+/// and one message a person reads must name each destination and target that stayed missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('every link a rebuild cannot make is reported and the rest still link', () => { ... });
+/// ```
+#[test]
+fn every_link_a_rebuild_cannot_make_is_reported_and_the_rest_still_link() {
+    let rig: Rig = Rig::new();
+    let mut tool = rig.tool("node");
+    tool.declaration.bins = vec![
+        "first".to_string(),
+        "second".to_string(),
+        "third".to_string(),
+    ];
+    let first_program: PathBuf = rig.install_binary("node", "first");
+    let second_program: PathBuf = rig.install_binary("node", "second");
+    let third_program: PathBuf = rig.install_binary("node", "third");
+    let first_link: PathBuf = rig.scope.exposure_dir.join("first");
+    let second_link: PathBuf = rig.scope.exposure_dir.join("second");
+    fs::create_dir_all(&first_link).expect("a directory at the first destination");
+    fs::create_dir_all(&second_link).expect("a directory at the second destination");
+
+    let outcome = rebuild_exposure(&rig.context(), &[&tool]);
+    let error = outcome.error.expect("both links over directories failed");
+    assert_eq!(
+        outcome.report.linked,
+        vec!["third".to_string()],
+        "the link after both failures is still made"
+    );
+    assert_eq!(
+        fs::read_link(rig.scope.exposure_dir.join("third")).expect("a symlink"),
+        third_program,
+        "the third name points at its own installed program"
+    );
+    assert!(
+        first_link.is_dir() && second_link.is_dir(),
+        "both directories stay"
+    );
+    let message: String = error.text();
+    for (name, link, program) in [
+        ("first", &first_link, &first_program),
+        ("second", &second_link, &second_program),
+    ] {
+        assert!(
+            message.contains(&format!(
+                "the exposure link `{name}` for tool `node` was not made at {} pointing at {}: ",
+                link.display(),
+                program.display()
+            )),
+            "the failure names {name}'s destination and target: {message}"
+        );
+        assert!(
+            message.contains("Is a directory"),
+            "the failure carries the kernel's reason: {message}"
+        );
+    }
+}
