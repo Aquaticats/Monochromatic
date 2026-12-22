@@ -26,7 +26,8 @@ The captured files are:
   `planFaultOffset`,
   and real schedule inputs taken from the scenario consumers.
 
-The owner chose the fixed seeds `0`, `1` and `4294967295`
+The owner chose the fixed seeds `0`,
+`1` and `4294967295`
 for replay and comparison.
 Those seeds appear in the generator sequences,
 the derivation vectors,
@@ -113,7 +114,8 @@ it is an input value and not an observation of the host.
   `sigkill-offset`,
   `sigkill-service-offset`,
   and `hooks-config-concurrent`
-  under seeds `0`, `1` and `4294967295`.
+  under seeds `0`,
+  `1` and `4294967295`.
   Each sample records the exact fork-derivation chain,
   the scenario inputs,
   the selected schedule or offset,
