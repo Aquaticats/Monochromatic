@@ -3481,3 +3481,217 @@ pub mod check_guest_propagation_whole_run;
 /// await step(chosen);
 /// ```
 pub mod check_guest_propagation_driver;
+
+/// What:
+///  Fixed names,
+///  paths,
+///  bounds,
+///  markers and log readers of the start-probe
+///  guest driver.
+/// Why:
+///  Every arm and the driver read the same captured values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fixture from './start-probe-arms/probe-fixture.ts';
+/// ```
+pub mod check_guest_start_probe_fixture;
+
+/// What:
+///  Command line options and known step words of the start-probe driver.
+/// Why:
+///  The shared four flags plus `--no-build` keep the captured defaults
+///  and refusal sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = options({ argumentsRead: runArguments({ argv }) });
+/// ```
+pub mod check_guest_start_probe_options;
+
+/// What:
+///  The shared probe script header and the fixture arms' scripts.
+/// Why:
+///  Every arm starts from the same exported shell state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines });
+/// ```
+pub mod check_guest_start_probe_scripts_base;
+
+/// What:
+///  The green arm script.
+/// Why:
+///  The script asserts every probe claim from its record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const script = [...].join('\n');
+/// ```
+pub mod check_guest_start_probe_scripts_green;
+
+/// What:
+///  The no-configuration arm script.
+/// Why:
+///  The script proves a missing configuration passes and a renamed dataset
+///  blocks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...] });
+/// ```
+pub mod check_guest_start_probe_scripts_no_configuration;
+
+/// What:
+///  The M1 key control scripts.
+/// Why:
+///  The unloaded-key and read-write controls have fixed guest scripts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...recordLineAssertion, ...] });
+/// ```
+pub mod check_guest_start_probe_scripts_keys;
+
+/// What:
+///  The M2 table and transaction-group control script.
+/// Why:
+///  The controls check the mount table and committed txg rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...] });
+/// ```
+pub mod check_guest_start_probe_scripts_table;
+
+/// What:
+///  The M3 kill matrix script.
+/// Why:
+///  The matrix kills each hold point and requires the next run to pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...] });
+/// ```
+pub mod check_guest_start_probe_scripts_kill;
+
+/// What:
+///  The M7 scan arm script.
+/// Why:
+///  The arms check held,
+///  late and pinned-empty namespaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...] });
+/// ```
+pub mod check_guest_start_probe_scripts_scan;
+
+/// What:
+///  The gate-skip and M9 busy-refusal scripts.
+/// Why:
+///  One checks a skipped record and the other an EBUSY refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...] });
+/// ```
+pub mod check_guest_start_probe_scripts_refusals;
+
+/// What:
+///  The timings and boot-first arm scripts.
+/// Why:
+///  Both alternate the probe with its disabled control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...] });
+/// ```
+pub mod check_guest_start_probe_scripts_timings;
+
+/// What:
+///  The guest crate build script.
+/// Why:
+///  It builds the shipped and raised-deadline releases from the snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const script = [...].join('\n');
+/// ```
+pub mod check_guest_start_probe_scripts_build;
+
+/// What:
+///  The start-probe arm functions.
+/// Why:
+///  Each builds its script and sends it through the reviewed guest binding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await guest({ chosen, script, log, timeoutMilliseconds });
+/// ```
+pub mod check_guest_start_probe_arms;
+
+/// What:
+///  The boot-first timing arm,
+///  reboot command and readiness polls.
+/// Why:
+///  The wait is injectable so tests observe the poll sequence without sleep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await timingsBootFirst({ chosen });
+/// ```
+pub mod check_guest_start_probe_timings;
+
+/// What:
+///  The guest crate build and its detached wait refusal.
+/// Why:
+///  The build reports the pulled log tail or the wait refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await buildInGuest({ chosen });
+/// ```
+pub mod check_guest_start_probe_build;
+
+/// What:
+///  Every arm order and the whole-run create,
+///  prepare,
+///  work and destroy lifecycle.
+/// Why:
+///  The whole run builds the handler,
+///  runs every arm and destroys the guest
+///  even after work refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runWholeGuestRun({ label, chosen, keepGuest, steps });
+/// ```
+pub mod check_guest_start_probe_whole_run;
+
+/// What:
+///  The start-probe driver's step dispatch and log proof.
+/// Why:
+///  It keeps the captured step order,
+///  log creation and marker checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runTheStep(chosen);
+/// ```
+pub mod check_guest_start_probe_driver;
+
+/// What:
+///  The start-probe driver's command line selection.
+/// Why:
+///  Backend resolution,
+///  clap parsing and defaults keep the captured order
+///  and sentences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = options({ argumentsRead: runArguments({ argv }) });
+/// guestBackend();
+/// ```
+pub mod check_guest_start_probe_cli;
