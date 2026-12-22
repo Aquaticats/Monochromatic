@@ -4,7 +4,7 @@
   "description": "One fake Pi extension host, typed whole against the installed Pi, and one verification runner: every Pi plugin's verify:extension task calls them instead of faking the extension interface by hand",
   "type": "module",
   "private": true,
-  "version": "0.0.79",
+  "version": "0.0.80",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

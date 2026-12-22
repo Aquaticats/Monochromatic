@@ -19,7 +19,7 @@ export const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(ex
 
 /**
  Largest stdout or stderr one command of the move may print before it is cut off: 64 MiB, the bound this step carried
- before the Oxlint round, as `bin/native-verification-process.ts` bounds its own captured commands.
+ before the Oxlint round, as `package/test-container/core/src/native-verification-process.ts` bounds its own captured commands.
  */
 export const OUTPUT_LIMIT_BYTES = 67_108_864;
 

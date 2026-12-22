@@ -27,6 +27,7 @@
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/container-limit-core": "workspace:*",
+    "@monochromatic-dev/upstream-fork-p-limit": "workspace:*",
     "node-pty": "catalog:"
   },
   "devDependencies": {

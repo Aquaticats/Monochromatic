@@ -91,7 +91,7 @@ await describe({
         expect(plantedHarnessFiles).toEqual([
           'native-planted-controls.ts',
           'native-planted-controls-outcome.ts',
-          'native-verification-process.ts',
+          '../../../test-container/core/src/native-verification-process.ts',
         ]);
         const digest = await plantedHarnessDigest({});
         expect(digest.length).toBe(64);

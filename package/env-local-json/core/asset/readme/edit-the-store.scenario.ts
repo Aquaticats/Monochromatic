@@ -21,13 +21,6 @@ const PROMPT = 'recorder@recording:~$ ';
 const APP_PROMPT = 'recorder@recording:~/app$ ';
 
 /**
- Logger fallback notice the CLI's file sink prints while its own sops or
- editor child is still producing output.
- */
-const LOGGER_NOTICE =
-  'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
-
-/**
  Line the scripted editor prints through the sops child.
  */
 const EDITOR_LINE = 'the editor wrote the new LINKUP_API_KEY value';
@@ -111,12 +104,6 @@ const scenario: Scenario = {
       path: '.bashrc',
       content: bashrcWithFreshStore(),
     },
-  ],
-  unorderedLines: [
-    LOGGER_NOTICE,
-    EDITOR_LINE,
-    'LINKUP_API_KEY has 19 characters',
-    'LINKUP_API_KEY has 42 characters',
   ],
   steps: [
     {

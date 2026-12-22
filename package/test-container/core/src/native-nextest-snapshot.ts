@@ -5,7 +5,7 @@
  project's own musl release asset. The host downloads it once, verifies the checksum before anything is extracted, and
  copies the executable into the build context.
 
- The gate and end-to-end images of this package no longer use it: they install `cargo-nextest` from pacman (owner
+ The gate and end-to-end images of the Git wrapper no longer use it: they install `cargo-nextest` from pacman (owner
  decision, 2026-11-04, `doc/planning/git-policy-cli-cachyos-test-containers.md`). It stays for the images of
  `package/git-policy/cli.fuzz` and `package/linter/monochromatic-lint(.fuzz)`, which take their base from the CachyOS
  image the resolver names and install no Rust toolchain of their own: the compiler is mounted read-only when the

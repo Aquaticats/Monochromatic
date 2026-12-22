@@ -1,7 +1,8 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
-  // The Rust crate has no TypeScript under src; the maintenance scripts in bin are the package's TypeScript.
+  // The Rust crate has no TypeScript under src; the maintenance scripts in bin and the recording helper in asset/readme are the package's TypeScript.
   "include": [
     "bin/**/*.ts",
+    "asset/readme/**/*.ts",
   ],
 }

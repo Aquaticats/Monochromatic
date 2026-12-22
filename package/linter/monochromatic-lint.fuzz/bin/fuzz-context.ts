@@ -22,12 +22,12 @@ import { mapInSequence } from '@monochromatic-dev/mutation-test-cli-cargo-mutant
 import {
   copyNextest,
   nextestCopyLines,
-} from '../../../git-policy/cli/bin/native-nextest-snapshot.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-nextest-snapshot.ts';
 import {
   baseImageInstructions,
   refusePinnedContainerfile,
-} from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';
-import { runCommand } from '../../../git-policy/cli/bin/native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-fuzz-base-image.ts';
+import { runCommand } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import { FuzzVerificationError } from './fuzz-constants.ts';
 
 /**

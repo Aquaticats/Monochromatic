@@ -14,7 +14,7 @@
 import {
   KERNEL_SOURCE_SITE,
   runningReleaseKernelSourceLines,
-} from '../../../git-policy/cli/bin/linux-kernel-source-modules-for-a-running-release.ts';
+} from './linux-kernel-source-modules-for-a-running-release.ts';
 
 /**
  The 33-byte empty base BTF the synthetic `/sys/kernel/btf/vmlinux` holds: the 32-byte header a current tool writes,

@@ -98,7 +98,7 @@ import {
 } from './stand-in-mvm-for-tests.ts';
 import {
   writeStandInNodePrograms,
-} from './stand-in-node-program-files-for-tests.ts';
+} from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 
 /**
  The round's own prefix a case gives its gate call, which is no constant of any source file: the call's words are the

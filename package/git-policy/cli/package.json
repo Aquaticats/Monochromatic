@@ -18,6 +18,7 @@
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/mutation-test-cli-cargo-mutants": "workspace:*",
+    "@monochromatic-dev/test-container-core": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@monochromatic-dev/test-harness-core-matrix": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*",

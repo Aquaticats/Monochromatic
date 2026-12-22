@@ -20,7 +20,7 @@ import { join, } from 'node:path';
 import { GATE_IMAGE_TAG, } from './gate-image-tag.ts';
 
 /**
- What the shared container-limit module of `package/git-policy/cli` gives: the one bound every container gets, and the
+ What the shared container-limits module of `package/mutation-test/cli-cargo-mutants` gives: the one bound every container gets, and the
  `podman build` options that bound an image build make of it.
 
  It is loaded at run time because this package's TypeScript project holds only its own files (its `rootDir` is the package
@@ -43,7 +43,7 @@ type SharedContainerLimit = {
  The shared bound and its build-argument builder, from the one copy `package/container-limit/core` holds.
  */
 const { buildLimitArguments, defaultContainerLimits } = await import(
-  new URL('../../git-policy/cli/bin/container-limits.ts', import.meta.url,).href,
+  new URL('../../mutation-test/cli-cargo-mutants/src/container-limits.ts', import.meta.url,).href,
 ) as SharedContainerLimit;
 
 //region Constants

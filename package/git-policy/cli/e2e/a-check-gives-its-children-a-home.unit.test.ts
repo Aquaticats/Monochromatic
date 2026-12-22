@@ -49,7 +49,7 @@ import {
   createMvmStandIn,
   type StandInAnswer,
 } from '../bin/stand-in-mvm-for-tests.ts';
-import { writeStandInNodePrograms, } from '../bin/stand-in-node-program-files-for-tests.ts';
+import { writeStandInNodePrograms, } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 import {
   type GuestDriver,
   THE_GUEST_DRIVERS_A_HOST_SIDE_CHECK_STARTS,

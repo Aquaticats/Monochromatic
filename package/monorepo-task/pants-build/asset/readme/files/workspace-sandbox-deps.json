@@ -1,0 +1,10 @@
+{
+  "packages": {
+    ".": {
+      "@invented/widget": {
+        "kind": "workspace",
+        "path": "packages/old-widget"
+      }
+    }
+  }
+}

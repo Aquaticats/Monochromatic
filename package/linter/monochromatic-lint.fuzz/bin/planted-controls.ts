@@ -22,7 +22,7 @@ import {
 
 import { mapInSequence } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 
-import { runCommand } from '../../../git-policy/cli/bin/native-verification-process.ts';
+import { runCommand } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import {
   failedControls,
   passedControls,

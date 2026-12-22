@@ -16,7 +16,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { isMissingPathError } from './native-gate-paths.ts';
-import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
+import { writeStandInNodePrograms } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 
 /**
  Permission bits that give the owner alone access.

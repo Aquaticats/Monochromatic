@@ -1,18 +1,6 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
-  "compilerOptions": {
-    // The scripts import the git-policy gate's nextest snapshot and process helper, so the project root has to contain
-    // both packages.
-    "rootDir": "../..",
-  },
   "include": [
     "bin/**/*.ts",
-    "../../git-policy/cli/bin/native-nextest-snapshot.ts",
-    "../../git-policy/cli/bin/native-verification-process.ts",
-    // The base image module, and the two files the process helper imports in turn: every file of the program has to be
-    // listed, or `tsc --build` refuses the project with TS6307.
-    "../../git-policy/cli/bin/native-fuzz-base-image.ts",
-    "../../git-policy/cli/bin/command-deadline.ts",
-    "../../git-policy/cli/bin/process-group-stop.ts",
   ],
 }

@@ -49,6 +49,7 @@ export {
   type ContainerRequirementKind,
   RecordingBuildError,
   RecordingEnvironmentError,
+  RecordingInterruptedError,
   RecordingPathError,
   RecordingsManifestError,
   ScenarioError,
@@ -186,12 +187,27 @@ export {
   type RecordingPackage,
 } from './replay-discovery.ts';
 export {
+  parseCliArguments,
+  type ContainerCommand,
+  type ParsedCommand,
+  type RecordCommand,
+  type ReplayCommand,
+} from './cli-arguments.ts';
+export {
+  defaultReplayConcurrency,
+  parseReplayConcurrencyText,
+  validateReplayConcurrency,
+} from './replay-concurrency.ts';
+export {
+  recordingContainerName,
+} from './recording-container-name.ts';
+export {
   replayScenarioToCastText,
   type ReplayScenarioRequest,
 } from './replay-scenario.ts';
 export {
   describeReplayResult,
-} from './replay-result-description.ts';
+} from './replay-result.ts';
 export {
   replayRecordings,
   replayReportHasProblems,

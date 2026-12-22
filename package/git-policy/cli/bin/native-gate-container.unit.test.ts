@@ -22,8 +22,8 @@ import {
   containerIdWhenWritten,
 } from './native-gate-container-id-file.ts';
 import { gateContainerIdentityOf, } from './native-gate-container-identity.ts';
-import { NativeVerificationError, } from './native-verification-process.ts';
-import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
+import { NativeVerificationError, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
+import { writeStandInNodePrograms, } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 
 /**
  Private scratch parent outside the repository, whose backing device is known.

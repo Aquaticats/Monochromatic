@@ -20,7 +20,7 @@ import {
   pantsTaskCommandOf,
   sidecarDirectories,
 } from './native-sidecar-lock-check.ts';
-import { runCommand, } from './native-verification-process.ts';
+import { runCommand, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  Milliseconds in one second.
