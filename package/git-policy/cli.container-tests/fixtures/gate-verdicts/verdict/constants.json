@@ -1,0 +1,49 @@
+{
+  "about": "Exported constants and bounds of the gate verdict and proof readers at the capture revision.",
+  "captureRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-verdict-reader.ts",
+    "package/git-policy/cli/bin/native-gate-unit.ts",
+    "package/git-policy/cli/bin/native-gate-check-lines.ts",
+    "package/git-policy/cli/bin/native-check-answers.ts",
+    "package/git-policy/cli/bin/native-gate-proof.ts",
+    "package/git-policy/cli/bin/native-gate-main.ts",
+    "package/git-policy/cli/bin/native-capped-scope-command.ts",
+    "package/git-policy/cli/bin/native-gate-container-limits.ts"
+  ],
+  "recordKind": "Exported constants and reader bounds",
+  "parsedInto": "not a record; the exported constants and bounds themselves",
+  "acceptedAsEvidence": "not applicable: constants rather than a record",
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "accepted-gate-verdict-constants",
+      "operation": "constants",
+      "input": {},
+      "expected": {
+        "gateExitStatusMarker": "gate-exit-status=",
+        "defaultVerdictPollMilliseconds": 20000,
+        "verdictLineLimit": 40,
+        "noVerdictTailLines": 30,
+        "noChecksStartedSentence": "no TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.",
+        "recordedCheckTasks": [
+          "//package/git-policy/cli:test.unit",
+          "//package/git-policy/cli:lint.types",
+          "//package/git-policy/cli:lint.oxlint"
+        ],
+        "answersDirectorySuffix": "-ts-checks",
+        "startedAnswerFileName": "started.json",
+        "endedAnswerFileName": "ended.json",
+        "checkAnswersSchemaVersion": 1,
+        "campaignPrefix": "native-mutation-",
+        "gateRefusalExitCode": 1,
+        "checkFailedExitCode": 2,
+        "gateContainerLimits": {
+          "memory": "4g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "about": "readGateLog reads an existing log, answers empty text for an absent one, and refuses a path that is there and cannot be read.",
+  "captureRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-verdict-reader.ts",
+    "package/git-policy/cli/bin/native-gate-error.ts"
+  ],
+  "recordKind": "Gate log file read",
+  "parsedInto": "the gate log text, empty when absent",
+  "acceptedAsEvidence": "never as campaign proof: a gate log is read for a verdict, not accepted as an image pass record",
+  "normalizedFields": [
+    "The absolute path of the disposable scratch root a case materializes is replaced by <root> in every message.",
+    "Appended runtime error text in a reader message is replaced by <runtime-error>; the message up to the colon stays verbatim."
+  ],
+  "cases": [
+    {
+      "name": "accepted-missing-log-is-empty-text",
+      "operation": "read-gate-log",
+      "input": {
+        "files": {},
+        "logPath": "gate/absent.log"
+      },
+      "expected": {
+        "text": ""
+      }
+    },
+    {
+      "name": "accepted-existing-log-text",
+      "operation": "read-gate-log",
+      "input": {
+        "files": {
+          "gate/g.log": "first\nsecond\n"
+        },
+        "logPath": "gate/g.log"
+      },
+      "expected": {
+        "text": "first\nsecond\n"
+      }
+    },
+    {
+      "name": "rejected-directory-at-log-path",
+      "operation": "read-gate-log",
+      "input": {
+        "files": {},
+        "directories": [
+          "gate"
+        ],
+        "logPath": "gate"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the gate log <root>/gate is there and could not be read, so no verdict can be told from it: <runtime-error>"
+      }
+    }
+  ]
+}

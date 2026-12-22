@@ -1,0 +1,224 @@
+{
+  "about": "Path, unit-name, file-name and label derivation for the check-answer records beside a gate log.",
+  "captureRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sources": [
+    "package/git-policy/cli/bin/native-check-answers.ts"
+  ],
+  "recordKind": "Gate check-answer path and label derivation",
+  "parsedInto": "derived folder, unit, log and answer file names and unique labels",
+  "acceptedAsEvidence": "not applicable: naming rules the check-answer records rely on",
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "accepted-answers-directory-from-log-path",
+      "operation": "path-function",
+      "input": {
+        "name": "answersDirectoryOf",
+        "input": {
+          "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+        }
+      },
+      "expected": {
+        "result": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks"
+      }
+    },
+    {
+      "name": "accepted-answers-directory-when-log-has-no-suffix",
+      "operation": "path-function",
+      "input": {
+        "name": "answersDirectoryOf",
+        "input": {
+          "logPath": "logs/gate"
+        }
+      },
+      "expected": {
+        "result": "logs/gate-ts-checks"
+      }
+    },
+    {
+      "name": "accepted-checks-log-path-beside-gate-log",
+      "operation": "path-function",
+      "input": {
+        "name": "checksLogPathOf",
+        "input": {
+          "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+        }
+      },
+      "expected": {
+        "result": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks.log"
+      }
+    },
+    {
+      "name": "accepted-checks-unit-name",
+      "operation": "path-function",
+      "input": {
+        "name": "checksUnitNameOf",
+        "input": {
+          "gateUnit": "gpc-gate-a-on-0123456789-20261130T101500-0500"
+        }
+      },
+      "expected": {
+        "result": "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks"
+      }
+    },
+    {
+      "name": "accepted-answer-file-name-of-label",
+      "operation": "path-function",
+      "input": {
+        "name": "answerFileNameOf",
+        "input": {
+          "label": "package-git-policy-cli-test-unit"
+        }
+      },
+      "expected": {
+        "result": "package-git-policy-cli-test-unit.json"
+      }
+    },
+    {
+      "name": "accepted-named-checks-default-tasks",
+      "operation": "path-function",
+      "input": {
+        "name": "namedChecks",
+        "input": {
+          "tasks": [
+            "//package/git-policy/cli:test.unit",
+            "//package/git-policy/cli:lint.types",
+            "//package/git-policy/cli:lint.oxlint"
+          ]
+        }
+      },
+      "expected": {
+        "result": [
+          {
+            "task": "//package/git-policy/cli:test.unit",
+            "label": "package-git-policy-cli-test-unit"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.types",
+            "label": "package-git-policy-cli-lint-types"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.oxlint",
+            "label": "package-git-policy-cli-lint-oxlint"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-named-checks-repeated-label-gets-position-suffix",
+      "operation": "path-function",
+      "input": {
+        "name": "namedChecks",
+        "input": {
+          "tasks": [
+            "//package/a:b",
+            "//package/a/b",
+            "//package/a:b"
+          ]
+        }
+      },
+      "expected": {
+        "result": [
+          {
+            "task": "//package/a:b",
+            "label": "package-a-b"
+          },
+          {
+            "task": "//package/a/b",
+            "label": "package-a-b-2"
+          },
+          {
+            "task": "//package/a:b",
+            "label": "package-a-b-3"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-named-checks-long-tasks-share-cut-prefix",
+      "operation": "path-function",
+      "input": {
+        "name": "namedChecks",
+        "input": {
+          "tasks": [
+            "//long-package-name-long-package-name-long-package-name-long-package-name-:first",
+            "//long-package-name-long-package-name-long-package-name-long-package-name-:second",
+            "//long-package-name-long-package-name-long-package-name-long-package-name-:third"
+          ]
+        }
+      },
+      "expected": {
+        "result": [
+          {
+            "task": "//long-package-name-long-package-name-long-package-name-long-package-name-:first",
+            "label": "long-package-name-long-package-name-long-package"
+          },
+          {
+            "task": "//long-package-name-long-package-name-long-package-name-long-package-name-:second",
+            "label": "long-package-name-long-package-name-long-package-2"
+          },
+          {
+            "task": "//long-package-name-long-package-name-long-package-name-long-package-name-:third",
+            "label": "long-package-name-long-package-name-long-package-3"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-scope-label-lowercases-and-collapses-separators",
+      "operation": "path-function",
+      "input": {
+        "name": "scopeLabelOfTask",
+        "input": {
+          "task": "//Package/A::B"
+        }
+      },
+      "expected": {
+        "result": "package-a-b"
+      }
+    },
+    {
+      "name": "accepted-scope-label-truncated-to-forty-eight-characters",
+      "operation": "path-function",
+      "input": {
+        "name": "scopeLabelOfTask",
+        "input": {
+          "task": "//aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:b"
+        }
+      },
+      "expected": {
+        "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "rejected-task-with-no-label-characters",
+      "operation": "path-function",
+      "input": {
+        "name": "scopeLabelOfTask",
+        "input": {
+          "task": "///"
+        }
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the task \"///\" holds nothing a scope name can be made of, so the check cannot be named."
+      }
+    },
+    {
+      "name": "rejected-empty-task",
+      "operation": "path-function",
+      "input": {
+        "name": "scopeLabelOfTask",
+        "input": {
+          "task": ""
+        }
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the task \"\" holds nothing a scope name can be made of, so the check cannot be named."
+      }
+    }
+  ]
+}

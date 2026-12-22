@@ -1,0 +1,1047 @@
+{
+  "about": "Gate check-answer records (started.json, <label>.json, ended.json): reading them from the folder the gate log names, reducing them to status lines, and writing their shapes.",
+  "captureRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sources": [
+    "package/git-policy/cli/bin/native-check-answers.ts",
+    "package/git-policy/cli/bin/native-check-answers-reading.ts",
+    "package/git-policy/cli/bin/native-gate-check-lines.ts",
+    "package/git-policy/cli/bin/native-gate-error.ts"
+  ],
+  "recordKind": "Gate check-answer records beside a gate log",
+  "parsedInto": "the started run, its end state, each answer, and the lines checkVerdictLinesOf prints",
+  "acceptedAsEvidence": "conditional: the answer of the checks beside a gate when started.json, every answer file and ended.json parse; never accepted as campaign proof of an image",
+  "normalizedFields": [
+    "The absolute path of the disposable scratch root a case materializes is replaced by <root> in every message.",
+    "Appended runtime error text in a reader message is replaced by <runtime-error>; the message up to the colon stays verbatim.",
+    "The answers map is serialized as an array in the start record checks order, because the map iteration order is not a promise of the reader."
+  ],
+  "cases": [
+    {
+      "name": "accepted-started-with-all-answers-and-ended-zero",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "started",
+        "gate": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "unit": "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+        "commit": "0123456789",
+        "worktree": "/work/git-policy-cli",
+        "checks": [
+          {
+            "task": "//package/git-policy/cli:test.unit",
+            "label": "package-git-policy-cli-test-unit"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.types",
+            "label": "package-git-policy-cli-lint-types"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.oxlint",
+            "label": "package-git-policy-cli-lint-oxlint"
+          }
+        ],
+        "end": {
+          "kind": "ended",
+          "status": 0
+        },
+        "answers": [
+          {
+            "task": "//package/git-policy/cli:test.unit",
+            "scope": "gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/git-policy/cli:test.unit: exit 0"
+            ]
+          },
+          {
+            "task": "//package/git-policy/cli:lint.types",
+            "scope": "gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/git-policy/cli:lint.types: exit 0"
+            ]
+          },
+          {
+            "task": "//package/git-policy/cli:lint.oxlint",
+            "scope": "gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/git-policy/cli:lint.oxlint: exit 0"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-started-with-no-answers-yet",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "started",
+        "gate": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "unit": "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+        "commit": "0123456789",
+        "worktree": "/work/git-policy-cli",
+        "checks": [
+          {
+            "task": "//package/git-policy/cli:test.unit",
+            "label": "package-git-policy-cli-test-unit"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.types",
+            "label": "package-git-policy-cli-lint-types"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.oxlint",
+            "label": "package-git-policy-cli-lint-oxlint"
+          }
+        ],
+        "end": {
+          "kind": "running"
+        },
+        "answers": []
+      }
+    },
+    {
+      "name": "accepted-started-with-one-failed-answer",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": false,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 2\",\n    \"error TS2322: Type string is not assignable to type number.\"\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "started",
+        "gate": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "unit": "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+        "commit": "0123456789",
+        "worktree": "/work/git-policy-cli",
+        "checks": [
+          {
+            "task": "//package/git-policy/cli:test.unit",
+            "label": "package-git-policy-cli-test-unit"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.types",
+            "label": "package-git-policy-cli-lint-types"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.oxlint",
+            "label": "package-git-policy-cli-lint-oxlint"
+          }
+        ],
+        "end": {
+          "kind": "running"
+        },
+        "answers": [
+          {
+            "task": "//package/git-policy/cli:test.unit",
+            "scope": "gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/git-policy/cli:test.unit: exit 0"
+            ]
+          },
+          {
+            "task": "//package/git-policy/cli:lint.types",
+            "scope": "gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token",
+            "passed": false,
+            "lines": [
+              "//package/git-policy/cli:lint.types: exit 2",
+              "error TS2322: Type string is not assignable to type number."
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-started-with-ended-status-two-and-no-answers",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 2\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "started",
+        "gate": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "unit": "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+        "commit": "0123456789",
+        "worktree": "/work/git-policy-cli",
+        "checks": [
+          {
+            "task": "//package/git-policy/cli:test.unit",
+            "label": "package-git-policy-cli-test-unit"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.types",
+            "label": "package-git-policy-cli-lint-types"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.oxlint",
+            "label": "package-git-policy-cli-lint-oxlint"
+          }
+        ],
+        "end": {
+          "kind": "ended",
+          "status": 2
+        },
+        "answers": []
+      }
+    },
+    {
+      "name": "accepted-schema-version-is-not-checked",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 99,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "started",
+        "gate": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "unit": "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+        "commit": "0123456789",
+        "worktree": "/work/git-policy-cli",
+        "checks": [
+          {
+            "task": "//package/git-policy/cli:test.unit",
+            "label": "package-git-policy-cli-test-unit"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.types",
+            "label": "package-git-policy-cli-lint-types"
+          },
+          {
+            "task": "//package/git-policy/cli:lint.oxlint",
+            "label": "package-git-policy-cli-lint-oxlint"
+          }
+        ],
+        "end": {
+          "kind": "ended",
+          "status": 0
+        },
+        "answers": [
+          {
+            "task": "//package/git-policy/cli:test.unit",
+            "scope": "gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/git-policy/cli:test.unit: exit 0"
+            ]
+          },
+          {
+            "task": "//package/git-policy/cli:lint.types",
+            "scope": "gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/git-policy/cli:lint.types: exit 0"
+            ]
+          },
+          {
+            "task": "//package/git-policy/cli:lint.oxlint",
+            "scope": "gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/git-policy/cli:lint.oxlint: exit 0"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-answer-files-for-tasks-not-in-start-record-are-ignored",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:b\",\n      \"label\": \"package-a-b\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:b\",\n  \"scope\": \"gpc-check-package-a-b-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/a:b: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": []\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "started",
+        "gate": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "unit": "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+        "commit": "0123456789",
+        "worktree": "/work/git-policy-cli",
+        "checks": [
+          {
+            "task": "//package/a:b",
+            "label": "package-a-b"
+          }
+        ],
+        "end": {
+          "kind": "ended",
+          "status": 0
+        },
+        "answers": [
+          {
+            "task": "//package/a:b",
+            "scope": "gpc-check-package-a-b-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/a:b: exit 0"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-started-with-empty-checks-list",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": []\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "started",
+        "gate": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "unit": "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+        "commit": "0123456789",
+        "worktree": "/work/git-policy-cli",
+        "checks": [],
+        "end": {
+          "kind": "ended",
+          "status": 0
+        },
+        "answers": []
+      }
+    },
+    {
+      "name": "rejected-not-started-without-answers-directory",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "not-started"
+      }
+    },
+    {
+      "name": "rejected-not-started-when-only-another-gates-folder-exists",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500\",\n  \"unit\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks\",\n  \"commit\": \"fedcba9876\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T110000-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T110000-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T110000-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "not-started"
+      }
+    },
+    {
+      "name": "rejected-torn-started-record",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\"schemaVersion\": 1"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json is not JSON, so what it says cannot be read: <runtime-error>"
+      }
+    },
+    {
+      "name": "rejected-started-record-not-json-object",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "[]\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json is not a JSON object, so what it says cannot be read."
+      }
+    },
+    {
+      "name": "rejected-started-record-checks-not-list",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": {}\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json names no list of checks, so which checks it started cannot be read."
+      }
+    },
+    {
+      "name": "rejected-started-record-check-entry-not-object",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    \"x\"\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json names a check that is not an object, so what it started cannot be read."
+      }
+    },
+    {
+      "name": "rejected-started-record-check-missing-task",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"label\": \"package-a-b\"\n    }\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json holds no text in its \"task\" field, so what it says cannot be read."
+      }
+    },
+    {
+      "name": "rejected-started-record-missing-gate",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json holds no text in its \"gate\" field, so what it says cannot be read."
+      }
+    },
+    {
+      "name": "rejected-started-record-missing-unit",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json holds no text in its \"unit\" field, so what it says cannot be read."
+      }
+    },
+    {
+      "name": "rejected-started-record-missing-commit",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json holds no text in its \"commit\" field, so what it says cannot be read."
+      }
+    },
+    {
+      "name": "rejected-started-record-missing-worktree",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json holds no text in its \"worktree\" field, so what it says cannot be read."
+      }
+    },
+    {
+      "name": "rejected-answer-passed-not-boolean",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:b\",\n      \"label\": \"package-a-b\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:b\",\n  \"scope\": \"gpc-check-package-a-b-20261130T101500-0500-token\",\n  \"passed\": \"yes\",\n  \"lines\": []\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the answer <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json holds no true or false in its \"passed\" field, so whether the check passed cannot be read."
+      }
+    },
+    {
+      "name": "rejected-answer-lines-holding-non-text",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:b\",\n      \"label\": \"package-a-b\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:b\",\n  \"scope\": \"gpc-check-package-a-b-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    1\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the answer <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json holds no list of lines, so what the check printed cannot be read."
+      }
+    },
+    {
+      "name": "rejected-answer-lines-not-list",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:b\",\n      \"label\": \"package-a-b\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:b\",\n  \"scope\": \"gpc-check-package-a-b-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": \"text\"\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the answer <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json holds no list of lines, so what the check printed cannot be read."
+      }
+    },
+    {
+      "name": "rejected-answer-missing-scope",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:b\",\n      \"label\": \"package-a-b\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:b\",\n  \"passed\": true,\n  \"lines\": []\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json holds no text in its \"scope\" field, so what it says cannot be read."
+      }
+    },
+    {
+      "name": "rejected-answer-missing-task",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:b\",\n      \"label\": \"package-a-b\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json": "{\n  \"schemaVersion\": 1,\n  \"scope\": \"gpc-check-package-a-b-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": []\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json holds no text in its \"task\" field, so what it says cannot be read."
+      }
+    },
+    {
+      "name": "rejected-answer-record-not-json-object",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:b\",\n      \"label\": \"package-a-b\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json": "[]\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json is not a JSON object, so what it says cannot be read."
+      }
+    },
+    {
+      "name": "rejected-answer-record-torn-json",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:b\",\n      \"label\": \"package-a-b\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json": "{"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json is not JSON, so what it says cannot be read: <runtime-error>"
+      }
+    },
+    {
+      "name": "rejected-ended-status-not-whole-number",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 1.5\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json holds no whole-number status, so how the run ended cannot be read."
+      }
+    },
+    {
+      "name": "rejected-ended-status-text",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": \"0\"\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json holds no whole-number status, so how the run ended cannot be read."
+      }
+    },
+    {
+      "name": "rejected-ended-record-torn-json",
+      "operation": "read-gate-check-answers",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\"schemaVersion\":1"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log"
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json is not JSON, so what it says cannot be read: <runtime-error>"
+      }
+    },
+    {
+      "name": "accepted-all-three-checks-passed",
+      "operation": "check-verdict-lines-of",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "unitStillRunning": false
+      },
+      "expected": {
+        "lines": [
+          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
+          "//package/git-policy/cli:test.unit: passed",
+          "//package/git-policy/cli:lint.types: passed",
+          "//package/git-policy/cli:lint.oxlint: passed"
+        ],
+        "everyCheckPassed": true,
+        "unitStillRunningCalls": 0
+      }
+    },
+    {
+      "name": "rejected-one-check-failed-with-its-lines",
+      "operation": "check-verdict-lines-of",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": false,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 2\",\n    \"error TS2322: Type string is not assignable to type number.\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 2\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "unitStillRunning": false
+      },
+      "expected": {
+        "lines": [
+          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
+          "//package/git-policy/cli:test.unit: passed",
+          "//package/git-policy/cli:lint.types: failed",
+          "//package/git-policy/cli:lint.types: exit 2",
+          "error TS2322: Type string is not assignable to type number.",
+          "//package/git-policy/cli:lint.oxlint: passed"
+        ],
+        "everyCheckPassed": false,
+        "unitStillRunningCalls": 0
+      }
+    },
+    {
+      "name": "rejected-missing-answer-reports-still-running",
+      "operation": "check-verdict-lines-of",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "unitStillRunning": true
+      },
+      "expected": {
+        "lines": [
+          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
+          "//package/git-policy/cli:test.unit: passed",
+          "//package/git-policy/cli:lint.types: passed",
+          "//package/git-policy/cli:lint.oxlint: still running"
+        ],
+        "everyCheckPassed": false,
+        "unitStillRunningCalls": 1
+      }
+    },
+    {
+      "name": "rejected-missing-answer-unit-gone-without-end-record",
+      "operation": "check-verdict-lines-of",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "unitStillRunning": false
+      },
+      "expected": {
+        "lines": [
+          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
+          "//package/git-policy/cli:test.unit: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks is no longer running and left no answer for it",
+          "//package/git-policy/cli:lint.types: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks is no longer running and left no answer for it",
+          "//package/git-policy/cli:lint.oxlint: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks is no longer running and left no answer for it"
+        ],
+        "everyCheckPassed": false,
+        "unitStillRunningCalls": 1
+      }
+    },
+    {
+      "name": "rejected-ended-record-without-answer-ignores-manager-state",
+      "operation": "check-verdict-lines-of",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 2\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "unitStillRunning": true
+      },
+      "expected": {
+        "lines": [
+          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
+          "//package/git-policy/cli:test.unit: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks ended with status 2 and left no answer for it",
+          "//package/git-policy/cli:lint.types: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks ended with status 2 and left no answer for it",
+          "//package/git-policy/cli:lint.oxlint: the run gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks ended with status 2 and left no answer for it"
+        ],
+        "everyCheckPassed": false,
+        "unitStillRunningCalls": 0
+      }
+    },
+    {
+      "name": "rejected-not-started-reports-no-checks-started",
+      "operation": "check-verdict-lines-of",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "unitStillRunning": false
+      },
+      "expected": {
+        "lines": [
+          "no TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.",
+          "//package/git-policy/cli:test.unit: was not started",
+          "//package/git-policy/cli:lint.types: was not started",
+          "//package/git-policy/cli:lint.oxlint: was not started"
+        ],
+        "everyCheckPassed": false,
+        "unitStillRunningCalls": 0
+      }
+    },
+    {
+      "name": "rejected-empty-checks-list-is-not-green",
+      "operation": "check-verdict-lines-of",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": []\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "unitStillRunning": false
+      },
+      "expected": {
+        "lines": [
+          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:"
+        ],
+        "everyCheckPassed": false,
+        "unitStillRunningCalls": 0
+      }
+    },
+    {
+      "name": "rejected-other-gates-answers-not-read",
+      "operation": "check-verdict-lines-of",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500\",\n  \"unit\": \"gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks\",\n  \"commit\": \"fedcba9876\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T110000-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T110000-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T110000-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
+          "logs/gpc-gate-b-on-fedcba9876-20261130T110000-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "unitStillRunning": false
+      },
+      "expected": {
+        "lines": [
+          "no TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.",
+          "//package/git-policy/cli:test.unit: was not started",
+          "//package/git-policy/cli:lint.types: was not started",
+          "//package/git-policy/cli:lint.oxlint: was not started"
+        ],
+        "everyCheckPassed": false,
+        "unitStillRunningCalls": 0
+      }
+    },
+    {
+      "name": "rejected-failed-answer-with-no-lines",
+      "operation": "check-verdict-lines-of",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:b\",\n      \"label\": \"package-a-b\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:b\",\n  \"scope\": \"gpc-check-package-a-b-20261130T101500-0500-token\",\n  \"passed\": false,\n  \"lines\": []\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 2\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "unitStillRunning": false
+      },
+      "expected": {
+        "lines": [
+          "the TypeScript checks started beside gpc-gate-a-on-0123456789-20261130T101500-0500, run as gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks on 0123456789:",
+          "//package/a:b: failed"
+        ],
+        "everyCheckPassed": false,
+        "unitStillRunningCalls": 0
+      }
+    },
+    {
+      "name": "rejected-malformed-started-record-refused",
+      "operation": "check-verdict-lines-of",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\"schemaVersion\":1"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "unitStillRunning": false
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the record <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json is not JSON, so what it says cannot be read: <runtime-error>"
+      }
+    },
+    {
+      "name": "rejected-malformed-answer-record-refused",
+      "operation": "check-verdict-lines-of",
+      "input": {
+        "files": {
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log": "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/a:b\",\n      \"label\": \"package-a-b\"\n    }\n  ]\n}\n",
+          "logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/a:b\",\n  \"scope\": \"gpc-check-package-a-b-20261130T101500-0500-token\",\n  \"passed\": \"yes\",\n  \"lines\": []\n}\n"
+        },
+        "logPath": "logs/gpc-gate-a-on-0123456789-20261130T101500-0500.log",
+        "unitStillRunning": false
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the answer <root>/logs/gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks/package-a-b.json holds no true or false in its \"passed\" field, so whether the check passed cannot be read."
+      }
+    },
+    {
+      "name": "accepted-written-records-all-three-passed-ended-zero",
+      "operation": "write-check-records",
+      "input": {
+        "directory": "out/gate-a-ts-checks",
+        "gate": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "unit": "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+        "commit": "0123456789",
+        "worktree": "/work/git-policy-cli",
+        "tasks": [
+          "//package/git-policy/cli:test.unit",
+          "//package/git-policy/cli:lint.types",
+          "//package/git-policy/cli:lint.oxlint"
+        ],
+        "answers": [
+          {
+            "task": "//package/git-policy/cli:test.unit",
+            "scope": "gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/git-policy/cli:test.unit: exit 0"
+            ]
+          },
+          {
+            "task": "//package/git-policy/cli:lint.types",
+            "scope": "gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/git-policy/cli:lint.types: exit 0"
+            ]
+          },
+          {
+            "task": "//package/git-policy/cli:lint.oxlint",
+            "scope": "gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/git-policy/cli:lint.oxlint: exit 0"
+            ]
+          }
+        ],
+        "endedStatus": 0
+      },
+      "expected": {
+        "files": {
+          "ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 0\n}\n",
+          "package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
+          "package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 0\"\n  ]\n}\n",
+          "package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+        }
+      }
+    },
+    {
+      "name": "accepted-written-records-one-failed-ended-two",
+      "operation": "write-check-records",
+      "input": {
+        "directory": "out/gate-a-ts-checks",
+        "gate": "gpc-gate-a-on-0123456789-20261130T101500-0500",
+        "unit": "gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks",
+        "commit": "0123456789",
+        "worktree": "/work/git-policy-cli",
+        "tasks": [
+          "//package/git-policy/cli:test.unit",
+          "//package/git-policy/cli:lint.types",
+          "//package/git-policy/cli:lint.oxlint"
+        ],
+        "answers": [
+          {
+            "task": "//package/git-policy/cli:test.unit",
+            "scope": "gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/git-policy/cli:test.unit: exit 0"
+            ]
+          },
+          {
+            "task": "//package/git-policy/cli:lint.types",
+            "scope": "gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token",
+            "passed": false,
+            "lines": [
+              "//package/git-policy/cli:lint.types: exit 2",
+              "error TS2322: Type string is not assignable to type number."
+            ]
+          },
+          {
+            "task": "//package/git-policy/cli:lint.oxlint",
+            "scope": "gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token",
+            "passed": true,
+            "lines": [
+              "//package/git-policy/cli:lint.oxlint: exit 0"
+            ]
+          }
+        ],
+        "endedStatus": 2
+      },
+      "expected": {
+        "files": {
+          "ended.json": "{\n  \"schemaVersion\": 1,\n  \"status\": 2\n}\n",
+          "package-git-policy-cli-lint-oxlint.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.oxlint\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-oxlint-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.oxlint: exit 0\"\n  ]\n}\n",
+          "package-git-policy-cli-lint-types.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:lint.types\",\n  \"scope\": \"gpc-check-package-git-policy-cli-lint-types-20261130T101500-0500-token\",\n  \"passed\": false,\n  \"lines\": [\n    \"//package/git-policy/cli:lint.types: exit 2\",\n    \"error TS2322: Type string is not assignable to type number.\"\n  ]\n}\n",
+          "package-git-policy-cli-test-unit.json": "{\n  \"schemaVersion\": 1,\n  \"task\": \"//package/git-policy/cli:test.unit\",\n  \"scope\": \"gpc-check-package-git-policy-cli-test-unit-20261130T101500-0500-token\",\n  \"passed\": true,\n  \"lines\": [\n    \"//package/git-policy/cli:test.unit: exit 0\"\n  ]\n}\n",
+          "started.json": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-a-on-0123456789-20261130T101500-0500\",\n  \"unit\": \"gpc-gate-a-on-0123456789-20261130T101500-0500-ts-checks\",\n  \"commit\": \"0123456789\",\n  \"worktree\": \"/work/git-policy-cli\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+        }
+      }
+    }
+  ]
+}

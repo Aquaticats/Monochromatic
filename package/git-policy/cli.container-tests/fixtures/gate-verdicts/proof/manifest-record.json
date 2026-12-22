@@ -1,0 +1,131 @@
+{
+  "about": "writeGateManifest writes manifest.json atomically with two-space JSON and a trailing newline, without a field for the evidence directory itself.",
+  "captureRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-manifest.ts"
+  ],
+  "recordKind": "manifest.json record shape written by the gate",
+  "parsedInto": "the manifest.json file text written atomically",
+  "acceptedAsEvidence": "conditional: accepted as proof only together with a matching passed.json",
+  "normalizedFields": [
+    "The input manifest fields are fixed synthetic values; evidenceDirectory is supplied by the probe as <root>/evidence because it names where the file is written and is not part of the record."
+  ],
+  "cases": [
+    {
+      "name": "accepted-written-manifest-with-suite-and-clippy-container-ids",
+      "operation": "write-gate-manifest",
+      "input": {
+        "manifest": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "baseTag": "localhost/git-policy-native-test-base:fixture-tag",
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "fixtureRoot": {
+            "path": "/work/package/git-policy/cli/target/gate-fixtures",
+            "mount": "rw,size=768m,mode=1777"
+          },
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=4g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "clippyLimits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=8g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--blkio-weight=10",
+            "--cgroup-conf=io.weight=10"
+          ],
+          "run": {
+            "id": "native-HZPg8O",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "containers": [
+              {
+                "role": "suite",
+                "name": "gpc-gate-native-HZPg8O-suite",
+                "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+                "cidFile": "target/verification/native-HZPg8O/suite.cid",
+                "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+              },
+              {
+                "role": "clippy",
+                "name": "gpc-gate-native-HZPg8O-clippy",
+                "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+                "cidFile": "target/verification/native-HZPg8O/clippy.cid",
+                "id": "9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a"
+              }
+            ]
+          },
+          "user": "1000:1000"
+        }
+      },
+      "expected": {
+        "text": "{\n  \"base\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"image\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\",\n    \"--blkio-weight=10\",\n    \"--cgroup-conf=io.weight=10\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\",\n    \"--blkio-weight=10\",\n    \"--cgroup-conf=io.weight=10\"\n  ],\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"target/verification/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"target/verification/native-HZPg8O/clippy.cid\",\n        \"id\": \"9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a\"\n      }\n    ]\n  },\n  \"user\": \"1000:1000\"\n}\n",
+        "files": [
+          "manifest.json"
+        ]
+      }
+    },
+    {
+      "name": "accepted-written-manifest-before-container-ids-are-read",
+      "operation": "write-gate-manifest",
+      "input": {
+        "manifest": {
+          "base": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "baseTag": "localhost/git-policy-native-test-base:fixture-tag",
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "fixtureRoot": {
+            "path": "/work/package/git-policy/cli/target/gate-fixtures",
+            "mount": "rw,size=768m,mode=1777"
+          },
+          "limits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=4g",
+            "--cpus=4",
+            "--pids-limit=1024"
+          ],
+          "clippyLimits": [
+            "--rm",
+            "--init",
+            "--network=none",
+            "--memory=8g",
+            "--cpus=4",
+            "--pids-limit=1024"
+          ],
+          "run": {
+            "id": "native-HZPg8O",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "containers": [
+              {
+                "role": "suite",
+                "name": "gpc-gate-native-HZPg8O-suite",
+                "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+                "cidFile": "target/verification/native-HZPg8O/suite.cid"
+              }
+            ]
+          },
+          "user": "1000:1000"
+        }
+      },
+      "expected": {
+        "text": "{\n  \"base\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"image\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"target/verification/native-HZPg8O/suite.cid\"\n      }\n    ]\n  },\n  \"user\": \"1000:1000\"\n}\n",
+        "files": [
+          "manifest.json"
+        ]
+      }
+    }
+  ]
+}

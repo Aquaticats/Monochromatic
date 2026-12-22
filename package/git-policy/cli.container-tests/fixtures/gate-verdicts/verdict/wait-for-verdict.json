@@ -1,0 +1,199 @@
+{
+  "about": "waitForGateVerdict polled with an injected clock, sleeps and reads, so no wall clock, timer or file device varies the fixture.",
+  "captureRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-verdict-reader.ts",
+    "package/git-policy/cli/bin/native-gate-error.ts"
+  ],
+  "recordKind": "Bounded wait for a gate log verdict",
+  "parsedInto": "the wait outcome, its sleeps, looks, tail or verdict lines",
+  "acceptedAsEvidence": "never as campaign proof: the outcome says what the wait saw, not that an image passed",
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "accepted-verdict-already-in-log-does-not-sleep",
+      "operation": "wait-for-verdict",
+      "input": {
+        "reads": [
+          "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n"
+        ],
+        "deadlineMilliseconds": 60000,
+        "pollMilliseconds": 20000
+      },
+      "expected": {
+        "outcome": {
+          "kind": "verdict",
+          "lines": [
+            "     Summary [ 1000.412s] 2 tests run: 2 passed",
+            "gate-exit-status=0"
+          ]
+        },
+        "sleeps": [],
+        "looks": 1,
+        "stillRunningCalls": 0
+      }
+    },
+    {
+      "name": "accepted-verdict-on-third-look-sleeps-two-intervals",
+      "operation": "wait-for-verdict",
+      "input": {
+        "reads": [
+          "Running as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n",
+          "Running as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n",
+          "     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n"
+        ],
+        "deadlineMilliseconds": 60000,
+        "pollMilliseconds": 20000
+      },
+      "expected": {
+        "outcome": {
+          "kind": "verdict",
+          "lines": [
+            "     Summary [ 1000.412s] 2 tests run: 2 passed",
+            "gate-exit-status=0"
+          ]
+        },
+        "sleeps": [
+          20000,
+          20000
+        ],
+        "looks": 3,
+        "stillRunningCalls": 2
+      }
+    },
+    {
+      "name": "accepted-deadline-shortens-last-interval",
+      "operation": "wait-for-verdict",
+      "input": {
+        "reads": [
+          "Running as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n"
+        ],
+        "deadlineMilliseconds": 25000,
+        "pollMilliseconds": 20000
+      },
+      "expected": {
+        "outcome": {
+          "kind": "none",
+          "reason": "deadline",
+          "tail": [
+            "Running as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service"
+          ]
+        },
+        "sleeps": [
+          20000,
+          5000
+        ],
+        "looks": 3,
+        "stillRunningCalls": 2
+      }
+    },
+    {
+      "name": "accepted-deadline-already-passed-takes-one-look",
+      "operation": "wait-for-verdict",
+      "input": {
+        "reads": [
+          "Running as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n"
+        ],
+        "deadlineMilliseconds": 0,
+        "pollMilliseconds": 20000
+      },
+      "expected": {
+        "outcome": {
+          "kind": "none",
+          "reason": "deadline",
+          "tail": [
+            "Running as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service"
+          ]
+        },
+        "sleeps": [],
+        "looks": 1,
+        "stillRunningCalls": 0
+      }
+    },
+    {
+      "name": "accepted-absent-log-at-deadline-zero-returns-empty-tail",
+      "operation": "wait-for-verdict",
+      "input": {
+        "reads": [
+          ""
+        ],
+        "deadlineMilliseconds": 0,
+        "pollMilliseconds": 20000
+      },
+      "expected": {
+        "outcome": {
+          "kind": "none",
+          "reason": "deadline",
+          "tail": []
+        },
+        "sleeps": [],
+        "looks": 1,
+        "stillRunningCalls": 0
+      }
+    },
+    {
+      "name": "accepted-unit-ended-before-verdict-returns-tail",
+      "operation": "wait-for-verdict",
+      "input": {
+        "reads": [
+          "Running as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service\n"
+        ],
+        "deadlineMilliseconds": 60000,
+        "pollMilliseconds": 20000,
+        "stillRunning": [
+          false
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "kind": "none",
+          "reason": "unit-ended",
+          "tail": [
+            "Running as unit: gpc-gate-a-on-0123456789-20261130T101500-0500.service"
+          ]
+        },
+        "sleeps": [],
+        "looks": 1,
+        "stillRunningCalls": 1
+      }
+    },
+    {
+      "name": "accepted-custom-marker-ends-wait",
+      "operation": "wait-for-verdict",
+      "input": {
+        "marker": "Compiling monochromatic-git-policy-cli",
+        "reads": [
+          "Compiling monochromatic-git-policy-cli\n"
+        ],
+        "deadlineMilliseconds": 60000,
+        "pollMilliseconds": 20000
+      },
+      "expected": {
+        "outcome": {
+          "kind": "verdict",
+          "lines": []
+        },
+        "sleeps": [],
+        "looks": 1,
+        "stillRunningCalls": 0
+      }
+    },
+    {
+      "name": "rejected-unreadable-log-ends-wait-at-once",
+      "operation": "wait-for-verdict",
+      "input": {
+        "readError": "the gate log is not text",
+        "reads": [
+          ""
+        ],
+        "deadlineMilliseconds": 60000,
+        "pollMilliseconds": 20000
+      },
+      "expected": {
+        "kind": "refused",
+        "errorName": "NativeGateError",
+        "message": "the gate log is not text"
+      }
+    }
+  ]
+}
