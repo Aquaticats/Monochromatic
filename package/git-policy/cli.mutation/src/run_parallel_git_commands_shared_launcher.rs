@@ -264,9 +264,9 @@ impl SharedGitMutationParallelLauncher {
             return self.start_unit(unit, arguments);
         };
         // What: Build the unit inspection callback over the shared systemctl reader.
-        // Why:  Campaign units only defer to the exact invocation that still runs.
+        // Why:  Campaign units only defer to the exact invocation that still runs, and a failed inspection is refused.
         let mut inspect_started_unit = |unit: &str| -> Result<UnitState, PlantedEvidenceError> {
-            return Ok(inspect_unit(unit));
+            return inspect_unit(unit);
         };
         // What: Assemble the planted decision call with compiled controls and harness.
         // Why:  The decision layer owns the proof lookup and controls-unit planning.

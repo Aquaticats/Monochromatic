@@ -159,9 +159,9 @@ fn check_answer_fixture_cases_match() {
                     .as_bool()
                     .expect("unitStillRunning input");
                 let calls = Cell::new(0usize);
-                let mut unit_still_running = |_unit: &str| -> bool {
+                let mut unit_still_running = |_unit: &str| -> Result<bool, NativeGateError> {
                     calls.set(calls.get() + 1);
-                    return unit_running;
+                    return Ok(unit_running);
                 };
                 let result = check_verdict_lines_of(log_path.as_str(), &mut unit_still_running);
                 if expected.get("kind").and_then(Value::as_str) == Some("refused") {

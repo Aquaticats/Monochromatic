@@ -250,3 +250,45 @@ fn compiled_proof_identity_proves_the_controls_and_skips_the_planted_unit() {
     }
     assert_eq!(campaign_starts, 1, "exactly one campaign unit starts");
 }
+
+/// A launch whose systemctl is missing refuses with its actionable error and never panics.
+#[test]
+fn launch_without_systemctl_reports_actionable_error_without_panicking() {
+    let fixture: Value = load_fixture();
+    let cases: &Vec<Value> = fixture["cases"]
+        .as_array()
+        .expect("the parallel fixture holds cases");
+    let test_case = cases
+        .iter()
+        .find(|entry| {
+            return entry["name"].as_str() == Some("launches the planted controls unit and the campaign unit");
+        })
+        .expect("the successful launch case exists");
+    let input: &Value = &test_case["input"];
+    let root = scratch("missing-systemctl-");
+    materialize_case(root.path(), input);
+    fs::remove_file(root.path().join("fake-bin").join("systemctl"))
+        .expect("the fixture systemctl link is removed");
+    let root_text: String = fs::canonicalize(root.path())
+        .expect("the case root is canonical")
+        .to_string_lossy()
+        .into_owned();
+    let repo_text: String = repository_root().to_string_lossy().into_owned();
+    let output = run_case(root.path(), root_text.as_str(), repo_text.as_str(), input);
+    assert_eq!(output.status.code(), Some(1), "a missing systemctl is a refusal");
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(!stderr.contains("panicked"), "stderr must not carry a panic: {stderr}");
+    assert!(
+        stderr.contains("could not inspect user unit"),
+        "stderr names the inspected unit: {stderr}"
+    );
+    assert!(
+        stderr.contains("spawn systemctl ENOENT"),
+        "stderr names the failed start: {stderr}"
+    );
+    assert_eq!(
+        stderr.matches("spawn systemctl ENOENT").count(),
+        1,
+        "the failed start is named once: {stderr}"
+    );
+}

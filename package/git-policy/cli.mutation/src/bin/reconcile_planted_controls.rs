@@ -40,22 +40,18 @@ use clap::Parser;
 /// ```
 use git_policy_cli_container_tests::gate_proof::CAMPAIGN_PREFIX;
 
-/// Import the shared unit inspector and its state record.
+/// Import the shared unit state record.
 ///
 /// What:
-///  `inspect_unit` asks `systemctl --user show` for `ActiveState` and `InvocationID`,
-///  and `UnitState` owns both answers.
+///  `UnitState` owns the `ActiveState` and `InvocationID` texts of one unit.
 /// Why:
-///  The command asks whether a deferred controls unit still runs without copying that query.
+///  The planner and validator read the same record the shared inspector returns.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { inspectUnit, type UnitState } from './native-planted-controls-unit.ts';
+/// import type { UnitState } from './native-planted-controls-unit.ts';
 /// ```
-use git_policy_cli_container_tests::gate_verdict_unit_running::{
-    UnitState,
-    inspect_unit,
-};
+use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
 
 /// Import the reusable reconciliation operation.
 ///
@@ -186,7 +182,7 @@ fn run() -> ExitCode {
     let mut stdout = stdout_handle.lock();
     let mut stderr = stderr_handle.lock();
     let mut inspect = |unit: &str| -> Result<UnitState, PlantedEvidenceError> {
-        return Ok(inspect_unit(unit));
+        return git_policy_cli_mutation::planted_units_control_unit::inspect_unit(unit);
     };
     let outcome = reconcile_planted_controls_into(
         evidence_root.as_str(),

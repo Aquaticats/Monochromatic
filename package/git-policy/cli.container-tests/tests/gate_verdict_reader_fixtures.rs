@@ -82,19 +82,19 @@ struct FixtureStillRunning<'a> {
 }
 
 impl StillRunningCheck for FixtureStillRunning<'_> {
-    fn is_still_running(&mut self) -> bool {
+    fn is_still_running(&mut self) -> Result<bool, NativeGateError> {
         self.calls.set(self.calls.get() + 1);
         match self.states {
             Some(states) => {
                 if states.is_empty() {
-                    return false;
+                    return Ok(false);
                 }
                 let index: usize = self.index.get().min(states.len() - 1);
                 self.index.set(self.index.get() + 1);
-                return states[index];
+                return Ok(states[index]);
             }
             None => {
-                return true;
+                return Ok(true);
             }
         }
     }

@@ -339,7 +339,16 @@ fn run_verdict(arguments: &[String]) -> Result<i32, NativeGateError> {
         &mut now,
         still_running,
     )?;
-    let mut checks_running = user_unit_still_running;
+    // What: `checks_running` wraps the shared unit check in the gate command's refusal type.
+    // Why:  an unreadable checks unit state refuses the command instead of reading as stopped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const checks = await checkVerdictLinesOf({ logPath, unitStillRunning: runsChecksUnit });
+    // ```
+    let mut checks_running = |unit_name: &str| -> Result<bool, NativeGateError> {
+        return user_unit_still_running(unit_name).map_err(NativeGateError::from);
+    };
     let checks = check_verdict_lines_of(log_path.as_str(), &mut checks_running)?;
     match outcome {
         VerdictOutcome::Verdict {
