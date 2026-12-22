@@ -23,6 +23,7 @@ import {
 import {
   settingsPathsOf,
   type SettingsInstallOptions,
+  type SettingsPaths,
 } from './install-settings-paths.ts';
 import {
   preflight,
@@ -32,6 +33,7 @@ import {
   discardInterruptedEvidence,
   restoreRecordedTransaction,
 } from './install-settings-restore.ts';
+import { withSettingsTransactionLock, } from './install-settings-transaction-lock.ts';
 
 //region Helpers
 
@@ -72,6 +74,22 @@ export async function installSettings(options: SettingsInstallOptions,): Promise
    Normalized target paths.
    */
   const paths = settingsPathsOf(options,);
+  await withSettingsTransactionLock({
+    paths,
+    run: async function installUnderLock(): Promise<void> {
+      await installTransaction({ paths, },);
+    },
+  },);
+}
+
+/**
+ Stores evidence and applies one installation while the transaction lock is held.
+
+ @param paths - resolved target paths
+
+ @throws SettingsInstallationError when validation fails or activation is rolled back
+ */
+async function installTransaction({ paths, }: { readonly paths: SettingsPaths; },): Promise<void> {
   /**
    Validated installation plan and rollback record.
    */
@@ -141,6 +159,32 @@ export async function rollbackSettings(options: SettingsInstallOptions,): Promis
   const paths = settingsPathsOf(options,);
   /**
    Whether the agent directory exists.
+   */
+  const agentExists = await directoryExistsOrAbsent({
+    path: paths.agentDirectory,
+    label: 'Pi agent directory',
+  },);
+  if (!agentExists) {
+    return;
+  }
+  await withSettingsTransactionLock({
+    paths,
+    run: async function rollbackUnderLock(): Promise<void> {
+      await rollbackTransaction({ paths, },);
+    },
+  },);
+}
+
+/**
+ Restores one recorded transaction while the transaction lock is held.
+
+ @param paths - resolved target paths
+
+ @throws SettingsInstallationError when evidence is unsafe or restoration fails
+ */
+async function rollbackTransaction({ paths, }: { readonly paths: SettingsPaths; },): Promise<void> {
+  /**
+   Whether the agent directory still exists.
    */
   const agentExists = await directoryExistsOrAbsent({
     path: paths.agentDirectory,

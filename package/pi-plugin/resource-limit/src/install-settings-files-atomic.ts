@@ -1,16 +1,24 @@
 /**
- Atomic file publication and cleanup for settings, links, and private rollback records.
+ Atomic file publication and cleanup for settings and private rollback records.
+
+ Temporary siblings carry a fresh per-call name and are created exclusively. Only a path this
+ call created itself is removed.
  */
 
+import { randomUUID, } from 'node:crypto';
 import {
   chmod,
   mkdir,
+  open,
   rename,
   rmdir,
-  symlink,
   unlink,
-  writeFile,
 } from 'node:fs/promises';
+import {
+  basename,
+  dirname,
+  join,
+} from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
@@ -18,12 +26,9 @@ import {
   isErrorCode,
   SettingsInstallationError,
 } from './install-settings-error.ts';
-import {
-  PRIVATE_DIRECTORY_MODE,
-  type SettingsPaths,
-} from './install-settings-paths.ts';
+import { PRIVATE_DIRECTORY_MODE, } from './install-settings-paths.ts';
 
-//region Atomic operations
+//region Directory and removal helpers
 
 /**
  Creates a directory tree for a validated target or private state directory.
@@ -36,7 +41,7 @@ import {
 
  @example
  ```ts
- await ensureDirectory({ path: '/home/user/.pi/agent/bin', label: 'launcher directory' });
+ await ensureDirectory({ path: '/fixture/user/.pi/agent/bin', label: 'launcher directory' });
  ```
  */
 export async function ensureDirectory({
@@ -75,7 +80,7 @@ export async function ensureDirectory({
 
  @example
  ```ts
- await removeFileIfExists({ path: '/home/user/.pi/agent/.settings.json.pi-resource-limit.tmp', label: 'temporary file' });
+ await removeFileIfExists({ path: '/fixture/user/.pi/agent/settings.json', label: 'Pi settings file' });
  ```
  */
 export async function removeFileIfExists({
@@ -104,167 +109,6 @@ export async function removeFileIfExists({
 }
 
 /**
- Cleans a temporary file after a failed publish without hiding the first failure.
-
- @param error - failure that brought the publish path here
-
- @param tempPath - temporary path to remove
-
- @param path - target path named in a combined refusal
-
- @throws SettingsInstallationError when cleanup also fails
- */
-async function discardTemporaryFile({
-  error,
-  tempPath,
-  path,
-}: {
-  readonly error: unknown;
-  readonly tempPath: string;
-  readonly path: string;
-},): Promise<void> {
-  try {
-    await unlink(tempPath,);
-  }
-  catch (cleanupError) {
-    if (isErrorCode({
-      error: cleanupError,
-      code: 'ENOENT',
-    },)) {
-      return;
-    }
-    throw new SettingsInstallationError({
-      operation: 'write',
-      message: `The file ${path} could not be written: ${caughtValueText(error,)}; cleaning ${tempPath} also failed: ${caughtValueText(cleanupError,)}.`,
-      cause: error,
-    },);
-  }
-}
-
-/**
- Publishes text through a temporary file in the target directory and a rename.
-
- @param path - final target path
-
- @param tempPath - sibling temporary path
-
- @param text - complete document text
-
- @param mode - permission mode for the final file
-
- @throws SettingsInstallationError when publishing fails
-
- @example
- ```ts
- await atomicWriteFile({ path: '/home/user/.pi/agent/settings.json', tempPath, text: '{}\n', mode: 0o600 });
- ```
- */
-export async function atomicWriteFile({
-  path,
-  tempPath,
-  text,
-  mode,
-}: {
-  readonly path: string;
-  readonly tempPath: string;
-  readonly text: string;
-  readonly mode: number;
-},): Promise<void> {
-  await removeFileIfExists({
-    path: tempPath,
-    label: 'temporary file',
-  },);
-  try {
-    await writeFile(
-      tempPath,
-      text,
-      {
-        encoding: 'utf8',
-        flag: 'wx',
-        mode,
-      },
-    );
-    await chmod(
-      tempPath,
-      mode,
-    );
-    await rename(
-      tempPath,
-      path,
-    );
-  }
-  catch (error) {
-    await discardTemporaryFile({
-      error,
-      tempPath,
-      path,
-    },);
-    throw new SettingsInstallationError({
-      operation: 'write',
-      message: `The file ${path} could not be written: ${caughtValueText(error,)}.`,
-      cause: error,
-    },);
-  }
-}
-
-/**
- Replaces a symlink atomically through a sibling temporary symlink.
-
- @param linkPath - final launcher link path
-
- @param tempPath - sibling temporary symlink path
-
- @param target - symlink target text
-
- @throws SettingsInstallationError when creation or rename fails
-
- @example
- ```ts
- await atomicReplaceSymlink({ linkPath: '/home/user/.pi/agent/bin/pi', tempPath, target: '/repo/launcher' });
- ```
- */
-export async function atomicReplaceSymlink({
-  linkPath,
-  tempPath,
-  target,
-}: {
-  readonly linkPath: string;
-  readonly tempPath: string;
-  readonly target: string;
-},): Promise<void> {
-  await removeFileIfExists({
-    path: tempPath,
-    label: 'temporary symlink',
-  },);
-  try {
-    await symlink(
-      target,
-      tempPath,
-    );
-    await rename(
-      tempPath,
-      linkPath,
-    );
-  }
-  catch (error) {
-    await discardTemporaryFile({
-      error,
-      tempPath,
-      path: linkPath,
-    },);
-    throw new SettingsInstallationError({
-      operation: 'write',
-      message: `The launcher link ${linkPath} could not be published: ${caughtValueText(error,)}.`,
-      cause: error,
-    },);
-  }
-}
-
-//endregion Atomic operations
-
-//region Cleanup
-
-/**
  Removes a directory only when it is empty.
 
  @param path - directory to remove
@@ -275,7 +119,7 @@ export async function atomicReplaceSymlink({
 
  @example
  ```ts
- await removeEmptyDirectory({ path: '/home/user/.pi/agent/bin', label: 'launcher directory' });
+ await removeEmptyDirectory({ path: '/fixture/user/.pi/agent/bin', label: 'launcher directory' });
  ```
  */
 export async function removeEmptyDirectory({
@@ -306,35 +150,131 @@ export async function removeEmptyDirectory({
   }
 }
 
+//endregion Directory and removal helpers
+
+//region Fresh temporary siblings
+
 /**
- Removes every known temporary file left by an interrupted write.
+ Builds a fresh hidden sibling path for one temporary entry.
 
- @param paths - paths whose temporary siblings are cleaned
+ @param path - target path whose directory receives the temporary sibling
 
- @throws SettingsInstallationError when unlinking a temporary path fails
+ @param kind - short suffix naming the temporary entry's role
+
+ @returns an unused-looking sibling path carrying this process and a random identifier
 
  @example
  ```ts
- await cleanupTemporaryFiles({ paths });
+ const tempPath = freshTemporarySibling({ path: '/fixture/user/settings.json', kind: 'tmp' });
  ```
  */
-export async function cleanupTemporaryFiles({ paths, }: { readonly paths: SettingsPaths; },): Promise<void> {
-  await removeFileIfExists({
-    path: paths.settingsTemp,
-    label: 'temporary settings file',
-  },);
-  await removeFileIfExists({
-    path: paths.processesTemp,
-    label: 'temporary processes configuration',
-  },);
-  await removeFileIfExists({
-    path: paths.launcherTemp,
-    label: 'temporary launcher link',
-  },);
-  await removeFileIfExists({
-    path: paths.stateTemp,
-    label: 'temporary rollback record',
-  },);
+export function freshTemporarySibling({
+  path,
+  kind,
+}: {
+  readonly path: string;
+  readonly kind: 'tmp' | 'link' | 'old';
+},): string {
+  return join(
+    dirname(path,),
+    `.${basename(path,)}.${String(process.pid,)}-${randomUUID()}.pi-resource-limit.${kind}`,
+  );
 }
 
-//endregion Cleanup
+/**
+ Creates the cleanup guard for a temporary path this call created.
+
+ @param tempPath - temporary path owned by this call
+
+ @returns asynchronous disposable removing only that path
+
+ @example
+ ```ts
+ await using cleanup = ownedTemporaryCleanup({ tempPath });
+ ```
+ */
+export function ownedTemporaryCleanup({
+  tempPath,
+}: { readonly tempPath: string; },): AsyncDisposable {
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await removeFileIfExists({
+        path: tempPath,
+        label: 'temporary file',
+      },);
+    },
+  };
+}
+
+//endregion Fresh temporary siblings
+
+//region Atomic file publication
+
+/**
+ Publishes text through a fresh exclusive temporary file and an atomic rename.
+
+ @param path - final target path
+
+ @param text - complete document text
+
+ @param mode - permission mode for the final file
+
+ @throws SettingsInstallationError when publishing fails
+
+ @example
+ ```ts
+ await atomicWriteFile({ path: '/fixture/user/.pi/agent/settings.json', text: '{}\n', mode: 0o600 });
+ ```
+ */
+export async function atomicWriteFile({
+  path,
+  text,
+  mode,
+}: {
+  readonly path: string;
+  readonly text: string;
+  readonly mode: number;
+},): Promise<void> {
+  /**
+   Temporary sibling path owned by this call.
+   */
+  const tempPath = freshTemporarySibling({
+    path,
+    kind: 'tmp',
+  },);
+  try {
+    /**
+     Exclusively opened handle for the fresh temporary file.
+     */
+    await using handle = await open(
+      tempPath,
+      'wx',
+      mode,
+    );
+    /**
+     Guard that removes only this call's temporary file on exit.
+     */
+    await using _cleanup = ownedTemporaryCleanup({ tempPath, },);
+    await handle.writeFile(
+      text,
+      { encoding: 'utf8', },
+    );
+    await chmod(
+      tempPath,
+      mode,
+    );
+    await rename(
+      tempPath,
+      path,
+    );
+  }
+  catch (error) {
+    throw new SettingsInstallationError({
+      operation: 'write',
+      message: `The file ${path} could not be written: ${caughtValueText(error,)}.`,
+      cause: error,
+    },);
+  }
+}
+
+//endregion Atomic file publication

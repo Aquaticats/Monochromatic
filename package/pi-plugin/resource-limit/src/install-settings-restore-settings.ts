@@ -73,7 +73,6 @@ export async function restoreSettingsTarget({
     },)) {
       await applyFileSnapshot({
         path: paths.settingsFile,
-        tempPath: paths.settingsTemp,
         snapshot: evidence.settings
           .before,
         label: 'Pi settings file',
@@ -206,7 +205,6 @@ async function removeOwnedPackagesKeepingOtherEdits({
   },);
   await atomicWriteFile({
     path: paths.settingsFile,
-    tempPath: paths.settingsTemp,
     text,
     mode: current.mode,
   },);

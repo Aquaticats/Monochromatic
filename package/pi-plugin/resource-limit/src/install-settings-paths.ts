@@ -46,11 +46,6 @@ const STATE_DIRECTORY_NAME = '.pi-resource-limit-install';
 const STATE_FILE_NAME = 'transaction.json';
 
 /**
- The suffix of temporary files written before atomic publication.
- */
-const TEMPORARY_SUFFIX = '.pi-resource-limit.tmp';
-
-/**
  Permission bits compared and preserved on ordinary files.
  */
 export const FILE_MODE_MASK = 0o777;
@@ -100,7 +95,7 @@ export type SettingsInstallOptions = {
 };
 
 /**
- Resolved absolute paths and deterministic temporary paths derived from one input.
+ Resolved absolute paths of every managed target derived from one input.
  */
 export type SettingsPaths = {
   /**
@@ -129,29 +124,14 @@ export type SettingsPaths = {
   readonly settingsFile: string;
 
   /**
-   Temporary sibling path for the settings file.
-   */
-  readonly settingsTemp: string;
-
-  /**
    Absolute processes configuration file path.
    */
   readonly processesFile: string;
 
   /**
-   Temporary sibling path for the processes configuration.
-   */
-  readonly processesTemp: string;
-
-  /**
    Absolute launcher link path.
    */
   readonly launcherLink: string;
-
-  /**
-   Temporary sibling path for the launcher link.
-   */
-  readonly launcherTemp: string;
 
   /**
    Absolute private rollback directory path.
@@ -163,10 +143,6 @@ export type SettingsPaths = {
    */
   readonly stateFile: string;
 
-  /**
-   Temporary sibling path for the rollback record.
-   */
-  readonly stateTemp: string;
 };
 
 /**
@@ -244,14 +220,14 @@ function requireAbsolutePath({
 
  @param processShellPath - built process shell adapter
 
- @returns normalized paths and their temporary siblings
+ @returns normalized managed target paths
 
  @throws SettingsInstallationError when any supplied path is not absolute
 
  @example
  ```ts
  const paths = settingsPathsOf({
-   agentDirectory: '/home/user/.pi/agent',
+   agentDirectory: '/fixture/user/.pi/agent',
    packageDirectory: '/repo/package/pi-plugin/resource-limit',
    launcherPath: '/repo/package/pi-plugin/resource-limit/bin/pi',
    processShellPath: '/repo/package/pi-plugin/resource-limit/bin/pi-resource-process-shell',
@@ -326,28 +302,12 @@ export function settingsPathsOf({
     launcherPath: launcherPathValue,
     processShellPath: processShellPathValue,
     settingsFile,
-    settingsTemp: join(
-      dirname(settingsFile,),
-      `.${SETTINGS_FILE_NAME}${TEMPORARY_SUFFIX}`,
-    ),
     processesFile,
-    processesTemp: join(
-      dirname(processesFile,),
-      `.processes.json${TEMPORARY_SUFFIX}`,
-    ),
     launcherLink,
-    launcherTemp: join(
-      dirname(launcherLink,),
-      `.pi${TEMPORARY_SUFFIX}`,
-    ),
     stateDirectory,
     stateFile: join(
       stateDirectory,
       STATE_FILE_NAME,
-    ),
-    stateTemp: join(
-      stateDirectory,
-      `.${STATE_FILE_NAME}${TEMPORARY_SUFFIX}`,
     ),
   };
 }

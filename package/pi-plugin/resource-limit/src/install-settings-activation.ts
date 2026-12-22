@@ -8,11 +8,10 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { SettingsInstallationError, } from './install-settings-error.ts';
 import {
-  atomicReplaceSymlink,
   atomicWriteFile,
-  cleanupTemporaryFiles,
   ensureDirectory,
 } from './install-settings-files-atomic.ts';
+import { atomicReplaceSymlink, } from './install-settings-links-atomic.ts';
 import type { SettingsPaths, } from './install-settings-paths.ts';
 import type { InstallPlan, } from './install-settings-plan.ts';
 import type { RollbackEvidence, } from './install-settings-evidence.ts';
@@ -174,7 +173,6 @@ export async function applyPlan({
   readonly plan: InstallPlan;
   readonly paths: SettingsPaths;
 },): Promise<void> {
-  await cleanupTemporaryFiles({ paths, },);
   await createPlannedDirectories({
     plan,
     paths,
@@ -183,7 +181,6 @@ export async function applyPlan({
     .changed) {
     await atomicWriteFile({
       path: paths.settingsFile,
-      tempPath: paths.settingsTemp,
       text: plan.settings
         .after
         .text,
@@ -196,7 +193,6 @@ export async function applyPlan({
     .changed) {
     await atomicWriteFile({
       path: paths.processesFile,
-      tempPath: paths.processesTemp,
       text: plan.processes
         .after
         .text,
@@ -209,8 +205,9 @@ export async function applyPlan({
     .changed) {
     await atomicReplaceSymlink({
       linkPath: paths.launcherLink,
-      tempPath: paths.launcherTemp,
       target: paths.launcherPath,
+      expected: plan.launcher
+        .before,
     },);
   }
 }
