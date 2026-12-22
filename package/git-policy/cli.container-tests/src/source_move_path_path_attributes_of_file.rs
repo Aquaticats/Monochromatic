@@ -20,6 +20,7 @@ use crate::source_move_path_paths::{
     last_segment,
     relative_path,
 };
+/// Import the path rewrite record.
 use crate::source_move_path_types::PathRewrite;
 /// Import the placement record.
 use crate::source_placement::FilePlacement;

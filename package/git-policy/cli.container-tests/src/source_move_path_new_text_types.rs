@@ -28,6 +28,7 @@ use crate::source_placement::FilePlacement;
 use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 /// Import paths for the crate root.
 use std::path::Path;
+/// Import the owned path type for beside-the-crate folders.
 use std::path::PathBuf;
 
 /// What one widening collaborator is handed.

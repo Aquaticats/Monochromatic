@@ -29,7 +29,9 @@ use crate::source_move_path_types::{
 use crate::source_placement_reading_the_source_tree::source_tree_files;
 /// Import filesystem entry types and paths.
 use std::fs;
+/// Import the borrowed path type.
 use std::path::Path;
+/// Import the owned path type.
 use std::path::PathBuf;
 
 // The harness folders whose TypeScript and manifests name the crate's sources.

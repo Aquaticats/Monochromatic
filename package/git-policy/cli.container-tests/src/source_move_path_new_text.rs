@@ -16,9 +16,11 @@
 //! // import { theNewTextOfEveryFile } from './native-source-folder-move-the-new-text-of-every-file.ts';
 //! ```
 
+/// Import the braced-use rewrite.
 use crate::source_move_path_braced_uses::braced_use_rewrites_of;
 /// Import the file walk and missing-file reader.
 use crate::source_move_path_file_reading::text_or_nothing;
+/// Import the file walk and missing-file reader.
 use crate::source_move_path_files_to_rewrite::{
     FilesToRewriteInput,
     files_to_rewrite,
@@ -59,6 +61,7 @@ use crate::source_move_path_rewrite_text::{
     RewriteTextInput,
     rewrite_text,
 };
+/// Import the `super::` path rewrite.
 use crate::source_move_path_super_rewrites::super_rewrites_of;
 /// Import the narrow records and errors.
 use crate::source_move_path_types::{
