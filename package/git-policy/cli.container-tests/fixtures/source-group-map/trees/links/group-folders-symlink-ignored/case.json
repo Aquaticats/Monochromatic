@@ -1,0 +1,19 @@
+{
+  "name": "group-folders-symlink-ignored",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.groupFoldersOf"
+  },
+  "links": [
+    {
+      "at": "src/a/b/linked.rs",
+      "to": "b.rs"
+    }
+  ],
+  "expected": {
+    "ok": true,
+    "value": [
+      "src/a"
+    ]
+  }
+}

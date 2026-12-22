@@ -1,0 +1,54 @@
+{
+  "name": "write-folder-where-link-goes-fault",
+  "topic": "links",
+  "request": {
+    "operation": "link.writeUsesLinks",
+    "dryRun": false,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "report": {
+        "allowList": "layout-allow-list/folder-rule.txt",
+        "dryRun": false,
+        "entriesRead": 1,
+        "answered": [
+          {
+            "kind": "fault",
+            "line": 1,
+            "text": "missing-link src/native/xi -> src/native/omicron",
+            "reason": "src/native/xi/uses/omicron already stands, and it is not a link"
+          }
+        ],
+        "summaryLinks": 0,
+        "groupFolders": 0,
+        "exitCode": 1
+      },
+      "lines": [
+        "native-write-uses-links: write run of layout-allow-list/folder-rule.txt",
+        "line 1: FAULT missing-link src/native/xi -> src/native/omicron, src/native/xi/uses/omicron already stands, and it is not a link",
+        "totals: entries read: 1, this tool's: 1, writes: 0, refusals: 0, faults: 1"
+      ],
+      "after": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "missing-link src/native/xi -> src/native/omicron\n"
+        },
+        "src/native/omicron/omicron.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/xi/uses/omicron/held.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/xi/xi.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        }
+      }
+    }
+  }
+}

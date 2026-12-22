@@ -1,0 +1,12 @@
+{
+  "name": "group-folders-crate-root-lib",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.groupFoldersOf"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": []
+  }
+}

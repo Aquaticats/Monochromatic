@@ -1,0 +1,55 @@
+{
+  "name": "write-summary-on-one-side-refused",
+  "topic": "links",
+  "request": {
+    "operation": "link.writeUsesLinks",
+    "dryRun": false,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "report": {
+        "allowList": "layout-allow-list/folder-rule.txt",
+        "dryRun": false,
+        "entriesRead": 2,
+        "answered": [
+          {
+            "kind": "refused",
+            "line": 2,
+            "text": "summary-missing src/native/household src/native/neighbour",
+            "decidedBy": 1,
+            "reason": "the list holds uses src/native/neighbour -> src/native/household, so the group src/native/household sits on one side of a loop it tolerates"
+          }
+        ],
+        "summaryLinks": 1,
+        "groupFolders": 1,
+        "exitCode": 0
+      },
+      "lines": [
+        "native-write-uses-links: write run of layout-allow-list/folder-rule.txt",
+        "line 2: REFUSED summary-missing src/native/household src/native/neighbour, decided by line 1: the list holds uses src/native/neighbour -> src/native/household, so the group src/native/household sits on one side of a loop it tolerates",
+        "totals: entries read: 2, this tool's: 1, writes: 0, refusals: 1, faults: 0"
+      ],
+      "after": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "uses src/native/neighbour -> src/native/household\nsummary-missing src/native/household src/native/neighbour\n"
+        },
+        "src/native/household/mod.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/household/one/mod.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/neighbour/mod.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        }
+      }
+    }
+  }
+}

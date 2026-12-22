@@ -1,0 +1,21 @@
+{
+  "name": "standing-link",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.standingAt",
+    "path": "src/link"
+  },
+  "links": [
+    {
+      "at": "src/link",
+      "to": "target.rs"
+    }
+  ],
+  "expected": {
+    "ok": true,
+    "value": {
+      "kind": "link",
+      "text": "target.rs"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "faults-of-block-many",
+  "topic": "layout",
+  "request": {
+    "operation": "layout.faultsOfBlock",
+    "job": "a",
+    "block": "layout-a",
+    "files": [
+      "first/glob",
+      "second/glob"
+    ],
+    "rules": {}
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" does not name the one glob package/a/core-rust/**/*.rs that covers a's crate: its \"files\" names 2 globs (first/glob, second/glob), and a layout block of a lifted package writes that one."
+      },
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" turns rust/folder-uses-links on at no severity for a, and a layout block of a lifted package turns it on at \"error\", so the rule is not enforced for that package's files."
+      },
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" names no allow list for rust/folder-uses-links, and the list beside a's crate stands at package/a/core-rust/layout-allow-list/folder-rule.txt."
+      },
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" turns rust/file-order-in-folder on at no severity for a, and a layout block of a lifted package turns it on at \"error\", so the rule is not enforced for that package's files."
+      },
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" names no allow list for rust/file-order-in-folder, and the list beside a's crate stands at package/a/core-rust/layout-allow-list/file-rule.txt."
+      }
+    ]
+  }
+}

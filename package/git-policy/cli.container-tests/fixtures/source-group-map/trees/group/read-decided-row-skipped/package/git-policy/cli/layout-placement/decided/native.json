@@ -1,0 +1,13 @@
+{
+  "native/skipped.rs": {
+    "folder": "x"
+  },
+  "native/crate_only.rs": {
+    "crate": "cli"
+  },
+  "native/valid.rs": {
+    "crate": "cli",
+    "folder": "the_decided_folder",
+    "file": "valid"
+  }
+}

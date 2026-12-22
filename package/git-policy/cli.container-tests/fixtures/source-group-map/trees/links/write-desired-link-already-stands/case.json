@@ -1,0 +1,60 @@
+{
+  "name": "write-desired-link-already-stands",
+  "topic": "links",
+  "request": {
+    "operation": "link.writeUsesLinks",
+    "dryRun": false,
+    "allowList": null
+  },
+  "links": [
+    {
+      "at": "src/native/mu/uses/nu",
+      "to": "../../nu"
+    }
+  ],
+  "expected": {
+    "ok": true,
+    "value": {
+      "report": {
+        "allowList": "layout-allow-list/folder-rule.txt",
+        "dryRun": false,
+        "entriesRead": 2,
+        "answered": [
+          {
+            "kind": "write",
+            "line": 2,
+            "text": "missing-link src/native/mu -> src/native/nu",
+            "entryPath": "src/native/mu/uses/nu",
+            "linkTarget": "../../nu"
+          }
+        ],
+        "summaryLinks": 0,
+        "groupFolders": 0,
+        "exitCode": 0
+      },
+      "lines": [
+        "native-write-uses-links: write run of layout-allow-list/folder-rule.txt",
+        "line 2: wrote src/native/mu/uses/nu -> ../../nu, and deleted the line",
+        "totals: entries read: 2, this tool's: 1, writes: 1, refusals: 0, faults: 0"
+      ],
+      "after": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# a list whose one line a link already closes\ngroup-file src/native/mu mu.rs\n"
+        },
+        "src/native/mu/mu.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/mu/uses/nu": {
+          "kind": "link",
+          "text": "../../nu"
+        },
+        "src/native/nu/nu.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        }
+      }
+    }
+  }
+}

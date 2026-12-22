@@ -1,0 +1,16 @@
+{
+  "name": "read-record-invalid-json",
+  "topic": "group",
+  "request": {
+    "operation": "group.readRecord",
+    "path": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+  },
+  "links": [],
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SyntaxError",
+      "message": "<json-parse-error>"
+    }
+  }
+}

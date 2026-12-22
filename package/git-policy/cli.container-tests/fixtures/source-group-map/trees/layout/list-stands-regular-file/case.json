@@ -1,0 +1,16 @@
+{
+  "name": "list-stands-regular-file",
+  "topic": "layout",
+  "request": {
+    "operation": "layout.listStands",
+    "path": "an-existing-file.txt"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "stands": true,
+      "failure": ""
+    }
+  }
+}

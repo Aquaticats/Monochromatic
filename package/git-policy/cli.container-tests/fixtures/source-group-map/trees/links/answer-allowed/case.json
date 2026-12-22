@@ -1,0 +1,28 @@
+{
+  "name": "answer-allowed",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.answerOf",
+    "owed": {
+      "line": 1,
+      "text": "missing-link src/a -> src/b",
+      "from": "src/a",
+      "to": "src/b",
+      "summary": false
+    },
+    "decidingUse": {
+      "kind": "absent"
+    }
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "kind": "write",
+      "line": 1,
+      "text": "missing-link src/a -> src/b",
+      "entryPath": "src/a/uses/b",
+      "linkTarget": "../../b"
+    }
+  }
+}

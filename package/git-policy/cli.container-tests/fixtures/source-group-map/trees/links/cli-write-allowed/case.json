@@ -1,0 +1,33 @@
+{
+  "name": "cli-write-allowed",
+  "topic": "links",
+  "request": {
+    "operation": "link.cli",
+    "write": true,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "stdout": "native-write-uses-links: write run of layout-allow-list/folder-rule.txt\nline 2: wrote src/native/gamma/uses/delta -> ../../delta, and deleted the line\ntotals: entries read: 1, this tool's: 1, writes: 1, refusals: 0, faults: 0\n",
+    "stderr": "",
+    "exitCode": 0,
+    "after": {
+      "layout-allow-list/folder-rule.txt": {
+        "kind": "file",
+        "text": "# a fixture list\n"
+      },
+      "src/native/delta/delta.rs": {
+        "kind": "file",
+        "text": "// A source file of the fixture crate.\n"
+      },
+      "src/native/gamma/gamma.rs": {
+        "kind": "file",
+        "text": "// A source file of the fixture crate.\n"
+      },
+      "src/native/gamma/uses/delta": {
+        "kind": "link",
+        "text": "../../delta"
+      }
+    }
+  }
+}

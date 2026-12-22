@@ -1,0 +1,50 @@
+{
+  "name": "faults-of-block-missing-lists",
+  "topic": "layout",
+  "request": {
+    "operation": "layout.faultsOfBlock",
+    "job": "a",
+    "block": "layout-a",
+    "files": [],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "warn",
+        "allow": "wrong.txt"
+      }
+    }
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" does not name the one glob package/a/core-rust/**/*.rs that covers a's crate: its \"files\" names 0 globs (none), and a layout block of a lifted package writes that one."
+      },
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" turns rust/folder-uses-links on at \"warn\" for a, and a layout block of a lifted package turns it on at \"error\", so the rule is not enforced for that package's files."
+      },
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" names \"wrong.txt\" for rust/folder-uses-links, and the list beside a's crate stands at package/a/core-rust/layout-allow-list/folder-rule.txt."
+      },
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" names rust/folder-uses-links's allow list of a at package/a/core-rust/layout-allow-list/folder-rule.txt, and no file stands there, so the linter refuses the list and names no file the block covers. <os-error>"
+      },
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" turns rust/file-order-in-folder on at no severity for a, and a layout block of a lifted package turns it on at \"error\", so the rule is not enforced for that package's files."
+      },
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" names no allow list for rust/file-order-in-folder, and the list beside a's crate stands at package/a/core-rust/layout-allow-list/file-rule.txt."
+      },
+      {
+        "block": "layout-a",
+        "message": "The block \"layout-a\" names rust/file-order-in-folder's allow list of a at package/a/core-rust/layout-allow-list/file-rule.txt, and no file stands there, so the linter refuses the list and names no file the block covers. <os-error>"
+      }
+    ]
+  }
+}

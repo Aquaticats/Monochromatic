@@ -1,0 +1,55 @@
+{
+  "name": "write-pair-in-one-loop-refused",
+  "topic": "links",
+  "request": {
+    "operation": "link.writeUsesLinks",
+    "dryRun": false,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "report": {
+        "allowList": "layout-allow-list/folder-rule.txt",
+        "dryRun": false,
+        "entriesRead": 4,
+        "answered": [
+          {
+            "kind": "refused",
+            "line": 4,
+            "text": "missing-link src/native/chain_one -> src/native/chain_three",
+            "decidedBy": 1,
+            "reason": "src/native/chain_one and src/native/chain_three sit in one loop, and none of the uses lines 1, 2, 3 names the pair"
+          }
+        ],
+        "summaryLinks": 0,
+        "groupFolders": 0,
+        "exitCode": 0
+      },
+      "lines": [
+        "native-write-uses-links: write run of layout-allow-list/folder-rule.txt",
+        "line 4: REFUSED missing-link src/native/chain_one -> src/native/chain_three, decided by line 1: src/native/chain_one and src/native/chain_three sit in one loop, and none of the uses lines 1, 2, 3 names the pair",
+        "totals: entries read: 4, this tool's: 1, writes: 0, refusals: 1, faults: 0"
+      ],
+      "after": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "uses src/native/chain_one -> src/native/chain_two\nuses src/native/chain_two -> src/native/chain_three\nuses src/native/chain_three -> src/native/chain_one\nmissing-link src/native/chain_one -> src/native/chain_three\n"
+        },
+        "src/native/chain_one/chain_one.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/chain_three/chain_three.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/chain_two/chain_two.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "is-folder-absent",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.isFolderOfTheTree",
+    "path": "src/absent"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": false
+  }
+}

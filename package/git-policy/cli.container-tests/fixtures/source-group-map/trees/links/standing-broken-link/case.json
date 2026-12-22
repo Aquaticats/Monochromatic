@@ -1,0 +1,21 @@
+{
+  "name": "standing-broken-link",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.standingAt",
+    "path": "src/broken"
+  },
+  "links": [
+    {
+      "at": "src/broken",
+      "to": "missing"
+    }
+  ],
+  "expected": {
+    "ok": true,
+    "value": {
+      "kind": "link",
+      "text": "missing"
+    }
+  }
+}

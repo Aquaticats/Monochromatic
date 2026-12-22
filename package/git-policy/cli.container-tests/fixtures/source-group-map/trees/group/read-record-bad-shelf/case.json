@@ -1,0 +1,19 @@
+{
+  "name": "read-record-bad-shelf",
+  "topic": "group",
+  "request": {
+    "operation": "group.readRecord",
+    "path": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+  },
+  "links": [],
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "TheGroupOfEachTargetFolderError",
+      "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the shelf bad is no object",
+      "findings": [
+        "the shelf bad is no object"
+      ]
+    }
+  }
+}

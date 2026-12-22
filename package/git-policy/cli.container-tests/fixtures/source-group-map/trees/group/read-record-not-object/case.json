@@ -1,0 +1,17 @@
+{
+  "name": "read-record-not-object",
+  "topic": "group",
+  "request": {
+    "operation": "group.readRecord",
+    "path": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "shelves": [],
+      "libraries": [],
+      "rows": []
+    }
+  }
+}

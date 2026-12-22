@@ -1,0 +1,14 @@
+{
+  "name": "group-folders-src-mod",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.groupFoldersOf"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": [
+      "src"
+    ]
+  }
+}

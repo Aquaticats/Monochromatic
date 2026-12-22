@@ -1,0 +1,59 @@
+{
+  "name": "write-target-inside-group-written",
+  "topic": "links",
+  "request": {
+    "operation": "link.writeUsesLinks",
+    "dryRun": false,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "report": {
+        "allowList": "layout-allow-list/folder-rule.txt",
+        "dryRun": false,
+        "entriesRead": 4,
+        "answered": [
+          {
+            "kind": "write",
+            "line": 4,
+            "text": "missing-link src/native/visitor -> src/native/household/one",
+            "entryPath": "src/native/visitor/uses/one",
+            "linkTarget": "../../household/one"
+          }
+        ],
+        "summaryLinks": 0,
+        "groupFolders": 0,
+        "exitCode": 0
+      },
+      "lines": [
+        "native-write-uses-links: write run of layout-allow-list/folder-rule.txt",
+        "line 4: wrote src/native/visitor/uses/one -> ../../household/one, and deleted the line",
+        "totals: entries read: 4, this tool's: 1, writes: 1, refusals: 0, faults: 0"
+      ],
+      "after": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# a fixture list, whose header stays\nnames-group src/native/household\ngroup-file src/native/household mod.rs\nunused-link src/native/visitor/uses/household\n"
+        },
+        "src/native/household/mod.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/household/one/mod.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/visitor/uses/one": {
+          "kind": "link",
+          "text": "../../household/one"
+        },
+        "src/native/visitor/visitor.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        }
+      }
+    }
+  }
+}
