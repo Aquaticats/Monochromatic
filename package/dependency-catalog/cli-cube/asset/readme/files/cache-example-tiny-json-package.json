@@ -1,0 +1,32 @@
+{
+  "registry": {
+    "value": {
+      "dist-tags": {
+        "latest": "1.2.0"
+      },
+      "time": {
+        "created": "2020-01-01T00:00:00.000Z"
+      },
+      "versions": {
+        "1.2.0": {
+          "repository": {
+            "type": "git",
+            "url": "git+https://github.com/invented-org/example-tiny-json.git"
+          },
+          "dependencies": {},
+          "dist": {
+            "unpackedSize": 12000
+          },
+          "license": "MIT"
+        }
+      }
+    },
+    "fetchedAt": 9999999999999
+  },
+  "downloads": {
+    "value": {
+      "downloads": 420
+    },
+    "fetchedAt": 9999999999999
+  }
+}

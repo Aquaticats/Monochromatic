@@ -44,6 +44,41 @@ fn ovh_backend() -> GuestScriptBackendWords {
     };
 }
 
+/// The virtual provider's words,
+/// for a machine it made on one provider.
+fn virtual_backend_on(provider: &str) -> GuestScriptBackendWords {
+    let mut backend: GuestScriptBackendWords = ovh_backend();
+    backend.mvm_argument_words =
+        vec![String::from("--backend"), String::from("local-beam-gcloud")];
+    backend.hostname_rule =
+        crate::guest_script_backend_words::GuestHostnameRule::FromProvider(String::from(provider));
+    return backend;
+}
+
+/// A local machine's folder is the host's,
+/// so its owner is left alone,
+/// while a rented machine needs the folder made.
+#[test]
+fn the_virtual_provider_makes_the_folder_only_on_a_rented_machine() {
+    for (provider, expected_calls) in [("libvirt", 0), ("gcloud", 1), ("beam", 1)] {
+        let backend: GuestScriptBackendWords = virtual_backend_on(provider);
+        let mut prepared: PreparedGuests = PreparedGuests::new();
+        let mut calls: usize = 0;
+        let checked: Result<(), GuestScriptRefusal> = ensure_the_guest_shared_folder(
+            &mut prepared,
+            &backend,
+            "guest-a",
+            |_argument_words| {
+                calls += 1;
+                return 0;
+            },
+            || return String::new(),
+        );
+        assert!(checked.is_ok(), "{provider}");
+        assert_eq!(calls, expected_calls, "{provider}");
+    }
+}
+
 #[test]
 fn runs_nothing_on_a_backend_that_mounts_the_folder_itself() {
     let backend: GuestScriptBackendWords = libvirt_backend();

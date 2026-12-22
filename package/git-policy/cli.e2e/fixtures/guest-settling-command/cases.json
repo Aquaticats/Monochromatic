@@ -1,5 +1,5 @@
 {
-  "about": "Guest settling-command driver reference cases",
+  "about": "Guest settling-command driver reference cases The recorded TypeScript also made the shared folder on a local machine; since 2026-12-22 that is left to the host.",
   "captureRevision": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
   "sources": [
     "package/git-policy/cli/bin/command-deadline.ts",
@@ -1917,9 +1917,6 @@
                 "status": 0
               },
               {
-                "status": 0
-              },
-              {
                 "status": 0,
                 "stdout": "DONE=0\n"
               },
@@ -1980,28 +1977,6 @@
               "guest-a",
               "<case>/logs/subject.tar.gz",
               "/mnt/shared/subject.tar.gz"
-            ]
-          },
-          {
-            "program": "mvm",
-            "args": [
-              "--backend",
-              "local-beam-gcloud",
-              "exec",
-              "guest-a",
-              "--",
-              "sudo",
-              "--non-interactive",
-              "--",
-              "install",
-              "--directory",
-              "--owner",
-              "ubuntu",
-              "--group",
-              "ubuntu",
-              "--mode",
-              "0755",
-              "/mnt/shared"
             ]
           },
           {
@@ -2156,11 +2131,6 @@
           },
           {
             "path": "guest-push.log",
-            "mode": 384,
-            "text": ""
-          },
-          {
-            "path": "guest-shared-folder.log",
             "mode": 384,
             "text": ""
           },

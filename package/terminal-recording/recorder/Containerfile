@@ -56,16 +56,19 @@ RUN curl --fail --location --show-error "${ASCIINEMA_URL}" --output /usr/local/b
 # /usr/local/bin matches no profile and works on the workstation and on a
 # GitHub runner alike.
 # sops decrypts and re-encrypts a sops/age store for a recorded CLI such as
-# env-local-json, and age supplies age-keygen for a recording that creates its
-# own identity.
-RUN pacman --sync --refresh --noconfirm --needed wireguard-tools sops age \
+# env-local-json, age supplies age-keygen for a recording that creates its own
+# identity, and ripgrep supplies rg for recordings that search files by name
+# or content.
+RUN pacman --sync --refresh --noconfirm --needed wireguard-tools sops age ripgrep \
     && cp /usr/bin/wg /usr/local/bin/wg \
     && cp /usr/bin/ip /usr/local/bin/ip \
+    && cp /usr/bin/rg /usr/local/bin/rg \
     && pacman --sync --clean --clean --noconfirm \
     && wg --version \
     && sops --version \
     && age --version \
     && age-keygen --version \
+    && rg --version \
     && /usr/local/bin/ip -V
 
 # Nightly Rust toolchain for recorded tools that compile small Cargo programs,

@@ -1949,6 +1949,10 @@
         "kind": "workspace",
         "path": "package/ownership-marker/foreign-borrowed"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -2106,6 +2110,10 @@
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -3387,6 +3395,10 @@
         "kind": "workspace",
         "path": "package/ownership-marker/foreign-borrowed"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -4144,6 +4156,10 @@
       "@monochromatic-dev/scratch-parent": {
         "kind": "workspace",
         "path": "package/scratch/parent"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -5732,6 +5748,10 @@
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",

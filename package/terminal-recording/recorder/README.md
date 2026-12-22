@@ -55,10 +55,12 @@ It carries the exact approved versions:
   recording.
 
 It also installs `wireguard-tools`,
-`sops` and `age` from the CachyOS repositories,
+`sops`,
+`age` and `ripgrep` from the CachyOS repositories,
 for recordings whose program needs `wg`,
 decrypts a sops/age store,
-or creates its own age identity.
+creates its own age identity,
+or searches files with `rg`.
 
 The GPL asciinema binary exists only in this local image and is never
 committed to the repository.
@@ -320,7 +322,8 @@ The known capabilities are `NET_ADMIN`,
 the known sysctls are `net.ipv4.conf.all.src_valid_mark=1`,
 the known packages are `wireguard-tools`,
 `sops`,
-`age` and `rust-nightly`,
+`age`,
+`ripgrep` and `rust-nightly`,
 and the known kernel module is `wireguard`.
 Capabilities become `--cap-add` flags and sysctls become `--sysctl` arguments;
 requested packages name what the image built from `Containerfile` carries;
@@ -338,6 +341,7 @@ each sysctl value in `/proc/sys`,
 `wg --version` for `wireguard-tools`,
 `sops --version` for `sops`,
 `age --version` for `age`,
+`rg --version` for `ripgrep`,
 `cargo --version` for `rust-nightly`,
 which must name a nightly version,
 and for each kernel module,
@@ -522,7 +526,9 @@ change while a changed image name still does.
 It then applies these declared masks to both sides:
 
 - `clock`:
-  ISO 8601 date-times and times of day with seconds.
+  ISO 8601 date-times,
+  including hyphen-separated times such as `2026-12-22T15-08-57Z`,
+  and times of day with seconds.
 - `log-file`:
   generated logger file paths with their day folder,
   timestamp and UUID.
@@ -539,12 +545,22 @@ It then applies these declared masks to both sides:
   a mechanism name from `monochromatic-fs-id` and the value after its
   underscore replaced by `<fs-id>`,
   keeping the mechanism name.
+- `staged-command-position`:
+  line and column numbers in `<file>:<line>` or `<file>:<line>:<column>`,
+  only after the path of a staged command file,
+  keeping the file path,
+  the source excerpt and its caret line unmasked.
 
 A declared change outside those masks is reported.
-`compare` takes two casts and has no scenario,
-so it compares every session line in order;
+`replay` passes the manifest's staged command file paths to this mask,
+so a moved position in the rebuilt command still matches,
+while a changed message,
+file name or number elsewhere is reported.
+`compare` takes two casts and has no manifest,
+so it applies only the masks shared by every package and compares every session line in order;
 `replay` passes the scenario's `unorderedLines` and `knownDefectLines` declarations to the comparison.
 The unit tests cover each mask,
+the staged command positions and the caret line they leave unmasked,
 the declared line orders,
 known-defect line presence,
 and still-reporting cases,
@@ -704,7 +720,8 @@ The unit tests cover scenario validation,
 including refused unknown container rights,
 packages and kernel modules,
 the container requirement probe and missing-requirement report,
-including the `sops --version` and `age --version` package probes,
+including the `sops --version`,
+`age --version` and `rg --version` package probes,
 the declared unordered session lines,
 the known-defect lines and every order and presence the `wg-quicker` writers produce for `up` and `down`,
 and what both declarations still report,

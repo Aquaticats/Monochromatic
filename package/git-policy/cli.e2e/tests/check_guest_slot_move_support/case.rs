@@ -12,6 +12,10 @@
 //! writeStandInMvm(caseDir); writeAnswers(caseDir, answers);
 //! ```
 
+/// The machine records a driver called as a library reads.
+#[path = "../machine_records_of_a_case/a_library_call_reads_this_cases_machine_records.rs"]
+mod machine_records;
+
 use super::fixture_io::{
     materialize,
     object_of,
@@ -262,15 +266,16 @@ pub fn driver_environment(
     case_dir: &Path,
     repo_root: &Path,
 ) -> CheckGuestSlotMoveEnvironment {
+    let records: Option<String> =
+        environment_value(input, "MVM_PROVIDER_RECORDS_DIR", case_dir, repo_root);
+    machine_records::a_library_call_reads_this_cases_machine_records(
+        case_dir.join("home").as_path(),
+        records.as_deref(),
+    );
     return CheckGuestSlotMoveEnvironment {
         home: case_dir.join("home"),
         backend_env_word: environment_value(input, "MVM_BACKEND", case_dir, repo_root),
-        provider_records_override: environment_value(
-            input,
-            "MVM_PROVIDER_RECORDS_DIR",
-            case_dir,
-            repo_root,
-        ),
+        provider_records_override: records,
         package_root: case_dir.join("package-root"),
     };
 }

@@ -10268,8 +10268,10 @@ and an absent record is the same end state a retry asks for.
 The end happens after the answer to the request and still under the slot's claim,
 so a slow drive cannot make the waiting command give up on an unmount that is done.
 A removal killed between the unmount and the end of the record leaves the record standing,
-and that one name gets an ordinary checkout until a later removal that root serves ends it;
-a removal run again after such a kill answers from the finished staged unmount and ends no record.
+and that one name gets an ordinary checkout until a removal that root serves ends it.
+The same removal run again does that:
+root finds the clone mounted nowhere,
+answers the unmount as done and ends the record (issue 7217).
 The adoption and `doctor` list the folder,
 and a listing refuses an entry that is neither `.parent`,
 nor a slot's name,

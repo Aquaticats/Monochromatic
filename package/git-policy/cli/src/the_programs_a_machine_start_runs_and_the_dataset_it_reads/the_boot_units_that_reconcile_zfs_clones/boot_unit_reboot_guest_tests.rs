@@ -373,10 +373,16 @@ fn read() {
             ).expect("the guest has a root-controlled identity store");
             let held = crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::hold_the_worktrees_parent(checkout.as_path())
                 .expect("the guest holds the live worktrees parent");
-            assert_eq!(
-                store.parent().expect("boot setup recorded the parent"),
-                held.identity,
-                "the boot record names the live folder"
+            // The record can be from before this boot, and the kernel may give the same dataset another device number,
+            // so it is compared as the wrapper compares it: by the checkout dataset and every other field.
+            let recorded = store.parent().expect("boot setup recorded the parent");
+            assert!(
+                recorded
+                    .differences_after_mount(&held.identity)
+                    .is_empty(),
+                "the boot record names the live folder: recorded {}, live {}",
+                recorded.describe(),
+                held.identity.describe()
             );
             let slot_path: PathBuf = checkout.join(".claude/worktrees").join(slot);
             assert!(

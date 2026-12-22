@@ -29,6 +29,7 @@ import {
 import {
   customMachineTypeName,
   customNeedsExtensions,
+  DEFAULT_LINUX_DISK_GIB,
   describeGcloudCreate,
   gcloudCreateArgs,
   gcloudImageArgs,
@@ -413,7 +414,7 @@ await describe({
         },);
         expect(args.slice(0, 4,),).toEqual(['compute', 'instances', 'create', 'mvm-dev-01',],);
         expect(args,).toContain('--machine-type=n4-highcpu-4',);
-        expect(args,).toContain('--boot-disk-size=20GB',);
+        expect(args,).toContain(`--boot-disk-size=${String(DEFAULT_LINUX_DISK_GIB,)}GB`,);
         expect(args,).toContain('--boot-disk-type=hyperdisk-balanced',);
         expect(args,).toContain('--no-service-account',);
         expect(args,).toContain('--no-scopes',);
@@ -436,7 +437,7 @@ await describe({
           snapshot: 'mvm-clone-dev-abc',
         },);
         expect(cloned,).toContain('--source-snapshot=mvm-clone-dev-abc',);
-        expect(cloned,).not.toContain('--boot-disk-size=20GB',);
+        expect(cloned,).not.toContain(`--boot-disk-size=${String(DEFAULT_LINUX_DISK_GIB,)}GB`,);
         expect(cloned,).not.toContain('--no-address',);
         expect(cloned,).toContain('--project=stand-in-project',);
       },
@@ -922,6 +923,7 @@ await describe({
             project: 'blue-example-project',
             sshStderr: 'warning\n',
             sshStdout: 'Linux dev\n',
+            sshTransientFailures: 1,
             zones: standardZones(),
           },
         },);
@@ -939,6 +941,7 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toBe('Linux dev',);
         expect(result.stderr,).toContain('warning',);
+        expect(result.stderr,).toContain('answered through IAP',);
         /**
          Recorded ssh call.
          */
@@ -1243,7 +1246,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('ephemeral output',);
-        expect(result.stdout,).toContain('Google Cloud',);
+        expect(result.stderr,).toContain('Google Cloud',);
         const world = await readGcloudWorld({ state, },);
         expect(world.instances,).toEqual([],);
         expect(world.disks,).toEqual([],);
@@ -1279,7 +1282,8 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toContain('Linux guest',);
+        expect(result.stdout,).toBe('Linux guest',);
+        expect(result.stderr,).toContain('answered through IAP',);
         /**
          SSH calls the stand-in recorded: three transient answers and the one that ran the command.
          */

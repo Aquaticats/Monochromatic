@@ -2,6 +2,52 @@
 
 Music player that finds files by case-insensitive name via ripgrep and plays them with ffplay.
 
+## What it does
+
+Before the first prompt,
+the invented home's `.bashrc` sets `XDG_MUSIC_DIR` to `~/Music`;
+in the first recording it also puts a labelled `ffplay` stand-in at `~/bin/ffplay` on `PATH`.
+The stand-in is the TypeScript file `asset/readme/files/ffplay-stand-in.ts`,
+which prints the ffplay arguments it receives and plays no sound;
+the songs under `~/Music` are tiny invented files.
+
+Give it the words of a song name:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/rgffplay/cli/asset/readme/play-a-song.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/play-a-song-still-light.svg">
+<img src="asset/readme/play-a-song-animated-light.svg" width="1024" height="420" alt="Terminal recording: ls Music shows three invented songs, then rgffplay sweet devil matches Sweet Devil.mp3 and the ffplay stand-in prints the ffplay command line that would play it.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+**Known issue**:
+the line that starts with `logger file sink:` is an internal notice.
+It appears in a folder with no `node_modules` in it or in a parent folder,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+A name that matches more than one song is refused,
+and the matched paths are listed:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/rgffplay/cli/asset/readme/ambiguous-name.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/ambiguous-name-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/ambiguous-name-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/ambiguous-name-still-light.svg">
+<img src="asset/readme/ambiguous-name-animated-light.svg" width="1024" height="508" alt="Terminal recording: ls Music shows three invented songs, and rgffplay sweet refuses the name with an Ambiguous match error listing Sweet Devil.mp3 and Sweet Angel.mp3, followed by a Node.js stack trace.">
+</picture>
+</a>
+
+**Known issue**:
+the `[info]` log lines on standard output,
+the bundled source line and the Node.js stack trace after the refusal are
+tracked in [issue 7219](https://github.com/Aquaticats/Monochromatic/issues/7219).
+
 ## Usage
 
 ```sh

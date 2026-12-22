@@ -3,6 +3,65 @@
 Perceptual image difference comparison using multimodal embeddings
 from [Voyage AI][voyage] and [Google Gemini][gemini].
 
+## What it does
+
+These recordings use sample images,
+invented keys and a labelled local stand-in service,
+so no request leaves the machine and no paid API is called.
+Before each recording's first prompt,
+the scenario's `.bashrc` sample writes three small invented PNG images:
+`before.png`,
+`after.png` and `photo.png`.
+It makes fresh placeholder API keys with `openssl rand`,
+starts the stand-in service on loopback,
+and routes the Voyage and Gemini hosts to it.
+The stand-in answers with sample embeddings and a sample description,
+and says `stand-in` in its description and log line.
+No key appears in a cast or a picture.
+Each recording writes the command output to `result.json` and shows that file afterwards,
+so the logger notice does not mix with the JSON.
+
+`before.png` is an 8 by 8 pale blue square,
+`after.png` adds a red bar along the top of that square,
+and `photo.png` is a pale green square.
+Compare the first two through all providers:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/image-diff/asset/readme/compare-two-images.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/compare-two-images-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/compare-two-images-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/compare-two-images-still-light.svg">
+<img src="asset/readme/compare-two-images-animated-light.svg" width="1024" height="662" alt="image-diff compares two small PNG images through Voyage and Gemini against a local stand-in service and prints similarity, distance, embedding dimensions and a sample description.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+The stand-in returns unit vectors with a similarity of `0.92` for both providers:
+Voyage with 1024 dimensions and Gemini with 3072.
+Its answer line in the embed recording comes from the stand-in's own log.
+
+Embed the pale green image with one provider:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/image-diff/asset/readme/embed-an-image.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/embed-an-image-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/embed-an-image-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/embed-an-image-still-light.svg">
+<img src="asset/readme/embed-an-image-animated-light.svg" width="1024" height="530" alt="image-diff embeds one small PNG image through Voyage against a local stand-in service, showing its dimensions and usage, then prints the stand-in answer line.">
+</picture>
+</a>
+
+The recording shows the first eight lines of `result.json` with `sed`,
+leaving the 1024-number embedding vector out of the cast.
+
+**Known issue**:
+the line that starts with `logger file sink:` appears in both recordings.
+It is an internal notice in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
 ## How it works
 
 Images are converted to high-dimensional embedding vectors via multimodal embedding APIs.

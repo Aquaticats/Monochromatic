@@ -18,6 +18,7 @@ import {
   LOG_FILE_MASK,
   parseCast,
   PROCESS_MASK,
+  stagedCommandPositionMask,
   VERSION_MASK,
   type TextMask,
 } from '../dist/final/node/index.mjs';
@@ -216,6 +217,89 @@ await describe({
               expect(unmasked.equal,).toBe(false,);
             },
           },);
+        },),
+        it({
+          name: 'masks a hyphen-separated time in a generated file name',
+          fn: async () => {
+            expect(CLOCK_MASK.apply('deps-cube-2026-12-22T15-08-57Z.html',),).toBe(
+              'deps-cube-<clock>.html',
+            );
+            expect(CLOCK_MASK.apply('deps-cube-2027-01-02T03-04-05Z.html',),).toBe(
+              'deps-cube-<clock>.html',
+            );
+          },
+        },),
+        it({
+          name: 'masks line and column positions only in the staged command path',
+          fn: async () => {
+            const stagedCommandFiles = ['/recording/input/bin/deps-update',];
+            const mask = stagedCommandPositionMask({ stagedCommandFiles, });
+            expect(
+              mask.apply('plain /recording/input/bin/deps-update:7 and file:///recording/input/bin/deps-update:8:9',),
+            ).toBe(
+              'plain /recording/input/bin/deps-update:<line> and file:///recording/input/bin/deps-update:<line>:<column>',
+            );
+            expect(
+              mask.apply('other /recording/input/bin/other:7 and /tmp/notes:8:9 and retry 5',),
+            ).toBe('other /recording/input/bin/other:7 and /tmp/notes:8:9 and retry 5',);
+          },
+        },),
+        it({
+          name: 'masks changed positions in a staged command file while requiring its caret line to match',
+          fn: async () => {
+            const stagedCommandFiles = ['/recording/input/bin/deps-update',];
+            const source = [
+              'file:///recording/input/bin/deps-update:12288',
+              '\tthrow new ImmaturePicksError(report)',
+              '\t      ^',
+              '',
+              'ImmaturePicksError: refused',
+              '    at file:///recording/input/bin/deps-update:12288:8',
+            ].join('\n',);
+            const moved = source
+              .replaceAll('12288', '12345',)
+              .replaceAll(':8', ':19',);
+            const matching = compareCasts({
+              left: castText({ output: `${source}\n`, },),
+              right: castText({ output: `${moved}\n`, },),
+              stagedCommandFiles,
+            },);
+            expect(matching.equal,).toBe(true,);
+            expect(matching.masks,).toContain('staged-command-position',);
+            const caretMoved = source.replace('\t      ^', '\t       ^',);
+            const caretChanged = compareCasts({
+              left: castText({ output: `${source}\n`, },),
+              right: castText({ output: `${caretMoved}\n`, },),
+              stagedCommandFiles,
+            },);
+            expect(caretChanged.equal,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'keeps changed staged command messages, file names and numbers elsewhere different',
+          fn: async () => {
+            const stagedCommandFiles = ['/recording/input/bin/deps-update',];
+            const base = [
+              'file:///recording/input/bin/deps-update:10',
+              'message: refused',
+              'remaining 5 items',
+              '    at file:///recording/input/bin/deps-update:10:5',
+              '',
+            ].join('\n',);
+            const variants = [
+              base.replace('refused', 'blocked',),
+              base.replace('/recording/input/bin/deps-update', '/recording/input/bin/other',),
+              base.replace('5 items', '6 items',),
+            ];
+            for (const variant of variants) {
+              const changed = compareCasts({
+                left: castText({ output: base, },),
+                right: castText({ output: variant, },),
+                stagedCommandFiles,
+              },);
+              expect(changed.equal,).toBe(false,);
+            }
+          },
         },),
         it({
           name: 'masks every filesystem identity mechanism and keeps the mechanism name',

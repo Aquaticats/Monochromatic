@@ -247,19 +247,19 @@ const THE_FILES_NAME: &str = "a.txt";
 const THE_ENDING_CLAUSE: &str = "so this removal ended process ";
 
 /// What:
-///  The clause the weighing's refusal carries its reason with,
-///  for a namespace whose tasks hold nothing.
+///  The clause the root handler's refusal opens its list of holders with.
 /// Why:
-///  The arm asserts the refusal the act prints and not a summary of it,
-///  and the clause is copied from the sentence's producer
-///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`,
-///  the `cannot_end` call in `the_tasks_the_act_weighs`).
+///  The handler scans every mount namespace before it unmounts,
+///  and a clone another namespace holds is refused there,
+///  so the arm asserts the sentence that refusal prints and not a summary of it.
+///  The clause is copied from the sentence's producer
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/fresh_holder_scan.rs`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_REFUSALS_REASON = 'no task of that namespace is shown to hold it';
+/// const THE_REFUSALS_REASON = 'reported the following holders of the clone';
 /// ```
-const THE_REFUSALS_REASON: &str = "no task of that namespace is shown to hold it";
+const THE_REFUSALS_REASON: &str = "reported the following holders of the clone";
 
 /// What:
 ///  The kind the refusal names a shell the command was started from as.
@@ -1356,22 +1356,16 @@ fn zfs_removal_force_guest_an_open_files_arm() {
 ///  but the child holds the clone through no path of its own:
 ///  its working directory is outside the clone,
 ///  and it has no file of it open.
-///  The weighing ends a task only where a read shows it holds the clone,
-///  so it marks this one `DoesNotHold`,
-///  and refuses the whole act for that namespace
-///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/removing_a_clone_the_kernel_will_not_release/the_tasks_the_act_weighs.rs`),
-///  after this removal unmounted the clone at the slot and wrote its plan.
-///  So the arm asserts what the weighing does and the state it leaves:
+///  The root handler scans every mount namespace before it unmounts,
+///  and stops at `holder-held` where another one keeps a copy
+///  (`src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/fresh_holder_scan.rs`).
+///  So the arm asserts that refusal and the state it leaves:
 ///  the command refused,
-///  the refusal names the holder's own namespace and its reason,
+///  the refusal names the holder's own namespace,
 ///  no process was ended,
 ///  the clone's dataset stands,
-///  nothing is mounted at the slot,
-///  and the plan stands.
-///  What it asserted before was the opposite of that in every fact,
-///  which was true of the wrapper of `012c437ae4`,
-///  and false since the weighing `420f1a8050` replaced it
-///  (the release read's M6).
+///  the clone is still at its slot,
+///  and no plan was written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1430,7 +1424,7 @@ fn zfs_removal_force_guest_a_holders_namespaces_arm() {
     );
     assert!(
         reading.said.contains(THE_REFUSALS_REASON),
-        "the command printed the weighing's own refusal for a namespace no task of which holds the clone: {}",
+        "the command printed the handler's own refusal for a clone another namespace holds: {}",
         reading.line
     );
     assert!(
@@ -1443,14 +1437,15 @@ fn zfs_removal_force_guest_a_holders_namespaces_arm() {
         "a refusal destroys nothing, so the clone's dataset stands: {}",
         reading.line
     );
+    // The handler scans every namespace before its unmount, so this refusal comes before anything changed.
     assert!(
-        !reading.mounted_at_the_slot,
-        "this removal unmounted the clone at the slot before it weighed the holders, and the refusal leaves it unmounted: {}",
+        reading.mounted_at_the_slot,
+        "the refusal came before the unmount, so the clone is still at its slot: {}",
         reading.line
     );
-    assert!(
-        reading.plans > 0,
-        "the destruction plan this removal wrote before the act stands after the refusal: {}",
+    assert_eq!(
+        reading.plans, 0,
+        "the refusal came before the removal's plan, so none is left to settle: {}",
         reading.line
     );
 }
