@@ -224,3 +224,68 @@ fn the_kept_tree_refusal_names_the_slot_the_clone_the_snapshot_and_both_ways_out
         "{line}"
     );
 }
+
+/// A legacy record stores the entire tree together. A mount record also stores a second
+/// proof for the descendants of the copied top-level Git directory. Encode the previous
+/// format directly so using the same new encoder on both sides cannot mask a change.
+#[test]
+fn legacy_and_split_proofs_preserve_the_existing_field_order() {
+    use std::os::unix::ffi::OsStrExt as _;
+    use std::os::unix::fs::MetadataExt as _;
+    use sha2::Digest as _;
+
+    let root = fixture("proof-field-order");
+    let admin = root.join(".git");
+    std::fs::create_dir(&admin).expect("copied administration folder");
+    std::fs::write(admin.join("HEAD"), b"ref: refs/heads/sample\n").expect("copied branch name");
+    std::os::unix::fs::symlink("../missing", admin.join("symbolic")).expect("dangling relative target");
+    let file = root.join("run");
+    std::fs::write(&file, b"sample").expect("working bytes");
+    use std::os::unix::fs::PermissionsExt as _;
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o700)).expect("executable");
+
+    let mut whole = sha2::Sha256::new();
+    let mut working = sha2::Sha256::new();
+    let mut copied = sha2::Sha256::new();
+    // Sorted siblings come before children. Only the descendants belong in the copied part.
+    for (path, tag, in_copy) in [
+        (".git", super::DIRECTORY_TAG, false),
+        ("run", super::REGULAR_TAG, false),
+        (".git/HEAD", super::REGULAR_TAG, true),
+        (".git/symbolic", super::LINK_TAG, true),
+    ] {
+        let entry = root.join(path);
+        let metadata = std::fs::symlink_metadata(&entry).expect("recorded entry");
+        let mut prior = Vec::new();
+        prior.extend_from_slice(&(path.len() as u64).to_le_bytes());
+        prior.extend_from_slice(path.as_bytes());
+        prior.push(tag);
+        if !metadata.is_dir() {
+            prior.extend_from_slice(&metadata.len().to_le_bytes());
+            prior.extend_from_slice(&metadata.mtime().to_le_bytes());
+            prior.extend_from_slice(&metadata.mtime_nsec().to_le_bytes());
+            prior.extend_from_slice(&metadata.ctime().to_le_bytes());
+            prior.extend_from_slice(&metadata.ctime_nsec().to_le_bytes());
+            prior.push(u8::from(metadata.mode() & 0o100 != 0));
+        }
+        if metadata.is_symlink() {
+            let target = std::fs::read_link(entry).expect("link bytes");
+            let bytes = target.as_os_str().as_bytes();
+            prior.extend_from_slice(&(bytes.len() as u64).to_le_bytes());
+            prior.extend_from_slice(bytes);
+        }
+        whole.update(&prior);
+        if in_copy {
+            copied.update(&prior);
+        } else {
+            working.update(&prior);
+        }
+    }
+    let old = super::hexadecimal(super::sha256_digest(whole));
+    let files = super::hexadecimal(super::sha256_digest(working));
+    let git = super::hexadecimal(super::sha256_digest(copied));
+    let split = format!("{}{}:{files}", super::SPLIT_TREE, git);
+    assert_eq!(super::digest_for_rollback(&root, &old).expect("legacy"), old);
+    assert_eq!(super::digest_for_rollback(&root, &split).expect("split"), split);
+    remove(&root);
+}
