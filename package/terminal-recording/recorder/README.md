@@ -13,6 +13,10 @@ Their lint,
 type check and unit tests passed,
 and the weekly-check run also replayed `package/watch-restart/cli` for real on this machine.
 The container integration test passed only in the recorder run.
+A follow-up Pi run on 2026-12-22 tightened issue ownership and removed
+`GITHUB_TOKEN` from child processes,
+and its lint,
+type check and unit tests passed.
 Open:
 the accepted design's pilot READMEs,
 the SVG converter and the player page are other work,
@@ -396,9 +400,25 @@ this is never reported as unchanged and does not stop later scenarios.
 `--update-issue` opens one GitHub issue,
 updates the open issue owned by the check,
 and closes it with the matching report when nothing is outdated;
-with this flag the command exits 0 after updating the issue and 1 when the check or API call fails.
+with this flag the command exits 0 after updating the issue and 1 when the check or API call fails,
+so a refused GitHub request fails the command and the workflow job.
 It uses `GITHUB_TOKEN` and `GITHUB_REPOSITORY`,
 with optional `GITHUB_API_URL`.
+
+The command checks the token account with `GET /user` before any issue write.
+It accepts only the workflow bot `github-actions[bot]` of type `Bot`.
+A personal token is refused with a message explaining that it would create an issue this check cannot own,
+and no issue is opened,
+updated or closed.
+GitHub App installation tokens such as the Actions workflow token cannot call `GET /user`;
+that refusal is accepted only when `GITHUB_ACTIONS` is `true`.
+An issue is owned only when its author is `github-actions[bot]` of type `Bot`,
+its title is the check's title,
+and the marker is the first line of its body.
+A stranger's issue and a bot issue quoting the marker further down are never written.
+The token is used only for issue reporting;
+build commands,
+Podman and recording child processes receive an environment without `GITHUB_TOKEN`.
 
 The issue body names each outdated package,
 recording and first differing line,
@@ -457,6 +477,10 @@ a matching replay,
 a changed first line,
 a failed replay and build failures that leave later recordings checked,
 hostile text in the issue body,
+personal token refusal,
+stranger issue protection,
+the child process environment without `GITHUB_TOKEN`,
+a refused request failing the command,
 and opening,
 updating and closing the issue against a stand-in for the GitHub API.
 `test.container` records the committed sample fixture twice in the container,

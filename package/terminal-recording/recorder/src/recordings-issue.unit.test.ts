@@ -5,16 +5,31 @@
  */
 
 import {
+  spawn,
+} from 'node:child_process';
+import {
   createServer,
   type IncomingMessage,
   type ServerResponse,
 } from 'node:http';
+import {
+  mkdir,
+  mkdtempDisposable,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  join,
+} from 'node:path';
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  scratchRoot,
+} from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   README_RECORDINGS_ISSUE_MARKER,
@@ -27,15 +42,170 @@ import {
 } from '../dist/final/node/index.mjs';
 
 /**
+ One GitHub account as the stand-in reports it.
+ */
+type StandInUser = {
+  readonly login: string;
+  readonly type: string;
+};
+
+/**
+ The workflow bot account used by stand-in responses by default.
+ */
+const WORKFLOW_BOT_USER: StandInUser = {
+  login: 'github-actions[bot]',
+  type: 'Bot',
+};
+
+/**
  One issue stored by the GitHub API stand-in.
  */
 type StandInIssue = {
   readonly number: number;
+  readonly user: StandInUser;
   title: string;
   body: string;
   state: 'open' | 'closed';
   readonly pull_request?: unknown;
 };
+
+/**
+ Behaviour choices for the GitHub API stand-in.
+ */
+type StandInOptions = {
+  readonly viewer?: StandInUser;
+  readonly refuseUserStatus?: number;
+  readonly refuseUserMessage?: string;
+};
+
+/**
+ Marks this test process as a GitHub Actions job and restores it after.
+
+ @returns async disposable restoring the variable
+ */
+function githubActionsScope(): AsyncDisposable {
+  /**
+   Previous GITHUB_ACTIONS value.
+   */
+  const previous = process.env.GITHUB_ACTIONS;
+  process.env.GITHUB_ACTIONS = 'true';
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      if (previous === undefined)
+        delete process.env.GITHUB_ACTIONS;
+      else
+        process.env.GITHUB_ACTIONS = previous;
+    },
+  };
+}
+
+/**
+ Captures the failure text of one async action.
+
+ @param action - action that may throw
+
+ @returns error text, or empty text when the action succeeded
+ */
+async function failureOf(action: () => Promise<unknown>,): Promise<string> {
+  try {
+    await action();
+    return '';
+  }
+  catch (error) {
+    return caughtValueText(error,);
+  }
+}
+
+/**
+ Runs the built CLI and captures its result.
+
+ @param options - fixture folder, arguments and child environment
+
+ @returns exit status and both streams
+ */
+async function runCli({
+  cwd,
+  args,
+  env,
+}: {
+  readonly cwd: string;
+  readonly args: readonly string[];
+  readonly env: NodeJS.ProcessEnv;
+},): Promise<{
+  readonly code: number;
+  readonly stdout: string;
+  readonly stderr: string;
+}> {
+  /**
+   Path of the built CLI entry.
+   */
+  const cliPath = join(
+    import.meta.dirname,
+    '..',
+    'dist',
+    'final',
+    'node',
+    'cli.mjs',
+  );
+  /**
+   Spawned CLI child.
+   */
+  const child = spawn(
+    process.execPath,
+    [
+      cliPath,
+      ...args,
+    ],
+    {
+      cwd,
+      env,
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   Output chunks from the CLI.
+   */
+  const stdout: string[] = [];
+  /**
+   Error chunks from the CLI.
+   */
+  const stderr: string[] = [];
+  child.stdout.setEncoding('utf8',);
+  child.stderr.setEncoding('utf8',);
+  child.stdout.on(
+    'data',
+    function onStdout(chunk: string,): void {
+      stdout.push(chunk,);
+    },
+  );
+  child.stderr.on(
+    'data',
+    function onStderr(chunk: string,): void {
+      stderr.push(chunk,);
+    },
+  );
+  /**
+   Exit status of the CLI child.
+   */
+  const code = await new Promise<number>(function waitForClose(resolve, reject,) {
+    child.once('error', reject,);
+    child.once(
+      'close',
+      function onClose(status,): void {
+        resolve(status ?? 1,);
+      },
+    );
+  },);
+  return {
+    code,
+    stdout: stdout.join('',),
+    stderr: stderr.join('',),
+  };
+}
 
 /**
  One HTTP request received by the GitHub API stand-in.
@@ -137,12 +307,18 @@ function sendJson(
  Starts a local HTTP server that answers as a small GitHub issues API.
 
  @param initialIssues - issues present before the test starts
+ @param options - viewer identity and refusal behaviour
 
  @returns stand-in URL, requests and stored issues
  */
 async function startGitHubStandIn(
   initialIssues: readonly StandInIssue[],
+  options: StandInOptions = {},
 ): Promise<GitHubStandIn> {
+  /**
+   Account the stand-in reports for the authenticated token.
+   */
+  const viewer = options.viewer ?? WORKFLOW_BOT_USER;
   /**
    Issues stored by this stand-in, mutated by later requests.
    */
@@ -211,6 +387,23 @@ async function startGitHubStandIn(
       body,
     },);
     if ((method === 'GET')
+      && (url.pathname === '/user')) {
+      if (options.refuseUserStatus !== undefined) {
+        sendJson(
+          response,
+          options.refuseUserStatus,
+          { message: options.refuseUserMessage ?? 'request refused', },
+        );
+        return;
+      }
+      sendJson(
+        response,
+        200,
+        viewer,
+      );
+      return;
+    }
+    if ((method === 'GET')
       && (url.pathname === '/repos/owner/repo/issues')) {
       sendJson(
         response,
@@ -232,6 +425,7 @@ async function startGitHubStandIn(
        */
       const issue: StandInIssue = {
         number: state.nextIssueNumber,
+        user: viewer,
         title: ((typeof fields.title) === 'string') ? fields.title : '',
         body: ((typeof fields.body) === 'string') ? fields.body : '',
         state: 'open',
@@ -576,9 +770,21 @@ await describe({
             expect(issue.body,).toContain(README_RECORDINGS_ISSUE_MARKER,);
             expect(issue.body,).toContain('package/demo/cli',);
             expect(issue.body,).not.toContain('@everyone',);
-            const [listRequest, createRequest,] = standIn.requests;
+            /**
+             Listing request for open issues.
+             */
+            const listRequest = standIn.requests
+              .find(function isList(request,): boolean {
+                return request.path.includes('/repos/owner/repo/issues?state=open',);
+              },);
+            /**
+             Issue creation request.
+             */
+            const createRequest = standIn.requests
+              .find(function isCreate(request,): boolean {
+                return request.method === 'POST';
+              },);
             expect(listRequest?.method,).toBe('GET',);
-            expect(listRequest?.path,).toContain('/repos/owner/repo/issues?state=open',);
             expect(createRequest?.method,).toBe('POST',);
             expect(createRequest?.path,).toBe('/repos/owner/repo/issues',);
             expect(createRequest?.headers.authorization,).toBe('Bearer test-token',);
@@ -591,6 +797,7 @@ await describe({
             await using standIn = await startGitHubStandIn([
               {
                 number: 42,
+                user: WORKFLOW_BOT_USER,
                 title: README_RECORDINGS_ISSUE_TITLE,
                 body: `${README_RECORDINGS_ISSUE_MARKER}\nold report`,
                 state: 'open',
@@ -645,6 +852,7 @@ await describe({
             await using standIn = await startGitHubStandIn([
               {
                 number: 42,
+                user: WORKFLOW_BOT_USER,
                 title: README_RECORDINGS_ISSUE_TITLE,
                 body: `${README_RECORDINGS_ISSUE_MARKER}\nold report`,
                 state: 'open',
@@ -690,8 +898,236 @@ await describe({
               apiBaseUrl: standIn.apiBaseUrl,
             },);
             expect(update,).toEqual({ action: 'none', },);
-            expect(standIn.requests,).toHaveLength(1,);
-            expect(standIn.requests[0]?.method,).toBe('GET',);
+            expect(standIn.requests.every(function isGet(request,): boolean {
+              return request.method === 'GET';
+            },),).toBe(true,);
+          },
+        },),
+        it({
+          name: 'leaves a stranger issue and a bot issue quoting the marker further down alone',
+          fn: async () => {
+            /**
+             Non-owned open issues the check must never write to.
+             */
+            const initialIssues: readonly StandInIssue[] = [
+              {
+                number: 7,
+                user: {
+                  login: 'a-stranger',
+                  type: 'User',
+                },
+                title: README_RECORDINGS_ISSUE_TITLE,
+                body: `${README_RECORDINGS_ISSUE_MARKER}\nstranger report`,
+                state: 'open',
+              },
+              {
+                number: 8,
+                user: WORKFLOW_BOT_USER,
+                title: README_RECORDINGS_ISSUE_TITLE,
+                body: `Quoted marker follows:\n${README_RECORDINGS_ISSUE_MARKER}\nlater text`,
+                state: 'open',
+              },
+              {
+                number: 9,
+                user: WORKFLOW_BOT_USER,
+                title: 'A different issue title',
+                body: `${README_RECORDINGS_ISSUE_MARKER}\nold report`,
+                state: 'open',
+              },
+            ];
+            await using standIn = await startGitHubStandIn(initialIssues,);
+            /**
+             Report with one outdated recording.
+             */
+            const report: ReplayReport = {
+              results: [
+                changedResult({
+                  packagePath: 'package/demo/cli',
+                  left: 'old',
+                  right: 'new',
+                },),
+              ],
+            };
+            /**
+             First update opens a new owned issue without touching the others.
+             */
+            const opened = await updateRecordingsIssue({
+              report,
+              repository: 'owner/repo',
+              token: 'test-token',
+              apiBaseUrl: standIn.apiBaseUrl,
+            },);
+            expect(opened,).toEqual({
+              action: 'opened',
+              issueNumber: 10,
+            },);
+            /**
+             Update that closes the owned issue when everything matches.
+             */
+            const closed = await updateRecordingsIssue({
+              report: matchingReport(),
+              repository: 'owner/repo',
+              token: 'test-token',
+              apiBaseUrl: standIn.apiBaseUrl,
+            },);
+            expect(closed,).toEqual({
+              action: 'closed',
+              issueNumber: 10,
+            },);
+            expect(standIn.issues,).toHaveLength(4,);
+            for (const original of initialIssues) {
+              /**
+               Stored copy of a non-owned issue after both runs.
+               */
+              const stored = standIn.issues.find(function byNumber(issue,): boolean {
+                return issue.number === original.number;
+              },);
+              expect(stored?.body,).toBe(original.body,);
+              expect(stored?.state,).toBe('open',);
+              expect(stored?.title,).toBe(original.title,);
+            }
+            expect(standIn.requests.some(function touchesNonOwned(request,): boolean {
+              return (request.method === 'PATCH')
+                && (request.path !== '/repos/owner/repo/issues/10');
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'refuses a personal token before opening, updating or closing any issue',
+          fn: async () => {
+            await using standIn = await startGitHubStandIn([], {
+              viewer: {
+                login: 'a-person',
+                type: 'User',
+              },
+            },);
+            const failure = await failureOf(async function updateWithPersonalToken() {
+              await updateRecordingsIssue({
+                report: {
+                  results: [
+                    changedResult({
+                      packagePath: 'package/demo/cli',
+                      left: 'old',
+                      right: 'new',
+                    },),
+                  ],
+                },
+                repository: 'owner/repo',
+                token: 'personal-token',
+                apiBaseUrl: standIn.apiBaseUrl,
+              },);
+            },);
+            expect(failure,).toContain('personal token',);
+            expect(failure,).toContain('github-actions[bot]',);
+            expect(standIn.issues,).toHaveLength(0,);
+            expect(standIn.requests.map(function pathOf(request,): string {
+              return `${request.method} ${request.path}`;
+            },),).toEqual(['GET /user',],);
+          },
+        },),
+        it({
+          name: 'rejects when GitHub refuses the token identity request',
+          fn: async () => {
+            await using standIn = await startGitHubStandIn([], { refuseUserStatus: 500, },);
+            const failure = await failureOf(async function updateWithRefusedIdentity() {
+              await updateRecordingsIssue({
+                report: matchingReport(),
+                repository: 'owner/repo',
+                token: 'test-token',
+                apiBaseUrl: standIn.apiBaseUrl,
+              },);
+            },);
+            expect(failure,).toContain('GET /user answered 500',);
+            expect(standIn.issues,).toHaveLength(0,);
+          },
+        },),
+        it({
+          name: 'accepts the Actions installation token refusal as the workflow bot',
+          fn: async () => {
+            await using actionsScope = githubActionsScope();
+            expect(actionsScope,).toBeDefined();
+            await using standIn = await startGitHubStandIn([], {
+              refuseUserStatus: 403,
+              refuseUserMessage: 'Resource not accessible by integration',
+            },);
+            /**
+             Issue update result for an Actions installation token.
+             */
+            const update = await updateRecordingsIssue({
+              report: {
+                results: [
+                  changedResult({
+                    packagePath: 'package/demo/cli',
+                    left: 'old',
+                    right: 'new',
+                  },),
+                ],
+              },
+              repository: 'owner/repo',
+              token: 'test-token',
+              apiBaseUrl: standIn.apiBaseUrl,
+            },);
+            expect(update,).toEqual({
+              action: 'opened',
+              issueNumber: 1,
+            },);
+            expect(standIn.issues,).toHaveLength(1,);
+            expect(standIn.requests[0]?.path,).toBe('/user',);
+          },
+        },),
+        it({
+          name: 'fails the replay command when the GitHub token identity request is refused',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-cli-refusal-',
+              ),
+            );
+            /**
+             Readme folder of the fixture package without a manifest.
+             */
+            const readmeDirectory = join(
+              directory.path,
+              'package',
+              'demo',
+              'cli',
+              'asset',
+              'readme',
+            );
+            await mkdir(
+              readmeDirectory,
+              { recursive: true, },
+            );
+            await writeFile(
+              join(
+                readmeDirectory,
+                'demo.scenario.ts',
+              ),
+              "export default { name: 'demo', title: 'Demo', steps: [{ kind: 'waitForExit' }] };\n",
+              'utf8',
+            );
+            await using standIn = await startGitHubStandIn([], { refuseUserStatus: 500, },);
+            /**
+             CLI result for the refused update.
+             */
+            const result = await runCli({
+              cwd: directory.path,
+              args: [
+                'replay',
+                '--update-issue',
+              ],
+              env: {
+                ...process.env,
+                GITHUB_TOKEN: 'test-token',
+                GITHUB_REPOSITORY: 'owner/repo',
+                GITHUB_API_URL: standIn.apiBaseUrl,
+              },
+            },);
+            expect(result.code,).toBe(1,);
+            expect(result.stderr,).toContain('terminal-recorder:',);
+            expect(result.stderr,).toContain('GET /user answered 500',);
+            expect(standIn.issues,).toHaveLength(0,);
           },
         },),
       ],

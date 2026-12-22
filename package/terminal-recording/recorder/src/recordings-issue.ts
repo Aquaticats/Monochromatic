@@ -2,11 +2,21 @@
  Keeping one GitHub issue current for the weekly recording report.
 
  A later run updates the open issue owned by this check, opens one when none
- exists, and closes it once every recording matches.
+ exists, and closes it once every recording matches. Only an issue written by
+ the workflow bot with the exact title and the marker as its first body line is
+ owned; every other issue is read-only to this reporter.
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import {
+  assertWorkflowBotToken,
+  DEFAULT_GITHUB_API_BASE_URL,
+  githubRequest,
+  githubUserFrom,
+  isWorkflowBotAccount,
+  type GitHubUser,
+} from './recordings-issue-api.ts';
 import {
   README_RECORDINGS_ISSUE_MARKER,
   README_RECORDINGS_ISSUE_TITLE,
@@ -20,15 +30,11 @@ import {
 } from './unknown-record.ts';
 
 /**
- Default public GitHub API base URL.
- */
-export const DEFAULT_GITHUB_API_BASE_URL = 'https://api.github.com';
-
-/**
  One GitHub issue as far as this reporter reads it.
  */
 type GitHubIssue = {
   readonly number: number;
+  readonly user: GitHubUser;
   readonly title: string;
   readonly body: string;
   readonly state: string;
@@ -76,123 +82,67 @@ function issueFrom(value: unknown,): GitHubIssue | typeof NOT_AN_ISSUE {
   const { number, } = value;
   if ((typeof number) !== 'number')
     return NOT_AN_ISSUE;
-  /**
-   Raw issue title.
-   */
-  const title = ((typeof value.title) === 'string') ? value.title : '';
-  /**
-   Raw issue body.
-   */
-  const body = ((typeof value.body) === 'string') ? value.body : '';
-  /**
-   Raw issue state.
-   */
-  const state = ((typeof value.state) === 'string') ? value.state : '';
   return {
     number,
-    title,
-    body,
-    state,
+    user: githubUserFrom(value.user,),
+    title: ((typeof value.title) === 'string') ? value.title : '',
+    body: ((typeof value.body) === 'string') ? value.body : '',
+    state: ((typeof value.state) === 'string') ? value.state : '',
     ...value.pull_request === undefined ? {} : { pull_request: value.pull_request, },
   };
 }
 
 /**
- Removes trailing slashes from an API base URL.
+ First line of an issue body without its trailing carriage return when present.
 
- @param url - base URL text
+ @param body - issue body text
 
- @returns URL without trailing slashes
+ @returns first line text
  */
-function withoutTrailingSlashes(url: string,): string {
+function firstBodyLine(body: string,): string {
   /**
-   Index of the last character that is not a slash.
+   Position of the first line break.
    */
-  const lastNonSlash = Array.from(url,)
-    .findLastIndex(function notSlash(character,): boolean {
-      return character !== '/';
-    },);
-  return url.slice(
+  const newlineAt = body.indexOf('\n',);
+  /**
+   First line with any line break removed.
+   */
+  const line = newlineAt === (-1) ? body : body.slice(
     0,
-    lastNonSlash + 1,
+    newlineAt,
   );
+  return line.endsWith('\r',) ? line.slice(
+    0,
+    (-1),
+  ) : line;
 }
 
 /**
- Makes one GitHub API request and parses its JSON answer when present.
+ Whether an issue belongs to this check.
 
- @param apiBaseUrl - GitHub API base URL
- 
- @param path - API path after the base URL
- 
- @param method - HTTP method
- 
- @param token - workflow token sent as bearer authorization
- 
- @param body - optional JSON request body
+ Only an issue written by the workflow bot with the check's exact title and
+ the marker as its first body line is owned.
 
- @returns parsed JSON answer, or undefined for an empty answer
+ @param issue - issue read from GitHub
 
- @throws Error when GitHub answers with a non-success status
+ @returns whether the check may write to this issue
  */
-async function githubRequest({
-  apiBaseUrl,
-  path,
-  method,
-  token,
-  body,
-}: {
-  readonly apiBaseUrl: string;
-  readonly path: string;
-  readonly method: 'GET' | 'POST' | 'PATCH';
-  readonly token: string;
-  readonly body?: unknown;
-},): Promise<unknown> {
-  /**
-   Response from the GitHub API.
-   */
-  const response = await fetch(
-    `${withoutTrailingSlashes(apiBaseUrl,)}${path}`,
-    {
-      method,
-      headers: {
-        Accept: 'application/vnd.github+json',
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-      ...body === undefined ? {} : { body: JSON.stringify(body,), },
-    },
-  );
-  /**
-   Response text read before deciding success.
-   */
-  const text = await response.text();
-  if (!response.ok) {
-    throw new Error(
-      `GitHub API ${method} ${path} answered ${String(response.status,)}: ${text}`,
-    );
+function isOwnedIssue(issue: GitHubIssue,): boolean {
+  if ((issue.pull_request !== undefined)
+    || (issue.title !== README_RECORDINGS_ISSUE_TITLE)
+    || (!isWorkflowBotAccount(issue.user,))) {
+    return false;
   }
-  if (text.length === 0)
-    return undefined;
-  try {
-    return JSON.parse(text,);
-  }
-  catch (error) {
-    throw new Error(
-      `GitHub API ${method} ${path} returned invalid JSON: ${caughtValueText(error,)}`,
-      { cause: error, },
-    );
-  }
+  return firstBodyLine(issue.body,) === README_RECORDINGS_ISSUE_MARKER;
 }
 
 /**
  Finds open issues owned by this check.
 
  @param apiBaseUrl - GitHub API base URL
- 
+
  @param repository - repository in owner/name form
- 
+
  @param token - workflow token
 
  @returns owned open issues in listing order
@@ -231,9 +181,7 @@ async function openOwnedIssues({
         return issue !== NOT_AN_ISSUE;
       },);
     for (const issue of pageIssues) {
-      // oxlint-disable-next-line stylistic/chain-per-line -- two checks read one issue.
-      if ((issue.pull_request === undefined)
-        && issue.body.includes(README_RECORDINGS_ISSUE_MARKER,))
+      if (isOwnedIssue(issue,))
         owned.push(issue,);
     }
     if (answer.length < 100)
@@ -246,16 +194,17 @@ async function openOwnedIssues({
  Updates or closes the one weekly recordings issue.
 
  @param report - weekly recording check report
- 
+
  @param repository - repository in owner/name form
- 
+
  @param token - workflow token
- 
+
  @param apiBaseUrl - GitHub API base URL
 
  @returns which action was taken and the issue number when one was touched
 
- @throws Error when the GitHub API refuses a request or the options are empty
+ @throws Error when the token is not the workflow bot's, the GitHub API
+   refuses a request, or the options are empty
 
  @example
  ```ts
@@ -279,6 +228,10 @@ export async function updateRecordingsIssue({
       'GITHUB_REPOSITORY is required to update the recordings issue',
     );
   }
+  await assertWorkflowBotToken({
+    apiBaseUrl,
+    token,
+  },);
   /**
    Open issues owned by this check.
    */

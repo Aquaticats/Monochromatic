@@ -39,6 +39,10 @@ export {
   type CastDifference,
 } from './compare.ts';
 export {
+  environmentWithoutGithubToken,
+  GITHUB_TOKEN_VARIABLE,
+} from './child-environment.ts';
+export {
   stageCliDependencies,
 } from './cli-dependencies.ts';
 export {
@@ -134,6 +138,8 @@ export {
 } from './recordings-replay.ts';
 export {
   DEFAULT_GITHUB_API_BASE_URL,
+} from './recordings-issue-api.ts';
+export {
   updateRecordingsIssue,
   type RecordingsIssueUpdate,
   type UpdateRecordingsIssueOptions,

@@ -8,6 +8,9 @@ records the shell, and scenario keys travel through the outer pseudo-terminal
 into asciinema's input.
  */
 
+import {
+  environmentWithoutGithubToken,
+} from './child-environment.ts';
 import { RecordingEnvironmentError, } from './errors.ts';
 import {
   INVENTED_IDENTITY,
@@ -254,7 +257,7 @@ export function createNodePtySpawner(): PtySpawner {
         cols: options.cols,
         rows: options.rows,
         cwd: options.cwd,
-        env: { ...options.env, },
+        env: environmentWithoutGithubToken(options.env,),
       },
     );
     return {
@@ -346,7 +349,7 @@ export async function runScenarioInContainer({
       castPath,
     },),
     cwd: INVENTED_IDENTITY.home,
-    env: stringEnvironmentOf(process.env,),
+    env: stringEnvironmentOf(environmentWithoutGithubToken(process.env,),),
     cols: scenarioColumns(scenario,),
     rows: scenarioRows(scenario,),
   },);

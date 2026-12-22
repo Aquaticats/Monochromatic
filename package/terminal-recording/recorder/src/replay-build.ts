@@ -12,6 +12,9 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  environmentWithoutGithubToken,
+} from './child-environment.ts';
+import {
   RecordingBuildError,
 } from './errors.ts';
 import type {
@@ -59,7 +62,7 @@ async function runReplayBuildStep({
     [...step.arguments,],
     {
       cwd,
-      env: process.env,
+      env: environmentWithoutGithubToken(process.env,),
       stdio: [
         'ignore',
         'pipe',

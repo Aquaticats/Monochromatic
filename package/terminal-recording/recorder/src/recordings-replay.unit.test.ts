@@ -58,6 +58,29 @@ async function failureOf(action: () => Promise<unknown>,): Promise<string> {
 }
 
 /**
+ Sets `GITHUB_TOKEN` for an async test scope and restores it after.
+
+ @param value - temporary token value
+
+ @returns async disposable restoring the previous value
+ */
+function githubTokenScope(value: string,): AsyncDisposable {
+  /**
+   Previous token value before this scope.
+   */
+  const previous = process.env.GITHUB_TOKEN;
+  process.env.GITHUB_TOKEN = value;
+  return {
+    async [Symbol.asyncDispose](): Promise<void> {
+      if (previous === undefined)
+        delete process.env.GITHUB_TOKEN;
+      else
+        process.env.GITHUB_TOKEN = previous;
+    },
+  };
+}
+
+/**
  Builds a minimal asciicast-v3 text.
 
  @param output - whole recorded output text
@@ -317,6 +340,7 @@ function resultFor(
 
 await describe({
   name: '',
+  concurrency: 1,
   children: [
     describe({
       name: parseReplayManifest.name,
@@ -559,6 +583,73 @@ await describe({
               castPath,
               'utf8',
             ),).toBe(text,);
+          },
+        },),
+        it({
+          name: 'gives build steps an environment without GITHUB_TOKEN',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-build-environment-',
+              ),
+            );
+            /**
+             File where the build step records whether it saw the token.
+             */
+            const tokenReportPath = join(
+              directory.path,
+              'token-presence.txt',
+            );
+            await using environmentScope = githubTokenScope('planted-github-token',);
+            expect(environmentScope,).toBeDefined();
+            /**
+             Cast text shared by the committed file and the replay.
+             */
+            const text = castText('build environment\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/env/cli',
+              scenarios: [
+                [
+                  'demo',
+                  text,
+                ],
+              ],
+              manifest: manifestFor({
+                buildArguments: [
+                  '-e',
+                  "const fs = require('node:fs'); fs.writeFileSync(process.argv.at(-1), process.env.GITHUB_TOKEN === undefined ? 'unset' : 'set');",
+                  tokenReportPath,
+                ],
+              },),
+            },);
+            /**
+             Replay report after the build step ran.
+             */
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              recorderBundlePath: join(
+                directory.path,
+                'recorder.mjs',
+              ),
+              stagingRoot: join(
+                directory.path,
+                'staging',
+              ),
+              environment: fakeEnvironment(new Map([
+                [
+                  'demo.cast',
+                  text,
+                ],
+              ],),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(report.results[0]?.kind,).toBe('match',);
+            expect(await readFile(
+              tokenReportPath,
+              'utf8',
+            ),).toBe('unset',);
           },
         },),
         it({
