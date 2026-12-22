@@ -690,3 +690,36 @@ impl SnapshotDestroyDevice for OneDestroy {
         return Ok(None);
     }
 }
+
+/// An older blocked answer must not recreate a debt another cleanup has already paid.
+#[test]
+fn a_blocked_answer_keeps_a_concurrently_retired_record_absent() {
+    let (common, folder) = a_folder("retired-during-block");
+    let record: OriginCleanupRecord = an_owed_record();
+    let path = folder.publish(&record).expect("the record is written");
+    let pending: PendingOrigins =
+        PendingOrigins::before_command(common.as_path()).expect("the record was listed");
+    let answer: LookAnswer =
+        pending.attempt_records(&|read: &OriginCleanupRecord| -> super::CleanupOutcome {
+            assert_eq!(read, &record);
+            folder.remove(OWN).expect("another command retired the listed record");
+            let older: OriginCleanupRecord = an_owed_record().blocked(
+                CleanupBlock {
+                    reason: BlockReason::Dependency,
+                    errno: 0,
+                    clones: 1,
+                    holds: 0,
+                },
+                NOW,
+            );
+            return super::CleanupOutcome::Blocked {
+                record: Box::new(older),
+                detail: String::from("1 clone(s) pin the snapshot"),
+            };
+        });
+    assert!(!path.try_exists().expect("the entry can be checked"), "{answer:?}");
+    assert!(answer.lines.is_empty(), "{answer:?}");
+    assert_eq!(answer.blocked, 0, "{answer:?}");
+    assert_eq!(answer.refused, 0, "{answer:?}");
+    std::fs::remove_dir_all(common).expect("remove the fixture");
+}
