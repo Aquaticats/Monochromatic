@@ -3,3 +3,136 @@
 //! Checks the shape and ownership of the mutation inputs. Campaigns remain on hold under issue 6359.
 //! See the accepted comparison and removal protocol in
 //! `doc/planning/git-policy-cli-typescript-to-rust.md`.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `planted_evidence_outcome.rs`:
+//!   Verdicts of one planted guard removal read from nextest output.
+//! - `planted_evidence_error.rs`:
+//!   Refusal names,
+//!   messages and Node codes for planted evidence operations.
+//! - `planted_evidence_record.rs`:
+//!   Control definitions,
+//!   the controls digest and key and the passed record shape.
+//! - `planted_evidence_record_write.rs`:
+//!   Atomic record writing and the bounded GNU coreutils sync step.
+//! - `planted_evidence_manifest_obligations.rs`:
+//!   Obligation field reading and canonical identity.
+//! - `planted_evidence_manifest.rs`:
+//!   Manifest presentation and start evidence states.
+//! - `planted_evidence_unit_state.rs`:
+//!   Whether a unit state is the exact running invocation a campaign deferred to.
+//! - `planted_evidence_key_parts.rs`:
+//!   Campaign directory key parts from controls,
+//!   runner identity and normalized limits.
+//! - `planted_evidence_proof.rs`:
+//!   Finding a record that proves the planted controls passed on an image.
+//! - `planted_evidence_obligation.rs`:
+//!   The validation record and campaign finalization refusal.
+//! - `planted_evidence_obligation_validation.rs`:
+//!   Validating deferred obligations against records and unit inspection.
+//! - `planted_evidence_ensure.rs`:
+//!   Deciding whether a campaign skips,
+//!   defers or runs and records its planted controls.
+
+/// Verdict of one planted guard removal read from nextest output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { judgePlantedRun } from './native-planted-controls-outcome.ts';
+/// ```
+pub mod planted_evidence_outcome;
+
+/// Refusal names,
+/// messages and Node codes for planted evidence operations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class NativeVerificationError extends Error {}
+/// ```
+pub mod planted_evidence_error;
+
+/// Planted controls,
+/// their digest and key,
+/// and the passed record shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as record from './native-planted-controls-record.ts';
+/// ```
+pub mod planted_evidence_record;
+
+/// Atomic record writing and the bounded GNU coreutils sync step.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeFileAtomically, writePlantedControlsRecord } from './native-planted-controls-record.ts';
+/// ```
+pub mod planted_evidence_record_write;
+
+/// Obligation field reading and canonical identity.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { obligationOf, obligationIdentity } from './native-planted-controls-manifest.ts';
+/// ```
+pub mod planted_evidence_manifest_obligations;
+
+/// Manifest presentation and start evidence states.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { manifested, startEvidenceOf, exists } from './native-planted-controls-manifest.ts';
+/// ```
+pub mod planted_evidence_manifest;
+
+/// Whether a unit state is the exact running invocation a campaign deferred to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isInvocationRunning } from './native-planted-controls-unit.ts';
+/// ```
+pub mod planted_evidence_unit_state;
+
+/// Campaign directory key parts from controls,
+/// runner identity and normalized limits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { campaignKeyParts } from './native-planted-controls-key-parts.ts';
+/// ```
+pub mod planted_evidence_key_parts;
+
+/// Finding a record that proves the planted controls passed on an image.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { passingPlantedControls } from './native-planted-controls-proof.ts';
+/// ```
+pub mod planted_evidence_proof;
+
+/// The validation record and campaign finalization refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { describeValidation, assertNotUnmet } from './native-planted-controls-obligation.ts';
+/// ```
+pub mod planted_evidence_obligation;
+
+/// Validating deferred obligations against records and unit inspection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { validatePlanted, earlierPassOwes } from './native-planted-controls-obligation.ts';
+/// ```
+pub mod planted_evidence_obligation_validation;
+
+/// Deciding whether a campaign skips,
+/// defers or runs and records its planted controls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensurePlantedControls } from './native-planted-controls-ensure.ts';
+/// ```
+pub mod planted_evidence_ensure;
