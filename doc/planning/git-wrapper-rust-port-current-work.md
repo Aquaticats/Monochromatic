@@ -87,6 +87,56 @@ The active `test.unit` dependency in `3af15d15c18` runs the Rust check against t
 The explicit result handling in `13a3becd6c4` passed Clippy and all four nextest checks with zero skips.
 These results record implementation work and cite no new owner acceptance.
 
+## Release guard removal at 2026-12-21T22:15:15-05:00
+
+The last state with the TypeScript release test was `bf20eb7acf5`.
+Codex checked the incoming references,
+committed the test mapping and removed `bin/native-release-bins.unit.test.ts` in `2c38ce7c745`.
+The package type check, file enforcement and the four Rust comparisons passed after removal.
+One original file is retired.
+A new TypeScript test for the active push observer is also in scope until ported.
+
+## Concurrent checks at 2026-12-21T22:27:04-05:00
+
+The [original catalog and reports][seed-results] preserve all 39 scenarios on each chosen seed.
+[Issue 7161][concurrent-defects] tracks failures in the running TypeScript suite that the port must address.
+The service writes a push ID with the object name and a digest of the branch name.
+The observer treated the suffix as part of the object name.
+Codex reproduced the mismatch for both settled and claimed jobs,
+then corrected the reader and checked missing,
+duplicated and foreign work.
+
+In a live replay the client exited with the job still pending while a maintenance item had been claimed.
+The updated observer waits for the service to claim the push or reach a terminal state.
+In a focused seed `0` run both service kills passed through the full claim lease.
+The elapsed times were 120,541 ms with a follow-up and 120,408 ms without another wake.
+
+The caller could run a test editor via `env node`.
+Git failed to start the same editor with `env: 'node': Permission denied`.
+The same Git invocation passed when its test script named the container's Node executable.
+The suite now uses the interpreter that started it and retains the start of the diagnostic.
+Codex verified the editor trailer,
+branch switch and both foreign lock checks.
+Killing an editor now reaches each intended marker and exposed leftover scratch directories.
+These findings still require a complete run after repairs.
+
+## Combining sidecar behavior at 2026-12-21T22:49:50-05:00
+
+Pi supplied Rust ports of the base image functions, trace miner, gate proof and gate verdict readers.
+Codex replaced the extra hash code with the wrapper's digest and lowercase encoder.
+The integrated trace and gate runs at `c379c678752` each passed 43 tests.
+Their executable callers still need the complete failure and cleanup checks.
+
+Pi supplied the concurrent invariant checks and shared container arguments.
+The combined concurrent sidecar passed 60 tests after integration.
+The shared container code passed 63 mutation engine tests and all 43 Git container checks.
+Codex removed the disconnected copy and checked the generated locks, sidecar builds and file enforcement.
+No mutation campaign ran.
+No owner acceptance of the implementation is recorded.
+
+[seed-results]: ../../package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/before-repair/README.md
+[concurrent-defects]: https://github.com/Aquaticats/Monochromatic/issues/7161
+
 [issue]: https://github.com/Aquaticats/Monochromatic/issues/6360
 [scope]: ../decision/git-wrapper-typescript-port-and-current-scope.md
 [plan]: git-policy-cli-typescript-to-rust.md

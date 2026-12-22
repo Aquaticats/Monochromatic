@@ -51,7 +51,10 @@ Use a fresh run for verification because a running guard retains the source it c
 
 The [current Rust port](../planning/git-wrapper-rust-port-current-work.md) covers all of issue 6360.
 The [original answer](../decision/git-wrapper-typescript-port-and-current-scope.md) includes the recommended choices.
-Capture the reference fixtures and build the sidecars before deleting any TypeScript.
+The release list guard is on Rust.
+Check every other caller against the current graph and both sets of fixtures before its old source goes.
+[The original concurrent suite](https://github.com/Aquaticats/Monochromatic/issues/7161) had failures on every seed.
+Correct the observations and actual cleanup defects before comparing Rust scenario by scenario.
 Keep the separate mutation campaign hold and native platform holds.
 
 #### Check delivery and ordinary use
@@ -72,21 +75,24 @@ Keep the separate mutation campaign hold and native platform holds.
 - **Finish the Pi helper checks.**
   The [guest and Pi checks][shared-commands] cover guest commands and the configuration part of issue 624.
   Codex verified the shared message readers and the active goal verifier.
-  Implement the [spawn launch and delivery choices](../planning/the-pi-and-claude-spawn-commands.md) for issue 625.
-  The redundant spawn links have been removed.
-  Stop the hooks creating them and test separate counters and completion delivery.
+  Both hosts use the [shared launch and delivery code](../planning/the-pi-and-claude-spawn-commands.md).
+  Check the final race controls and the deployed commands for issue 625.
+  The hooks no longer create the removed home links.
   Keep the owner decisions about the decryption and response deadlines separate from issue 6556.
   The [launcher plan][pi-limits] describes the current command lookup for issue 470.
   Use pnpm's workspace command and the file-enforcer shell path.
   Create no launcher link in the home directory.
+  The feature branch has passed the disposable rollback and failed-launch checks.
+  Check controller loss, stale units and the installed runtime before completing activation.
   Both cost-dismissal writers remain off after the checks for issues 3583 and 3584.
 - **Verify Git cleanup and commit retries.**
   The [recovery checks][retries] cover the rewound merge, queued removal, mount reply and prepared pointer.
   The [installed checks][repairs] used disposable repositories for issues 6387 and 7155.
   Check an ordinary project occurrence before closing either issue.
-  The delegated route now records ignored entries.
-  The built command missed caller-supplied ignore rules in both binary cases at `2f6490d73a8`.
-  Check the recording on a failed destroy handed to the service before releasing issue 7159.
+  The installed release records ignored entries for issue 7159.
+  Check ordinary use with caller-specific exclusions.
+  The [held backup push](https://github.com/Aquaticats/Monochromatic/issues/7160) reached a live Pi cleanup.
+  Verify the working directory fix in the release and on ordinary worktree removal.
 - **Check Pi use after the router change.**
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
   Keep using the [post-merge start][pi-start] after driver changes.
