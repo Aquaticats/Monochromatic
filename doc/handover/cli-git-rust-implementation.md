@@ -55,7 +55,7 @@ The release list guard is on Rust.
 The wrapper has 813 TypeScript files as of `ec6b6c876e6`,
 including the new [concurrent suite checks](https://github.com/Aquaticats/Monochromatic/issues/7161).
 All required TypeScript seeds have passing reference reports.
-Check the retained commit against actual branch reachability and its value at recovery.
+The retained commit checks now cover branch reachability and its value at recovery.
 Compare the Rust scenarios against the captured reports and account for each name before removing old code.
 Check every other caller against the current graph and both sets of fixtures before its old source goes.
 Keep the separate mutation campaign hold and native platform holds.
@@ -96,7 +96,11 @@ Keep the separate mutation campaign hold and native platform holds.
   Check ordinary use with caller-specific exclusions.
   The [held backup push](https://github.com/Aquaticats/Monochromatic/issues/7160) reached a live Pi cleanup.
   The linked backup now passes the held upload and server tests.
-  Check the release and ordinary worktree removal after publication.
+  The ordinary release passed with a missing global configuration file.
+  Check the separate failure with `GIT_CONFIG_GLOBAL=/dev/null`.
+  The [late mount][late-mount] still needs the corrected removal in the installed wrapper.
+  Keep the unproved clone in place until identity and contents have been checked.
+  Its registration lock belongs to the wrapper.
   The conditional include, staged LFS input and changed working file controls failed before the repairs
   and passed in `7080bf83995`.
 - **Check Pi use after the router change.**
@@ -105,6 +109,7 @@ Keep the separate mutation campaign hold and native platform holds.
 - **Keep the separate sign-off hold on issue 6376.**
   Codex checked the [scheduled passes][cargo-pass] on the installed release.
 
+[late-mount]: https://github.com/Aquaticats/Monochromatic/issues/7170
 [shared-commands]: ../planning/sharing-guest-operations-and-pi-configuration-across-commands.md
 [pi-limits]: ../planning/pi-resource-limited-execution.md
 [retries]: ../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md

@@ -363,3 +363,54 @@ A live retry took 2.30 to 2.45 times the adjacent empty control,
 adding 23.802 to 26.570 ms.
 The ignored draft stayed byte-identical throughout.
 These measurements do not estimate the cost of a complete production merge.
+
+## Keep the original proof and isolate failures at 2026-12-22T01:47:13-05:00
+
+Codex reproduced [loss of a draft on a retry][draft7162] in the encrypted guest.
+The controlled add waited after capture,
+a commit changed the source checkout before its snapshot,
+and the test wrote a draft to the mounted working folder and the copied Git folder.
+At `01c5096cb7e` the first read after retry returned `None`.
+The retry had recorded the edited tree as its own evidence.
+In `986d6e351f1` the retry carries forward the proof taken at first mount.
+It compares against that proof before a held or ordinary retry and before fallback.
+An additional old record is checked before rollback.
+The corrected guest preserved both drafts.
+Checking the existing proof also removes the need to capture a new digest on the ordinary refusal path.
+
+The owner chose “Keep automatic rollback of untouched clones.
+Retain the current scans and their cost while looking for a cheaper way to prove no files changed.”
+A prepared exchange can still publish its pointer.
+If proof is missing,
+the wrapper keeps the clone.
+Commands in a healthy checkout can continue,
+including when they share the repository.
+A direct target in the copied tree or its unfinished registration needs the recovery and stays protected.
+See [the installed checks][installed131] for the release and [the rationale][faults131] for the rule.
+
+## Removal after the mount arrives late at 2026-12-22T01:47:13-05:00
+
+A real Pi add exceeded its wait for the mount.
+The handler mounted the correct dataset while the binding still read `phase=cloned`.
+On [issue 7170][late7170] the advised removal reached Git,
+which refused to remove the wrapper's own locked registration.
+Codex reproduced the refusal in `3438e629c89` after saving an untracked draft elsewhere.
+In `7a36012cbec` the slot classifier accepts the exact mount for the recorded clone.
+The managed removal still checks lineage and reads the mount again.
+An unforced removal must keep the draft.
+One force can pass the cleanliness check,
+so first copy any wanted files elsewhere and verify the copy.
+
+Codex checked all 79 selected slot and removal tests.
+On a reused guest,
+a branch left behind still named the commit of a different run and the tracked file held 30 bytes.
+The retry tests recreate their own branches and start at the fixture commit.
+The overwrite test now changes the actual bytes without changing length.
+The guest passed both repeated capture cases,
+the unforced refusal followed by a single forced removal and the same-length overwrite.
+The correction has no recorded owner acceptance.
+
+[draft7162]: https://github.com/Aquaticats/Monochromatic/issues/7162
+[installed131]: ../../package/git-policy/cli/doc/checks-of-the-installed-merge-and-worktree-repairs-2026-12-21.md
+[faults131]: ../philosophy/agents.md#what-a-fault-can-affect
+[late7170]: https://github.com/Aquaticats/Monochromatic/issues/7170
