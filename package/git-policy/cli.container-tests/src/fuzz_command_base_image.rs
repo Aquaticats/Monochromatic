@@ -34,7 +34,8 @@ use crate::fuzz_command_process::{
 use std::time::Duration;
 
 /// What:
-///  Milliseconds the base image pull may run before it is stopped: 120,000.
+///  Milliseconds the base image pull may run before it is stopped:
+///  120,000.
 /// Why:
 ///  The TypeScript bound was measured from a cold pull and stays under the campaign's fuzzing allowance.
 ///
@@ -44,7 +45,8 @@ use std::time::Duration;
 /// ```
 pub const BASE_IMAGE_PULL_DEADLINE_MILLISECONDS: u64 = 120_000;
 /// What:
-///  Milliseconds the image ID read may run before it is stopped: 60,000.
+///  Milliseconds the image ID read may run before it is stopped:
+///  60,000.
 /// Why:
 ///  The read touches only the local image store and has its own measured bound.
 ///

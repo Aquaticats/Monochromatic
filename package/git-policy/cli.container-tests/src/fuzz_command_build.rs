@@ -121,7 +121,8 @@ pub fn build_image_from(
 }
 
 /// What:
-///  Run `cargo vendor`, rewrite its configuration and copy the build inputs.
+///  Run `cargo vendor`,
+///  rewrite its configuration and copy the build inputs.
 /// Why:
 ///  The build image has no network and must resolve only the vendored Cargo sources.
 ///

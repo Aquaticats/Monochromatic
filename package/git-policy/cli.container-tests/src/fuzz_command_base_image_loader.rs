@@ -18,7 +18,8 @@ use crate::fuzz_command_process::{
 /// Import the loader deadline duration.
 use std::time::Duration;
 
-/// Milliseconds one loader run may take: 10,000.
+/// Milliseconds one loader run may take:
+/// 10,000.
 const LOADER_TIMEOUT_MILLISECONDS: u64 = 10_000;
 /// The glibc loader paths tried in order.
 const LOADER_PATHS: [&str; 2] = [

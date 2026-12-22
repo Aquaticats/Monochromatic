@@ -59,9 +59,11 @@ use std::path::Path;
 use std::time::Duration;
 
 /// What:
-///  How much of the end of each stream is searched for final statistics: 256 KiB.
+///  How much of the end of each stream is searched for final statistics:
+///  256 KiB.
 /// Why:
-///  A long campaign log never loads whole; only its tail carries the final count.
+///  A long campaign log never loads whole;
+///  only its tail carries the final count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

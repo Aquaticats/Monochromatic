@@ -35,7 +35,8 @@ pub trait FuzzCommandOutput {
 }
 
 /// What:
-///  Write one line to stdout, adding its newline.
+///  Write one line to stdout,
+///  adding its newline.
 /// Why:
 ///  `console.log` always ends the line and the captured streams rely on that.
 ///
@@ -52,7 +53,8 @@ pub fn stdout_line(
 }
 
 /// What:
-///  Write one line to stderr, adding its newline.
+///  Write one line to stderr,
+///  adding its newline.
 /// Why:
 ///  `console.warn` always ends the line and warnings precede the error sentence.
 ///

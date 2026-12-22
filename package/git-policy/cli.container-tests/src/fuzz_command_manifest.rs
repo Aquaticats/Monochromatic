@@ -47,7 +47,8 @@ struct CampaignManifest {
     compiler_version: String,
     /// Every registered target name in registration order.
     targets: Vec<&'static str>,
-    /// Sanitizer named by the capture: address.
+    /// Sanitizer named by the capture:
+    /// address.
     sanitizer: &'static str,
     /// Largest generated input in bytes.
     max_input_bytes: u32,

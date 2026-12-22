@@ -71,7 +71,8 @@ use crate::fuzz_command_run::{
 use crate::fuzz_command_manifest::manifest_json_text;
 /// Import recursive copy for the build-only binary copy.
 use crate::fuzz_options_copy_entry::copy_tree;
-/// Import filesystem calls for scratch, output and evidence folders.
+/// Import filesystem calls for scratch,
+/// output and evidence folders.
 use std::fs;
 /// Import borrowed and owned path types.
 use std::path::{

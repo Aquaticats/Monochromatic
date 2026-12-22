@@ -152,7 +152,8 @@ impl fmt::Display for FuzzCommandError {
     /// What:
     ///  Write the refusal sentence without the class prefix.
     /// Why:
-    ///  Callers that already print a name, or tests that compare messages,
+    ///  Callers that already print a name,
+    ///  or tests that compare messages,
     ///  read the sentence alone.
     ///
     /// In TS you'd write (pseudocode):
