@@ -89,6 +89,7 @@ use git_policy_cli_e2e::concurrent_repository_model::{
     RepositoryWorktree,
     ScenarioService,
     ScenarioServiceBinding,
+    SeedFile,
 };
 
 /// Import the async future and pinned pointer types for the stub binder.
@@ -210,6 +211,37 @@ impl ScenarioServiceBinding for RecordingBinder {
                 .expect("the binder call list locks")
                 .push(git_dir.to_path_buf());
             return Ok(());
+        });
+    }
+}
+
+/// What:
+///  A failing service binding that reports a chosen error.
+/// Why:
+///  Repository creation must propagate a bind failure before installing tools.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const service = { runtime, async bind() { throw new Error('service bind failed'); } };
+/// ```
+struct FailingBinder;
+
+impl ScenarioServiceBinding for FailingBinder {
+    /// What:
+    ///  Reject the bind call with a fixed boundary error text.
+    /// Why:
+    ///  The test checks that creation stops and returns the exact failure.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// throw new Error('service bind failed');
+    /// ```
+    fn bind<'a>(
+        &'a self,
+        _git_dir: &'a Path,
+    ) -> Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>> {
+        return Box::pin(async move {
+            return Err("service bind failed".to_owned());
         });
     }
 }
@@ -429,4 +461,53 @@ async fn repository_setup_rejects_empty_seed_with_captured_error() {
         .as_str()
         .expect("captured rejection message");
     assert_eq!(normalize_text(&error, root), expected);
+}
+
+/// What:
+///  Check that a service bind failure stops repository creation before tools install.
+/// Why:
+///  The binding is injectable,
+///  and its refusal must reach the caller with no installed helpers left behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await expect(createScenarioRepository({ root, options, service: failingService })).rejects.toThrow('service bind failed');
+/// ```
+#[tokio::test]
+async fn repository_setup_propagates_service_bind_failure() {
+    let fixture_root = fresh_fixture_root();
+    let root: &Path = fixture_root.root.as_path();
+    let runtime: PathBuf = root.join("service-runtime");
+    fs::create_dir_all(&runtime).expect("the service runtime directory is made");
+    let options: RepositoryOptions = RepositoryOptions {
+        worktree: RepositoryWorktree::Main,
+        hooks: RepositoryHooks::None,
+        hook_events: Vec::new(),
+        hook_mode: None::<RepositoryHookMode>,
+        signing: false,
+        editor_trailer: None,
+        after_commit_records: None,
+        seed_files: vec![SeedFile {
+            path: "seed.txt".to_owned(),
+            bytes: b"seed".to_vec(),
+        }],
+    };
+    let service: ScenarioService = ScenarioService { runtime };
+    let harness: DisposableCommandHarness = DisposableCommandHarness;
+    let sources: HelperProgramSources = helper_program_sources();
+    let error: String = create_scenario_repository(
+        &harness,
+        root,
+        options,
+        service,
+        &FailingBinder,
+        &sources,
+    )
+    .await
+    .expect_err("a rejected service bind fails repository creation");
+    assert_eq!(error, "service bind failed");
+    assert!(
+        installed_tools_map(root).is_empty(),
+        "no helper is installed after a bind refusal"
+    );
 }
