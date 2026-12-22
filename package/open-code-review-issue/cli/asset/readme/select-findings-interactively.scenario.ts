@@ -12,9 +12,9 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
+ Prompt of the recorded shell inside the invented project folder.
  */
-const PROMPT = 'recorder@recording:~$ ';
+const PROMPT = 'recorder@recording:~/Projects/example-project$ ';
 
 /**
  Invented repository destination the stand-in GitHub answers for.
@@ -22,20 +22,15 @@ const PROMPT = 'recorder@recording:~$ ';
 const REPOSITORY = 'https://github.com/example/review-demo';
 
 /**
- Logger fallback notice from issue 7174, which can land inside the prompt line
- while it redraws.
- */
-const LOGGER_NOTICE =
-  'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
-
-/**
- Startup that exposes the executable TypeScript stand-in as `gh` on PATH.
+ Startup that exposes the executable TypeScript stand-in as `gh` on PATH and
+ enters the invented project folder.
  */
 const HOME_BASHRC = [
   'mkdir --parents "$HOME/bin"',
   'ln --symbolic --force -- "$HOME/standin-gh.ts" "$HOME/bin/gh"',
   'chmod u+x "$HOME/standin-gh.ts"',
   'export PATH="$HOME/bin:$PATH"',
+  'cd "$HOME/Projects/example-project"',
   '',
 ].join('\n',);
 
@@ -46,15 +41,7 @@ const scenario: Scenario = {
   name: 'select-findings-interactively',
   title: 'open-code-review-issue lets you choose findings and confirm before creating',
   columns: 100,
-  rows: 28,
-  knownDefectLines: [
-    {
-      issue: 7_174,
-      text: LOGGER_NOTICE,
-      maxOccurrences: 1,
-      embedded: true,
-    },
-  ],
+  rows: 26,
   sampleFiles: [
     {
       path: '.bashrc',
@@ -65,8 +52,12 @@ const scenario: Scenario = {
       from: 'standin-gh.ts',
     },
     {
-      path: 'review.json',
+      path: 'Projects/example-project/review.json',
       from: 'files/ocr-review.json',
+    },
+    {
+      path: 'Projects/example-project/node_modules/sample-installed-package.js',
+      content: "export const installed = 'sample';\n",
     },
   ],
   steps: [

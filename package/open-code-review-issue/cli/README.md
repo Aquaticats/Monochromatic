@@ -41,15 +41,17 @@ Create the ordinary finding and withhold the security finding:
 </picture>
 </a>
 
-Choose findings interactively,
-with ordinary and security findings in separate pickers and a final confirmation before creation:
+Choose findings interactively in an invented project folder with a `node_modules` folder,
+as a project has,
+so the logger notice does not appear there;
+ordinary and security findings are in separate pickers and a final confirmation comes before creation:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/select-findings-interactively.cast">
 <picture>
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/select-findings-interactively-still-light.svg">
-<img src="asset/readme/select-findings-interactively-animated-light.svg" width="1024" height="640" alt="Terminal recording: open-code-review-issue shows review.json, lets you confirm the ordinary finding, leave the security finding unchecked, and confirm the batch before the issue is created.">
+<img src="asset/readme/select-findings-interactively-animated-light.svg" width="1024" height="596" alt="Terminal recording: open-code-review-issue shows review.json, lets you confirm the ordinary finding, leave the security finding unchecked, and confirm the batch before the issue is created.">
 </picture>
 </a>
 
@@ -57,7 +59,7 @@ with ordinary and security findings in separate pickers and a final confirmation
 each run in a folder with no `node_modules` in it or above it prints a `logger file sink:` notice,
 the same internal notice other commands built on the shared logger show,
 and nothing is wrong when you see it.
-During an interactive prompt the notice can land inside a prompt line while that prompt redraws
+In an interactive run the notice can land inside a prompt line while that prompt redraws
 ([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 
 ## Safety model

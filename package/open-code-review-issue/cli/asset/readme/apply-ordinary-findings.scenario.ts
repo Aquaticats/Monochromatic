@@ -21,12 +21,6 @@ const PROMPT = 'recorder@recording:~$ ';
 const REPOSITORY = 'https://github.com/example/review-demo';
 
 /**
- Logger fallback notice from issue 7174, correct anywhere in the start output.
- */
-const LOGGER_NOTICE =
-  'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
-
-/**
  Startup that exposes the executable TypeScript stand-in as `gh` on PATH.
  */
 const HOME_BASHRC = [
@@ -45,14 +39,6 @@ const scenario: Scenario = {
   title: 'open-code-review-issue creates ordinary findings and withholds security findings',
   columns: 100,
   rows: 20,
-  knownDefectLines: [
-    {
-      issue: 7_174,
-      text: LOGGER_NOTICE,
-      maxOccurrences: 1,
-      embedded: true,
-    },
-  ],
   sampleFiles: [
     {
       path: '.bashrc',
