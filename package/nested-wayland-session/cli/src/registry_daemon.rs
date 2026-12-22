@@ -322,7 +322,12 @@ impl RegistryDaemon {
         //           and adds the helper path to a failure.
         // Why:      The session's error must name both the helper and the program it tried.
         let registryd_pid = with_message(
-            receive_helper_pid(stdout, &mut daemon.supervisor, &mut daemon.control),
+            receive_helper_pid(
+                stdout,
+                &mut daemon.supervisor,
+                &mut daemon.control,
+                REGISTRYD_NAME,
+            ),
             format_args!("starting {REGISTRYD_NAME} from {}", program.display()),
         )?;
         daemon.registryd_pid = registryd_pid;
@@ -484,26 +489,28 @@ impl Drop for RegistryDaemon {
 /// Reads the helper process number from the supervisor's stdout with a bound.
 ///
 /// What:
-///      `fn receive_helper_pid(stdout: ChildStdout, supervisor: &mut Child) -> Result<u32>`.
+///      `pub(crate) fn receive_helper_pid(stdout: ChildStdout, supervisor: &mut Child, control: &mut Option<OwnedFd>, helper_name: &str) -> Result<u32>`.
 ///  Runs the line read on a helper thread and waits up to `BUS_STEP_BOUND`.
 /// Why:
-///       A supervisor that never answers must not block session startup forever.
+///       A supervisor that never answers must not block session startup forever,
+///  and the same read serves every supervised helper.
 ///
 /// # Errors
 ///
 /// Fails when the reader thread cannot be started or panics,
 ///  when no line arrives in time,
 ///  or when the line is not a decimal process number.
-fn receive_helper_pid(
+pub(crate) fn receive_helper_pid(
     stdout: ChildStdout,
     supervisor: &mut Child,
     control: &mut Option<OwnedFd>,
+    helper_name: &str,
 ) -> Result<u32> {
     // What:     `mpsc::sync_channel(1)` creates a bounded channel holding one result.
     // Why:      The reader thread sends exactly one line or error.
     let (sender, receiver) = mpsc::sync_channel(1);
     let reader = std::thread::Builder::new()
-        .name("registryd-process-number".to_owned())
+        .name("helper-process-number".to_owned())
         .spawn(move || {
             let mut line = String::new();
             let read = BufReader::new(stdout).read_line(&mut line);
@@ -525,7 +532,7 @@ fn receive_helper_pid(
         if reader.join().is_err() {
             warn!("the helper process-number reader panicked during cleanup");
         }
-        bail!("{REGISTRYD_NAME} did not report its process number in time: {error}")
+        bail!("{helper_name} did not report its process number in time: {error}")
     }
     let read_result = received.context("receiving the helper process number")?;
     if reader.join().is_err() {
@@ -538,14 +545,14 @@ fn receive_helper_pid(
     // Why:      Process numbers are positive 32-bit integers on Linux.
     return match trimmed.parse::<u32>() {
         Ok(pid) => Ok(pid),
-        Err(error) => bail!("no {REGISTRYD_NAME} process number in {trimmed:?}: {error}"),
+        Err(error) => bail!("no {helper_name} process number in {trimmed:?}: {error}"),
     };
 }
 
 /// Stops a supervisor started before the `RegistryDaemon` value exists.
 ///
 /// What:
-///      `fn stop_supervisor(supervisor: &mut Child)`.
+///      `pub(crate) fn stop_supervisor(supervisor: &mut Child)`.
 /// Why:
 ///       Error paths during startup must not leave the supervisor or its helper running.
 ///
@@ -556,7 +563,7 @@ fn receive_helper_pid(
 ///   supervisor.wait();
 /// }
 /// ```
-fn stop_supervisor(supervisor: &mut Child) {
+pub(crate) fn stop_supervisor(supervisor: &mut Child) {
     let deadline = Instant::now() + BUS_STEP_BOUND;
     loop {
         match supervisor.try_wait() {
@@ -585,7 +592,7 @@ fn stop_supervisor(supervisor: &mut Child) {
 /// ignoring a process that already ended.
 ///
 /// What:
-///      `fn end_process(pid: u32)`.
+///      `pub(crate) fn end_process(pid: u32)`.
 /// Why:
 ///       The fallback path kills the helper directly when its supervisor was stopped.
 ///
@@ -595,7 +602,7 @@ fn stop_supervisor(supervisor: &mut Child) {
 ///   try { process.kill(pid, 'SIGKILL'); } catch (e) { /* already gone */ }
 /// }
 /// ```
-fn end_process(pid: u32) {
+pub(crate) fn end_process(pid: u32) {
     // What:     `unsafe { libc::kill(pid as libc::pid_t, libc::SIGKILL) }` sends SIGKILL; it is
     //           unsafe because a process number could name any process the owner controls.
     // Why:      This number was reported by our own supervisor for the helper it started.

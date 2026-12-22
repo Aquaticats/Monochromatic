@@ -1643,6 +1643,33 @@ actions on objects (there is no command that invokes the default action),
 text-range and selection queries,
 and change events.
 
+### Speech capture library
+
+The library module `speech_capture` starts a private `speech-dispatcher` for tests
+without Orca and without making any sound.
+It is not wired into a command-line option or the control socket yet.
+`SpeechCapture::start` runs the host's `speech-dispatcher` on a private socket under `XDG_RUNTIME_DIR`,
+with its own configuration,
+its own log directory,
+an empty module directory,
+and only the hidden recording module from this same binary.
+`SpeechCapture::address` returns the `SPEECHD_ADDRESS` value for a client such as `spd-say`.
+The recording module holds each message for a speech-like time based on its length,
+so a second message or a cancel interrupts it instead of racing a natural end;
+it refuses `speech-dispatcher`'s server-audio mode so no audio device is opened.
+`SpeechCapture::read_since(after_sequence, quiet, timeout)` waits at least `quiet`,
+returns the records after `after_sequence` once no message is active and no event arrived for `quiet`,
+and errors at `timeout`.
+Each record carries the sequence number,
+the spoken text with `speech-dispatcher`'s wrapper and index marks removed,
+and an outcome of spoken,
+interrupted,
+or cancelled.
+A missing or exiting `speech-dispatcher` or recording module is an error that names it,
+and no helper outlives the session,
+also when the session process is killed with `SIGKILL`.
+The `test` task covers this with nextest tests that drive a private server through the real `spd-say` client.
+
 ## Control protocol
 
 ### Who can connect
