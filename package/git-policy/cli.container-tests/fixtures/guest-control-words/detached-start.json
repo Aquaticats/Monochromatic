@@ -1857,13 +1857,35 @@
       },
       "expected": {
         "outcome": {
-          "ok": false,
-          "error": {
-            "name": "Error",
-            "message": "ENOENT: no such file or directory, open '<case>/logs/guest-push-../weird.log.log'"
-          }
+          "ok": true
         },
-        "calls": [],
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/weird.log.step.sh",
+            "/shared/weird.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/weird.log.launch.sh",
+            "/shared/weird.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/../weird.log.launch.sh"
+          ]
+        ],
         "files": [
           {
             "path": "<case>/weird.log.launch.sh",

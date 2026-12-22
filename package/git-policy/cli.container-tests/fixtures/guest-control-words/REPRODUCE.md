@@ -30,6 +30,7 @@ import {
 import { homedir } from 'node:os';
 import {
   basename as posixBasename,
+  dirname,
   join,
   relative,
 } from 'node:path';
@@ -836,6 +837,7 @@ const captureDetachedStart = async (): Promise<Record<string, unknown>> => {
   ): Promise<void> => {
     const captured = await withCase(`start-${name}`, async (caseDir) => {
       forgetPreparedGuests();
+      mkdirSync(dirname(join(caseDir, 'logs', `guest-push-${input.log}.log`)), { recursive: true, mode: 0o700, });
       if (input.backendKind === 'local-beam-gcloud') {
         mkdirSync('provider-records', { recursive: true, mode: 0o700, });
         process.env.MVM_PROVIDER_RECORDS_DIR = 'provider-records';
