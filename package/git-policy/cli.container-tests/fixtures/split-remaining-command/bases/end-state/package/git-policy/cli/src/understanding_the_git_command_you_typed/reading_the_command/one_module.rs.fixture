@@ -1,0 +1,23 @@
+//! A module the plan places in the program crate, which names the library the program depends on.
+
+use monochromatic_dependent_version_bump_check::reading_a_version::version_of_a_dependency;
+
+/// One number the program names.
+pub const ONE: u8 = 1;
+
+/// A call the program makes.
+pub fn thing() {}
+
+/// The version this module asks the library for.
+pub fn version() -> u8 {
+    return version_of_a_dependency();
+}
+
+/// The controls of this module, named here because a sidecar follows its subject.
+#[path = "one_module_tests.rs"]
+mod one_module_tests;
+
+/// The published name the release keeps, as one line that calls the shared byte test, which the plan excuses.
+pub fn is_slash(byte: &u8) -> bool {
+    return crate::waits_logs_names_and_checksums_used_everywhere::reading_the_bytes::the_bytes_of_a_line::is_slash(byte);
+}

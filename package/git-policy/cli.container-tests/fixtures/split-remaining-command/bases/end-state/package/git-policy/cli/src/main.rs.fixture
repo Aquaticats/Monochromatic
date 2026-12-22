@@ -1,0 +1,4 @@
+//! The program the crate builds, which step 11 keeps as what is left.
+
+/// One number the program's own root names.
+pub const VERSION: u8 = 1;

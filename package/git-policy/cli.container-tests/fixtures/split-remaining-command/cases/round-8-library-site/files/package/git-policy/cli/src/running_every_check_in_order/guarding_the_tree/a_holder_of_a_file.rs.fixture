@@ -1,0 +1,6 @@
+//! A file the placing gives a lifted library, whose own copy of one byte test the plan excuses.
+
+/// One copy of a byte test.
+pub fn is_space(byte: &u8) -> bool {
+    return *byte == b' ';
+}

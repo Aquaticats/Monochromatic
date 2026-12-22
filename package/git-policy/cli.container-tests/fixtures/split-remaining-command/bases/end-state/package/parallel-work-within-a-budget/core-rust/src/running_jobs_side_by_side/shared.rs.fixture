@@ -1,0 +1,16 @@
+//! The module the parallel-work library's package holds, whose jobs run side by side.
+
+use sysinfo::System;
+
+use crate::LIFTED;
+
+/// How much memory the machine has, which the library reads with its own crate's dependency.
+pub fn total_memory() -> u64 {
+    let system = System::new();
+    return system.total_memory();
+}
+
+/// One number this module names, which the library's own crate root holds.
+pub fn lifted() -> u8 {
+    return LIFTED;
+}

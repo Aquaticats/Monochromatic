@@ -1,0 +1,13 @@
+//! The module the programs library's package holds.
+
+use crate::LIFTED;
+
+/// One program this module starts.
+pub fn starting_a_program() -> u8 {
+    return LIFTED;
+}
+
+/// The library's own copy of one byte test, which the plan lets a lifted library keep.
+pub fn is_space(byte: &u8) -> bool {
+    return *byte == b' ';
+}

@@ -1,0 +1,5 @@
+//! The crate root of the fix-packages-after-copying-a-folder library, which the plan lifts out of the program.
+
+/// One number this library's own files reach.
+pub const LIFTED: u8 = 1;
+pub use crate::LIFTED as LIFTED_AT_THE_ROOT;

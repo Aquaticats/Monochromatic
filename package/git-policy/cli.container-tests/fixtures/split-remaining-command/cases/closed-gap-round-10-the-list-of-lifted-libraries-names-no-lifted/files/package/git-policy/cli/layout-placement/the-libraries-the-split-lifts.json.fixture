@@ -1,0 +1,9 @@
+{
+  "lifted, in the order of the lifts": [],
+  "folded into the program": [
+    "safe-file-saving",
+    "linux-file-and-disk-calls",
+    "text-time-and-log-line-formats",
+    "talking-to-the-systemd-user-manager"
+  ]
+}

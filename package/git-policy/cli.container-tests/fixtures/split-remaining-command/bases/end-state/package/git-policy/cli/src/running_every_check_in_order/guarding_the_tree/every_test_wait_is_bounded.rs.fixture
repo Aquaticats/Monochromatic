@@ -1,0 +1,7 @@
+//! The guard that reads the ledger of child waits given no bound.
+
+/// One number the guard names.
+pub const GUARD: u8 = 1;
+
+#[path = "every_test_wait_is_bounded_tests.rs"]
+mod every_test_wait_is_bounded_tests;

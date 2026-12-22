@@ -1,0 +1,3 @@
+# The file loops the program's allow list tolerates.
+# The plan's end state leaves no finding of this rule tolerated, so this list holds no entry.
+index-item running_every_check_in_order/guarding_the_tree/a_test_target_tests.rs private-use-std::ffi::OsString

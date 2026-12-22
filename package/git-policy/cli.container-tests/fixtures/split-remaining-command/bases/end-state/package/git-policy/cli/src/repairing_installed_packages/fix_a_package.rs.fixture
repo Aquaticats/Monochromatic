@@ -1,0 +1,4 @@
+//! A module the plan places in a folder the data names no group for.
+
+/// One number this module names.
+pub const FIXED: u8 = 1;

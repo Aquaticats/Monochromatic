@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "name": "line-of-zero-count-not-done",
+      "tsCase": "a line names its round, its reading and how much was read, and never reads done on a reading of nothing",
+      "reading": {
+        "number": 6,
+        "round": "split-flat-re-exports",
+        "done": true,
+        "read": {
+          "count": 0,
+          "noun": "source files"
+        },
+        "reason": "no re-export stands outside a mod.rs"
+      },
+      "expected": "round 6 split-flat-re-exports: not done (read 0 source files; nothing was read, so nothing is proved; no re-export stands outside a mod.rs)"
+    },
+    {
+      "name": "line-of-tool-failure",
+      "tsCase": "a line names the tool that failed apart from the finding it was read with",
+      "reading": {
+        "number": 2,
+        "round": "split-oversized-files",
+        "done": false,
+        "read": {
+          "count": 3,
+          "noun": "source files"
+        },
+        "reason": "1 files are over the code-line budget: a.rs",
+        "toolFailure": "monochromatic-lint could not run rust/max-lines, so the count is unknown"
+      },
+      "expected": "round 2 split-oversized-files: not done (read 3 source files; 1 files are over the code-line budget: a.rs; its tool failed: monochromatic-lint could not run rust/max-lines, so the count is unknown)"
+    }
+  ]
+}

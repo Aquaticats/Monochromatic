@@ -3561,3 +3561,41 @@ pub mod split_file_and_library_readings_round_eleven;
 /// Why:
 ///  Follow-up bindings import every round and record from one path.
 pub mod split_file_and_library_readings;
+
+/// What:
+///  The conversions between the shared reader records and the records
+///  the crate-split round readers take.
+/// Why:
+///  The command reads the crate's sources once and hands the same walk to all
+///  thirteen rounds.
+pub mod split_remaining_command_reading_types;
+
+/// What:
+///  The whole reading of the crate split's thirteen rounds from one tree.
+/// Why:
+///  The command and its summaries count against the plan's own order.
+pub mod split_remaining_command_reading;
+
+/// What:
+///  The printed line of one round reading and the summary of a run.
+/// Why:
+///  A reading of nothing is never printed as done.
+pub mod split_remaining_command_line;
+
+/// What:
+///  The command line of the split remaining-rounds command.
+/// Why:
+///  Options parse with clap and keep the captured refusal sentences.
+pub mod split_remaining_command_arguments;
+
+/// What:
+///  Running the split remaining-rounds command over one repository root.
+/// Why:
+///  The binary and fixture tests share one tested command core.
+pub mod split_remaining_command_run;
+
+/// The public facade of the split remaining-rounds command group.
+/// Why:
+///  Follow-up bindings import the command,
+///  its reading and its records from one path.
+pub mod split_remaining_command;

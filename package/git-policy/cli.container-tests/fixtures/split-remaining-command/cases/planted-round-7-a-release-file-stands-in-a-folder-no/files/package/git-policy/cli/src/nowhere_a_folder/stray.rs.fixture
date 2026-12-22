@@ -1,0 +1,3 @@
+//! A module of a folder none of the four sources of a placement places.
+
+pub const STRAY: u8 = 1;
