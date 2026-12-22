@@ -28,7 +28,7 @@ No service, Git repository, network or child program was used.
 - `gitlink.parsed.json`:
   `parseCommitShapeLog` output for `gitlink.raw-log.input`.
 - `gitlink.trace.json`:
-  `anonymizeCommitShapes` output for that parsed commit,
+  `serializeCommitShapeTrace` output for `anonymizeCommitShapes` over that parsed commit,
   an empty blob-size map and source `fixture`.
 - `push_and_claim_cases.json`:
   two `waitForPushRecord` running observations and one `claimsRunExpectation` case.
