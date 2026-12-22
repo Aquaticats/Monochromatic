@@ -37,6 +37,7 @@ use super::{
     SpeechCapture,
     SpeechRecord,
     assemble_messages,
+    error_message_from_events,
     read_log_events,
     records_from_messages,
 };
@@ -71,8 +72,13 @@ impl SpeechCapture {
     ///
     /// # Errors
     ///
-    /// Fails with the exited helper's name and status.
+    /// Fails with a recorded forwarding error naming the user's speech service,
+    ///  or with the exited helper's name and status.
     pub fn ensure_running(&mut self) -> Result<()> {
+        let events = read_log_events(&self.record_file)?;
+        if let Some(message) = error_message_from_events(&events) {
+            bail!("{message}");
+        }
         match self
             .supervisor
             .try_wait()
@@ -175,6 +181,9 @@ impl SpeechCapture {
             .iter()
             .filter_map(|event| match event {
                 SpeechLogEvent::Ready {
+                    ..
+                }
+                | SpeechLogEvent::Error {
                     ..
                 } => return None,
                 SpeechLogEvent::Begin {

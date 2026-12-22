@@ -586,3 +586,26 @@ fn screen_reader_settings_needs_a_screen_reader_and_keeps_its_path() {
     assert!(message.contains("--screen-reader-settings"), "{message}");
     assert!(message.contains("--screen-reader orca"), "{message}");
 }
+
+/// Audible voice is off by default,
+///  accepted with a screen reader,
+///  and refused without one.
+#[test]
+fn screen_reader_audible_voice_is_opt_in_and_needs_a_screen_reader() {
+    assert!(!parsed(&["app"]).screen_reader_audible_voice);
+    let enabled = parsed(&[
+        "--screen-reader",
+        "orca",
+        "--screen-reader-audible-voice",
+        "--",
+        "app",
+    ]);
+    assert!(enabled.screen_reader_audible_voice);
+    assert_eq!(enabled.child_command, ["app"]);
+    let error = parse_args(&args(&["--screen-reader-audible-voice", "app"]))
+        .err()
+        .expect("audible voice without a screen reader must fail");
+    let message = format!("{error:#}");
+    assert!(message.contains("--screen-reader-audible-voice"), "{message}");
+    assert!(message.contains("--screen-reader orca"), "{message}");
+}

@@ -51,6 +51,9 @@ use crate::speech_record_log::{
     encode_event,
 };
 
+/// Imports the SSIP client that forwards each utterance to the user's speech service.
+use crate::speech_audible_service::AudibleSpeechService;
+
 /// Imports the configuration,
 ///  command word,
 ///  and hold timing from the module root.
@@ -132,12 +135,44 @@ fn append_event(
         .with_context(|| format!("appending speech record event {event:?}"));
 }
 
+/// Records one audible forwarding failure and returns its error.
+///
+/// What:
+///      `fn record_audible_result(log: &mut File, result: Result<()>) -> Result<()>`.
+/// Why:
+///       Appending an error event makes startup,
+///  the session poll,
+///  and `speech` reads report the named speech service instead of silence.
+///
+/// # Errors
+///
+/// Fails on a log write error or with the forwarding failure itself.
+fn record_audible_result(
+    log: &mut File,
+    result: Result<()>,
+) -> Result<()> {
+    match result {
+        Ok(()) => return Ok(()),
+        Err(error) => {
+            let message = format!("{error:#}");
+            append_event(
+                log,
+                &SpeechLogEvent::Error {
+                    message,
+                },
+            )?;
+            return Err(error);
+        }
+    }
+}
+
 /// Handles one speaking command after its command line was read.
 ///
 /// What:
 ///      `fn handle_speak(...) -> Result<HoldResult>`.
 ///  Reads the message,
 ///  records its begin,
+///  forwards it when audible voice is on,
 ///  announces speaking,
 ///  and waits until the hold expires or `STOP`,
 ///      `PAUSE`,
@@ -148,12 +183,15 @@ fn append_event(
 ///
 /// # Errors
 ///
-/// Fails on stdin or log write errors.
+/// Fails on stdin,
+///  log write,
+///  or speech service forwarding errors.
 fn handle_speak(
     configuration: &RecordingModuleConfiguration,
     log: &mut File,
     receiver: &mpsc::Receiver<std::io::Result<String>>,
     next_sequence: &mut u64,
+    audible: &mut Option<AudibleSpeechService>,
 ) -> Result<HoldResult> {
     emit_protocol("202 OK RECEIVING MESSAGE\n")?;
     let delivered = read_message_text(receiver)?;
@@ -166,9 +204,12 @@ fn handle_speak(
         &SpeechLogEvent::Begin {
             sequence,
             at_ms: current_unix_milliseconds(),
-            text,
+            text: text.clone(),
         },
     )?;
+    if let Some(service) = audible.as_mut() {
+        record_audible_result(log, service.speak(text.as_str()))?;
+    }
     emit_protocol("200 OK SPEAKING\n")?;
     emit_protocol("701 BEGIN\n")?;
     let deadline = Instant::now() + hold;
@@ -195,6 +236,9 @@ fn handle_speak(
                             at_ms: current_unix_milliseconds(),
                         },
                     )?;
+                    if let Some(service) = audible.as_mut() {
+                        record_audible_result(log, service.stop())?;
+                    }
                     emit_protocol("703 STOP\n")?;
                     return Ok(HoldResult::Continue);
                 }
@@ -206,6 +250,9 @@ fn handle_speak(
                             at_ms: current_unix_milliseconds(),
                         },
                     )?;
+                    if let Some(service) = audible.as_mut() {
+                        record_audible_result(log, service.stop())?;
+                    }
                     emit_protocol("704 PAUSE\n")?;
                     return Ok(HoldResult::Continue);
                 }
@@ -276,6 +323,24 @@ enum HoldResult {
 ///  or stdin errors.
 pub(super) fn run_module(configuration: &RecordingModuleConfiguration) -> Result<ExitCode> {
     let mut log = open_event_log(&configuration.record_file)?;
+    let mut audible: Option<AudibleSpeechService> = match configuration.audible_service.as_deref() {
+        Some(address) => {
+            match AudibleSpeechService::connect(address) {
+                Ok(service) => Some(service),
+                Err(error) => {
+                    let message = format!("{error:#}");
+                    append_event(
+                        &mut log,
+                        &SpeechLogEvent::Error {
+                            message,
+                        },
+                    )?;
+                    return Err(error);
+                }
+            }
+        }
+        None => None,
+    };
     let process_number = std::process::id();
     append_event(
         &mut log,
@@ -315,7 +380,7 @@ pub(super) fn run_module(configuration: &RecordingModuleConfiguration) -> Result
             emit_protocol("200-recorder\ten-US\tnone\n200 OK VOICE LIST SENT\n")?;
         } else if word == "SPEAK" || word == "CHAR" || word == "KEY" || word == "SOUND_ICON" {
             if matches!(
-                handle_speak(configuration, &mut log, &receiver, &mut next_sequence)?,
+                handle_speak(configuration, &mut log, &receiver, &mut next_sequence, &mut audible)?,
                 HoldResult::Quit
             ) {
                 return Ok(ExitCode::SUCCESS);

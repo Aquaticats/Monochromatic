@@ -105,7 +105,8 @@ A plain-language overview is in
   see [Headless mode](#headless-mode) and [Choosing the GPU](#choosing-the-gpu).
 - Answers every control command with a plain machine-readable `ok`/`err` line.
 - Drives the session's Orca with real key presses and Orca D-Bus commands,
-  and reads what Orca says without sound;
+  reads what Orca says without sound,
+  and can pass each utterance to the user's own speech service with `--screen-reader-audible-voice`;
   see [Screen reader (Orca)](#screen-reader-orca).
 
 ## Requirements
@@ -180,7 +181,7 @@ Joined values such as `--size=800x600` are also accepted.
 monochromatic-nested-wayland-session [--socket PATH] [--size WIDTHxHEIGHT]
     [--scale SCALE] [--color-scheme dark|light] [--accent-color RRGGBB]
     [--notifications none|freedesktop|kde] [--launcher-log] [--accessibility]
-    [--screen-reader orca] [--screen-reader-settings PATH]
+    [--screen-reader orca] [--screen-reader-settings PATH] [--screen-reader-audible-voice]
     [--repeat-rate PER_SECOND] [--repeat-delay MS] [--isolate]
     [--app-cpu-quota PCT] [--app-cpu-weight N] [--app-memory-max SIZE] [--app-tasks-max N] [--headless [--gpu auto|software|NODE]] [--] COMMAND [ARG...]
 monochromatic-nested-wayland-session --list-gpus
@@ -248,6 +249,16 @@ monochromatic-nested-wayland-session --list-gpus
   on top of the defaults (`--screen-reader orca` only).
   `PATH` uses the GLib keyfile group and key syntax,
   such as `[org/gnome/orca/default/speech]` and `verbosity-level=0`;
+  see [Screen reader (Orca)](#screen-reader-orca).
+- `--screen-reader-audible-voice` makes a screen reader session pass each recorded utterance to the user's
+  speech service after recording it
+  (off by default,
+  `--screen-reader orca` only).
+  The service is the session's `SPEECHD_ADDRESS` when set,
+  otherwise `unix_socket:$XDG_RUNTIME_DIR/speech-dispatcher/speechd.sock`.
+  Recording and `speech` answers are the same with or without the flag,
+  Orca's sandbox still sees only the private speech address,
+  and an unreachable service is an error naming it;
   see [Screen reader (Orca)](#screen-reader-orca).
 - `--repeat-rate PER_SECOND` (default `25`) and `--repeat-delay MS` (default `200`) are the key repeat pair
   announced to clients with `wl_keyboard.repeat_info`.
@@ -1711,7 +1722,15 @@ or cancelled.
 A missing or exiting `speech-dispatcher` or recording module is an error that names it,
 and no helper outlives the session,
 also when the session process is killed with `SIGKILL`.
-The `test` task covers this with nextest tests that drive a private server through the real `spd-say` client.
+When audible voice is enabled on a screen reader session,
+`SpeechCapture` resolves the user's speech service address from the session environment,
+and the recording module forwards each cleaned utterance to it over the speech-dispatcher SSIP protocol
+after recording it;
+the same recording and error behavior otherwise holds,
+and an unreachable service is an error naming its address.
+The `test` task covers this with nextest tests that drive a private server through the real `spd-say` client
+and stand in for the user's speech service with another private speech-dispatcher or a fake SSIP server,
+never the desktop's.
 
 ## Control protocol
 
@@ -2220,7 +2239,7 @@ and why.
   serves `org.freedesktop.a11y.KeyboardMonitor`,
   exposes the `orca` command verb,
   and keeps Orca's debug log,
-  but produces no audible voice,
+  and can pass each utterance to the user's speech service with `--screen-reader-audible-voice` (off by default),
   covers other toolkits and AT Driver in later tasks,
   and leaves braille and pointer tracking out.
   Only `--screen-reader orca` is supported,
@@ -2243,7 +2262,8 @@ and its settings,
 extensions,
 and logs cannot reach the real Orca home.
 The sandbox has a minimal `/dev` with no audio devices,
-and Orca's speech output points at the session's private `speech-dispatcher` socket.
+and Orca's speech output points at the session's private `speech-dispatcher` socket,
+never the host's speech socket.
 Several screen reader sessions can run at once,
 also beside a desktop Orca:
 each sandboxed Orca sees only its own processes,
@@ -2255,6 +2275,33 @@ Orca's settings are a per-session GLib keyfile (`GSETTINGS_BACKEND=keyfile`) wit
 with the user's values overriding the defaults;
 GLib's keyfile group syntax is used as written,
 for example `[org/gnome/orca/default/speech]` with `verbosity-level=0`.
+
+Audible voice is off by default:
+without `--screen-reader-audible-voice` the recording module only records,
+and the `speech` command and its assertions behave exactly the same either way.
+With the flag,
+the session resolves the user's speech service address once at startup from the session's `SPEECHD_ADDRESS`
+(`unix_socket:PATH`,
+`inet_socket:HOST:PORT`,
+or the speech-dispatcher default),
+otherwise `unix_socket:$XDG_RUNTIME_DIR/speech-dispatcher/speechd.sock`,
+and the hidden recording module connects to it and forwards each utterance over SSIP
+after appending its record.
+The module sends the cleaned spoken text,
+escapes body lines starting with a dot,
+and forwards `STOP` to the user's service when Orca's speech is stopped or replaced.
+Only the recording module,
+outside Orca's sandbox,
+connects to that service:
+Orca still receives only the private `SPEECHD_ADDRESS`,
+and the host runtime directory is not visible inside the sandbox.
+A service that cannot be reached at startup,
+or stops answering later,
+is an error naming the service address,
+never silence;
+an error written by the recording module ends startup,
+the session poll,
+and `speech` reads with that message.
 
 Orca is ready when its event listeners are registered on the accessibility bus,
 not only when its D-Bus names exist:
@@ -2352,8 +2399,11 @@ At run time the task needs `orca` 51 (with its GSettings schema),
 `dbus-daemon`,
 `at-spi2-core`,
 and `speech-dispatcher`.
+With `--screen-reader-audible-voice` it also needs the user's speech service reachable at that address.
 The `test` task runs a real Orca with a `zenity` GTK 4 dialog and asserts that its title and focused
 button are spoken,
+and the audible-voice tests stand in for the user's speech service with a private speech-dispatcher
+or a fake SSIP server so they make no sound and never touch the desktop's speech server,
 that a pressed Orca shortcut and an Orca D-Bus command each change what Orca says,
 that an ordinary key still reaches the dialog,
 and that the dialog has a focused widget.

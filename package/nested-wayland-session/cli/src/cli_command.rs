@@ -262,6 +262,16 @@ pub(super) fn command() -> Command {
     );
     command = command.arg(screen_reader_settings);
 
+    let mut screen_reader_audible_voice = Arg::new("screen-reader-audible-voice");
+    screen_reader_audible_voice = screen_reader_audible_voice
+        .long("screen-reader-audible-voice")
+        .action(ArgAction::SetTrue);
+    screen_reader_audible_voice = screen_reader_audible_voice.help(
+        "Pass each recorded Orca utterance to the user's speech service after recording it; off by default \
+         (requires --screen-reader orca)",
+    );
+    command = command.arg(screen_reader_audible_voice);
+
     let mut repeat_rate = Arg::new("repeat-rate");
     repeat_rate = repeat_rate.long("repeat-rate").value_name("PER_SECOND");
     repeat_rate = repeat_rate.default_value("25");
