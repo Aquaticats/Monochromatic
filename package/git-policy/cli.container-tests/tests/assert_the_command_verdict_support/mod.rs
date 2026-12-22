@@ -1,9 +1,11 @@
 //! What:
-//!  Shared readers, disposable scratch folders and inert process starters for the controls of
+//!  Shared readers,
+//!  disposable scratch folders and inert process starters for the controls of
 //!  `tests/assert_the_command_verdict.rs`.
 //! Why:
 //!  The controls compare captured TypeScript command output and prove gate checks and gate proof cases
-//!  without starting a service, a container or a host program.
+//!  without starting a service,
+//!  a container or a host program.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -84,7 +86,8 @@ pub(crate) fn materialize_files(
     }
 }
 
-/// Write one text file, creating its parent folders.
+/// Write one text file,
+/// creating its parent folders.
 pub(crate) fn write_file(
     path: &Path,
     text: &str,
@@ -152,7 +155,8 @@ pub(crate) fn write_gate_evidence(
     );
 }
 
-/// Run the gate verdict binary with a sealed, empty search path and its own fixture folders.
+/// Run the gate verdict binary with a sealed,
+/// empty search path and its own fixture folders.
 pub(crate) fn run_verdict_cli(
     root: &Path,
     arguments: &[String],

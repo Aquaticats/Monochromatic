@@ -1,9 +1,13 @@
 //! What:
 //!  Controls for the command verdict of the Git wrapper's gate checks and gate proof.
 //! Why:
-//!  Four captured TypeScript cases need a Rust control of their own: a check that stops itself
-//!  after its deadline, disk-weight records built by the shared runner on hosts with and without
-//!  io.weight, a verdict command asked for no tail lines, and the configured default tail of a
+//!  Four captured TypeScript cases need a Rust control of their own:
+//!  a check that stops itself
+//!  after its deadline,
+//!  disk-weight records built by the shared runner on hosts with and without
+//!  io.weight,
+//!  a verdict command asked for no tail lines,
+//!  and the configured default tail of a
 //!  long log.
 //!
 //! In TS you'd write (pseudocode):
@@ -49,7 +53,8 @@ use git_policy_cli_container_tests::gate_proof::{
 /// Import the configured no-verdict tail length the long-log case derives from.
 use git_policy_cli_container_tests::gate_verdict_constants::NO_VERDICT_TAIL_LINES;
 
-/// Share fixture, scratch and process helpers with this suite only.
+/// Share fixture,
+/// scratch and process helpers with this suite only.
 #[path = "assert_the_command_verdict_support/mod.rs"]
 mod support;
 
@@ -318,7 +323,8 @@ fn verdict_cli_prints_no_tail_when_tail_lines_is_zero() {
     );
 }
 
-/// Prove the verdict command prints the configured default tail, cutting earlier lines off.
+/// Prove the verdict command prints the configured default tail,
+/// cutting earlier lines off.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
