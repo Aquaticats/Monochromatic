@@ -106,6 +106,7 @@ use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root
     DatasetReader,
     ZfsDatasetReader,
 };
+use git_policy_cli::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweeps_folder::SWEEPS_FOLDER;
 use git_policy_cli::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::{
     MountIntent,
     MountOperation,
@@ -472,9 +473,29 @@ pub(super) struct Run {
     pub(super) elapsed: Duration,
 }
 
+/// What:
+///  Forget how long the sweeps of this minute have run.
+/// Why:
+///  The handler holds a sweep back once the sweeps of one window have used their time,
+///  and these arms run far more sweeps than a machine does,
+///  each to see what one whole sweep answers.
+///  The limit has controls of its own (`pass_budget_tests.rs`).
+///  A window file that is not there is a window nothing has used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// rmSync(join(SWEEPS_FOLDER, 'pass-budget'), { force: true });
+/// ```
+fn forget_the_sweep_window() {
+    let _gone: std::io::Result<()> =
+        std::fs::remove_file(Path::new(SWEEPS_FOLDER).join("pass-budget"));
+}
+
 /// Run the built handler's default invocation,
-/// which is the sweep.
+/// which is the sweep,
+/// in a window no other sweep has used.
 pub(super) fn sweep() -> Run {
+    forget_the_sweep_window();
     let binary: PathBuf = crate::support_installed_name::installed_name("sweep");
     let started: Instant = Instant::now();
     // What: the handler's default invocation, built as the command the bounded wait takes.
@@ -2249,6 +2270,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     running_command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    forget_the_sweep_window();
     let running: Child = spawn_owned(&mut running_command).expect("the stale sweep starts");
     std::thread::sleep(Duration::from_millis(400));
     command_ok(
@@ -2311,6 +2333,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         replaced_command
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        forget_the_sweep_window();
         let replaced_running: Child =
             spawn_owned(&mut replaced_command).expect("the stale sweep starts");
         std::thread::sleep(Duration::from_millis(400));
@@ -2375,6 +2398,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
     swapped_command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    forget_the_sweep_window();
     let swapped_running: Child = spawn_owned(&mut swapped_command).expect("the stale sweep starts");
     std::thread::sleep(Duration::from_millis(400));
     let moved_dataset: String = format!("{stale_container}/{stale_slot}-moved-away");
