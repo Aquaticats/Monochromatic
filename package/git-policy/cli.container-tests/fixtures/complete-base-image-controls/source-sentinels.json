@@ -1,0 +1,18 @@
+{
+  "suite": "native-test-base module source sentinels",
+  "requiredSubstrings": [
+    "readLockedRustToolchain",
+    "RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME}="
+  ],
+  "forbiddenCodeToken": "nightly-",
+  "module": "package/git-policy/cli/bin/native-test-base.ts",
+  "brokenControl": {
+    "name": "date literal replaces the lock read",
+    "text": "const toolchain = 'nightly-2026-12-22';\nexport { toolchain };\n",
+    "expectedProblems": [
+      "no readLockedRustToolchain in module",
+      "no RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME}= in module",
+      "date literal nightly- in module code"
+    ]
+  }
+}
