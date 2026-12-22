@@ -7,7 +7,7 @@ Design and measurements:
 
 ## State at 2026-12-22T05:22:00-05:00
 
-`--screen-reader orca` and the `speech` control command are merged on `main`.
+`--screen-reader orca`, the `speech` control command and the lint cleanup are merged on `main`.
 
 Running as Pi writers,
 each in its own user unit,
@@ -16,9 +16,6 @@ worktree and run folder under `~/temp/agent/pi-runs/`:
 - `pi-orca-keyboard-commands`:
   `KeyboardMonitor` and Orca commands
   (branch `feat/nested-wayland-session-cli-orca-keyboard-commands`).
-- `pi-orca-lint-clean`:
-  zero lint errors in the package
-  (branch `refactor/nested-wayland-session-cli-orca-lint-clean`).
 
 Each needs its diff reviewed,
 a merge,
