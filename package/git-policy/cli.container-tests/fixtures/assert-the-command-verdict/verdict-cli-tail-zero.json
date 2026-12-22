@@ -1,0 +1,29 @@
+{
+  "about": "The TypeScript gate verdict command run with a log of three lines and --tail-lines 0 at deadline zero: it exits one and prints no tail line.",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-verdict.ts",
+    "package/git-policy/cli/bin/native-gate-verdict-reader.ts",
+    "package/git-policy/cli/bin/native-gate-verdict.unit.test.ts"
+  ],
+  "normalizedFields": [
+    "The absolute path of the disposable scratch root is replaced by <root> in printed text."
+  ],
+  "name": "accepted-no-verdict-with-no-tail-lines-prints-no-tail",
+  "input": {
+    "files": {
+      "gate.log": "first line\nsecond line\nthird line\n"
+    },
+    "logPath": "gate.log",
+    "args": [
+      "--tail-lines",
+      "0",
+      "@LOG@",
+      "0"
+    ]
+  },
+  "expected": {
+    "status": 1,
+    "stdout": "no verdict in <root>/gate.log within 0 s\nno TypeScript checks were started beside this gate, so their answer is missing: a gate started by hand, or by a command that does not start them, has none.\n//package/git-policy/cli:test.unit: was not started\n//package/git-policy/cli:lint.types: was not started\n//package/git-policy/cli:lint.oxlint: was not started\n",
+    "stderr": ""
+  }
+}

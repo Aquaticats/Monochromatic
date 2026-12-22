@@ -1,0 +1,18 @@
+{
+  "about": "A gate check that stops itself after its deadline and inside the stop grace, captured from the TypeScript gate checks and its unit test.",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-checks.ts",
+    "package/git-policy/cli/bin/native-gate-checks.unit.test.ts"
+  ],
+  "capturedResult": {
+    "errorName": "NativeVerificationError",
+    "message": "Clippy failed: Clippy stopped itself past its bound",
+    "boundaryRefusalFragment": "had still not answered"
+  },
+  "timing": {
+    "deadlineMilliseconds": 300,
+    "stopGraceMilliseconds": 200,
+    "rejectAtMilliseconds": 400
+  },
+  "checkMessage": "Clippy stopped itself past its bound"
+}

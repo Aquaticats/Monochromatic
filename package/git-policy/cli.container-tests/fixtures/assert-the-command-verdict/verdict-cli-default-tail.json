@@ -1,0 +1,17 @@
+{
+  "about": "The TypeScript gate verdict command run without --tail-lines at deadline zero on a log longer than the configured default tail: it exits one and prints only the configured last lines.",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-verdict.ts",
+    "package/git-policy/cli/bin/native-gate-verdict-reader.ts",
+    "package/git-policy/cli/bin/native-gate-verdict.unit.test.ts"
+  ],
+  "logPath": "gate.log",
+  "args": [
+    "@LOG@",
+    "0"
+  ],
+  "linesBeyondDefaultTail": 5,
+  "lineLabelPrefix": "line ",
+  "expectedStatus": 1,
+  "expectedStderr": ""
+}

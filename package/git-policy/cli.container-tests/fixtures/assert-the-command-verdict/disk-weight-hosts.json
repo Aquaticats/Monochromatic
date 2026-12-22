@@ -1,0 +1,29 @@
+{
+  "about": "Cgroup trees the disk-weight probe reads for the two host states; the available and absent trees match package/git-policy/cli.container-tests/src/container_image_disk_weight_tests.rs.",
+  "sources": [
+    "package/container-limit/core/src/disk-weight-support.ts",
+    "package/git-policy/cli.container-tests/src/container_image_disk_weight_tests.rs",
+    "package/mutation-test/cli-cargo-mutants/src/container_options_disk_weight.rs"
+  ],
+  "states": [
+    {
+      "name": "with-io-weight",
+      "writesWeightArguments": true,
+      "rootful": true,
+      "files": {
+        "cgroup.controllers": "cpu memory io\n",
+        "io.cost.model": "model\n",
+        "machine.slice/cgroup.controllers": "cpu io\n",
+        "machine.slice/io.weight": "100\n"
+      }
+    },
+    {
+      "name": "without-io-weight",
+      "writesWeightArguments": false,
+      "rootful": true,
+      "files": {
+        "cgroup.controllers": "cpu memory\n"
+      }
+    }
+  ]
+}
