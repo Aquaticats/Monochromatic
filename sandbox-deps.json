@@ -1233,6 +1233,10 @@
         "kind": "workspace",
         "path": "package/logger/core"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -3434,6 +3438,10 @@
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -5665,6 +5673,10 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -5852,6 +5864,10 @@
       "@monochromatic-dev/search-fetch-core": {
         "kind": "workspace",
         "path": "package/search-fetch/core"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
@@ -6286,6 +6302,10 @@
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",

@@ -636,7 +636,7 @@ and prints `no dispatch gate: ...` saying so,
 so a dry run of an alpha claims no missing evidence it would have had
 ("What an alpha release leaves out").
 Only `monochromatic-git-policy-cli` names one:
-`node bin/native-release-host-controls.ts`,
+`run_release_host_controls` of `package/git-policy/cli.container-tests`,
 the btrfs controls that cannot run in the container gate
 (`package/git-policy/cli/README.md`).
 

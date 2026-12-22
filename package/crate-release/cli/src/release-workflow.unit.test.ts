@@ -69,7 +69,9 @@ async function readRepositoryFile(path: string): Promise<string> {
 }
 
 /**
- Repository-relative paths of every file a pattern matches, outside dependency and build directories.
+ Repository-relative paths of every file a pattern matches, outside dependency, build and fixture directories.
+
+ Fixtures hold manifests of invented packages, and one is a folder with a manifest's name.
 
  @param pattern - glob relative to the repository root
  @returns the matching paths in sorted order, so a comparison does not depend on directory order
@@ -77,7 +79,7 @@ async function readRepositoryFile(path: string): Promise<string> {
 async function repositoryFiles(pattern: string): Promise<string[]> {
   const found = await Array.fromAsync(glob(pattern, {
     cwd: root,
-    exclude: ['**/node_modules/**', '**/target/**'],
+    exclude: ['**/node_modules/**', '**/target/**', '**/fixtures/**'],
   }));
   return found.toSorted();
 }

@@ -4,6 +4,63 @@
 the terminal front door for the shared web search and fetch tools,
 writing the shared tools' rendered text to stdout.
 
+## What it does
+
+The recordings use a labelled local stand-in for the search and fetch services,
+answering with invented sample data;
+no key appears in the repository or a recording,
+and no request leaves the machine.
+Before each recording's first prompt,
+the scenario's sample `.bashrc` creates a fresh certificate and provider keys with `openssl`,
+starts the stand-in on loopback,
+and points Node's `fetch` at it through the loopback proxy.
+
+Search the web and get one JSONL line per stand-in result:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-fetch/cli/asset/readme/search-web.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/search-web-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/search-web-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/search-web-still-light.svg">
+<img src="asset/readme/search-web-animated-light.svg" width="1024" height="244" alt="Terminal recording: search-fetch search returns stand-in sample results as JSONL after a logger file sink notice.">
+</picture>
+</a>
+
+Fetch a known URL and get the stand-in page as markdown:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/search-fetch/cli/asset/readme/fetch-page.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fetch-page-still-light.svg">
+<img src="asset/readme/fetch-page-animated-light.svg" width="1024" height="288" alt="Terminal recording: search-fetch fetch prints the stand-in sample deploy checklist as markdown after a logger file sink notice.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+**Known issue**:
+the line that starts with `logger file sink:` is an internal notice.
+It appears in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+**Known issue**:
+a provider failure exits 1 through an uncaught error that prints a Node.js stack trace,
+and the published bundle prints its minified source line first
+([issue 7222](https://github.com/Aquaticats/Monochromatic/issues/7222)).
+
+**Known issue**:
+an ignored fetch parameter prints a warning item on stdout before the page content
+([issue 7223](https://github.com/Aquaticats/Monochromatic/issues/7223)).
+
+**Known issue**:
+the deprecated-credential configuration error names `//package/search-fetch/core:secrets.migrate`,
+which does not exist,
+instead of `//:secrets.migrate`
+([issue 7224](https://github.com/Aquaticats/Monochromatic/issues/7224)).
+
 ## Pi dependency trust
 
 PZH:
@@ -113,8 +170,9 @@ those are MCP transport features.
 The truncation notice and its temp path serve the same purpose here,
 and the temp file stays readable after the run.
 
-Diagnostics and warnings go to stderr through tagged `@monochromatic-dev/logger-core` loggers,
-never interleaved with results.
+Logger diagnostics and warnings go to stderr through tagged `@monochromatic-dev/logger-core` loggers.
+An ignored fetch parameter also prints its warning item on stdout before the result text
+([issue 7223](https://github.com/Aquaticats/Monochromatic/issues/7223)).
 A failing run leaves stdout empty.
 
 ## Exit codes
@@ -174,8 +232,12 @@ Calls that need a missing provider key fail with a value-free store diagnostic
 and exit 1.
 
 The old `exaApiKey` and `linkupApiKey` config fields are rejected.
-A config still carrying them raises `SearchFetchMigrationRequiredError` naming `pants --no-pantsd export-codegen //:secrets.migrate`,
-reported as a configuration error on exit 2.
+A config still carrying them raises `SearchFetchMigrationRequiredError`,
+reported as a configuration error on exit 2;
+the error currently names `//package/search-fetch/core:secrets.migrate`,
+a Pants target that does not exist,
+while the command is `pants --no-pantsd export-codegen //:secrets.migrate`
+([issue 7224](https://github.com/Aquaticats/Monochromatic/issues/7224)).
 
 ## Tests
 
