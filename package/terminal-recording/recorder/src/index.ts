@@ -74,6 +74,7 @@ export {
 } from './private-data-scan.ts';
 export {
   driveScenario,
+  type ScenarioSleep,
 } from './pty-driver.ts';
 export {
   exitWords,
@@ -96,8 +97,12 @@ export {
 } from './record.ts';
 export {
   DEFAULT_COLUMNS,
+  DEFAULT_END_PAUSE_MS,
+  DEFAULT_READING_PAUSE_MS,
   DEFAULT_ROWS,
   DEFAULT_STEP_TIMEOUT_MS,
+  DEFAULT_TYPE_CHARACTER_INTERVAL_MS,
+  DEFAULT_TYPE_ENTER_PAUSE_MS,
   describeScenarioStep,
   keyBytesOf,
   SCENARIO_KEYS,

@@ -1,10 +1,11 @@
 /**
  Driving a scenario over a pseudo-terminal.
 
- The driver writes keys only after the scenario's expected output arrived and
- never on a fixed delay. It stops writing before the recorded program exits
- and waits for the exit event (the `node-pty` vet condition for open issue
- #987). Every failure names the scenario and the step that failed.
+ The driver writes keys only after the scenario's expected output arrived
+ and applies a viewing pace (typed characters, reading pauses) on top of that
+ wait. It stops writing before the recorded program exits and waits for the
+ exit event (the `node-pty` vet condition for open issue #987). Every failure
+ names the scenario and the step that failed.
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
@@ -23,11 +24,42 @@ import {
   waitForText,
 } from './pty-waits.ts';
 import {
+  DEFAULT_END_PAUSE_MS,
+  DEFAULT_READING_PAUSE_MS,
   DEFAULT_STEP_TIMEOUT_MS,
+  DEFAULT_TYPE_CHARACTER_INTERVAL_MS,
+  DEFAULT_TYPE_ENTER_PAUSE_MS,
   keyBytesOf,
   type Scenario,
   type ScenarioStep,
 } from './scenario.ts';
+
+/**
+ Delay sink used by the viewing pace; tests inject one that records delays
+ without waiting.
+ */
+export type ScenarioSleep = (ms: number) => Promise<unknown>;
+
+/**
+ Waits for a delay with a timer, the default viewing-pace clock.
+
+ @param ms - delay in milliseconds
+
+ @returns promise resolved after the delay
+ */
+function waitForDelay(ms: number,): Promise<undefined> {
+  /**
+   Deferred resolution of the delay.
+   */
+  const { promise, resolve, } = Promise.withResolvers<undefined>();
+  setTimeout(
+    function resolveDelay(): void {
+      resolve(undefined,);
+    },
+    ms,
+  );
+  return promise;
+}
 
 /**
  Drives one scenario over an already spawned pseudo-terminal.
@@ -50,9 +82,11 @@ import {
 export async function driveScenario({
   scenario,
   pty,
+  sleep = waitForDelay,
 }: {
   readonly scenario: Scenario;
   readonly pty: PtyLike;
+  readonly sleep?: ScenarioSleep;
 },): Promise<PtyExit> {
   /**
    Output and exit state shared by the step waits.
@@ -159,19 +193,87 @@ export async function driveScenario({
     }
   }
 
+  /**
+   Exit wait step whose pause setting applies before the end.
+   */
+  const exitStep = scenario.steps.at(-1,);
+  /**
+   Longer pause before the recording ends, from the exit step, scenario or default.
+   */
+  const endPauseMs = exitStep?.kind === 'waitForExit'
+    ? exitStep.endPauseMs ?? scenario.endPauseMs ?? DEFAULT_END_PAUSE_MS
+    : DEFAULT_END_PAUSE_MS;
+  /**
+   Index of the last step before the required waitForExit.
+   */
+  const finalStepBeforeExitIndex = scenario.steps.length - 2;
+  /**
+   Whether the longer end pause already ran before the final input step.
+   */
+  let endPauseApplied = false;
   try {
     for (const [index, step,] of scenario.steps
       .entries()) {
+      if (!endPauseApplied
+        && (index === finalStepBeforeExitIndex)
+        && ((step.kind === 'type') || (step.kind === 'key'))
+        && (state.exit === undefined)
+        && (endPauseMs > 0)) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- the end pause runs once before the last input step.
+        await sleep(endPauseMs,);
+        endPauseApplied = true;
+      }
       if (step.kind === 'type') {
         /**
          Whether the step presses Enter after its text.
          */
         const enter = step.enter ?? true;
-        writeWhileAlive({
-          data: enter ? `${step.text}\r` : step.text,
-          step,
-          index,
-        },);
+        /**
+         Delivery interval between typed characters.
+         */
+        const characterIntervalMs = step.characterIntervalMs
+          ?? scenario.characterIntervalMs
+          ?? DEFAULT_TYPE_CHARACTER_INTERVAL_MS;
+        /**
+         Short pause after the last character and before Enter.
+         */
+        const enterPauseMs = step.enterPauseMs
+          ?? scenario.enterPauseMs
+          ?? DEFAULT_TYPE_ENTER_PAUSE_MS;
+        /**
+         Characters sent one at a time so the viewer can follow the typing.
+         */
+        const characters = Array.from(step.text,);
+        for (let characterIndex = 0; characterIndex < characters.length; characterIndex += 1) {
+          /**
+           Character sent in this write.
+           */
+          const character = characters[characterIndex];
+          if (character === undefined)
+            continue;
+          writeWhileAlive({
+            data: character,
+            step,
+            index,
+          },);
+          if (characterIndex < (characters.length - 1)) {
+            if (characterIntervalMs > 0) {
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each character waits before the next is typed.
+              await sleep(characterIntervalMs,);
+            }
+          }
+          else if (enter && (enterPauseMs > 0)) {
+            // oxlint-disable-next-line eslint/no-await-in-loop -- pause before Enter lets the viewer read the command.
+            await sleep(enterPauseMs,);
+          }
+        }
+        if (enter) {
+          writeWhileAlive({
+            data: '\r',
+            step,
+            index,
+          },);
+        }
         continue;
       }
       if (step.kind === 'key') {
@@ -194,7 +296,22 @@ export async function driveScenario({
           index,
           timeoutMs: step.timeoutMs ?? DEFAULT_STEP_TIMEOUT_MS,
         },);
+        /**
+         Pause after expected output so a reader can see it before the next step.
+         */
+        const readingPauseMs = step.readingPauseMs
+          ?? scenario.readingPauseMs
+          ?? DEFAULT_READING_PAUSE_MS;
+        if (readingPauseMs > 0) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- the reading pause follows this wait's output.
+          await sleep(readingPauseMs,);
+        }
         continue;
+      }
+      if (!endPauseApplied && (state.exit === undefined) && (endPauseMs > 0)) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- pause before waiting for the end of the recording.
+        await sleep(endPauseMs,);
+        endPauseApplied = true;
       }
       /**
        Exit event of the recorded program.

@@ -43,6 +43,40 @@ export const DEFAULT_ROWS = 30;
 export const DEFAULT_STEP_TIMEOUT_MS = 30_000;
 
 /**
+ Default pause between typed characters, in milliseconds.
+
+ 40 ms per character is about 25 characters a second, slow enough for a
+ reader to follow a command as it is typed while a 30-character command still
+ takes under two seconds. This is a viewing pace only: `waitFor` steps still
+ decide when output is ready.
+ */
+export const DEFAULT_TYPE_CHARACTER_INTERVAL_MS = 40;
+
+/**
+ Default pause before `type` presses Enter, in milliseconds.
+
+ About six default character intervals, so a reader sees the finished
+ command before the shell runs it.
+ */
+export const DEFAULT_TYPE_ENTER_PAUSE_MS = 240;
+
+/**
+ Default pause after expected output appears, in milliseconds.
+
+ One second lets a reader take in a short command's output before the next
+ step types or changes anything.
+ */
+export const DEFAULT_READING_PAUSE_MS = 1_000;
+
+/**
+ Default pause before the recording ends, in milliseconds.
+
+ Twice the reading pause, so the last screen lingers long enough to read
+ before the program exits or the player stops.
+ */
+export const DEFAULT_END_PAUSE_MS = 2_000;
+
+/**
  Named keys a scenario may send that have no printable text.
 
  `Control-C` is the interrupt key required by the `node-pty` vet, and `Enter`
@@ -80,6 +114,7 @@ export type WaitForStep = {
   readonly text: string;
   readonly label?: string;
   readonly timeoutMs?: number;
+  readonly readingPauseMs?: number;
 };
 
 /**
@@ -95,6 +130,8 @@ export type TypeStep = {
   readonly text: string;
   readonly enter?: boolean;
   readonly label?: string;
+  readonly characterIntervalMs?: number;
+  readonly enterPauseMs?: number;
 };
 
 /**
@@ -125,6 +162,7 @@ export type WaitForExitStep = {
   readonly code?: number;
   readonly label?: string;
   readonly timeoutMs?: number;
+  readonly endPauseMs?: number;
 };
 
 /**
@@ -144,6 +182,10 @@ export type Scenario = {
   readonly title: string;
   readonly columns?: number;
   readonly rows?: number;
+  readonly characterIntervalMs?: number;
+  readonly enterPauseMs?: number;
+  readonly readingPauseMs?: number;
+  readonly endPauseMs?: number;
   readonly steps: readonly ScenarioStep[];
 };
 
@@ -236,11 +278,20 @@ function validateStep({
       field: 'timeoutMs',
       where,
     },);
+    /**
+     Optional pause after the expected output appears.
+     */
+    const readingPauseMs = optionalNonNegativeInteger({
+      record: value,
+      field: 'readingPauseMs',
+      where,
+    },);
     return {
       kind: 'waitFor',
       text,
       ...labelField,
       ...timeoutMs === ABSENT ? {} : { timeoutMs, },
+      ...readingPauseMs === ABSENT ? {} : { readingPauseMs, },
     };
   }
   if (kind === 'type') {
@@ -258,11 +309,29 @@ function validateStep({
     const { enter, } = value;
     if ((enter !== undefined) && ((typeof enter) !== 'boolean'))
       throw new ScenarioError(`${where}: "enter" must be a boolean`,);
+    /**
+     Optional pause between typed characters.
+     */
+    const characterIntervalMs = optionalNonNegativeInteger({
+      record: value,
+      field: 'characterIntervalMs',
+      where,
+    },);
+    /**
+     Optional pause before pressing Enter.
+     */
+    const enterPauseMs = optionalNonNegativeInteger({
+      record: value,
+      field: 'enterPauseMs',
+      where,
+    },);
     return {
       kind: 'type',
       text,
       ...labelField,
       ...enter === undefined ? {} : { enter, },
+      ...characterIntervalMs === ABSENT ? {} : { characterIntervalMs, },
+      ...enterPauseMs === ABSENT ? {} : { enterPauseMs, },
     };
   }
   if (kind === 'key') {
@@ -307,11 +376,20 @@ function validateStep({
       field: 'timeoutMs',
       where,
     },);
+    /**
+     Optional pause before the recording ends.
+     */
+    const endPauseMs = optionalNonNegativeInteger({
+      record: value,
+      field: 'endPauseMs',
+      where,
+    },);
     return {
       kind: 'waitForExit',
       ...labelField,
       ...code === ABSENT ? {} : { code, },
       ...timeoutMs === ABSENT ? {} : { timeoutMs, },
+      ...endPauseMs === ABSENT ? {} : { endPauseMs, },
     };
   }
   throw new ScenarioError(
@@ -373,6 +451,38 @@ export function validateScenario(value: unknown,): Scenario {
     where: 'scenario',
   },);
   /**
+   Optional default pause between typed characters.
+   */
+  const characterIntervalMs = optionalNonNegativeInteger({
+    record: value,
+    field: 'characterIntervalMs',
+    where: 'scenario',
+  },);
+  /**
+   Optional default pause before pressing Enter.
+   */
+  const enterPauseMs = optionalNonNegativeInteger({
+    record: value,
+    field: 'enterPauseMs',
+    where: 'scenario',
+  },);
+  /**
+   Optional default pause after expected output appears.
+   */
+  const readingPauseMs = optionalNonNegativeInteger({
+    record: value,
+    field: 'readingPauseMs',
+    where: 'scenario',
+  },);
+  /**
+   Optional default pause before the recording ends.
+   */
+  const endPauseMs = optionalNonNegativeInteger({
+    record: value,
+    field: 'endPauseMs',
+    where: 'scenario',
+  },);
+  /**
    Raw steps field from the scenario object.
    */
   const { steps: stepsValue, } = value;
@@ -406,6 +516,10 @@ export function validateScenario(value: unknown,): Scenario {
     title,
     ...columns === ABSENT ? {} : { columns, },
     ...rows === ABSENT ? {} : { rows, },
+    ...characterIntervalMs === ABSENT ? {} : { characterIntervalMs, },
+    ...enterPauseMs === ABSENT ? {} : { enterPauseMs, },
+    ...readingPauseMs === ABSENT ? {} : { readingPauseMs, },
+    ...endPauseMs === ABSENT ? {} : { endPauseMs, },
     steps,
   };
 }

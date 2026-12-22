@@ -1,7 +1,7 @@
 /**
  Tests for driving a scenario over a pseudo-terminal, using an in-memory
- pseudo-terminal double whose exit arrives on the microtask queue so no
- fixed delay is involved.
+ pseudo-terminal double whose exit arrives on the microtask queue and an
+ injected clock, so no test waits on real time.
  */
 
 import {
@@ -11,6 +11,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  DEFAULT_END_PAUSE_MS,
+  DEFAULT_READING_PAUSE_MS,
+  DEFAULT_TYPE_CHARACTER_INTERVAL_MS,
+  DEFAULT_TYPE_ENTER_PAUSE_MS,
   driveScenario,
   type PtyDisposable,
   type PtyExit,
@@ -29,6 +33,29 @@ type FakeTerminal = {
   readonly killed: string[];
   readonly onWrite?: (data: string, terminal: FakeTerminal) => void;
 };
+
+/**
+ Injected clock that records requested delays without waiting.
+ */
+type FakeClock = {
+  readonly sleeps: number[];
+  readonly sleep: (ms: number) => Promise<void>;
+};
+
+/**
+ Builds a clock double whose delays are recorded synchronously.
+
+ @returns the recorded sleeps and the sleep function
+ */
+function createFakeClock(): FakeClock {
+  const sleeps: number[] = [];
+  return {
+    sleeps,
+    async sleep(ms,): Promise<void> {
+      sleeps.push(ms,);
+    },
+  };
+}
 
 /**
  Builds an in-memory pseudo-terminal double.
@@ -116,9 +143,10 @@ await describe({
         it({
           name: 'waits for expected output before typing and returns the exit event',
           fn: async () => {
+            const clock = createFakeClock();
             const fake = createFakeTerminal({
               onWrite(data, terminal,) {
-                if (data === 'echo hi\r') {
+                if (data === '\r') {
                   queueMicrotask(function exitAfterWrite(): void {
                     terminal.emitData('hi\r\n',);
                     terminal.emitExit({ exitCode: 0, },);
@@ -129,17 +157,157 @@ await describe({
             const running = driveScenario({
               scenario: happyScenario(),
               pty: fake.pty,
+              sleep: clock.sleep,
             },);
             expect(fake.writes,).toEqual([],);
             fake.emitData('READY\r\n',);
             const exit = await running;
             expect(exit.exitCode,).toBe(0,);
-            expect(fake.writes,).toEqual(['echo hi\r',],);
+            expect(fake.writes.join('',),).toBe('echo hi\r',);
+          },
+        },),
+        it({
+          name: 'types one character per write with the default viewing pace',
+          fn: async () => {
+            const clock = createFakeClock();
+            const fake = createFakeTerminal({
+              onWrite(data, terminal,) {
+                if (data === '\r') {
+                  queueMicrotask(function exitAfterWrite(): void {
+                    terminal.emitExit({ exitCode: 0, },);
+                  },);
+                }
+              },
+            },);
+            const running = driveScenario({
+              scenario: {
+                name: 'pace',
+                title: 'Viewing pace',
+                steps: [
+                  { kind: 'waitFor', text: 'READY', },
+                  { kind: 'type', text: 'hi', },
+                  { kind: 'waitForExit', },
+                ],
+              },
+              pty: fake.pty,
+              sleep: clock.sleep,
+            },);
+            fake.emitData('READY',);
+            await running;
+            expect(fake.writes,).toEqual(['h', 'i', '\r',],);
+            expect(clock.sleeps,).toEqual([
+              DEFAULT_READING_PAUSE_MS,
+              DEFAULT_END_PAUSE_MS,
+              DEFAULT_TYPE_CHARACTER_INTERVAL_MS,
+              DEFAULT_TYPE_ENTER_PAUSE_MS,
+            ],);
+          },
+        },),
+        it({
+          name: 'lets a scenario and a step override the viewing pace',
+          fn: async () => {
+            const clock = createFakeClock();
+            const scenarioCharacterIntervalMs = 11;
+            const scenarioEnterPauseMs = 12;
+            const scenarioReadingPauseMs = 13;
+            const scenarioEndPauseMs = 14;
+            const stepCharacterIntervalMs = 7;
+            const stepEnterPauseMs = 9;
+            const stepReadingPauseMs = 5;
+            const stepEndPauseMs = 19;
+            const fake = createFakeTerminal({
+              onWrite(data, terminal,) {
+                if (data === '\r') {
+                  queueMicrotask(function exitAfterWrite(): void {
+                    terminal.emitExit({ exitCode: 0, },);
+                  },);
+                }
+              },
+            },);
+            const running = driveScenario({
+              scenario: {
+                name: 'override',
+                title: 'Overrides',
+                characterIntervalMs: scenarioCharacterIntervalMs,
+                enterPauseMs: scenarioEnterPauseMs,
+                readingPauseMs: scenarioReadingPauseMs,
+                endPauseMs: scenarioEndPauseMs,
+                steps: [
+                  {
+                    kind: 'waitFor',
+                    text: 'READY',
+                    readingPauseMs: stepReadingPauseMs,
+                  },
+                  {
+                    kind: 'type',
+                    text: 'hi',
+                    characterIntervalMs: stepCharacterIntervalMs,
+                    enterPauseMs: stepEnterPauseMs,
+                  },
+                  { kind: 'waitForExit', endPauseMs: stepEndPauseMs, },
+                ],
+              },
+              pty: fake.pty,
+              sleep: clock.sleep,
+            },);
+            fake.emitData('READY',);
+            await running;
+            expect(clock.sleeps,).toEqual([
+              stepReadingPauseMs,
+              stepEndPauseMs,
+              stepCharacterIntervalMs,
+              stepEnterPauseMs,
+            ],);
+          },
+        },),
+        it({
+          name: 'uses scenario pace defaults when a step overrides nothing',
+          fn: async () => {
+            const clock = createFakeClock();
+            const scenarioCharacterIntervalMs = 2;
+            const scenarioEnterPauseMs = 3;
+            const scenarioReadingPauseMs = 4;
+            const scenarioEndPauseMs = 6;
+            const fake = createFakeTerminal({
+              onWrite(data, terminal,) {
+                if (data === '\r') {
+                  queueMicrotask(function exitAfterWrite(): void {
+                    terminal.emitExit({ exitCode: 0, },);
+                  },);
+                }
+              },
+            },);
+            const running = driveScenario({
+              scenario: {
+                name: 'scenario pace',
+                title: 'Scenario pace',
+                characterIntervalMs: scenarioCharacterIntervalMs,
+                enterPauseMs: scenarioEnterPauseMs,
+                readingPauseMs: scenarioReadingPauseMs,
+                endPauseMs: scenarioEndPauseMs,
+                steps: [
+                  { kind: 'waitFor', text: 'READY', },
+                  { kind: 'type', text: 'hi', },
+                  { kind: 'waitForExit', },
+                ],
+              },
+              pty: fake.pty,
+              sleep: clock.sleep,
+            },);
+            fake.emitData('READY',);
+            await running;
+            expect(clock.sleeps,).toEqual([
+              scenarioReadingPauseMs,
+              scenarioEndPauseMs,
+              scenarioCharacterIntervalMs,
+              scenarioEnterPauseMs,
+            ],);
           },
         },),
         it({
           name: 'does not type before the expected output arrives and sends key bytes',
           fn: async () => {
+            const clock = createFakeClock();
             const fake = createFakeTerminal({
               onWrite(data, terminal,) {
                 if (data === '\u0003') {
@@ -162,17 +330,20 @@ await describe({
             const running = driveScenario({
               scenario,
               pty: fake.pty,
+              sleep: clock.sleep,
             },);
             expect(fake.writes,).toEqual([],);
             fake.emitData('PROMPT> ',);
             const exit = await running;
             expect(exit.exitCode,).toBe(130,);
-            expect(fake.writes,).toEqual(['sleep 5', '\u0003',],);
+            expect(fake.writes.join('',),).toBe('sleep 5\u0003',);
+            expect(clock.sleeps,).not.toContain(DEFAULT_TYPE_ENTER_PAUSE_MS,);
           },
         },),
         it({
           name: 'times out on a prompt that never appears and names the step',
           fn: async () => {
+            const clock = createFakeClock();
             const fake = createFakeTerminal();
             const scenario: Scenario = {
               name: 'missing',
@@ -192,6 +363,7 @@ await describe({
               const running = driveScenario({
                 scenario,
                 pty: fake.pty,
+                sleep: clock.sleep,
               },);
               fake.emitData('only other output',);
               await running;
@@ -210,9 +382,10 @@ await describe({
         it({
           name: 'fails promptly when the program exits before expected output, naming the step',
           fn: async () => {
+            const clock = createFakeClock();
             const fake = createFakeTerminal({
               onWrite(data, terminal,) {
-                if (data === 'exit\r') {
+                if (data === '\r') {
                   queueMicrotask(function exitEarly(): void {
                     terminal.emitExit({ exitCode: 7, },);
                   },);
@@ -232,6 +405,7 @@ await describe({
             const running = driveScenario({
               scenario,
               pty: fake.pty,
+              sleep: clock.sleep,
             },);
             fake.emitData('PROMPT> ',);
             let caught: unknown;
@@ -246,12 +420,13 @@ await describe({
             expect(message,).toContain('step 3 (waitFor "AFTER-EXIT")',);
             expect(message,).toContain('exited with code 7',);
             expect(message,).toContain('before the expected output appeared',);
-            expect(fake.writes,).toEqual(['exit\r',],);
+            expect(fake.writes.join('',),).toBe('exit\r',);
           },
         },),
         it({
           name: 'reports an unexpected exit code, naming the waitForExit step',
           fn: async () => {
+            const clock = createFakeClock();
             const fake = createFakeTerminal();
             const scenario: Scenario = {
               name: 'code',
@@ -263,6 +438,7 @@ await describe({
             const running = driveScenario({
               scenario,
               pty: fake.pty,
+              sleep: clock.sleep,
             },);
             fake.emitExit({ exitCode: 3, },);
             let caught: unknown;
@@ -280,6 +456,7 @@ await describe({
         it({
           name: 'writes no keys when the program exits before the expected output',
           fn: async () => {
+            const clock = createFakeClock();
             const fake = createFakeTerminal();
             const scenario: Scenario = {
               name: 'late',
@@ -293,6 +470,7 @@ await describe({
             const running = driveScenario({
               scenario,
               pty: fake.pty,
+              sleep: clock.sleep,
             },);
             fake.emitExit({ exitCode: 0, },);
             let caught: unknown;

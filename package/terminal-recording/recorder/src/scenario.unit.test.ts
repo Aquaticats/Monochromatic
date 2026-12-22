@@ -10,6 +10,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  DEFAULT_END_PAUSE_MS,
+  DEFAULT_READING_PAUSE_MS,
+  DEFAULT_TYPE_CHARACTER_INTERVAL_MS,
+  DEFAULT_TYPE_ENTER_PAUSE_MS,
   describeScenarioStep,
   keyBytesOf,
   type Scenario,
@@ -173,6 +177,106 @@ await describe({
             expect(failures[0],).toContain('positive integer',);
             expect(failures[1],).toContain('"key" must be one of',);
             expect(failures[2],).toContain('"label" must be a string',);
+          },
+        },),
+        it({
+          name: 'accepts non-negative viewing pace fields at scenario and step level',
+          fn: async () => {
+            const scenario = validateScenario({
+              name: 'pace',
+              title: 'Pace',
+              characterIntervalMs: 0,
+              enterPauseMs: 0,
+              readingPauseMs: 0,
+              endPauseMs: 0,
+              steps: [
+                {
+                  kind: 'waitFor',
+                  text: 'READY',
+                  readingPauseMs: 0,
+                },
+                {
+                  kind: 'type',
+                  text: 'exit',
+                  characterIntervalMs: 0,
+                  enterPauseMs: 0,
+                },
+                { kind: 'waitForExit', endPauseMs: 0, },
+              ],
+            },);
+            expect(scenario.characterIntervalMs,).toBe(0,);
+            expect(scenario.enterPauseMs,).toBe(0,);
+            expect(scenario.readingPauseMs,).toBe(0,);
+            expect(scenario.endPauseMs,).toBe(0,);
+            expect(scenario.steps[0],).toMatchObject({ readingPauseMs: 0, },);
+            expect(scenario.steps[1],).toMatchObject({
+              characterIntervalMs: 0,
+              enterPauseMs: 0,
+            },);
+            expect(scenario.steps[2],).toMatchObject({ endPauseMs: 0, },);
+          },
+        },),
+        it({
+          name: 'refuses a negative or fractional viewing pace field',
+          fn: async () => {
+            const failures: string[] = [];
+            const cases: unknown[] = [
+              {
+                name: 'negative',
+                title: 'Negative',
+                characterIntervalMs: -1,
+                steps: [{ kind: 'waitForExit', },],
+              },
+              {
+                name: 'fraction',
+                title: 'Fraction',
+                steps: [
+                  { kind: 'waitFor', text: 'x', readingPauseMs: 1.5, },
+                  { kind: 'waitForExit', },
+                ],
+              },
+              {
+                name: 'step',
+                title: 'Step',
+                steps: [
+                  { kind: 'type', text: 'x', enterPauseMs: -2, },
+                  { kind: 'waitForExit', },
+                ],
+              },
+              {
+                name: 'exit',
+                title: 'Exit',
+                steps: [
+                  { kind: 'waitForExit', endPauseMs: 0.5, },
+                ],
+              },
+            ];
+            for (const value of cases) {
+              try {
+                validateScenario(value,);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(4,);
+            for (const failure of failures) {
+              expect(failure,).toContain('non-negative integer',);
+            }
+          },
+        },),
+        it({
+          name: 'names the viewing pace defaults in milliseconds',
+          fn: async () => {
+            expect(DEFAULT_TYPE_CHARACTER_INTERVAL_MS,).toBeLessThan(
+              DEFAULT_TYPE_ENTER_PAUSE_MS,
+            );
+            expect(DEFAULT_TYPE_ENTER_PAUSE_MS,).toBeLessThan(
+              DEFAULT_READING_PAUSE_MS,
+            );
+            expect(DEFAULT_READING_PAUSE_MS,).toBeLessThan(
+              DEFAULT_END_PAUSE_MS,
+            );
           },
         },),
       ],
