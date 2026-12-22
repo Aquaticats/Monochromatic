@@ -1,0 +1,18 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/cpu-temperature-cli",
+  "description": "Terminal recording scenarios for setMaxCpuTemp, the live CPU temperature target command.",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/terminal-recording-recorder": "workspace:*"
+  },
+  "version": "0.0.1",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/cpu-temperature/cli"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/cpu-temperature/cli"
+}

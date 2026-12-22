@@ -1892,6 +1892,15 @@ importers:
         specifier: 'catalog:'
         version: 26.6.12
 
+  package/cpu-temperature/cli:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
+
   package/crate-release/cli:
     dependencies:
       '@monochromatic-dev/caught-value-core':
