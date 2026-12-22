@@ -97,6 +97,8 @@ async fn check_held_editor(through_scenario: bool) {
     };
     let process = SupervisedWorkerProcess::new();
     let running = process.start(&spec).await.expect("the holding helper starts");
+    let pid = running.process_id().expect("a real worker has a client PID");
+    assert_ne!(pid, std::process::id(), "the worker has its own process");
     let marker = root.join("markers").join("tok.editor");
     assert!(wait_for_path(&marker, Duration::from_secs(10)), "the helper wrote its marker");
     assert!(!running.is_settled(), "the helper waits before the kill");

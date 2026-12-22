@@ -100,6 +100,12 @@ pub struct ProcessSpec {
 /// }
 /// ```
 pub trait RunningWorkerProcess: Send + Sync {
+    /// The socket reader needs an actual client process.
+    /// A recorded attempt without a process cannot prove a live connection.
+    fn process_id(&self) -> Option<u32> {
+        return None;
+    }
+
     /// Whether the process has already settled.
     fn is_settled(&self) -> bool;
 
