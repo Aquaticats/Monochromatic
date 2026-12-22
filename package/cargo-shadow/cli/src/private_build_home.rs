@@ -293,6 +293,13 @@ pub fn requested(arguments: &[OsString]) -> bool {
     if !PRIVATE_VERBS.contains(&verb.as_str()) {
         return false;
     }
+    // The classification already recognizes --no-deps before the option terminator.
+    // That metadata query opens neither package cache, so it needs no private home.
+    if verb == "metadata"
+        && matches!(crate::verb::treatment_of(arguments), crate::verb::Treatment::PassThrough)
+    {
+        return false;
+    }
     // `Vec<String>` is an owned growable list (sibling: `&[String]`), holding the arguments as text before `--`.
     let words: Vec<String> = crate::verb::words_before_double_dash(arguments);
     for word in &words {
