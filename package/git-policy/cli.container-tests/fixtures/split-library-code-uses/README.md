@@ -144,7 +144,8 @@ The version-bump `places the three differential fixtures...`,
 
 ## Limitations and gaps
 
-- The capture helper is not committed (`SCR`, `NMJ`).
+- The capture helper is not committed (`SCR`,
+  `NMJ`).
   The corpus and `index.json` are the durable oracle.
 - The captured functions throw no errors on any recorded input.
   Rejection cases in this boundary are semantic:

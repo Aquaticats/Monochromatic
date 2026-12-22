@@ -73,7 +73,8 @@ use crate::split_library_code_uses_library_uses::{
 /// import { CHAIN_SEPARATOR } from './the-crate-split-rounds-left-path-characters.ts';
 /// ```
 use crate::split_rust_path_tokens_characters::CHAIN_SEPARATOR;
-/// Import the path reader, its record and its spelling helper.
+/// Import the path reader,
+/// its record and its spelling helper.
 /// What:
 ///     `paths_in` finds every `crate::`,
 ///     `self::` and `super::` path,

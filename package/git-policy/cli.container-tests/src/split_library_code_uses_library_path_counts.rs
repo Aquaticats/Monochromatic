@@ -330,7 +330,8 @@ pub fn total_of(counts: &CountsByBeginning) -> usize {
     return total;
 }
 
-/// One path a library file writes, as the reading counts it.
+/// One path a library file writes,
+/// as the reading counts it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

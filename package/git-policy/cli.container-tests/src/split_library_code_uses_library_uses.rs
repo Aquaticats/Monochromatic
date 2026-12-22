@@ -15,7 +15,8 @@
 //! // import { orderOf, writtenNameOf, crateOfPackage, isTheProgram, isAbove, moduleNamedByAPath } from './the-crate-split-rounds-left-library-uses.ts';
 //! ```
 
-/// Import the shared program crate, package and prefix constants.
+/// Import the shared program crate,
+/// package and prefix constants.
 /// What:
 ///     `PROGRAM_CRATE` is the plan's name for the program,
 ///     `PROGRAM_PACKAGE` is its published package name,
@@ -215,7 +216,8 @@ pub fn is_above(
     }
 }
 
-/// The module chain one path names, read from the file's own module and the crate root.
+/// The module chain one path names,
+/// read from the file's own module and the crate root.
 ///
 /// What:
 ///     a `crate::` path searches the placed module names for its first known segment,
