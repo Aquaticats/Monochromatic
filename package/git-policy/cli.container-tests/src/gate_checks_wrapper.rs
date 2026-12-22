@@ -16,6 +16,10 @@
 use std::collections::BTreeMap;
 /// Import `fmt` for the dispatch error's sentence.
 use std::fmt;
+/// Import `Future` for the wrapper pair layer future.
+use std::future::Future;
+/// Import `Pin` and `Box` for the boxed pair layer future.
+use std::pin::Pin;
 
 /// Import the caps and operation types.
 use crate::gate_checks_caps::ScopeCaps;
@@ -70,10 +74,22 @@ pub use crate::gate_checks_wrapper_unbound::{
     UnboundLayers,
 };
 
+/// The pair request one wrapper invocation hands its layer record.
+#[derive(Debug)]
+pub struct PairRunRequest<'a> {
+    /// How long each check may run before its own stop.
+    pub deadline_milliseconds: u64,
+    /// How long past that bound the wrapper waits for a check that ignores it.
+    pub stop_grace_milliseconds: u64,
+    /// The gate task arguments after the wrapper's own options.
+    pub gate_arguments: &'a [String],
+}
+
 /// Every layer the wrapper dispatches to.
 ///
 /// What:
-///  `CheckWrapperLayers` joins the four layer traits one binding must supply;
+///  `CheckWrapperLayers` joins the four layer traits one binding must supply
+///  and lets a live binding replace the pair operation with its assembled gate run;
 ///  its sibling separate arguments would let one command run with an incomplete set.
 /// Why:
 ///  the adapter takes one record of actual run layers.
@@ -85,13 +101,34 @@ pub use crate::gate_checks_wrapper_unbound::{
 pub trait CheckWrapperLayers:
     GateCheckRunLayers + GateCommandLayer + TestSelectionArguments + TestBaseLayers
 {
+    /// Run the pair operation through the scripted check layers by default.
+    fn run_pair<'a>(
+        &'a self,
+        request: &'a PairRunRequest<'a>,
+        print_out: &'a mut dyn FnMut(&str),
+        _print_error: &'a mut dyn FnMut(&str),
+    ) -> Pin<Box<dyn Future<Output = Result<(), CheckWrapperError>> + 'a>> {
+        let options = GateChecksOptions {
+            deadline_milliseconds: request.deadline_milliseconds,
+            stop_grace_milliseconds: request.stop_grace_milliseconds,
+        };
+        return Box::pin(async move {
+            let _gate_arguments = request.gate_arguments;
+            match run_gate_checks(self, options, print_out).await {
+                Ok(()) => return Ok(()),
+                Err(error) => return Err(CheckWrapperError::Pair(error)),
+            }
+        });
+    }
+
+    /// Answer the repository locations this layer runs against.
+    fn test_base_locations(&self) -> TestBaseLocations {
+        return TestBaseLocations::in_this_repository();
+    }
 }
 
-/// Every type implementing all four layer traits is a wrapper layer record.
-impl<T> CheckWrapperLayers for T where
-    T: GateCheckRunLayers + GateCommandLayer + TestSelectionArguments + TestBaseLayers
-{
-}
+/// The unbound record keeps the scripted default pair operation.
+impl CheckWrapperLayers for UnboundLayers {}
 
 /// What one wrapper invocation may fail with.
 ///
@@ -120,6 +157,13 @@ pub enum CheckWrapperError {
     TestBase(TestBaseError),
     /// A download control failure.
     Download(DownloadControlError),
+    /// An assembled live gate refusal with its captured class name and sentence.
+    Live {
+        /// The TypeScript-style error class name.
+        name: String,
+        /// The refusal sentence.
+        message: String,
+    },
 }
 
 /// Methods that name and read one wrapper failure.
@@ -134,6 +178,10 @@ impl CheckWrapperError {
             } => "CargoMutantsToolingError",
             Self::TestBase(error) => error.name(),
             Self::Download(error) => error.name(),
+            Self::Live {
+                name,
+                ..
+            } => name.as_str(),
         };
     }
 
@@ -147,6 +195,10 @@ impl CheckWrapperError {
             } => message.clone(),
             Self::TestBase(error) => error.message(),
             Self::Download(error) => error.message(),
+            Self::Live {
+                message,
+                ..
+            } => message.clone(),
         };
     }
 }
@@ -190,17 +242,19 @@ pub async fn dispatch_check_wrapper<L: CheckWrapperLayers + ?Sized>(
         CheckWrapperCommand::Pair {
             deadline_milliseconds,
             stop_grace_milliseconds,
+            gate_arguments,
         } => {
-            let options = GateChecksOptions {
+            let request = PairRunRequest {
                 deadline_milliseconds: *deadline_milliseconds,
                 stop_grace_milliseconds: *stop_grace_milliseconds,
+                gate_arguments: gate_arguments.as_slice(),
             };
-            match run_gate_checks(layers, options, print_out).await {
+            match layers.run_pair(&request, print_out, print_error).await {
                 Ok(()) => {
                     return Ok(0);
                 }
                 Err(error) => {
-                    return Err(CheckWrapperError::Pair(error));
+                    return Err(error);
                 }
             }
         }
@@ -255,7 +309,7 @@ pub async fn dispatch_check_wrapper<L: CheckWrapperLayers + ?Sized>(
             pids_limit,
         } => {
             let limits = ensure_limits_from_cli(memory, *cpus, *pids_limit);
-            let locations: TestBaseLocations = TestBaseLocations::in_this_repository();
+            let locations: TestBaseLocations = layers.test_base_locations();
             let mut warn = |line: &str| {
                 (*print_error)(line);
             };
@@ -280,7 +334,7 @@ pub async fn dispatch_check_wrapper<L: CheckWrapperLayers + ?Sized>(
             pids_limit,
         } => {
             let limits = ensure_limits_from_cli(memory, *cpus, *pids_limit);
-            let locations: TestBaseLocations = TestBaseLocations::in_this_repository();
+            let locations: TestBaseLocations = layers.test_base_locations();
             let mut warn = |line: &str| {
                 (*print_error)(line);
             };
@@ -302,7 +356,7 @@ pub async fn dispatch_check_wrapper<L: CheckWrapperLayers + ?Sized>(
         CheckWrapperCommand::DownloadControl {
             arguments,
         } => {
-            let locations: TestBaseLocations = TestBaseLocations::in_this_repository();
+            let locations: TestBaseLocations = layers.test_base_locations();
             match run_download_control(
                 arguments.as_slice(),
                 environment,

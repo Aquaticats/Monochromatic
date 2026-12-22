@@ -37,6 +37,7 @@ use crate::gate_checks_test_base_layers::{
     TestBaseCommandRequest,
     TestBaseLayers,
 };
+use crate::gate_checks_wrapper::CheckWrapperLayers;
 use crate::gate_checks_wrapper_cli::CheckWrapperCli;
 
 /// A layer record that records each call and returns fixed answers.
@@ -151,6 +152,9 @@ impl TestBaseLayers for RecordingLayers {
         return Ok(BuildContext::new(directory));
     }
 }
+
+/// The recording layers use the scripted default pair operation.
+impl CheckWrapperLayers for RecordingLayers {}
 
 /// Parse one command line array with clap.
 pub(crate) fn parse(arguments: &[&str]) -> CheckWrapperCli {
