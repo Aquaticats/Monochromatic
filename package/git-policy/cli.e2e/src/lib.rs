@@ -1568,3 +1568,17 @@ pub mod scenario_arrival_barrier_landing_kill;
 /// ```
 #[cfg(test)]
 pub(crate) mod scenario_arrival_barrier_reference_fixtures;
+
+/// What:
+///  Workspace for the editor,
+///  configured hook,
+///  SSH signing and checker baseline workloads.
+/// Why:
+///  The Rust catalog runner consumes their repository options and actual commit operations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { BASELINE_EDITOR_SCENARIOS } from './scenario-baseline-editor-fixture.ts';
+/// import { BASELINE_HOOK_SCENARIOS } from './scenario-baseline-hook-fixture.ts';
+/// ```
+pub mod workload_editors_and_hooks;
