@@ -107,18 +107,14 @@ pub(crate) fn publish_the_origin_record(
         plan.facts.target.as_path(),
         input.now,
     );
-    match an_existing_cleanup_record(input.entry.common_dir, own_name) {
-        Ok(Some(standing)) if same_identity(&standing, &wanted) => return Ok(folder),
-        Ok(Some(standing)) => {
-            return Err(a_refused_record(
-                folder.path().join(own_name),
-                format!(
-                    "a record already names `{}` with another identity",
-                    standing.full_snapshot_name()
-                ),
-            ));
-        }
-        Ok(None) => {}
+    if the_record_already_stands(input, &folder, own_name, &wanted)? {
+        return Ok(folder);
+    }
+    // Another removal can win the name while we stage our file. Only the
+    // same snapshot and clone can carry this removal's debt past its head.
+    match folder.publish_when_absent(&wanted) {
+        Ok(true) => return Ok(folder),
+        Ok(false) => {}
         Err(refusal) => {
             return Err(a_refused_record(
                 folder.path().join(own_name),
@@ -126,16 +122,38 @@ pub(crate) fn publish_the_origin_record(
             ));
         }
     }
-    match folder.publish(&wanted) {
-        Ok(_path) => {}
-        Err(refusal) => {
-            return Err(a_refused_record(
-                folder.path().join(own_name),
-                refusal_words(&refusal),
-            ));
-        }
+    if the_record_already_stands(input, &folder, own_name, &wanted)? {
+        return Ok(folder);
     }
-    return Ok(folder);
+    return Err(a_refused_record(
+        folder.path().join(own_name),
+        String::from("another command published the record and it disappeared before verification. Retry removal"),
+    ));
+}
+
+/// Reuse a concurrent publication only after checking its full identity.
+/// A damaged record or a name taken by a different clone stops this removal before any destroy.
+fn the_record_already_stands(
+    input: &RemovalCompletion<'_>,
+    folder: &CleanupFolder,
+    own_name: &str,
+    wanted: &OriginCleanupRecord,
+) -> Result<bool, RemovalStop> {
+    return match an_existing_cleanup_record(input.entry.common_dir, own_name) {
+        Ok(Some(standing)) if same_identity(&standing, wanted) => Ok(true),
+        Ok(Some(standing)) => Err(a_refused_record(
+            folder.path().join(own_name),
+            format!(
+                "a record already names `{}` with another identity",
+                standing.full_snapshot_name()
+            ),
+        )),
+        Ok(None) => Ok(false),
+        Err(refusal) => Err(a_refused_record(
+            folder.path().join(own_name),
+            refusal_words(&refusal),
+        )),
+    };
 }
 
 fn the_line_of_a_destroyed_name(name: &str) -> String {
