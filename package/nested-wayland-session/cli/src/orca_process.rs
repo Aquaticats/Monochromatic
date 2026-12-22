@@ -1,5 +1,4 @@
 //! Finds the host's Orca and `bubblewrap`,
-//!  checks for a running Orca,
 //!  and starts and stops the supervised Orca sandbox process.
 
 /// Imports `OwnedFd` for the supervision pipe.
@@ -98,13 +97,14 @@ pub const BUBBLEWRAP_NAME: &str = "bubblewrap";
 /// ```
 const BUBBLEWRAP_PROGRAM: &str = "bwrap";
 
-/// The process-name checker used to find a running desktop or other-session Orca.
+/// The process-name checker Orca runs inside its sandbox for its one-instance check.
 ///
 /// What:
 ///      `const PGREP_NAME: &str = "pgrep"`.
 /// Why:
 ///       Orca's own one-instance check is `pgrep -u <uid> -x orca`;
-///  the session runs the same check on the host before starting its sandbox.
+///  the sandbox's own process namespace hides every other Orca from it,
+///  so the session only requires the program and never searches the host.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -232,69 +232,6 @@ pub fn find_programs() -> Result<OrcaPrograms> {
     });
 }
 
-/// Fails when another Orca for this user is already running.
-///
-/// What:
-///      `pub fn check_no_running_orca(pgrep_program: &Path) -> Result<()>`.
-///  Runs `pgrep -u <uid> -x orca`,
-///  accepts exit status 1 with no output as "none running",
-///  and refuses with the process numbers when one is running.
-/// Why:
-///       The session must never stop an Orca it did not start;
-///  it reports the running process and lets the caller decide.
-///
-/// # Errors
-///
-/// Fails when an Orca is running,
-///  when `pgrep` cannot be started,
-///  or when `pgrep` exits with an unexpected status.
-pub fn check_no_running_orca(pgrep_program: &Path) -> Result<()> {
-    // What: `unsafe { libc::getuid() }` reads this process's numeric user id from the C library.
-    // Why:  Orca's own check limits the search to the current user, so other users' Orcas do not block it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const uid = process.getuid();
-    // ```
-    let uid = unsafe { libc::getuid() };
-    let output = Command::new(pgrep_program)
-        .arg("-u")
-        .arg(uid.to_string())
-        .arg("-x")
-        .arg(ORCA_NAME)
-        .output()
-        .with_context(|| {
-            return format!(
-                "running {PGREP_NAME} at {} to check for a running Orca",
-                pgrep_program.display(),
-            );
-        })?;
-    if output.status.code() == Some(1) {
-        return Ok(());
-    }
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        bail!(
-            "{PGREP_NAME} failed while checking for a running Orca: exited with {}: {}",
-            output.status,
-            stderr.trim(),
-        );
-    }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let pids: Vec<&str> = stdout
-        .split_whitespace()
-        .filter(|token| return token.chars().all(|character| return character.is_ascii_digit()))
-        .collect();
-    if pids.is_empty() {
-        return Ok(());
-    }
-    bail!(
-        "an Orca screen reader is already running (pid {}); this session will not start a second Orca \
-         and will not stop the one it did not start",
-        pids.join(" "),
-    );
-}
-
 /// Answers whether a process number names a live non-zombie process.
 fn process_is_running(pid: u32) -> bool {
     let path = format!("/proc/{pid}/stat");
@@ -357,23 +294,19 @@ pub struct OrcaProcess {
 /// Starting and stopping the sandboxed Orca process.
 impl OrcaProcess {
     /// Validates the programs,
-    ///  refuses a running Orca,
     ///  and starts `bubblewrap` under a supervisor.
     ///
     /// What:
     ///      `pub fn start(context: &OrcaSandboxContext, programs: &OrcaPrograms) -> Result<Self>`.
     ///  Checks the three executables,
-    ///  runs `pgrep` for a running Orca,
     ///  builds the sandbox arguments,
     ///  and spawns the hidden helper supervisor around `bwrap`.
     /// Why:
-    ///       The session starts Orca only after every missing part is reported by name and no
-    ///  unrelated Orca can be stopped by its one-instance check.
+    ///       The session starts Orca only after every missing part is reported by name.
     ///
     /// # Errors
     ///
     /// Fails naming a missing executable,
-    ///  a running Orca,
     ///  or the supervisor start failure.
     pub fn start(
         context: &crate::orca_sandbox::OrcaSandboxContext<'_>,
@@ -397,7 +330,6 @@ impl OrcaProcess {
                 programs.pgrep.display(),
             );
         }
-        check_no_running_orca(&programs.pgrep)?;
         let with_proc = build_bubblewrap_arguments(context, &programs.orca, true);
         let arguments = if crate::orca_sandbox::bubblewrap_can_mount_proc(
             &programs.bubblewrap,

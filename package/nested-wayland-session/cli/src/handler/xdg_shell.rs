@@ -416,34 +416,34 @@ pub fn handle_commit(
         // Why:      Decide whether the first configure still needs sending.
         let initial_configure_sent = with_states(surface, read_initial_configure_sent);
 
-        // What:     `if !initial_configure_sent { crate::focus::configure_then_focus(..); }`.
-        //           Send the staged (fullscreen) configure once, then give the new toplevel
-        //           keyboard focus once it has committed a buffer.
+        // What:     `if !initial_configure_sent { ... }`. Send the staged (fullscreen) configure
+        //           once. Without a screen reader the new toplevel gets keyboard focus right
+        //           after it.
         // Why:      A toolkit that receives wl_keyboard.enter before its initial configure
         //           can drop the focus-in event while its surface is unmapped, leaving the
         //           window active but with no focused widget.
-        //           Keyboard focus on the same commit as a buffer may arrive before the client
-        //           has mapped and exposed its accessibility tree, so a toolkit's focused
-        //           event can reach a screen reader before the window's accessible object;
-        //           the focus therefore waits for the mapped (first buffer) commit when the
-        //           first commit carried no buffer.
-        let already_focused = state
-            .seat
-            .get_keyboard()
-            .and_then(|keyboard| return keyboard.current_focus())
-            .is_some_and(|focused| return focused == *surface);
+        let waits_for_mapping = state.screen_reader.is_some();
         if !initial_configure_sent {
-            if !window.bbox().is_empty() && !already_focused {
+            if waits_for_mapping {
+                window.toplevel().unwrap().send_configure();
+            } else {
                 crate::focus::configure_then_focus(
                     || {
                         window.toplevel().unwrap().send_configure();
                     },
-                    || crate::focus::schedule_mapped_focus(state, surface.clone()),
+                    || crate::focus::focus_surface(state, surface.clone()),
                 );
-            } else {
-                window.toplevel().unwrap().send_configure();
             }
-        } else if !window.bbox().is_empty() && !already_focused {
+        }
+        // What:     With a screen reader, the first commit that carries a buffer schedules the
+        //           window's one delayed first focus.
+        // Why:      A screen reader must find the window's accessible object when the focus
+        //           event arrives. Claiming the first focus once per surface keeps a later
+        //           commit of an unfocused window from taking the keyboard back.
+        if waits_for_mapping
+            && !window.bbox().is_empty()
+            && with_states(surface, crate::focus::claim_first_mapped_focus_of)
+        {
             crate::focus::schedule_mapped_focus(state, surface.clone());
         }
     }

@@ -1,12 +1,8 @@
 //! Unit tests for program discovery,
-//!  the running-Orca check,
 //!  and the sandbox start validation.
 
 /// Imports the owned path type for missing-program fixtures.
-use std::path::{
-    Path,
-    PathBuf,
-};
+use std::path::PathBuf;
 
 /// Imports the bounded wait used for the exiting Orca test.
 use std::time::{
@@ -21,7 +17,6 @@ use anyhow::Result;
 use super::{
     OrcaProcess,
     OrcaPrograms,
-    check_no_running_orca,
     diagnostic_tail,
     find_program,
     find_programs,
@@ -51,22 +46,6 @@ fn programs_are_found_on_this_host() -> Result<()> {
     assert!(programs.pgrep.is_absolute());
     let error = find_program("nws-missing-program", &[]).expect_err("missing program must fail");
     assert!(format!("{error:#}").contains("nws-missing-program"));
-    return Ok(());
-}
-
-/// An echoing `pgrep` reports a running Orca and a status-1 checker reports none.
-#[test]
-fn a_running_orca_is_reported_and_no_match_is_accepted() -> Result<()> {
-    let echo_error = check_no_running_orca(Path::new("/bin/echo"))
-        .expect_err("echo output must look like a running Orca");
-    let message = format!("{echo_error:#}");
-    assert!(message.contains("already running"), "{message}");
-    assert!(message.contains("(pid "), "{message}");
-    assert!(message.contains("will not stop"), "{message}");
-    check_no_running_orca(Path::new("/bin/false"))?;
-    let failed = check_no_running_orca(Path::new("/bin/sh"))
-        .expect_err("a failing pgrep must be an error");
-    assert!(format!("{failed:#}").contains("pgrep failed"));
     return Ok(());
 }
 

@@ -1525,12 +1525,13 @@ The hosted app may open further windows,
 such as the folder chooser of `zenity` or `kdialog`.
 Each is a toplevel of the same nested session,
 mapped fullscreen above the others.
-A new toplevel takes keyboard focus after its initial configure has been sent
-and after its first buffer commit,
-with a 100 ms delay after that mapped commit,
-so a toolkit sees a configured,
-mapped surface before its first focus-in event and has exposed its accessibility tree
-before the active-state event reaches a screen reader
+A new toplevel takes keyboard focus right after its initial configure has been sent,
+so a toolkit sees a configured surface before its first focus-in event.
+With `--screen-reader`,
+it takes focus 100 ms after its first buffer commit instead,
+once per window,
+so the toolkit has exposed its accessibility tree
+before the active-state event reaches the screen reader
 (see [`doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md`](
 ../../../doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md)).
 The previously focused window loses its activated state,
@@ -2222,8 +2223,9 @@ extensions,
 and logs cannot reach the real Orca home.
 The sandbox has a minimal `/dev` with no audio devices,
 and Orca's speech output points at the session's private `speech-dispatcher` socket.
-Before starting, the session runs `pgrep -u <uid> -x orca`;
-when an Orca is running it fails with a message naming the running process and never stops it.
+Several screen reader sessions can run at once, also beside a desktop Orca:
+each sandboxed Orca sees only its own processes,
+and the session never looks for or stops an Orca outside it.
 
 Orca's settings are a per-session GLib keyfile (`GSETTINGS_BACKEND=keyfile`) with
 `org/gnome/orca/default/sound` `enabled=false` and `org/gnome/orca/default/braille` `enabled=false`.

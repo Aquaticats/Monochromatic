@@ -491,6 +491,19 @@ fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Resu
         transcript.contains("Yes%20button"),
         "the focused button was not spoken: {transcript}"
     );
+    // A second screen reader session runs beside the first:
+    // each Orca sees only its own sandbox, so neither one-instance check refuses the other.
+    let (second_socket, mut second_session) = start_session("second", true, &["sleep", "30"])?;
+    wait_for_ping(&second_socket, &mut second_session)?;
+    assert_eq!(
+        wait_for_unregistered_status(&second_socket)?,
+        "ok status=unregistered"
+    );
+    let second_pid = second_session.child.id();
+    assert_eq!(control(&second_socket, "quit")?, "ok");
+    let _second_status = wait_for_exit(&mut second_session.child, Duration::from_secs(15))?;
+    remove_runtime_entries_for_process(&runtime, second_pid);
+
     let session_pid = session.child.id();
     let log_directories =
         runtime_entries_with_prefix(&runtime, &format!("nws-orca-log-{session_pid}-"));

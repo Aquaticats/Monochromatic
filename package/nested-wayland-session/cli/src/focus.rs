@@ -23,8 +23,14 @@ use smithay::{
             protocol::wl_surface::WlSurface,
         },
     },
-    utils::SERIAL_COUNTER,
-    wayland::shell::xdg::ToplevelState,
+    utils::{
+        SERIAL_COUNTER,
+        user_data::UserDataMap,
+    },
+    wayland::{
+        compositor::SurfaceData,
+        shell::xdg::ToplevelState,
+    },
 };
 /// Structured logging.
 use tracing::{
@@ -149,7 +155,35 @@ fn apply_activation(
     }
 }
 
-/// How long a newly mapped toplevel waits before receiving first keyboard focus.
+/// Marks a surface whose one delayed first focus has been scheduled.
+struct FirstMappedFocusClaimed;
+
+/// Claims a surface's one delayed first focus,
+///  answering `true` only the first time.
+///
+/// What:
+///      `pub fn claim_first_mapped_focus(data: &UserDataMap) -> bool`.
+///  Stores a marker in the surface's own data map.
+/// Why:
+///       Every commit of a mapped window passes the same code;
+///  without the marker each commit of an unfocused window would focus it again.
+pub fn claim_first_mapped_focus(data: &UserDataMap) -> bool {
+    return data.insert_if_missing(first_mapped_focus_claimed);
+}
+
+/// Claims the first mapped focus from the states `with_states` hands out.
+pub fn claim_first_mapped_focus_of(states: &SurfaceData) -> bool {
+    return claim_first_mapped_focus(&states.data_map);
+}
+
+/// Builds the marker that [`claim_first_mapped_focus`] stores.
+fn first_mapped_focus_claimed() -> FirstMappedFocusClaimed {
+    return FirstMappedFocusClaimed;
+}
+
+/// How long a newly mapped toplevel of a screen-reader session waits before first keyboard focus.
+///
+/// Sessions without a screen reader focus right after the first configure.
 ///
 /// What:
 ///      `pub const INITIAL_FOCUS_DELAY: Duration = Duration::from_millis(100)`.

@@ -151,7 +151,6 @@ impl ScreenReader {
     /// What:
     ///      `pub fn start(start: ScreenReaderStart<'_>) -> Result<Self>`.
     ///  Finds the host programs,
-    ///  refuses a running Orca,
     ///  creates the temporary home and keyfile,
     ///  starts the speech-dispatcher capture and the monitor,
     ///  and starts the sandboxed Orca.
@@ -165,14 +164,12 @@ impl ScreenReader {
     ///
     /// Fails naming the missing or broken part:
     ///  a host program,
-    ///  a running Orca,
     ///  the settings file,
     ///  the speech capture,
     ///  the monitor,
     ///  or Orca's start.
     pub fn start(start: ScreenReaderStart<'_>) -> Result<Self> {
         let programs = find_programs().context("finding the programs for the Orca screen reader")?;
-        crate::orca_process::check_no_running_orca(&programs.pgrep)?;
         let layout = OrcaLayout::create(start.runtime_directory, start.settings_file)
             .context("creating the temporary Orca home and settings")?;
         let speech = SpeechCapture::start().context("starting the private speech capture for Orca")?;

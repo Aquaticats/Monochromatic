@@ -82,8 +82,8 @@ and the debug log's active event source was `[DEAD]` with priority `NORMAL`.
 
 ## Verified workarounds
 
-The compositor schedules the first keyboard focus of a mapped toplevel 100 ms
-after its first buffer commit (`package/nested-wayland-session/cli/src/focus.rs`,
+In screen reader sessions only, the compositor schedules the first keyboard focus of a mapped toplevel 100 ms
+after its first buffer commit, once per window (`package/nested-wayland-session/cli/src/focus.rs`,
 `schedule_mapped_focus` and `on_initial_focus_timer`):
 the configure is still sent before focus,
 and the keyboard focus still precedes focus handoff to other windows.
