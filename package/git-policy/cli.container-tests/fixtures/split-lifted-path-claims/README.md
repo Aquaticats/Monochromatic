@@ -103,7 +103,7 @@ The rejected inputs cover:
 
 - The disposable fixture root in a string or path is recorded as `<root>`.
 - An operating-system error detail is recorded as `<os-error>`.
-- A JSON parser detail is recorded as `<json-parse-error>`.
+- A JSON parser detail is recorded or compared as `<json-parse-error>`.
 - Arrays keep the captured TypeScript order.
 - Manifest fixtures are stored as `Cargo.toml.fixture`,
   Rust sources as `*.rs.fixture`,
@@ -156,3 +156,34 @@ This corpus does not copy those fixtures or their covered cases.
 It covers only the path claims,
 expected files,
 owed paths and combined lifted library readings of this group.
+
+## Rust implementation and test files
+
+The Rust implementation lives in these files under `src/`:
+
+- `split_lifted_path_claims_error.rs`:
+  `LiftPathClaimsError` and its conversion from the shared refusals;
+- `split_lifted_path_claims_types.rs`:
+  the public records and map aliases;
+- `split_lifted_path_claims_conversions.rs`:
+  conversions into the shared tree facts and declaration maps;
+- `split_lifted_path_claims_shapes.rs`:
+  `no_expected_files`,
+  `library_target_path_of`,
+  `unplaced_files_sentence_of` and `paths_no_file_stands_at_of`;
+- `split_lifted_path_claims_sidecars.rs`:
+  `hold_sidecar_of`;
+- `split_lifted_path_claims_expected_files.rs`:
+  `ExpectedFilesInput` and `expected_files_of`;
+- `split_lifted_path_claims_owed.rs`:
+  `PathsALiftOwesInput` and `paths_the_placing_gives_a_library`;
+- `split_lifted_path_claims_manifest_names.rs`:
+  `manifest_names_library` and `program_files_naming_of`;
+- `split_lifted_path_claims_readings.rs`:
+  `LiftedLibraryReadingsInput` and `lifted_library_readings_of`;
+- `split_lifted_path_claims.rs`:
+  the facade re-exporting the public surface.
+
+The Rust tests live in
+`tests/split_lifted_path_claims_reference_corpus.rs` and its
+`tests/split_lifted_path_claims_support/` modules.
