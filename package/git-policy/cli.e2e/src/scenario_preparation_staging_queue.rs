@@ -27,7 +27,8 @@ use tokio::sync::Mutex;
 /// Why:
 ///  The TypeScript queue chains one promise tail per staging command;
 ///  an async mutex is the same single-owner handoff and drops its guard when a
-///  staging command returns or panics, releasing the next command.
+///  staging command returns or panics,
+///  releasing the next command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

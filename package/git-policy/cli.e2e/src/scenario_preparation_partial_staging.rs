@@ -50,7 +50,8 @@ use crate::trace_replay_content::{
 };
 
 /// What:
-///  Stage new bytes for a path, then leave a different unstaged tail in the worktree.
+///  Stage new bytes for a path,
+///  then leave a different unstaged tail in the worktree.
 /// Why:
 ///  Index commit baselines and lint-staged scenarios need a path whose index blob
 ///  differs from its worktree bytes.

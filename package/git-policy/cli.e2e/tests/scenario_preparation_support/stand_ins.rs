@@ -256,7 +256,8 @@ impl RunningWorkerProcess for SettledRunning {
 /// Why:
 ///  Partial staging positive cases run real Git and failure cases replay the captured exit.
 pub struct RecordingProcess {
-    /// Fixed outcome when present; otherwise commands run through the supervisor.
+    /// Fixed outcome when present;
+    /// otherwise commands run through the supervisor.
     outcome: Option<ProcessOutcome>,
     /// Supervised production boundary used when no fixed outcome is set.
     inner: SupervisedWorkerProcess,
@@ -338,7 +339,8 @@ impl ConcurrentWorkerProcess for RecordingProcess {
     /// What:
     ///  Delegate a byte read to the supervised boundary.
     /// Why:
-    ///  Partial staging does not call it, but the trait requires it.
+    ///  Partial staging does not call it,
+    ///  but the trait requires it.
     fn read_bytes<'a>(
         &'a self,
         spec: &'a ProcessSpec,
@@ -349,7 +351,8 @@ impl ConcurrentWorkerProcess for RecordingProcess {
     /// What:
     ///  Delegate a checked output read to the supervised boundary.
     /// Why:
-    ///  Partial staging does not call it, but the trait requires it.
+    ///  Partial staging does not call it,
+    ///  but the trait requires it.
     fn checked_output<'a>(
         &'a self,
         spec: &'a ProcessSpec,
