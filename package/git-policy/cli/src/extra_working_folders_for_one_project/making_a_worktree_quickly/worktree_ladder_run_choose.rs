@@ -168,8 +168,18 @@ pub(crate) fn choose_rung(
         Some(reason) => Some(reason),
         None => snapshot_blocker(&source),
     };
+    // What: a structural refusal with no sentence of its own stays without one.
+    // Why:  `explain_cheap_refusal` says nothing on a filesystem that is not btrfs,
+    //  because no work of the person's makes a snapshot there,
+    //  and an add on ZFS ended with "is not a btrfs subvolume" when its refusal was read as a missing feature.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const slow = cheap ?? (snapshotRefusal === undefined ? explainUnsupported(snapshotBlocked) : undefined);
+    // ```
     let mut slow: Option<SlowRoute> = match cheap {
         Some(structural) => Some(structural),
+        None if snapshot_refusal.is_some() => None,
         None => snapshot_blocked.as_deref().map(explain_unsupported),
     };
     if snapshot_blocked.is_some() {

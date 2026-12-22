@@ -12043,6 +12043,15 @@ On the current boot the request,
 namespace and boot must agree.
 A successful unmount or a verified reattachment can justify cleanup.
 A refusal before binding proves no such outcome.
+Where no root record stands and none is being written,
+the handler never bound anything onto the folder,
+because it writes the record before the bind,
+so no answer of its is asked for:
+the claim's owner,
+the folder's identity,
+the mount table and an empty folder decide.
+That is what every removal leaves since the handler unmounts a clone at its slot,
+and a removal clears what earlier ones left the same way (issue 7227).
 An earlier boot retires its namespaces,
 so that case needs no live receipt.
 

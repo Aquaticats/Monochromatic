@@ -1,5 +1,5 @@
 {
-  "about": "The native:gate:main-tip command: moving the gate worktree, starting the gate and the checks beside it. The recorded TypeScript did not pass --setenv=PATH, which was added on 2026-12-22 because the unit could not find pants.",
+  "about": "The native:gate:main-tip command: moving the gate worktree, starting the gate and the checks beside it. The recorded TypeScript did not pass --setenv=PATH, which was added on 2026-12-22 because neither the gate nor its checks could find pants.",
   "captureRevision": "2d62fe86f14607f7458401a242d814985ab8f450",
   "sources": [
     "package/git-policy/cli/bin/native-gate-main-tip.ts",
@@ -61,6 +61,7 @@
             "--collect",
             "--expand-environment=no",
             "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=PATH",
             "--property=CPUQuota=200%",
             "--property=MemoryMax=1G",
             "--property=TasksMax=256",
@@ -138,6 +139,7 @@
             "--collect",
             "--expand-environment=no",
             "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=PATH",
             "--property=CPUQuota=200%",
             "--property=MemoryMax=1G",
             "--property=TasksMax=256",
@@ -292,6 +294,7 @@
             "--collect",
             "--expand-environment=no",
             "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=PATH",
             "--property=CPUQuota=200%",
             "--property=MemoryMax=1G",
             "--property=TasksMax=256",

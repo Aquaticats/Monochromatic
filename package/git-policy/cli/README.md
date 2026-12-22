@@ -3447,7 +3447,7 @@ An open file can force Git to put the clone back.
 Close the file before retrying removal.
 What a removal prints about another clone's staging folder treats an ended service attempt as an ended command:
 its empty folder,
-record and claim go under the same proofs,
+any record the handler left and its claim go under the same proofs,
 or stay with the reason,
 while a claim whose attempt is still at work stays with a sentence naming its process and what the person can do.
 A removal's staging notices name the staging folder of the clone being removed,
@@ -10935,7 +10935,8 @@ One task runs the same four steps of the gate on a machine this round rents,
 with the package's three TypeScript checks beside them,
 and answers with the gate's own status:
 `native:rented:gate`
-(`bin/native-rented-gate.ts`).
+(`cli.container-tests/src/bin/run_remote_gate.rs`).
+On the machine it builds and runs `run_remote_verification_program` of the same crate.
 It is the four everyday rented actions' route made wider
 (`native:rented:check` and the three beside it):
 the same recipe makes and takes the machine away,

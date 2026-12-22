@@ -218,6 +218,17 @@ await describe({
           },);
         },),
         it({
+          name: 'masks a hyphen-separated time in a generated file name',
+          fn: async () => {
+            expect(CLOCK_MASK.apply('deps-cube-2026-12-22T15-08-57Z.html',),).toBe(
+              'deps-cube-<clock>.html',
+            );
+            expect(CLOCK_MASK.apply('deps-cube-2027-01-02T03-04-05Z.html',),).toBe(
+              'deps-cube-<clock>.html',
+            );
+          },
+        },),
+        it({
           name: 'masks every filesystem identity mechanism and keeps the mechanism name',
           fn: async () => {
             const identities = [

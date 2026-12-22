@@ -29,6 +29,7 @@ import {
 import {
   customMachineTypeName,
   customNeedsExtensions,
+  DEFAULT_LINUX_DISK_GIB,
   describeGcloudCreate,
   gcloudCreateArgs,
   gcloudImageArgs,
@@ -79,6 +80,22 @@ const GCLOUD_WORDS: readonly string[] = [
  real key material.
  */
 const STAND_IN_PUBLIC_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVMstandinkey mvm-stand-in';
+
+/**
+ The metadata flag of a create whose guest is to call itself by its machine name.
+
+ @param guestName - the machine's full name
+
+ @returns the whole argument
+
+ @example
+ ```ts
+ namedGuestMetadata('mvm-dev-01');
+ ```
+ */
+function namedGuestMetadata(guestName: string,): string {
+  return `--metadata=^|||^ssh-keys=ubuntu:${STAND_IN_PUBLIC_KEY}|||user-data=#cloud-config\npreserve_hostname: false\nprefer_fqdn_over_hostname: false\ncreate_hostname_file: true\nhostname: ${guestName}\n`;
+}
 
 /**
  The standard zones the stand-in worlds offer, Montreal first.
@@ -370,8 +387,14 @@ await describe({
         expect(gcloudImageArgs('projects/p/global/images/i',),).toEqual(['--image=projects/p/global/images/i',],);
         expect(gcloudNetworkArgs('iap-nat',),).toContain('--no-address',);
         expect(gcloudNetworkArgs('external-ip',),).not.toContain('--no-address',);
-        expect(gcloudMetadataArg(STAND_IN_PUBLIC_KEY,),).toBe(`--metadata=ssh-keys=ubuntu:${STAND_IN_PUBLIC_KEY}`,);
-        expect(() => gcloudMetadataArg('ssh-ed25519 A, mvm',),).toThrow('--metadata',);
+        expect(gcloudMetadataArg({ publicKey: STAND_IN_PUBLIC_KEY, },),).toBe(
+          `--metadata=ssh-keys=ubuntu:${STAND_IN_PUBLIC_KEY}`,
+        );
+        expect(() => gcloudMetadataArg({ publicKey: 'ssh-ed25519 A, mvm', },)).toThrow('--metadata',);
+        expect(gcloudMetadataArg({
+          guestName: 'mvm-dev-01',
+          publicKey: STAND_IN_PUBLIC_KEY,
+        },),).toBe(namedGuestMetadata('mvm-dev-01',),);
         expect(gcloudProvisioningArgs('SPOT',),).toEqual([
           '--provisioning-model=SPOT',
           '--instance-termination-action=DELETE',
@@ -382,20 +405,22 @@ await describe({
          */
         const args = gcloudCreateArgs({
           attempt: montrealAttempt(),
+          fullName: 'mvm-dev-01',
           labels: 'mvm=true',
           model: 'SPOT',
           projectArgs: [],
           publicKey: STAND_IN_PUBLIC_KEY,
           route: 'iap-nat',
         },);
+        expect(args.slice(0, 4,),).toEqual(['compute', 'instances', 'create', 'mvm-dev-01',],);
         expect(args,).toContain('--machine-type=n4-highcpu-4',);
-        expect(args,).toContain('--boot-disk-size=20GB',);
+        expect(args,).toContain(`--boot-disk-size=${String(DEFAULT_LINUX_DISK_GIB,)}GB`,);
         expect(args,).toContain('--boot-disk-type=hyperdisk-balanced',);
         expect(args,).toContain('--no-service-account',);
         expect(args,).toContain('--no-scopes',);
         expect(args,).toContain('--no-address',);
         expect(args,).toContain('--labels=mvm=true',);
-        expect(args,).toContain(`--metadata=ssh-keys=ubuntu:${STAND_IN_PUBLIC_KEY}`,);
+        expect(args,).toContain(namedGuestMetadata('mvm-dev-01',),);
         expect(args,).toContain('--instance-termination-action=DELETE',);
         expect(args,).toContain('--zone=northamerica-northeast1-a',);
         /**
@@ -403,6 +428,7 @@ await describe({
          */
         const cloned = gcloudCreateArgs({
           attempt: montrealAttempt(),
+          fullName: 'mvm-dev-02',
           labels: 'mvm=true',
           model: 'STANDARD',
           projectArgs: ['--project=stand-in-project',],
@@ -411,7 +437,7 @@ await describe({
           snapshot: 'mvm-clone-dev-abc',
         },);
         expect(cloned,).toContain('--source-snapshot=mvm-clone-dev-abc',);
-        expect(cloned,).not.toContain('--boot-disk-size=20GB',);
+        expect(cloned,).not.toContain(`--boot-disk-size=${String(DEFAULT_LINUX_DISK_GIB,)}GB`,);
         expect(cloned,).not.toContain('--no-address',);
         expect(cloned,).toContain('--project=stand-in-project',);
       },
@@ -552,7 +578,7 @@ await describe({
         expect(createCall,).toContain('--labels=mvm=true',);
         expect(createCall,).toContain('--provisioning-model=SPOT',);
         expect(createCall,).toContain('--instance-termination-action=DELETE',);
-        expect(createCall,).toContain(`--metadata=ssh-keys=ubuntu:${STAND_IN_PUBLIC_KEY}`,);
+        expect(createCall,).toContain(namedGuestMetadata('mvm-dev',),);
       },
     },),
     it({
@@ -897,6 +923,7 @@ await describe({
             project: 'blue-example-project',
             sshStderr: 'warning\n',
             sshStdout: 'Linux dev\n',
+            sshTransientFailures: 1,
             zones: standardZones(),
           },
         },);
@@ -914,6 +941,7 @@ await describe({
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toBe('Linux dev',);
         expect(result.stderr,).toContain('warning',);
+        expect(result.stderr,).toContain('answered through IAP',);
         /**
          Recorded ssh call.
          */
@@ -1218,7 +1246,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('ephemeral output',);
-        expect(result.stdout,).toContain('Google Cloud',);
+        expect(result.stderr,).toContain('Google Cloud',);
         const world = await readGcloudWorld({ state, },);
         expect(world.instances,).toEqual([],);
         expect(world.disks,).toEqual([],);
@@ -1254,7 +1282,8 @@ await describe({
           sandbox,
         },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stdout,).toContain('Linux guest',);
+        expect(result.stdout,).toBe('Linux guest',);
+        expect(result.stderr,).toContain('answered through IAP',);
         /**
          SSH calls the stand-in recorded: three transient answers and the one that ran the command.
          */

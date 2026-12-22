@@ -37,7 +37,7 @@ import {
  
  @example
  ```ts
- const allocation: GuestAllocation = { diskSize: '20G', memoryMiB: 8_192, vcpus: 4 };
+ const allocation: GuestAllocation = { diskSize: '50G', memoryMiB: 8_192, vcpus: 4 };
  ```
  */
 export type GuestAllocation = {
@@ -131,7 +131,7 @@ const DEFAULT_MEMORY_MIB_OF_FAMILY: Readonly<Record<OsFamily, number>> = {
  
  @example
  ```ts
- guestAllocation({ guest: CUSTOM_GUEST_DEFAULTS }); // { diskSize: '20G', memoryMiB: 8_192, vcpus: 4 }
+ guestAllocation({ guest: CUSTOM_GUEST_DEFAULTS }); // { diskSize: '50G', memoryMiB: 8_192, vcpus: 4 }
  ```
  */
 export function guestAllocation({
@@ -190,7 +190,7 @@ export function reactosMemoryNotes({
  
  @example
  ```ts
- describeGuestAllocation({ allocation }); // '4 vCPUs, 8192 MiB (8.00 GiB) of memory, a 20G disk: this machine allocates it, which bills nothing'
+ describeGuestAllocation({ allocation }); // '4 vCPUs, 8192 MiB (8.00 GiB) of memory, a 50G disk: this machine allocates it, which bills nothing'
  ```
  */
 export function describeGuestAllocation({

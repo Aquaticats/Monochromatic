@@ -7,9 +7,9 @@
  */
 
 import {
-  GCLOUD_BOOT_DISK_SIZE_GB,
   GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_DEFAULT_IMAGE_PROJECT,
+  GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
   type GcloudNetworkRoute,
 } from './config.ts';
 import {
@@ -63,7 +63,7 @@ export function runCommitDiskCreateArgs({
     `--zone=${attempt.zone}`,
     `--image-family=${GCLOUD_DEFAULT_IMAGE_FAMILY}`,
     `--image-project=${GCLOUD_DEFAULT_IMAGE_PROJECT}`,
-    `--size=${String(GCLOUD_BOOT_DISK_SIZE_GB,)}GB`,
+    `--size=${String(GCLOUD_RUN_COMMIT_DISK_SIZE_GB,)}GB`,
     `--type=${attempt.bootDiskType}`,
     `--labels=${labels}`,
     ...projectArgs,
@@ -119,7 +119,7 @@ export function runCommitInstanceArgs({
     '--no-scopes',
     ...gcloudNetworkArgs(route,),
     `--labels=${labels}`,
-    gcloudMetadataArg(publicKey,),
+    gcloudMetadataArg({ publicKey, },),
     ...gcloudProvisioningArgs(model,),
     `--zone=${attempt.zone}`,
     ...projectArgs,

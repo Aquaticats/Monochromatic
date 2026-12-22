@@ -40,6 +40,7 @@ import { refuseScreenOnAClone, } from './screen-mode.ts';
 import { runCommitInAMachine, } from './run-commit-command.ts';
 import {
   forwardBackendResult,
+  keepLogLinesOffStandardOutput,
   runOneShotInAMachine,
 } from './run-command.ts';
 import { REFUSAL_EXIT_STATUS, } from './branch-scan.ts';
@@ -104,6 +105,15 @@ const args = runSync(
 );
 
 /**
+ The commands whose standard output is another program's.
+ */
+const COMMANDS_THAT_HAND_ON_OUTPUT: ReadonlySet<string> = new Set([
+  'exec',
+  'run',
+  'runCommit',
+],);
+
+/**
  Selects the backend and runs the parsed subcommand.
 
  @throws Error when the backend or the operation fails; the caller reports it
@@ -114,6 +124,8 @@ const args = runSync(
  ```
  */
 async function dispatch(): Promise<void> {
+  if (COMMANDS_THAT_HAND_ON_OUTPUT.has(args.cmd,))
+    keepLogLinesOffStandardOutput();
   if (args.cmd === 'scan-a-branch') {
     /**
      A supplied listing needs no credentials and must never contact a provider.

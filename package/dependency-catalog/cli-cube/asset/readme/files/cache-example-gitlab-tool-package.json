@@ -1,0 +1,32 @@
+{
+  "registry": {
+    "value": {
+      "dist-tags": {
+        "latest": "2.0.0"
+      },
+      "time": {
+        "created": "2021-06-01T00:00:00.000Z"
+      },
+      "versions": {
+        "2.0.0": {
+          "repository": {
+            "type": "git",
+            "url": "https://gitlab.invalid/invented-org/example-gitlab-tool.git"
+          },
+          "dependencies": {},
+          "dist": {
+            "unpackedSize": 30000
+          },
+          "license": "GPL-3.0"
+        }
+      }
+    },
+    "fetchedAt": 9999999999999
+  },
+  "downloads": {
+    "value": {
+      "downloads": 15
+    },
+    "fetchedAt": 9999999999999
+  }
+}

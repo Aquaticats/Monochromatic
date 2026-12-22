@@ -1,0 +1,6 @@
+packages:
+  - 'package/*/*'
+
+catalog:
+  'example-tiny-json': '^1.2.0'
+  'example-gitlab-tool': '^2.0.0'

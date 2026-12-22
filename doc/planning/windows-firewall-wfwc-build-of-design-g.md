@@ -44,7 +44,19 @@ This page says in what order, and how each piece is shown to work.
   Screens the recording does not show have their words in the crate's `testdata/further-screens.txt`.
 - Piece 4 is written on branch `feat/windows-firewall-windows-access`: 69 of its tests passed on Windows Server 2025.
   It was sent back: a change that fails halfway was not taken back, rules for programs behind a folder link would do nothing,
-  and its speed was measured only with few rules.
+  and its speed was measured only with few rules. Those are mended.
+- Speed on Windows Server 2025 with about 2000 rules: reading all takes 61 ms, adding one about 3 ms,
+  searching `C:\Windows` for programs about 0.5 s.
+  Removing one through the firewall's own interface took 100 ms, too slow for a folder.
+  `netsh advfirewall firewall delete rule name=` removes all rules of one name at once, 266 in 0.6 s,
+  so all rules of one answer get one name with an id in it.
+  With that, blocking a folder of 266 programs takes 1.2 s, changing it to allowed or undoing that 1.7 s.
+  Two dangers were found by reading and are gone: rules of others changed in the same second were undone,
+  and commands for `netsh` went through a file that other users could swap.
+- Piece 5 has two halves. The service comes first: it alone changes anything,
+  answers questions from whoever is signed in, and takes changes only from administrators with raised rights.
+  The commands follow.
+- The window of piece 6 is being built on branch `feat/windows-firewall-pop-up`.
 - For piece 5: a failed change says "nothing was changed", so a change that fails halfway has to be taken back first.
 - "Until the PC restarts" is recognised by the number Windows gives each start.
   Measured on Windows Server 2025 on 2026-12-22:
