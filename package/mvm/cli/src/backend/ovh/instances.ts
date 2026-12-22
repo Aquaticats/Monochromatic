@@ -25,11 +25,18 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
+import type { VmInfo, } from '../../list.ts';
 import {
   getImage,
   listInstances,
   namesNoImage,
 } from './api-resources.ts';
+import {
+  baseVmInfo,
+  incompleteInstanceListingError,
+  isReadableInstanceNameAndStatus,
+  partitionInstanceRows,
+} from './instance-rows.ts';
 import {
   readForResolution,
   RESOLVING_READ_ATTEMPTS,
@@ -86,6 +93,34 @@ export function listInstancesForResolution(): Promise<readonly OvhInstance[]> {
   },);
 }
 
+/**
+ Reads the project's instance listing once and splits its raw rows into readable
+ instances and a count of rows this backend cannot read.
+
+ Display callers build their verified rows from this and throw
+ {@link IncompleteListingError} when any row was unreadable, so one broken row
+ never discards its neighbours. Evidence callers refuse the listing instead.
+
+ @returns readable rows in OVHcloud's order and how many raw rows were dropped
+
+ @throws Error from {@link readForResolution} when no read answered
+
+ @throws {@link OvhApiError} when the provider refused the read as a wrong request
+
+ @example
+ ```ts
+ const listing = await readVerifiedInstanceListing();
+ ```
+ */
+export async function readVerifiedInstanceListing(): Promise<{
+  readonly readable: readonly OvhInstance[];
+  readonly unreadableCount: number;
+}> {
+  return partitionInstanceRows({
+    instances: await listInstancesForResolution(),
+  },);
+}
+
 //endregion Reading the listing for a command
 
 //region Ownership
@@ -117,10 +152,65 @@ export function mvmInstances({
   readonly instances: readonly OvhInstance[];
 },): readonly OvhInstance[] {
   return instances.filter(function ownedAndNotDeleted(instance,) {
-    return (instance.status !== INSTANCE_DELETED_STATUS)
+    return isReadableInstanceNameAndStatus(instance,)
+      && (instance.status !== INSTANCE_DELETED_STATUS)
       && instance.name
         .startsWith(VM_PREFIX,);
   },);
+}
+
+/**
+ The display rows of the verified instances mvm owns, without their sizes.
+ 
+ @param instances - verified instances from one listing read
+ 
+ @returns owned rows in listing order
+ 
+ @example
+ ```ts
+ ownedVmInfos({ instances });
+ ```
+ */
+function ownedVmInfos({
+  instances,
+}: {
+  readonly instances: readonly OvhInstance[];
+},): readonly VmInfo[] {
+  return mvmInstances({ instances, },)
+    .map(function toBaseRow(instance,) {
+      return baseVmInfo({ instance, },);
+    },);
+}
+
+/**
+ Reads a complete listing for a caller that needs evidence rather than display
+ rows, refusing a partial inventory so a missing row cannot change a name, create,
+ cleanup or delete decision.
+ 
+ @returns every readable instance of the project, in OVHcloud's order
+
+ @throws {@link IncompleteListingError} when the listing held an unreadable row
+
+ @throws Error from {@link listInstancesForResolution} when no read answered
+
+ @example
+ ```ts
+ const instances = await readCompleteInstanceListing();
+ ```
+ */
+export async function readCompleteInstanceListing(): Promise<readonly OvhInstance[]> {
+  /**
+   Readable rows and how many raw rows were unreadable.
+   */
+  const listing = await readVerifiedInstanceListing();
+  if (listing.unreadableCount > 0) {
+    throw incompleteInstanceListingError({
+      failedFlavorRegionCount: 0,
+      machines: ownedVmInfos({ instances: listing.readable, },),
+      unreadableRowCount: listing.unreadableCount,
+    },);
+  }
+  return listing.readable;
 }
 
 /**
@@ -193,7 +283,7 @@ export async function mvmInstancesNamed({
    Owned instances whose name is exactly the full name.
    */
   const matches = mvmNamedIn({
-    instances: await listInstancesForResolution(),
+    instances: await readCompleteInstanceListing(),
     name,
   },);
   if (matches.length > 1) {
@@ -249,7 +339,7 @@ export async function findMvmInstance({
  ```
  */
 export async function listMvmInstances(): Promise<readonly OvhInstance[]> {
-  return mvmInstances({ instances: await listInstancesForResolution(), },);
+  return mvmInstances({ instances: await readCompleteInstanceListing(), },);
 }
 
 /**
@@ -319,7 +409,7 @@ export async function assertNameIsFree({
    The listed machines holding that name, in the listing's order.
    */
   const held = mvmNamedIn({
-    instances: await listInstancesForResolution(),
+    instances: await readCompleteInstanceListing(),
     name,
   },);
   if (held.length === 0) {

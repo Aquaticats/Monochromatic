@@ -52,6 +52,9 @@ import {
 } from './api-resources.ts';
 import { POLL_INTERVAL_MS, } from './polling.ts';
 import {
+  partitionInstanceRows,
+} from './instance-rows.ts';
+import {
   failedReadsSentence,
   readForWait,
 } from './repeatable-reads.ts';
@@ -494,9 +497,23 @@ export async function waitUntilDeleted({
       continue;
     }
     /**
+     Readable listing rows and the count of rows the listing could not show.
+     */
+    const parsed = partitionInstanceRows({
+      instances: listing.value,
+    },);
+    /**
+     Whether this listing can prove a machine absent, or only report readable rows.
+     */
+    const complete = parsed.unreadableCount === 0;
+    if (!complete) {
+      readFailures.push("the project's listing held unreadable machine rows",);
+      logger.warn(`the project's listing held rows it could not read; reading it again in ${String(pollIntervalMs,)}ms`,);
+    }
+    /**
      The listing's rows by instance identifier, which is what a delete names.
      */
-    const byId = new Map(listing.value
+    const byId = new Map(parsed.readable
       .map(function keyById(instance,) {
         return [
           instance.id,
@@ -565,7 +582,7 @@ export async function waitUntilDeleted({
       /**
        How many reads in a row, this one included, have found the machine gone.
        */
-      const seen = (goneReads.get(instance.id,) ?? 0) + 1;
+      const seen = complete ? ((goneReads.get(instance.id,) ?? 0) + 1) : 0;
       goneReads.set(
         instance.id,
         seen,
@@ -584,8 +601,8 @@ export async function waitUntilDeleted({
         standing.delete(instance.id,);
       }
     }
-    if (standing.size === 0) {
-      return listing.value;
+    if ((standing.size === 0) && complete) {
+      return parsed.readable;
     }
     // oxlint-disable-next-line no-await-in-loop -- deliberate serial reading of one project's listing
     await waitFor(pollIntervalMs,);

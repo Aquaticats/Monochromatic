@@ -203,7 +203,7 @@ function scriptedClock(values: readonly number[],): () => number {
     /**
      Current value, holding the last one once the list is spent.
      */
-    const next = pending[0];
+    const [next,] = pending;
     if (next === undefined) {
       throw new Error('the clock has no value to report',);
     }
