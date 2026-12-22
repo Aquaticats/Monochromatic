@@ -4,7 +4,7 @@
   "description": "DeepSeek-first search and fetch extension for pi with global host blocklist enforcement",
   "type": "module",
   "private": true,
-  "version": "0.0.111",
+  "version": "0.0.112",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

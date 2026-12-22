@@ -4,7 +4,7 @@
   "description": "Terminal front door for the shared search and fetch tools: the search-fetch command over the shared core.",
   "type": "module",
   "private": true,
-  "version": "0.0.109",
+  "version": "0.0.110",
   "bin": {
     "search-fetch": "src/index.ts"
   },

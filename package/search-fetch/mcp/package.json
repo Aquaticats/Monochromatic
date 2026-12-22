@@ -4,7 +4,7 @@
   "description": "MCP server exposing the shared search and fetch tools with truncated responses as resources.",
   "type": "module",
   "private": true,
-  "version": "0.0.111",
+  "version": "0.0.112",
   "bin": {
     "search-fetch-mcp": "src/index.ts"
   },

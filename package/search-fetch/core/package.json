@@ -4,7 +4,7 @@
   "description": "Host-neutral search and fetch core: provider fallback, global host blocklist, gh URL routing, and shared tool specs.",
   "type": "module",
   "private": true,
-  "version": "0.0.109",
+  "version": "0.0.110",
   "module": "dist/final/node/index.mjs",
   "exports": {
     ".": {
