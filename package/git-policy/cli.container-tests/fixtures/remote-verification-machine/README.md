@@ -78,6 +78,19 @@ host name or absolute scratch path appears in `cases.json`.
   The captured cases here keep refusal paths whose class the shared type
   represents.
 
+## Rust binding
+
+The production binding lives in
+`src/remote_verdict_production_machine.rs`,
+with helpers in `src/remote_verification_machine_binding_helpers.rs`,
+the interrupt watch in `src/remote_verification_machine_interrupt_watch.rs`
+and the disposable snapshot and signal probe in
+`src/bin/remote_verification_machine_probe.rs`.
+The nextest tests are
+`tests/remote_verification_machine_reference_cases.rs`,
+`tests/remote_verification_machine_binding.rs` and
+`tests/remote_verification_machine_interrupt.rs`.
+
 ## Reproduction
 
 See `REPRODUCE.md`.
