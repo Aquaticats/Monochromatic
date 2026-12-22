@@ -34,7 +34,8 @@ fn round_six_captured_a_pub_use_of_a_module_written_inside_the_same_file_is_no_r
 }
 
 /// Captured TypeScript case:
-/// a body written inside a block comment excuses nothing, and the mod the code declares is counted
+/// a body written inside a block comment excuses nothing,
+/// and the mod the code declares is counted
 #[test]
 fn round_six_captured_a_body_written_inside_a_block_comment_excuses_nothing_and_the_mod_the_code_declares_is_counted()
  {
@@ -44,7 +45,8 @@ fn round_six_captured_a_body_written_inside_a_block_comment_excuses_nothing_and_
 }
 
 /// Captured TypeScript case:
-/// a body nested in another module excuses no re-export at the file's own level, where the name is a file
+/// a body nested in another module excuses no re-export at the file's own level,
+/// where the name is a file
 #[test]
 fn round_six_captured_a_body_nested_in_another_module_excuses_no_re_export_at_the_file_s_own_level_where_the_name_is_a_file()
  {
@@ -64,7 +66,8 @@ fn round_six_captured_a_body_declared_for_one_platform_excuses_no_re_export_whil
 }
 
 /// Captured TypeScript case:
-/// a body that declares a file module two names deep is no module the line stays inside, so the line counts
+/// a body that declares a file module two names deep is no module the line stays inside,
+/// so the line counts
 #[test]
 fn round_six_captured_a_body_that_declares_a_file_module_two_names_deep_is_no_module_the_line_stays_inside_so_the_line_counts()
  {
@@ -74,7 +77,8 @@ fn round_six_captured_a_body_that_declares_a_file_module_two_names_deep_is_no_mo
 }
 
 /// Captured TypeScript case:
-/// the same with the file module published to its parent only, which still names another file
+/// the same with the file module published to its parent only,
+/// which still names another file
 #[test]
 fn round_six_captured_the_same_with_the_file_module_published_to_its_parent_only_which_still_names_another_file()
  {
@@ -94,7 +98,8 @@ fn round_six_captured_the_same_written_as_one_brace_list_whose_entries_both_reac
 }
 
 /// Captured TypeScript case:
-/// a file module two bodies deep is counted, and the body's own item beside it is left out
+/// a file module two bodies deep is counted,
+/// and the body's own item beside it is left out
 #[test]
 fn round_six_captured_a_file_module_two_bodies_deep_is_counted_and_the_body_s_own_item_beside_it_is_left_out()
  {
@@ -111,7 +116,9 @@ fn round_six_captured_a_body_in_one_sibling_module_excuses_nothing_in_another_at
 }
 
 /// Captured TypeScript case:
-/// a body written inside a macro_rules! body of parentheses declares no module, so the line counts
+/// a body written inside a macro_rules!
+/// body of parentheses declares no module,
+/// so the line counts
 #[test]
 fn round_six_captured_a_body_written_inside_a_macro_rules_body_of_parentheses_declares_no_module_so_the_line_counts()
  {
@@ -121,14 +128,16 @@ fn round_six_captured_a_body_written_inside_a_macro_rules_body_of_parentheses_de
 }
 
 /// Captured TypeScript case:
-/// the same inside a macro_rules! body of square brackets
+/// the same inside a macro_rules!
+/// body of square brackets
 #[test]
 fn round_six_captured_the_same_inside_a_macro_rules_body_of_square_brackets() {
     check_case("the same inside a macro_rules! body of square brackets");
 }
 
 /// Captured TypeScript case:
-/// a pub use of another file's name is still counted, and names the file that holds it
+/// a pub use of another file's name is still counted,
+/// and names the file that holds it
 #[test]
 fn round_six_captured_a_pub_use_of_another_file_s_name_is_still_counted_and_names_the_file_that_holds_it()
  {
@@ -173,7 +182,8 @@ fn round_six_captured_three_bodies_of_one_name_excuse_nothing_when_only_the_thir
 }
 
 /// Captured TypeScript case:
-/// a glob over a body that declares a file module publishes that module, so it counts
+/// a glob over a body that declares a file module publishes that module,
+/// so it counts
 #[test]
 fn round_six_captured_a_glob_over_a_body_that_declares_a_file_module_publishes_that_module_so_it_counts()
  {
@@ -183,7 +193,8 @@ fn round_six_captured_a_glob_over_a_body_that_declares_a_file_module_publishes_t
 }
 
 /// Captured TypeScript case:
-/// one body of items keeps a glob over it left out, and so does a path through two bodies to an item
+/// one body of items keeps a glob over it left out,
+/// and so does a path through two bodies to an item
 #[test]
 fn round_six_captured_one_body_of_items_keeps_a_glob_over_it_left_out_and_so_does_a_path_through_two_bodies_to_an_item()
  {
@@ -193,7 +204,8 @@ fn round_six_captured_one_body_of_items_keeps_a_glob_over_it_left_out_and_so_doe
 }
 
 /// Captured TypeScript case:
-/// a macro a body holds makes its walk uncertain, so a glob over that body counts
+/// a macro a body holds makes its walk uncertain,
+/// so a glob over that body counts
 #[test]
 fn round_six_captured_a_macro_a_body_holds_makes_its_walk_uncertain_so_a_glob_over_that_body_counts()
  {
@@ -209,7 +221,8 @@ fn round_six_captured_an_import_of_a_visibility_the_plan_does_not_read_makes_the
 }
 
 /// Captured TypeScript case:
-/// an import of one of the three visibilities counts inside the body, and the line that names it counts too
+/// an import of one of the three visibilities counts inside the body,
+/// and the line that names it counts too
 #[test]
 fn round_six_captured_an_import_of_one_of_the_three_visibilities_counts_inside_the_body_and_the_line_that_names_it_counts_too()
  {
@@ -233,7 +246,8 @@ fn round_six_captured_a_name_a_body_imports_under_another_name_is_no_item_of_it_
 }
 
 /// Captured TypeScript case:
-/// a brace list whose one entry is an import of the body counts, beside the entry that is an item
+/// a brace list whose one entry is an import of the body counts,
+/// beside the entry that is an item
 #[test]
 fn round_six_captured_a_brace_list_whose_one_entry_is_an_import_of_the_body_counts_beside_the_entry_that_is_an_item()
  {
@@ -243,7 +257,8 @@ fn round_six_captured_a_brace_list_whose_one_entry_is_an_import_of_the_body_coun
 }
 
 /// Captured TypeScript case:
-/// a glob over a body that imports a name under a visibility publishes it, so it counts
+/// a glob over a body that imports a name under a visibility publishes it,
+/// so it counts
 #[test]
 fn round_six_captured_a_glob_over_a_body_that_imports_a_name_under_a_visibility_publishes_it_so_it_counts()
  {
@@ -253,7 +268,9 @@ fn round_six_captured_a_glob_over_a_body_that_imports_a_name_under_a_visibility_
 }
 
 /// Captured TypeScript case:
-/// one item by each keyword the rule reads, and a glob over items with private imports only, stay left out
+/// one item by each keyword the rule reads,
+/// and a glob over items with private imports only,
+/// stay left out
 #[test]
 fn round_six_captured_one_item_by_each_keyword_the_rule_reads_and_a_glob_over_items_with_private_imports_only_stay_left_out()
  {
@@ -263,7 +280,8 @@ fn round_six_captured_one_item_by_each_keyword_the_rule_reads_and_a_glob_over_it
 }
 
 /// Captured TypeScript case:
-/// the two real statements of the tree stay left out, with their bodies as they stand
+/// the two real statements of the tree stay left out,
+/// with their bodies as they stand
 #[test]
 fn round_six_captured_the_two_real_statements_of_the_tree_stay_left_out_with_their_bodies_as_they_stand()
  {
@@ -283,7 +301,8 @@ fn round_six_captured_a_name_the_body_declares_as_an_item_under_one_gate_and_as_
 }
 
 /// Captured TypeScript case:
-/// the same name as one entry of a brace list counts, beside the entry that is an item alone
+/// the same name as one entry of a brace list counts,
+/// beside the entry that is an item alone
 #[test]
 fn round_six_captured_the_same_name_as_one_entry_of_a_brace_list_counts_beside_the_entry_that_is_an_item_alone()
  {
@@ -303,7 +322,8 @@ fn round_six_captured_an_item_of_the_body_beside_an_import_the_body_publishes_un
 }
 
 /// Captured TypeScript case:
-/// a const fn of the body is one declaration of its name, so the line that names it stays left out
+/// a const fn of the body is one declaration of its name,
+/// so the line that names it stays left out
 #[test]
 fn round_six_captured_a_const_fn_of_the_body_is_one_declaration_of_its_name_so_the_line_that_names_it_stays_left_out()
  {
