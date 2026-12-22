@@ -7,7 +7,8 @@
 at source commit `b2d331183bd3312fb277dc2ac5c9ea1e42f05fec`.
 It ran through Node v26.15.1 with built-in type stripping in disposable folders.
 Every child program resolved through a closed fake `PATH` that held only inert
-stand-ins for `podman`, `systemd-run` and `systemctl`.
+stand-ins for `podman`,
+`systemd-run` and `systemctl`.
 No real Podman call,
 image inspection,
 systemd unit,
