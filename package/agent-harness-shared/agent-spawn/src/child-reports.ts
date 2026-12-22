@@ -5,13 +5,26 @@
  */
 
 import { constants, } from 'node:fs';
-import { lstat, open, readdir, rename, } from 'node:fs/promises';
+import {
+  lstat,
+  open,
+  readdir,
+  rename,
+} from 'node:fs/promises';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
-import { parseChildRecord, spawnFiles, type SpawnRecord, SpawnStateError, } from './child-record.ts';
-import { NO_CHILD, withCurrentChild, } from './current-child.ts';
+import {
+  parseChildRecord,
+  spawnFiles,
+  type SpawnRecord,
+  SpawnStateError,
+} from './child-record.ts';
+import {
+  NO_CHILD,
+  withCurrentChild,
+} from './current-child.ts';
 
 //region Parent output
 
@@ -41,14 +54,28 @@ export function formatSpawnResult(state: SpawnRecord,): string {
   /**
    Retain both public labels and both historical record shapes.
    */
-  const { product, label, path, } = ('sessionFile' in state)
-    ? { product: 'Pi', label: 'Session file', path: state.sessionFile, }
-    : { product: 'Claude', label: 'Transcript', path: state.transcriptPath, };
+  const {
+    product,
+    label,
+    path,
+  } = ('sessionFile' in state)
+    ? {
+      product: 'Pi',
+      label: 'Session file',
+      path: state.sessionFile,
+    }
+    : {
+      product: 'Claude',
+      label: 'Transcript',
+      path: state.transcriptPath,
+    };
   return [
     `Spawned ${product} session completed (spawnId: ${state.spawnId}):`,
     `Session ID: ${state.sessionId}`,
     `${label}: ${path}`,
-    state.lastMessage.length > 0
+    state.lastMessage
+      .length
+      > 0
       ? `Last assistant message:\n${state.lastMessage}`
       : 'No assistant message was produced.',
   ].join('\n',);
@@ -81,8 +108,12 @@ async function alreadyReported(reported: string,): Promise<boolean> {
     await lstat(reported,);
     return true;
   } catch (error) {
-    if (!hasErrorCode({ error, code: 'ENOENT', },)) throw error;
-    tagged({ tag: alreadyReported.name, },).debug(String(error,),);
+    if (!hasErrorCode({
+      error,
+      code: 'ENOENT',
+    },)) throw error;
+    tagged({ tag: alreadyReported.name, },)
+      .debug(String(error,),);
     return false;
   }
 }
@@ -100,7 +131,11 @@ async function inspectChild(active: string,): Promise<SpawnRecord> {
   /**
    Do not follow a link or wait on a named pipe while scanning.
    */
-  await using file = await open(active, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,);
+  await using file = await open(
+    active,
+    constants.O_RDONLY | constants.O_NOFOLLOW
+      | constants.O_NONBLOCK,
+  );
   if (!(await file.stat()).isFile())
     throw new SpawnStateError(`Expected a regular child session file at ${active}.`,);
   return parseChildRecord(await file.readFile('utf8',),);
@@ -132,9 +167,15 @@ async function readChild({
     /**
      Use only the observed filename when deciding what to move.
      */
-    const { active, reported, } = spawnFiles({
+    const {
+      active,
+      reported,
+    } = spawnFiles({
       directory: scan.directory,
-      spawnId: filename.slice(0, -suffix.length,),
+      spawnId: filename.slice(
+        0,
+        -suffix.length,
+      ),
     },);
     /**
      The reported transcript belongs to this specific parent session.
@@ -146,12 +187,16 @@ async function readChild({
       active,
       async work(record,) {
         if ((record.parentSessionId !== scan.parentSessionId) || (record.status !== 'stopped')
-          || (record.spawnId !== first.spawnId) || (await alreadyReported(reported,))) return NO_CHILD;
+          || (record.spawnId !== first.spawnId)
+          || (await alreadyReported(reported,))) return NO_CHILD;
         /**
          Build the report before consuming the only active record.
          */
         const text = formatSpawnResult(record,);
-        await rename(active, reported,);
+        await rename(
+          active,
+          reported,
+        );
         return text;
       },
     },);
@@ -160,7 +205,10 @@ async function readChild({
      Another reader consuming the same child is expected.
      */
     const logger = tagged({ tag: readChild.name, },);
-    if (hasErrorCode({ error, code: 'ENOENT', },)) logger.debug(String(error,),);
+    if (hasErrorCode({
+      error,
+      code: 'ENOENT',
+    },)) logger.debug(String(error,),);
     else logger.warn(`spawn state unreadable, so its result cannot be delivered: ${filename}: ${String(error,)}`,);
     return NO_CHILD;
   }
@@ -190,21 +238,28 @@ export async function completedChildren(scan: Scan,): Promise<string | typeof NO
      Keep failures off the caller's protocol stream.
      */
     const logger = tagged({ tag: completedChildren.name, },);
-    if (hasErrorCode({ error, code: 'ENOENT', },)) logger.debug(String(error,),);
+    if (hasErrorCode({
+      error,
+      code: 'ENOENT',
+    },)) logger.debug(String(error,),);
     else logger.warn(`Could not read child results in ${scan.directory}: ${String(error,)}`,);
     return NO_CHILD;
   }
   /**
    Each candidate handles its own failure, preserving successful siblings.
    */
-  const results = await Promise.all(state.names.map(async function read(filename,) {
-    return await readChild({ scan, filename, },);
-  },),);
+  const results = await Promise.all(state.names
+    .map(async function read(filename,) {
+      return await readChild({
+        scan,
+        filename,
+      },);
+    },),);
   /**
    The directory order stays stable across the asynchronous reads.
    */
   const reports = results.filter(function isMessage(value,): value is string {
-    return typeof value === 'string';
+    return (typeof value) === 'string';
   },);
   if (reports.length === 0) return NO_CHILD;
   return reports.join(REPORT_SEPARATOR,);
