@@ -3350,3 +3350,61 @@ pub mod check_guest_doctor_lifecycle;
 /// await steps[chosen.step](chosen);
 /// ```
 pub mod check_guest_doctor_run;
+
+/// What:
+///  The lost-event guest fixture constants,
+///  paths and marker lines.
+/// Why:
+///  Every lost-event arm and the driver read one copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { expectedArmMarkers, judgeArguments } from './lost-event-arms/zed-arms.ts';
+/// ```
+pub mod check_guest_lost_events_fixture;
+
+/// What:
+///  The lost-event guest driver's command line options.
+/// Why:
+///  The driver keeps its own archive flag with the shared scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = options({ argumentsRead: runArguments({ argv }) });
+/// ```
+pub mod check_guest_lost_events_options;
+
+/// What:
+///  The lost-event case script,
+///  judge command and pulled arm log.
+/// Why:
+///  The driver and tests judge the same markers and script text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pulled = await pullArmLog({ chosen });
+/// ```
+pub mod check_guest_lost_events_zed_arms;
+
+/// What:
+///  The trusted test archive check and guest installation.
+/// Why:
+///  The lost-event guest needs one verified executable and its digest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const binary = await checkGuestTest({ chosen, archive, directory });
+/// ```
+pub mod check_guest_lost_events_prebuilt_guest_test;
+
+/// What:
+///  The lost-event guest driver's step dispatch and whole-run lifecycle.
+/// Why:
+///  The entry keeps the archive check,
+///  arm ordering and destroy rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runTheStep(chosen);
+/// ```
+pub mod check_guest_lost_events_driver;
