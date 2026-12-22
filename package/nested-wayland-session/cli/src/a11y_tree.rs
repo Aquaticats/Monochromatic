@@ -136,10 +136,13 @@ pub fn format_tree(nodes: &[Node]) -> String {
 /// ```
 #[must_use]
 pub fn response(state: &mut Compositor) -> Response {
-    let Some(service) = state.a11y.as_mut() else {
+    let Some(service) = state.a11y.as_ref() else {
         return Response::Err("no accessibility service (start with --accessibility)".to_string());
     };
-    match read_all(service) {
+    let mut guard = service
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    match read_all(&mut guard) {
         Ok(nodes) => return Response::OkWith(format_tree(&nodes)),
         Err(error) => return Response::Err(format!("{error:#}")),
     }

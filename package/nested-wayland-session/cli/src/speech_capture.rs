@@ -1061,52 +1061,84 @@ impl SpeechCapture {
         timeout: Duration,
     ) -> Result<Vec<SpeechRecord>> {
         let start = Instant::now();
+        loop {
+            if let Some(records) = self.poll_since(after_sequence, quiet, start, timeout)? {
+                return Ok(records);
+            }
+            std::thread::sleep(POLL_INTERVAL);
+        }
+    }
+
+    /// Polls once whether the quiet read has ended,
+    ///  without sleeping.
+    ///
+    /// What:
+    ///      `pub fn poll_since(&mut self, after_sequence: u64, quiet: Duration, start: Instant, timeout: Duration) -> Result<Option<Vec<SpeechRecord>>>`.
+    ///  Returns `Some(records)` when at least `quiet` has passed since `start`,
+    ///  no message is active,
+    ///  and no event arrived for `quiet`;
+    ///  `None` while waiting;
+    ///  and an error when a helper exited or `start + timeout` passed.
+    /// Why:
+    ///       The control socket's speech read runs on the compositor event loop timer,
+    ///  which must not block while it waits for quiet.
+    ///
+    /// # Errors
+    ///
+    /// Fails when a helper exited,
+    ///  when the event log is unreadable,
+    ///  when the timeout is too large,
+    ///  or when the quiet period is not reached within `timeout`.
+    pub fn poll_since(
+        &mut self,
+        after_sequence: u64,
+        quiet: Duration,
+        start: Instant,
+        timeout: Duration,
+    ) -> Result<Option<Vec<SpeechRecord>>> {
         let deadline = start
             .checked_add(timeout)
             .context("the speech read timeout is too large")?;
         let quiet_milliseconds = u64::try_from(quiet.as_millis()).unwrap_or(u64::MAX);
-        loop {
-            self.ensure_running()?;
-            let events = read_log_events(&self.record_file)?;
-            let messages = assemble_messages(&events)?;
-            let (records, active) = records_from_messages(&messages, after_sequence);
-            let last_activity_ms = events
-                .iter()
-                .filter_map(|event| match event {
-                    SpeechLogEvent::Ready {
-                        ..
-                    } => return None,
-                    SpeechLogEvent::Begin {
-                        at_ms,
-                        ..
-                    }
-                    | SpeechLogEvent::End {
-                        at_ms,
-                        ..
-                    }
-                    | SpeechLogEvent::Stop {
-                        at_ms,
-                        ..
-                    } => return Some(*at_ms),
-                })
-                .max();
-            let now_ms = current_unix_milliseconds();
-            let quiet_since_event = last_activity_ms.is_none_or(|last| {
-                return now_ms.saturating_sub(last) >= quiet_milliseconds;
-            });
-            let waited_minimum = start.elapsed() >= quiet;
-            if !active && quiet_since_event && waited_minimum {
-                return Ok(records);
-            }
-            let now = Instant::now();
-            if now >= deadline {
-                bail!(
-                    "speech read after sequence {after_sequence} timed out after {timeout:?}: active={active}, quiet={quiet:?}, last_activity_ms={last_activity_ms:?}",
-                );
-            }
-            let remaining = deadline.saturating_duration_since(now);
-            std::thread::sleep(remaining.min(POLL_INTERVAL));
+        self.ensure_running()?;
+        let events = read_log_events(&self.record_file)?;
+        let messages = assemble_messages(&events)?;
+        let (records, active) = records_from_messages(&messages, after_sequence);
+        let last_activity_ms = events
+            .iter()
+            .filter_map(|event| match event {
+                SpeechLogEvent::Ready {
+                    ..
+                } => return None,
+                SpeechLogEvent::Begin {
+                    at_ms,
+                    ..
+                }
+                | SpeechLogEvent::End {
+                    at_ms,
+                    ..
+                }
+                | SpeechLogEvent::Stop {
+                    at_ms,
+                    ..
+                } => return Some(*at_ms),
+            })
+            .max();
+        let now_ms = current_unix_milliseconds();
+        let quiet_since_event = last_activity_ms.is_none_or(|last| {
+            return now_ms.saturating_sub(last) >= quiet_milliseconds;
+        });
+        let waited_minimum = start.elapsed() >= quiet;
+        if !active && quiet_since_event && waited_minimum {
+            return Ok(Some(records));
         }
+        let now = Instant::now();
+        if now >= deadline {
+            bail!(
+                "speech read after sequence {after_sequence} timed out after {timeout:?}: active={active}, quiet={quiet:?}, last_activity_ms={last_activity_ms:?}",
+            );
+        }
+        return Ok(None);
     }
 
     /// Stops the server,

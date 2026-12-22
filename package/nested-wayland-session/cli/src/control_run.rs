@@ -36,6 +36,18 @@ pub fn run(
     command: Command,
     reply: SyncSender<Response>,
 ) {
+    // What: `Command::Speech(request)` is matched before the timeline planner.
+    // Why:  The speech read waits on its own repeating timer and keeps the reply channel until then,
+    //       while the timeline planner handles input sequences only.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (command.kind === "speech") { controlSpeech.submit(state, command.request, reply); return; }
+    // ```
+    if let Command::Speech(request) = command {
+        crate::control_speech::submit(state, request, reply);
+        return;
+    }
     match plan(&command) {
         Some(Ok(steps)) => timeline::start(state, steps, reply),
         Some(Err(message)) => {

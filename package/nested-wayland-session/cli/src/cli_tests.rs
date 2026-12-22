@@ -539,3 +539,50 @@ fn missing_command_is_still_an_error() {
         clap::error::ErrorKind::MissingRequiredArgument
     );
 }
+
+/// `--screen-reader` accepts orca and refuses every other name.
+#[test]
+fn screen_reader_option_accepts_only_orca() {
+    use crate::screen_reader_choice::ScreenReaderChoice;
+    assert_eq!(parsed(&["app"]).screen_reader, None);
+    assert_eq!(parsed(&["app"]).screen_reader_settings, None);
+    let config = parsed(&["--screen-reader", "orca", "--", "app"]);
+    assert_eq!(config.screen_reader, Some(ScreenReaderChoice::Orca));
+    assert_eq!(config.screen_reader_settings, None);
+    for bad in ["orca2", "speech", "none", ""] {
+        let error = parse_args(&args(&["--screen-reader", bad, "app"]))
+            .err()
+            .expect("unknown screen reader must fail");
+        assert!(
+            format!("{error:#}").contains("--screen-reader"),
+            "{bad:?}: {error:#}"
+        );
+    }
+}
+
+/// The settings file option needs a screen reader and keeps its path.
+#[test]
+fn screen_reader_settings_needs_a_screen_reader_and_keeps_its_path() {
+    let config = parsed(&[
+        "--screen-reader",
+        "orca",
+        "--screen-reader-settings",
+        "/tmp/orca.keyfile",
+        "--",
+        "app",
+    ]);
+    assert_eq!(
+        config.screen_reader_settings,
+        Some(PathBuf::from("/tmp/orca.keyfile"))
+    );
+    let error = parse_args(&args(&[
+        "--screen-reader-settings",
+        "/tmp/orca.keyfile",
+        "app",
+    ]))
+    .err()
+    .expect("settings without screen reader must fail");
+    let message = format!("{error:#}");
+    assert!(message.contains("--screen-reader-settings"), "{message}");
+    assert!(message.contains("--screen-reader orca"), "{message}");
+}

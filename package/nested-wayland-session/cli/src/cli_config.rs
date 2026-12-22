@@ -1,5 +1,7 @@
 //! Display-independent configuration consumed by the compositor.
 
+/// The screen reader choice the new option selects.
+use crate::screen_reader_choice::ScreenReaderChoice;
 /// The device choice for headless rendering.
 use crate::gpu_choice::GpuChoice;
 /// Validated output scale shared with the runtime `scale` verb.
@@ -180,6 +182,28 @@ pub struct Config {
 
     /// Whether to serve the private accessibility bus.
     pub accessibility: bool,
+
+    /// The screen reader to host, when `--screen-reader` names one.
+    ///
+    /// What:
+    ///      `None` unless the option is given;
+    ///  [`ScreenReaderChoice::Orca`] starts the private buses,
+    ///  speech capture,
+    ///  and isolated Orca before the hosted command.
+    /// Why:
+    ///       Starting Orca also starts the private accessibility bus and session bus,
+    ///  and its readiness gates the hosted client.
+    pub screen_reader: Option<ScreenReaderChoice>,
+
+    /// Optional Orca GSettings keyfile loaded into the per-session settings.
+    ///
+    /// What:
+    ///      `None` unless `--screen-reader-settings PATH` is given;
+    ///  `Some(path)` names a GLib keyfile whose keys override the session defaults.
+    /// Why:
+    ///       A test can select Orca options such as speech verbosity without touching the real Orca
+    ///  settings in the user's home.
+    pub screen_reader_settings: Option<PathBuf>,
 
     /// Key repeat rate announced to the hosted client,
     ///  in repeats per second.

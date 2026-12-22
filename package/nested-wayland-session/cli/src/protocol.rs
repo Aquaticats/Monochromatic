@@ -78,6 +78,14 @@ mod job;
 #[path = "protocol_accent.rs"]
 mod accent;
 
+/// The `speech` command reads recorded screen reader utterances.
+#[path = "protocol_speech.rs"]
+mod speech;
+
+/// Speech read requests are matched by the executor,
+///  so their type is part of the protocol's interface.
+pub use speech::SpeechRequest;
+
 /// Job verbs are matched by the executor,
 ///  so their type is part of the protocol's interface.
 pub use job::JobCommand;

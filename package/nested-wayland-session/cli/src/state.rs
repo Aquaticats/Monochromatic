@@ -536,9 +536,59 @@ pub struct Compositor {
     ///  focus returns through this list when the focused toplevel goes away.
     pub focus_order: Vec<smithay::reexports::wayland_server::protocol::wl_surface::WlSurface>,
 
+    /// The newly mapped toplevel waiting for its delayed first keyboard focus.
+    ///
+    /// What:
+    ///      `None` unless a mapped toplevel was scheduled for focus.
+    /// Why:
+    ///       The delay lets a toolkit expose its accessibility tree before the active-state event,
+    ///  so a screen reader can announce the new window title.
+    pub pending_focus: Option<smithay::reexports::wayland_server::protocol::wl_surface::WlSurface>,
+
+    /// Whether the delayed first-focus timer is registered.
+    pub pending_focus_timer_scheduled: bool,
+
+    /// The screen reader session,
+    ///  when `--screen-reader orca` was given.
+    ///
+    /// What:
+    ///      `None` without `--screen-reader`;
+    ///  `Some` owns the private speech capture,
+    ///  the isolated Orca process,
+    ///  and the kept Orca log directory.
+    /// Why:
+    ///       The speech command and the helper poll read and check the running screen reader here;
+    ///  declaring it before the accessibility service makes it stop before that bus goes away.
+    pub screen_reader: Option<crate::screen_reader::ScreenReader>,
+
     /// The private accessibility bus services,
-    ///  when `--accessibility` was given.
-    pub a11y: Option<crate::a11y_service::A11yService>,
+    ///  when `--accessibility` or `--screen-reader` was given.
+    ///
+    /// What:
+    ///      `Option<Arc<Mutex<A11yService>>>` shares one started service between the compositor
+    ///  state,
+    ///  the `a11y` command,
+    ///  and the timer-driven `speech` command.
+    /// Why:
+    ///       The speech read runs on the compositor thread but needs the same service's helper
+    ///  checks and registry query.
+    pub a11y: Option<Arc<std::sync::Mutex<crate::a11y_service::A11yService>>>,
+
+    /// Queued `speech` control requests waiting for their quiet period.
+    ///
+    /// What:
+    ///      `Vec<PendingSpeechRead>` empty unless a speech read is in progress.
+    /// Why:
+    ///       The speech timer drains and re-queues these each tick on the compositor thread.
+    pub pending_speech_reads: Vec<crate::control_speech::PendingSpeechRead>,
+
+    /// The hosted command waiting for the screen reader to become ready.
+    ///
+    /// What:
+    ///      `None` outside a waiting screen reader startup.
+    /// Why:
+    ///       The startup timer spawns this child once Orca's listeners are registered.
+    pub pending_hosted_child: Option<crate::screen_reader_startup::PendingHostedChild>,
 
     /// The cursor the hosted client last asked for.
     pub cursor_image: smithay::input::pointer::CursorImageStatus,

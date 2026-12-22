@@ -293,6 +293,18 @@ impl A11yService {
         return self.accessibility_bus.address();
     }
 
+    /// The directory holding the private accessibility bus socket and its configuration.
+    ///
+    /// What:
+    ///      `pub fn accessibility_bus_directory(&self) -> &std::path::Path`.
+    /// Why:
+    ///       The Orca sandbox binds only this directory of the accessibility bus,
+    ///  not the host runtime directory around it.
+    #[must_use]
+    pub fn accessibility_bus_directory(&self) -> &std::path::Path {
+        return self.accessibility_bus.directory();
+    }
+
     /// The connection to query applications on the private accessibility bus with.
     ///
     /// What:
