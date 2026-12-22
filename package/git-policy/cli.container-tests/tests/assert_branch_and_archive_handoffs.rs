@@ -1,5 +1,7 @@
-//! Controls for the branch task backend override, the branch check against stand-ins,
-//! the unpushed refusal, the archive fallback and the everyday fetch path.
+//! Controls for the branch task backend override,
+//! the branch check against stand-ins,
+//! the unpushed refusal,
+//! the archive fallback and the everyday fetch path.
 //!
 //! Each case replays the TypeScript behavior recorded in
 //! `fixtures/assert-branch-and-archive-handoffs/cases.json`

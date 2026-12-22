@@ -2,7 +2,8 @@
 //!
 //! Every fixture runs in a disposable folder under the package target directory,
 //! with isolated HOME and XDG variables and an inert PATH.
-//! The stand-in commands record what they were asked and never reach a provider, a machine or a network.
+//! The stand-in commands record what they were asked and never reach a provider,
+//! a machine or a network.
 
 /// Import the branch environment and outcome types.
 use git_policy_cli_container_tests::release_smoke_running_a_command::CommandOutcome;
@@ -182,7 +183,8 @@ pub fn git_stdout(
     return String::from_utf8_lossy(&output.stdout).into_owned();
 }
 
-/// Create a main checkout, a bare origin and the branch `fix/topic`.
+/// Create a main checkout,
+/// a bare origin and the branch `fix/topic`.
 pub fn create_branch_repository(
     folder: &Path,
     files: &[(&str, &str)],
@@ -297,7 +299,8 @@ process.exitCode = 0
     );
 }
 
-/// Read JSON lines from a fixture record file, treating an absent file as empty.
+/// Read JSON lines from a fixture record file,
+/// treating an absent file as empty.
 pub fn read_json_lines(path: &Path) -> Vec<Value> {
     let text: String = match fs::read_to_string(path) {
         Ok(content) => content,
