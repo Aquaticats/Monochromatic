@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": {
+      "kind": "text",
+      "text": "line\n"
+    }
+  },
+  "input": {
+    "path": "src/a.txt",
+    "tree": {
+      "files": {
+        "src/a.txt": "line\n"
+      }
+    }
+  },
+  "name": "text-or-nothing-existing",
+  "operation": "textOrNothing"
+}

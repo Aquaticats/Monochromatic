@@ -1,0 +1,147 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "--edition",
+          "2024",
+          "--config",
+          "skip_children=true",
+          "<root>/src/created.rs",
+          "<root>/src/lib.rs",
+          "<root>/src/new/a.rs"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "filesAfterFormat": {
+      "dirs": [
+        "src",
+        "src/new",
+        "src/old"
+      ],
+      "files": {
+        "src/created.rs": "use  b;\n",
+        "src/lib.rs": "use  b;\n",
+        "src/new/a.rs": "use  b;\nfn a() {}\n",
+        "src/notes.md": "md\n",
+        "src/old/readme.md": "old readme\n",
+        "src/removed.rs": "removed\n"
+      },
+      "links": {}
+    },
+    "filesAfterUndo": {
+      "dirs": [
+        "src",
+        "src/new",
+        "src/old"
+      ],
+      "files": {
+        "src/created.rs": "use  b;\n",
+        "src/lib.rs": "use  b;\n",
+        "src/new/a.rs": "use  b;\nfn a() {}\n",
+        "src/notes.md": "md\n",
+        "src/old/readme.md": "old readme\n",
+        "src/removed.rs": "removed\n"
+      },
+      "links": {}
+    },
+    "format": {
+      "error": {
+        "message": "the formatter 'rustfmt --edition 2024 --config skip_children=true src/created.rs src/lib.rs src/new/a.rs' exited 3 after the move wrote its files and before the check command:\nformat out\nline2\n\nformat err\n",
+        "name": "SourceFolderMoveRefusalError"
+      },
+      "ok": false
+    },
+    "undo": {
+      "ok": true,
+      "value": {
+        "index": {
+          "kind": "no-answer"
+        },
+        "paths": [
+          "src/new/a.rs",
+          "src/lib.rs",
+          "src/created.rs"
+        ]
+      }
+    }
+  },
+  "input": {
+    "edition": "2024",
+    "formatterAnswer": {
+      "status": 3,
+      "stderr": "format err\n",
+      "stdout": "format out\nline2\n"
+    },
+    "plan": {
+      "carried": [],
+      "childFolders": [],
+      "folderPaths": {},
+      "levelTake": false,
+      "linksMade": [],
+      "moved": [
+        {
+          "from": "src/old/a.rs",
+          "to": "src/new/a.rs"
+        },
+        {
+          "from": "src/old/readme.md",
+          "to": "src/new/readme.md"
+        }
+      ],
+      "removed": [
+        "src/removed.rs"
+      ],
+      "removedLinks": [],
+      "rewrites": [],
+      "rewritten": [
+        {
+          "lines": [
+            1
+          ],
+          "path": "src/new/a.rs"
+        },
+        {
+          "lines": [
+            1
+          ],
+          "path": "src/lib.rs"
+        },
+        {
+          "lines": [
+            1
+          ],
+          "path": "src/removed.rs"
+        }
+      ],
+      "sourceRoot": "native",
+      "texts": [
+        {
+          "path": "src/created.rs",
+          "text": "use  b;\n"
+        },
+        {
+          "path": "src/notes.md",
+          "text": "md\n"
+        }
+      ]
+    },
+    "tree": {
+      "dirs": [
+        "src/old",
+        "src/new"
+      ],
+      "files": {
+        "src/created.rs": "use  b;\n",
+        "src/lib.rs": "use  b;\n",
+        "src/new/a.rs": "use  b;\nfn a() {}\n",
+        "src/notes.md": "md\n",
+        "src/old/readme.md": "old readme\n",
+        "src/removed.rs": "removed\n"
+      }
+    }
+  },
+  "name": "format-rewritten-rust-failure",
+  "operation": "formatRewrittenRust"
+}

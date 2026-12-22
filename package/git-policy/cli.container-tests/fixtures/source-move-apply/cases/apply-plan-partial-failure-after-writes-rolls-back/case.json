@@ -1,0 +1,184 @@
+{
+  "expected": {
+    "apply": {
+      "error": {
+        "message": "<os error>",
+        "name": "Error"
+      },
+      "ok": false
+    },
+    "calls": [
+      {
+        "args": [
+          "ls-tree",
+          "--name-only",
+          "-r",
+          "abc123",
+          "--",
+          "src/new/a.rs",
+          "src/old/a.rs"
+        ],
+        "cwd": "<root>"
+      },
+      {
+        "args": [
+          "reset",
+          "--quiet",
+          "abc123",
+          "--",
+          "src/old/a.rs"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "filesAfterApply": {
+      "dirs": [
+        "layout-allow-list",
+        "layout-placement",
+        "src",
+        "src/dep",
+        "src/new",
+        "src/new/uses"
+      ],
+      "files": {
+        "layout-allow-list/folder-rule.txt": "after\n",
+        "layout-placement/item-list.txt": "after list\n",
+        "src/lib.rs": "changed\n",
+        "src/new/a.rs": "fn a() {}\n"
+      },
+      "links": {
+        "src/new/uses/dep": "../../dep"
+      }
+    },
+    "filesAfterUndo": {
+      "dirs": [
+        "layout-allow-list",
+        "layout-placement",
+        "src",
+        "src/dep",
+        "src/old"
+      ],
+      "files": {
+        "layout-allow-list/folder-rule.txt": "before\n",
+        "layout-placement/item-list.txt": "before list\n",
+        "src/lib.rs": "original\n",
+        "src/old/a.rs": "fn a() {}\n"
+      },
+      "links": {}
+    },
+    "filesBefore": {
+      "dirs": [
+        "layout-allow-list",
+        "layout-placement",
+        "src",
+        "src/dep",
+        "src/old"
+      ],
+      "files": {
+        "layout-allow-list/folder-rule.txt": "before\n",
+        "layout-placement/item-list.txt": "before list\n",
+        "src/lib.rs": "original\n",
+        "src/old/a.rs": "fn a() {}\n"
+      },
+      "links": {}
+    },
+    "undo": {
+      "ok": true,
+      "value": {
+        "index": {
+          "kind": "no-answer"
+        },
+        "paths": [
+          "src/new/uses/dep",
+          "layout-placement/item-list.txt",
+          "layout-allow-list/folder-rule.txt",
+          "src/lib.rs",
+          "src/old/a.rs"
+        ]
+      }
+    }
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "ls-tree"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "src/old/a.rs\n"
+      },
+      {
+        "prefix": [
+          "reset"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": ""
+      }
+    ],
+    "plan": {
+      "allowList": {
+        "path": "layout-allow-list/folder-rule.txt",
+        "text": "after\n"
+      },
+      "carried": [],
+      "childFolders": [],
+      "folderPaths": {
+        "new": "new"
+      },
+      "itemList": {
+        "path": "layout-placement/item-list.txt",
+        "text": "after list\n"
+      },
+      "levelTake": false,
+      "linksMade": [
+        {
+          "path": "src/new/uses/dep",
+          "to": "dep"
+        }
+      ],
+      "moved": [
+        {
+          "from": "src/old/a.rs",
+          "to": "src/new/a.rs"
+        }
+      ],
+      "removed": [],
+      "removedLinks": [
+        "src/new/uses/missing"
+      ],
+      "rewrites": [],
+      "rewritten": [],
+      "sourceRoot": "native",
+      "texts": [
+        {
+          "path": "src/lib.rs",
+          "text": "changed\n"
+        }
+      ]
+    },
+    "sourceFolder": "old",
+    "startCommit": "abc123",
+    "tree": {
+      "dirs": [
+        "src/old",
+        "src/dep",
+        "layout-allow-list",
+        "layout-placement"
+      ],
+      "files": {
+        "layout-allow-list/folder-rule.txt": "before\n",
+        "layout-placement/item-list.txt": "before list\n",
+        "src/lib.rs": "original\n",
+        "src/old/a.rs": "fn a() {}\n"
+      }
+    },
+    "written": [
+      "src/new/a.rs",
+      "src/old/a.rs"
+    ]
+  },
+  "name": "apply-plan-partial-failure-after-writes-rolls-back",
+  "operation": "applyPlan"
+}

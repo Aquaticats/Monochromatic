@@ -1,0 +1,37 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "status",
+          "--porcelain"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "error": {
+      "message": "git status --porcelain exited 7: boom",
+      "name": "Error"
+    },
+    "ok": false
+  },
+  "input": {
+    "args": [
+      "status",
+      "--porcelain"
+    ],
+    "gitAnswers": [
+      {
+        "match": [
+          "status",
+          "--porcelain"
+        ],
+        "status": 7,
+        "stderr": "boom",
+        "stdout": ""
+      }
+    ]
+  },
+  "name": "git-command-reports-exit",
+  "operation": "gitCommand"
+}

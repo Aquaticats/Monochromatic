@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": false
+  },
+  "input": {
+    "path": "src/broken",
+    "tree": {
+      "links": {
+        "src/broken": "missing"
+      }
+    }
+  },
+  "name": "is-there-broken-link",
+  "operation": "isThere"
+}

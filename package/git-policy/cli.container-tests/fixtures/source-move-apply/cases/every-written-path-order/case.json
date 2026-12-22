@@ -1,0 +1,72 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": [
+      "src/b.rs",
+      "src/b.rs",
+      "src/a.rs",
+      "src/c.rs",
+      "src/t1.rs",
+      "src/b.rs",
+      "src/removed.rs",
+      "src/uses/link",
+      "src/uses/gone",
+      "layout-allow-list/folder-rule.txt",
+      "layout-placement/item-list.txt"
+    ]
+  },
+  "input": {
+    "plan": {
+      "allowList": {
+        "path": "layout-allow-list/folder-rule.txt",
+        "text": "a"
+      },
+      "carried": [],
+      "childFolders": [],
+      "folderPaths": {},
+      "itemList": {
+        "path": "layout-placement/item-list.txt",
+        "text": "b"
+      },
+      "levelTake": false,
+      "linksMade": [
+        {
+          "path": "src/uses/link",
+          "to": "dep"
+        }
+      ],
+      "moved": [
+        {
+          "from": "src/a.rs",
+          "to": "src/b.rs"
+        },
+        {
+          "from": "src/c.rs",
+          "to": "src/b.rs"
+        }
+      ],
+      "removed": [
+        "src/removed.rs"
+      ],
+      "removedLinks": [
+        "src/uses/gone"
+      ],
+      "rewrites": [],
+      "rewritten": [],
+      "sourceRoot": "native",
+      "texts": [
+        {
+          "path": "src/t1.rs",
+          "text": "one"
+        },
+        {
+          "path": "src/b.rs",
+          "text": "two"
+        }
+      ]
+    }
+  },
+  "name": "every-written-path-order",
+  "operation": "everyWrittenPath"
+}

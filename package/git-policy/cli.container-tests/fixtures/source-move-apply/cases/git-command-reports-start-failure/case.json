@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "calls": [],
+    "error": {
+      "message": "git rev-parse HEAD exited 1: ",
+      "name": "Error"
+    },
+    "ok": false
+  },
+  "input": {
+    "args": [
+      "rev-parse",
+      "HEAD"
+    ],
+    "gitAnswers": [],
+    "gitMissing": true
+  },
+  "name": "git-command-reports-start-failure",
+  "operation": "gitCommand"
+}

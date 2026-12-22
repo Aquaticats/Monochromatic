@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": {
+      "exitCode": 1,
+      "tail": "\n"
+    }
+  },
+  "input": {
+    "caught": {}
+  },
+  "name": "process-error-no-fields",
+  "operation": "processErrorText"
+}

@@ -1,0 +1,39 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "ls-tree",
+          "--name-only",
+          "-r",
+          "abc123",
+          "--",
+          "package/git-policy/cli/src/a.rs"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "ok": true,
+    "value": {
+      "kind": "no-answer"
+    }
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "ls-tree"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "\n"
+      }
+    ],
+    "startCommit": "abc123",
+    "written": [
+      "src/a.rs"
+    ]
+  },
+  "name": "unstage-not-held",
+  "operation": "unstagePaths"
+}

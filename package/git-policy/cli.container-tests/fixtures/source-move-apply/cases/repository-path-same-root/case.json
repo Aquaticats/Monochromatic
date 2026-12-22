@@ -1,0 +1,13 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": "src/a.rs"
+  },
+  "input": {
+    "crateRelative": ".",
+    "path": "src/a.rs"
+  },
+  "name": "repository-path-same-root",
+  "operation": "repositoryPath"
+}

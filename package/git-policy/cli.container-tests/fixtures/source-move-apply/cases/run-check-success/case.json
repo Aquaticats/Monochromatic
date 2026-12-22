@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": {
+      "command": "printf 'ok\\n'",
+      "exitCode": 0
+    }
+  },
+  "input": {
+    "checkAnswer": {
+      "status": 0,
+      "stderr": "",
+      "stdout": "ok\n"
+    },
+    "command": "printf 'ok\\n'"
+  },
+  "name": "run-check-success",
+  "operation": "runCheck"
+}

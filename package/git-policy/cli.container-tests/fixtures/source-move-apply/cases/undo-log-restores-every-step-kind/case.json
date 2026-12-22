@@ -1,0 +1,164 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "ls-tree",
+          "--name-only",
+          "-r",
+          "abc123",
+          "--",
+          "to-rename.txt",
+          "a.txt"
+        ],
+        "cwd": "<root>"
+      },
+      {
+        "args": [
+          "reset",
+          "--quiet",
+          "abc123",
+          "--",
+          "a.txt"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "filesAfterReplay": {
+      "dirs": [
+        "folder-made",
+        "folder-made-empty"
+      ],
+      "files": {
+        "a.txt": "changed a\n",
+        "created.txt": "created content\n",
+        "folder-made/child.txt": "kept child\n",
+        "to-rename.txt": "moved content\n"
+      },
+      "links": {
+        "existing-link": "moved-target",
+        "made-link": "somewhere"
+      }
+    },
+    "filesAfterUndo": {
+      "dirs": [
+        "folder-made"
+      ],
+      "files": {
+        "a.txt": "original a\n",
+        "folder-made/child.txt": "kept child\n",
+        "from-rename.txt": "moved content\n"
+      },
+      "links": {
+        "gone-link": "restored-target",
+        "old-link": "original-target"
+      }
+    },
+    "undo": {
+      "ok": true,
+      "value": {
+        "index": {
+          "kind": "no-answer"
+        },
+        "paths": [
+          "gone-link",
+          "made-link",
+          "old-link",
+          "created.txt",
+          "a.txt",
+          "from-rename.txt"
+        ]
+      }
+    }
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "ls-tree"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "a.txt\n"
+      },
+      {
+        "prefix": [
+          "reset"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": ""
+      }
+    ],
+    "startCommit": "abc123",
+    "steps": [
+      {
+        "kind": "folder-made",
+        "path": "folder-made"
+      },
+      {
+        "kind": "folder-made",
+        "path": "folder-made-empty"
+      },
+      {
+        "kind": "folder-made",
+        "path": "folder-removed"
+      },
+      {
+        "kind": "folder-removed",
+        "path": "folder-removed"
+      },
+      {
+        "from": "from-rename.txt",
+        "kind": "rename",
+        "to": "to-rename.txt"
+      },
+      {
+        "before": "original a\n",
+        "kind": "write",
+        "path": "a.txt"
+      },
+      {
+        "kind": "write-created",
+        "path": "created.txt"
+      },
+      {
+        "from": "old-link",
+        "kind": "link",
+        "target": "original-target",
+        "to": "existing-link"
+      },
+      {
+        "kind": "link-made",
+        "path": "made-link"
+      },
+      {
+        "kind": "link-removed",
+        "path": "gone-link",
+        "target": "restored-target"
+      }
+    ],
+    "tree": {
+      "dirs": [
+        "folder-made",
+        "folder-made-empty"
+      ],
+      "files": {
+        "a.txt": "changed a\n",
+        "created.txt": "created content\n",
+        "folder-made/child.txt": "kept child\n",
+        "to-rename.txt": "moved content\n"
+      },
+      "links": {
+        "existing-link": "moved-target",
+        "made-link": "somewhere"
+      }
+    },
+    "written": [
+      "to-rename.txt",
+      "a.txt"
+    ]
+  },
+  "name": "undo-log-restores-every-step-kind",
+  "operation": "undoLog"
+}

@@ -1,0 +1,185 @@
+{
+  "expected": {
+    "apply": {
+      "ok": true,
+      "value": null
+    },
+    "calls": [
+      {
+        "args": [
+          "ls-tree",
+          "--name-only",
+          "-r",
+          "abc123",
+          "--",
+          "src/old/link_to_native",
+          "src/a_group/new/links/link_to_native",
+          "src/old/uses/fixed"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "filesAfterApply": {
+      "dirs": [
+        "src",
+        "src/a_group",
+        "src/a_group/new",
+        "src/a_group/new/links",
+        "src/a_group/new/uses",
+        "src/dep",
+        "src/group_two",
+        "src/group_two/new",
+        "src/group_two/new/uses",
+        "src/native",
+        "src/native/dep",
+        "src/old",
+        "src/old/uses"
+      ],
+      "files": {
+        "src/dep/.keep": "",
+        "src/native/dep/.keep": ""
+      },
+      "links": {
+        "src/a_group/new/links/link_to_native": "../../../dep",
+        "src/a_group/new/uses/new": "..",
+        "src/a_group/new/uses/shared": "../../../dep",
+        "src/group_two/new/uses/shared": "../../../dep",
+        "src/old/uses/fixed": "../../fixed"
+      }
+    },
+    "filesAfterUndo": {
+      "dirs": [
+        "src",
+        "src/dep",
+        "src/group_two",
+        "src/group_two/new",
+        "src/native",
+        "src/native/dep",
+        "src/old",
+        "src/old/uses"
+      ],
+      "files": {
+        "src/dep/.keep": "",
+        "src/native/dep/.keep": ""
+      },
+      "links": {
+        "src/old/link_to_native": "../native/dep",
+        "src/old/uses/fixed": "..",
+        "src/old/uses/new": "..",
+        "src/old/uses/shared": "../../dep"
+      }
+    },
+    "filesBefore": {
+      "dirs": [
+        "src",
+        "src/dep",
+        "src/group_two",
+        "src/group_two/new",
+        "src/native",
+        "src/native/dep",
+        "src/old",
+        "src/old/uses"
+      ],
+      "files": {
+        "src/dep/.keep": "",
+        "src/native/dep/.keep": ""
+      },
+      "links": {
+        "src/old/link_to_native": "../native/dep",
+        "src/old/uses/fixed": "..",
+        "src/old/uses/new": "..",
+        "src/old/uses/shared": "../../dep"
+      }
+    },
+    "undo": {
+      "ok": true,
+      "value": {
+        "index": {
+          "kind": "no-answer"
+        },
+        "paths": [
+          "src/old/uses/fixed",
+          "src/old/uses/shared",
+          "src/old/uses/shared",
+          "src/old/uses/new",
+          "src/old/link_to_native"
+        ]
+      }
+    }
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "ls-tree"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": ""
+      }
+    ],
+    "plan": {
+      "carried": [],
+      "childFolders": [],
+      "folderPaths": {
+        "new": "a_group/new",
+        "old": "a_group/new"
+      },
+      "levelTake": true,
+      "linksMade": [],
+      "moved": [
+        {
+          "from": "src/old/link_to_native",
+          "to": "src/a_group/new/links/link_to_native"
+        },
+        {
+          "from": "src/old/uses/new",
+          "to": "src/a_group/new/uses/new"
+        },
+        {
+          "from": "src/old/uses/shared",
+          "to": "src/a_group/new/uses/shared"
+        },
+        {
+          "from": "src/old/uses/shared",
+          "to": "src/group_two/new/uses/shared"
+        },
+        {
+          "from": "src/old/uses/fixed",
+          "to": "src/old/uses/fixed"
+        }
+      ],
+      "removed": [],
+      "removedLinks": [],
+      "rewrites": [],
+      "rewritten": [],
+      "sourceRoot": "native",
+      "texts": []
+    },
+    "sourceFolder": "old",
+    "startCommit": "abc123",
+    "tree": {
+      "dirs": [
+        "src/old/uses",
+        "src/group_two/new"
+      ],
+      "files": {
+        "src/dep/.keep": "",
+        "src/native/dep/.keep": ""
+      },
+      "links": {
+        "src/old/link_to_native": "../native/dep",
+        "src/old/uses/fixed": "..",
+        "src/old/uses/new": "..",
+        "src/old/uses/shared": "../../dep"
+      }
+    },
+    "written": [
+      "src/old/link_to_native",
+      "src/a_group/new/links/link_to_native",
+      "src/old/uses/fixed"
+    ]
+  },
+  "name": "apply-plan-links-and-level-take",
+  "operation": "applyPlan"
+}

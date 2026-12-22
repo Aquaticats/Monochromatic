@@ -1,0 +1,19 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": {
+      "exitCode": 3,
+      "tail": "\n"
+    }
+  },
+  "input": {
+    "caught": {
+      "code": 3,
+      "stderr": null,
+      "stdout": 42
+    }
+  },
+  "name": "process-error-nonstring",
+  "operation": "processErrorText"
+}

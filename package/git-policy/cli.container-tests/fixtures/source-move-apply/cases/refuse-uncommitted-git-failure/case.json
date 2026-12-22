@@ -1,0 +1,41 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "package/git-policy/cli/src/a.rs",
+          "package/git-policy/cli/src/b.rs"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "error": {
+      "message": "git status --porcelain --untracked-files=all -- package/git-policy/cli/src/a.rs package/git-policy/cli/src/b.rs exited 1: status broke",
+      "name": "Error"
+    },
+    "ok": false
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "status"
+        ],
+        "status": 1,
+        "stderr": "status broke",
+        "stdout": ""
+      }
+    ],
+    "paths": [
+      "src/a.rs",
+      "src/b.rs"
+    ],
+    "startCommit": "abc123"
+  },
+  "name": "refuse-uncommitted-git-failure",
+  "operation": "refuseUncommittedPaths"
+}
