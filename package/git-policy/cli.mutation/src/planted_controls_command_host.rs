@@ -45,7 +45,8 @@ use std::path::Path;
 /// A top-level refusal that TypeScript leaves uncaught.
 ///
 /// What:
-///  Preserves the tooling, verification or filesystem error class and sentence.
+///  Preserves the tooling,
+///  verification or filesystem error class and sentence.
 /// Why:
 ///  The binary prints the first error line and exits one as Node does.
 ///
@@ -59,7 +60,8 @@ pub enum PlantedControlsCommandError {
     ContainerLimits(ContainerToolingError),
     /// An image option or leftover argument was rejected.
     MutationArguments(MutationToolingError),
-    /// An image inspection, filesystem or context refusal.
+    /// An image inspection,
+    /// filesystem or context refusal.
     Evidence(PlantedEvidenceError),
 }
 

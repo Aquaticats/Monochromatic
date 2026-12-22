@@ -27,7 +27,8 @@ the run decision line,
 a passing run that writes the results list and proof record,
 and a refused control run that leaves no proof.
 The decision and record rules below that boundary come from the
-`planted_evidence_*`, `planted_guards_*` and `planted_units_*` modules and their own fixtures.
+`planted_evidence_*`,
+`planted_guards_*` and `planted_units_*` modules and their own fixtures.
 
 The capture used inert offline stand-ins in a named disposable workspace.
 No real Podman,
@@ -45,17 +46,31 @@ and unset `DBUS_SESSION_BUS_ADDRESS`.
 
 Each case in `command.json` holds:
 
-- `name`: the scenario name.
-- `operation`: always `check-planted-controls`.
-- `input.argv`: the words after the program name.
-- `input.environment`: extra environment entries for the command.
-- `input.directories`, `input.files`, `input.unreadable`: the workspace materialized under the case root.
-- `input.standIn`: the inert Podman answers for image inspection and the control loop.
-- `expected.status`: the exit status.
-- `expected.stdout` and `expected.stderr`: normalized streams.
-- `expected.tree`: normalized relative entry paths, directories with a trailing slash.
-- `expected.files`: normalized file texts keyed by normalized relative path.
-- `expected.calls`: normalized Podman argument arrays in call order.
+- `name`:
+  the scenario name.
+- `operation`:
+  always `check-planted-controls`.
+- `input.argv`:
+  the words after the program name.
+- `input.environment`:
+  extra environment entries for the command.
+- `input.directories`,
+  `input.files`,
+  `input.unreadable`:
+  the workspace materialized under the case root.
+- `input.standIn`:
+  the inert Podman answers for image inspection and the control loop.
+- `expected.status`:
+  the exit status.
+- `expected.stdout` and `expected.stderr`:
+  normalized streams.
+- `expected.tree`:
+  normalized relative entry paths,
+  directories with a trailing slash.
+- `expected.files`:
+  normalized file texts keyed by normalized relative path.
+- `expected.calls`:
+  normalized Podman argument arrays in call order.
 
 The files hold these terms:
 
@@ -142,5 +157,6 @@ pants --no-pantsd export-codegen //package/git-policy/cli.mutation:test.selected
 - The capture ran with the disk weight switch off,
   so the expected limits omit the disk weight arguments.
   The production adapter reads the switch from its process environment as TypeScript does.
-- The port, replay tests and planted-defect proof landed in later commits.
+- The port,
+  replay tests and planted-defect proof landed in later commits.
   This document and corpus remain unapproved and non-final.

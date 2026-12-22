@@ -1,4 +1,5 @@
-//! Fixture readers, disposable roots and normalizers for the controls command tests.
+//! Fixture readers,
+//! disposable roots and normalizers for the controls command tests.
 
 /// Import the collated order JavaScript sorting uses.
 use git_policy_cli_container_tests::sidecar_locks_collation::compare_collated;
@@ -141,7 +142,8 @@ fn sort_names(names: &mut [String]) {
     });
 }
 
-/// List every relative entry below a root, directories with trailing slash.
+/// List every relative entry below a root,
+/// directories with trailing slash.
 pub fn snapshot_tree(root: &Path) -> Vec<String> {
     let mut entries: Vec<String> = Vec::new();
     collect_tree(root, "", &mut entries);

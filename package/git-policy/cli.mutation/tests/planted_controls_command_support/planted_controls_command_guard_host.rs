@@ -161,7 +161,8 @@ impl TestGuardHost<'_> {
         });
     }
 
-    /// Answer one recorded copy call, writing the fixture source on copy-out.
+    /// Answer one recorded copy call,
+    /// writing the fixture source on copy-out.
     fn answer_copy(
         &mut self,
         args: &[String],

@@ -2,7 +2,8 @@
 
 /// Import sorted maps for captures.
 use std::collections::BTreeMap;
-/// Import directory creation, permissions and symlinks.
+/// Import directory creation,
+/// permissions and symlinks.
 use std::fs;
 use std::os::unix::fs::symlink;
 /// Import the Write trait for error output appends.

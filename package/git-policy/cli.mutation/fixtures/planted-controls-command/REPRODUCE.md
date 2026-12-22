@@ -18,13 +18,16 @@ A disposable Node script under `$HOME/temp/agent` did this for every case:
 3. Run `node package/git-policy/cli/bin/native-planted-controls-only.ts` with the case arguments,
    that root as working directory,
    and a fixed environment whose `PATH` starts with the stand-in folder followed by `/usr/bin:/bin`.
-   `HOME`, `XDG_RUNTIME_DIR` and `TMPDIR` stand inside the disposable workspace,
+   `HOME`,
+   `XDG_RUNTIME_DIR` and `TMPDIR` stand inside the disposable workspace,
    `CONTAINER_LIMIT_DISK_WEIGHT` is `off`,
    and `DBUS_SESSION_BUS_ADDRESS` is unset.
 4. The stand-in records every argument array,
    answers image inspection from the case scenario,
    serves control source files containing exactly the control's `from` text,
-   answers `create`, `cp`, `start` and `rm`,
+   answers `create`,
+   `cp`,
+   `start` and `rm`,
    and runs no container or other program.
 5. Restore unreadable fixtures and normalize only the fields named in `README.md`.
 6. Write two-space indented JSON with one final newline to `command.json`.
