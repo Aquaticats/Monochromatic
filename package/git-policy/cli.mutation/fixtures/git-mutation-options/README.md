@@ -2,8 +2,7 @@
 
 Status:
 captured before the Rust port;
-open:
-the Rust tests replay these cases.
+replayed by the Rust tests in `package/git-policy/cli.mutation/tests/git_mutation_fixture_cases.rs`.
 
 ## Boundary and source commit
 
@@ -79,7 +78,7 @@ a loader hook replaced `startPlantedControls` and `launchUnits` with stand-ins,
 while the shared fake Podman fixture answered image inspection and tagging in a disposable folder.
 
 The Rust tests replay these files with
-`pants --no-pantsd export-codegen //package/git-policy/cli.mutation:test.selected -- git_mutation`.
+`pants --no-pantsd run //package/git-policy/cli.mutation:test.selected -- git_mutation`.
 
 ## Normalization limits
 
