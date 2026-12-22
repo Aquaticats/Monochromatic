@@ -84,13 +84,37 @@ export const NO_CHECK_REPORT: CheckReport = {
  */
 function startsFileDump(line: string,): boolean {
   if (!line.endsWith(':',)) return false;
+  /**
+   Label Pants prints after each file number.
+   */
   const header = 'file digest=';
+  /**
+   Text separating the digest from the byte count.
+   */
   const separator = ' size=';
+  /**
+   Start of the byte count label in this header candidate.
+   */
   const size = line.lastIndexOf(separator,);
-  if (size < 0 || !isDigits(line.slice(size + separator.length, -1,),)) return false;
-  const prefix = line.lastIndexOf(header, size,);
-  const digest = line.slice(prefix < 0 ? 0 : prefix + header.length, size,);
-  return digest !== '' && isHexText(digest,);
+  if ((size === -1) || !isDigits(line.slice(
+    size + separator.length,
+    -1,
+  ),)) return false;
+  /**
+   Position of the label, absent when the retained output starts within the digest.
+   */
+  const prefix = line.lastIndexOf(
+    header,
+    size,
+  );
+  /**
+   Full or truncated digest between the labels.
+   */
+  const digest = line.slice(
+    prefix === -1 ? 0 : prefix + header.length,
+    size,
+  );
+  return (digest !== '') && isHexText(digest,);
 }
 
 /**
@@ -102,7 +126,9 @@ function startsFileDump(line: string,): boolean {
  @returns whether publishing this text could copy a file dump
  */
 function needsLocalInspection(text: string,): boolean {
-  return text.includes('\0',) || text.includes('\uFFFD',) || text.split('\n',).some(startsFileDump,);
+  if (text.includes('\0',) || text.includes('\uFFFD',)) return true;
+  return text.split('\n',)
+    .some(startsFileDump,);
 }
 
 /**
@@ -123,6 +149,9 @@ const LOCAL_OUTPUT = 'The check printed non-text data or file contents. Inspect 
  ```
  */
 export function errorOf(result: CheckResult,): FirstError {
+  /**
+   An identified diagnostic takes precedence over the unclassified output tail.
+   */
   const { firstError, } = result;
   if (firstError !== undefined) {
     if (needsLocalInspection(firstError.message,) || needsLocalInspection(firstError.code,)) {
@@ -133,8 +162,13 @@ export function errorOf(result: CheckResult,): FirstError {
       };
     }
     if (!needsLocalInspection(firstError.excerpt,)) return firstError;
-    // A compiler's first line can be useful even when its continuation holds file contents.
-    const [firstLine = '',] = firstError.excerpt.split('\n', 1,);
+    /**
+     First compiler line, which may still be readable when the continuation holds file contents.
+     */
+    const [firstLine = '',] = firstError.excerpt.split(
+      '\n',
+      1,
+    );
     return {
       ...firstError,
       excerpt: needsLocalInspection(firstLine,) ? LOCAL_OUTPUT : `${firstLine}\n${LOCAL_OUTPUT}`,

@@ -200,12 +200,13 @@ await describe({
         const contents = 'private fixture contents';
         const size = contents.length;
         // The bounded tail can start in the digest of a Pants file listing.
-        for (const header of [
+        const headers = [
           'binary\0text',
           'invalid\uFFFDencoding',
           `2.) file digest=abcde size=${size}:`,
           `bcde size=${size}:`,
-        ]) {
+        ];
+        await Promise.all(headers.map(async function checkLocalOutput(header,) {
           const outputTail = `${header}\n\n${contents}`;
           const { result, journal, } = await runFailedCheck({ outputTail, },);
           expect(result.outputTail,).toBe(outputTail,);
@@ -222,7 +223,7 @@ await describe({
             expect(text,).not.toContain(header,);
             expect(text,).toContain('local journal',);
           }
-        }
+        },),);
       },
     },),
     it({
