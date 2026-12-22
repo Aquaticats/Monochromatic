@@ -31,24 +31,6 @@ use serde_json::{
     Value,
 };
 
-/// Cases whose proof diagnostics the existing ensure module writes to process stdout.
-///
-/// What:
-///  These cases replay through the binary so the captured process stdout is compared.
-/// Why:
-///  The reusable operation receives a chosen sink while the ensure layer still prints proof diagnostics globally.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const binaryOnlyCases = [...];
-/// ```
-const BINARY_ONLY_CASES: [&str; 4] = [
-    "given-image-stale-harness-proof-runs-controls-and-fails-create",
-    "given-image-proof-at-larger-limits-runs-controls-and-fails-create",
-    "given-image-proof-for-another-controls-set-runs-controls-and-fails-create",
-    "given-image-stale-first-directory-then-matching-proof-skips",
-];
-
 /// Cases that need the in-process recorded host rather than the native failing binary stand-in.
 const OPERATION_ONLY_CASES: [&str; 2] = [
     "all-controls-noticed-with-image-inspect-and-new-record",
@@ -111,16 +93,13 @@ fn planted_controls_command_operation_matches_captured_cases() {
     let mut replayed: usize = 0;
     for case in all_cases.iter() {
         let case_name: String = text(case, "name");
-        if BINARY_ONLY_CASES.contains(&case_name.as_str()) {
-            continue;
-        }
         let observed: ObservedCase = observe_operation(case);
         assert_case_matches(case_name.as_str(), &observed, &case["expected"], true);
         replayed += 1;
     }
     assert_eq!(
         replayed,
-        all_cases.len() - BINARY_ONLY_CASES.len(),
+        all_cases.len(),
         "every operation case is replayed"
     );
 }

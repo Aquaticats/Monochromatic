@@ -67,11 +67,69 @@ use std::sync::{
     Arc,
     Mutex,
 };
+/// Import the writer trait for proof diagnostic lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(message)
+/// ```
+use std::io::Write;
 
 /// Environment variable that requests skipping the planted controls.
 const SKIP_PLANTED_VARIABLE: &str = "NATIVE_MUTATION_SKIP_PLANTED";
 /// Value of the skip variable that requests the skip.
 const SKIP_PLANTED_VALUE: &str = "1";
+
+/// Forwards proof diagnostic text to the campaign's chosen console line sink.
+///
+/// What:
+///  Splits bytes into complete lines and delivers each through effects output.
+/// Why:
+///  Proof diagnostics use a writer while campaign output uses line callbacks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(message)
+/// ```
+struct ProofLogWriter<'effects> {
+    /// Effects sink that receives complete output lines.
+    effects: &'effects dyn GitContainerCampaignEffects,
+    /// Text written since the last newline.
+    partial: String,
+}
+
+/// Implement line-buffered forwarding to the campaign's output callback.
+impl Write for ProofLogWriter<'_> {
+    /// Append bytes and emit every completed line.
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        let text: String = String::from_utf8_lossy(bytes).into_owned();
+        let pieces: Vec<&str> = text.split('\n').collect();
+        for (index, piece) in pieces.iter().enumerate() {
+            self.partial.push_str(piece);
+            if index + 1 < pieces.len() {
+                let complete: String = std::mem::take(&mut self.partial);
+                self.effects.log_line(complete.as_str());
+            }
+        }
+        return Ok(bytes.len());
+    }
+
+    /// Accept already flushed text.
+    fn flush(&mut self) -> std::io::Result<()> {
+        return Ok(());
+    }
+}
+
+/// Deliver any trailing partial line when the writer leaves scope.
+impl Drop for ProofLogWriter<'_> {
+    /// Emit text written without a final newline.
+    fn drop(&mut self) {
+        if !self.partial.is_empty() {
+            let tail: String = std::mem::take(&mut self.partial);
+            self.effects.log_line(tail.as_str());
+        }
+    }
+}
 
 /// What:
 ///  The Git container campaign's hooks over one preparation,
@@ -186,6 +244,10 @@ impl GitContainerCampaignHooks {
         let mut error_log = |message: &str| {
             effects.error_line(message);
         };
+        let mut proof_stdout: ProofLogWriter<'_> = ProofLogWriter {
+            effects,
+            partial: String::new(),
+        };
         let mut call: EnsurePlantedControlsCall<'_> = EnsurePlantedControlsCall {
             setting,
             evidence_root: self.preparation.evidence_root.as_str(),
@@ -195,6 +257,7 @@ impl GitContainerCampaignHooks {
             run: &mut run,
             controls: controls.as_slice(),
             log: &mut log,
+            proof_stdout: &mut proof_stdout,
             harness: harness.as_str(),
             inspect: &mut inspect,
             require_published,

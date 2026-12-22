@@ -197,6 +197,37 @@ fn setting_limits(
     return arguments;
 }
 
+/// Forwards proof diagnostic bytes to the command's shared output cell.
+///
+/// What:
+///  A writer over the shared cell holding the supplied standard output sink.
+/// Why:
+///  Proof diagnostics and decision lines must reach the same chosen stream in write order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const proofStdout = stdout;
+/// ```
+struct SharedOutputWriter<'cell, 'sink> {
+    /// Cell holding the command's chosen standard output writer.
+    cell: &'cell RefCell<&'sink mut dyn Write>,
+}
+
+/// Implement writing through the shared output cell.
+impl std::io::Write for SharedOutputWriter<'_, '_> {
+    /// Borrow the chosen sink and write the bytes.
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        let mut sink = self.cell.borrow_mut();
+        return (**sink).write(bytes);
+    }
+
+    /// Borrow the chosen sink and flush it.
+    fn flush(&mut self) -> std::io::Result<()> {
+        let mut sink = self.cell.borrow_mut();
+        return (**sink).flush();
+    }
+}
+
 /// Run the controls-only command and return its process exit status.
 ///
 /// What:
@@ -283,6 +314,9 @@ pub fn check_planted_controls_into(
     let harness_identity: String = running_planted_harness_id();
     let stdout_cell: RefCell<&mut dyn Write> = RefCell::new(stdout);
     let stderr_cell: RefCell<&mut dyn Write> = RefCell::new(stderr);
+    let mut proof_stdout: SharedOutputWriter<'_, '_> = SharedOutputWriter {
+        cell: &stdout_cell,
+    };
     let ensure_result: Result<PlantedDecision, PlantedEvidenceError> = {
         let mut log_line = |message: &str| {
             let mut sink = stdout_cell.borrow_mut();
@@ -312,6 +346,7 @@ pub fn check_planted_controls_into(
             run: &mut run_controls,
             controls: controls_table.as_slice(),
             log: &mut log_line,
+            proof_stdout: &mut proof_stdout,
             harness: harness_identity.as_str(),
             inspect: &mut inspect_unit,
             require_published: true,
