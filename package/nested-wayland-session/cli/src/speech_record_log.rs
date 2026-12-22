@@ -311,6 +311,17 @@ fn parse_u32(
 /// function encodeHex(bytes: Buffer): string { return bytes.toString('hex'); }
 /// ```
 pub(crate) fn encode_hex(bytes: &[u8]) -> String {
+    /// What:
+    ///      `const HEX: &[u8; 16] = b"0123456789abcdef";` is the table of lowercase
+    ///  hexadecimal digits,
+    ///  one byte per nibble value `0` to `15`.
+    /// Why:
+    ///       Indexing this fixed table writes each nibble without formatting an integer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const HEX = '0123456789abcdef';
+    /// ```
     const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut text = String::with_capacity(bytes.len() * 2);
     for byte in bytes {
@@ -449,6 +460,16 @@ fn strip_outer_speak(text: &str) -> &str {
 /// }
 /// ```
 fn remove_speechd_marks(text: &str) -> String {
+    /// What:
+    ///      `const MARKER: &str = "<mark name=\"";` is the opening bytes of every
+    ///  speech-dispatcher index marker tag.
+    /// Why:
+    ///       Searching for this fixed prefix finds each marker without parsing markup.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const MARKER = '<mark name="';
+    /// ```
     const MARKER: &str = "<mark name=\"";
     let mut cleaned = String::with_capacity(text.len());
     let mut position = 0;

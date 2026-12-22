@@ -63,8 +63,9 @@ Keep the separate mutation campaign hold and native platform holds.
 The Rust runners and fixture checks in `747ca53425c` still need the concrete command bindings.
 The placement and source readers are on main through `d941dd868e8`.
 Finish the dependent rounds and bind them to the existing command.
-The concurrent workloads use the repository and service adapters in `63a2f3e1edf`.
-Integrate their socket and worker controls and compare the live reports.
+The integrated workload families in `d2cc40ed300` use a shared client and process tracker.
+Compare the fresh Git image after the queued cleanup repair against the live reports.
+Check scratch retention in issues 7193 and 7194 separately from the silent service during index writes.
 Keep the reference cases byte-exact,
 including the line endings in the recorded manifests.
 
@@ -88,7 +89,7 @@ including the line endings in the recorded manifests.
   Codex verified the shared message readers and the active goal verifier.
   Both hosts use the [shared launch and delivery code](../planning/the-pi-and-claude-spawn-commands.md).
   The record races and workspace commands passed for issue 625.
-  Check delivery in newly started hosts.
+  The published Pi extension and Claude Code hook passed the disposable consumer checks.
   The hooks no longer create the removed home links.
   Keep the owner decisions about the decryption and response deadlines separate from issue 6556.
   The [launcher plan][pi-limits] describes the current command lookup for issue 470.
@@ -109,13 +110,16 @@ including the line endings in the recorded manifests.
   The [held backup push](https://github.com/Aquaticats/Monochromatic/issues/7160) reached a live Pi cleanup.
   Both held transfers passed through the installed wrapper,
   including `GIT_CONFIG_GLOBAL=/dev/null`.
-  Check actual Pi cleanup for the same kind of live holder.
+  A live Pi cleanup retired the round-five checkout while its backup was still in progress.
+  The remote and local tips subsequently matched.
   [The late mount][late-mount] was removed by the tested candidate.
   Check a new occurrence on the published release before closing the issue.
-  [Issue 7191](https://github.com/Aquaticats/Monochromatic/issues/7191) needs release and installation.
+  For [issue 7191](https://github.com/Aquaticats/Monochromatic/issues/7191),
+  the installed release and matching root handler passed the encrypted guest check.
   Keep the unregistered branch verification clone and both unmounted registrations for the owner decision.
   Do not infer the absence of edits from the space used.
-  Check concurrent retirement of an unrelated origin cleanup record for issue 7192.
+  Check whether the direct removal path can race the new record reservation for issue 7192.
+  The host selection passed 71 cases covering retirement and independent metadata failures.
   The conditional include,
   staged LFS input and changed working file controls failed before the repairs
   and passed in `7080bf83995`.
