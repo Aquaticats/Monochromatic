@@ -50,6 +50,16 @@ use wfwc_core::backend::{
 /// ```
 use wfwc_core::error::WfwcError;
 /// What:
+/// the change record.
+/// Why:
+/// its `appeared` tells new rules from same-named old ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { appeared } from './journal';
+/// ```
+use wfwc_core::journal;
+/// What:
 /// imports `Direction` and `Rule`,
 /// the incoming-or-outgoing enum and one Windows rule record.
 /// Why:
@@ -59,10 +69,7 @@ use wfwc_core::error::WfwcError;
 /// ```ts
 /// import type { Direction, Rule } from './model';
 /// ```
-use wfwc_core::model::{
-    Direction,
-    Rule,
-};
+use wfwc_core::model::Direction;
 
 /// What:
 /// imports `EditArgs`,
@@ -175,6 +182,7 @@ pub fn edit(
     let Some(rule) = old.first() else {
         return Ok(());
     };
+    crate::cmd_change::refuse_unrestorable(&old)?;
     // `NewRule::from(rule)` calls the conversion from a stored rule to a new-rule template, copying its fields.
     let mut new = NewRule::from(rule);
     // `if let Some(action) = args.action` copies the optional action flag; `action.into()` converts it to the model enum.
@@ -219,16 +227,16 @@ pub fn edit(
     }
     // Add first: if Windows refuses the new values, the old rule is still there.
     // `firewall.add_rule(&new)?` borrows the replacement rule; `firewall.delete_rule(rule)?` borrows the old rule after the add succeeds.
+    let what = format!("edit {}", args.rule);
+    let before = firewall.list_rules()?;
+    // Recorded before the change, so a failure partway can still be undone.
+    crate::confirm::record(what.clone(), old.clone(), Vec::new())?;
+    // Add first: if Windows refuses the new values, the old rule is still there.
     firewall.add_rule(&new)?;
     firewall.delete_rule(rule)?;
-    // `.into_iter().filter(...).collect()` reads back the stored rule with the new name as an owned `Vec<Rule>`.
-    let stored: Vec<Rule> = firewall
-        .list_rules()?
-        .into_iter()
-        .filter(|r| return r.name == new.name)
-        .collect();
-    // `old.clone()` and `stored.clone()` copy both sides into the journal while the originals remain for reporting.
-    crate::confirm::record(format!("edit {}", args.rule), old.clone(), stored.clone())?;
+    // Only rules that were not there before: neighbours often share the display name.
+    let stored = journal::appeared(&before, firewall.list_rules()?);
+    crate::confirm::finish(what, old.clone(), stored.clone())?;
     if json {
         // `.iter().map(rule_json).collect()` borrows each stored rule and converts it into the JSON view type.
         let view: Vec<_> = stored.iter().map(rule_json).collect();

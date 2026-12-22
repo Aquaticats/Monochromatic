@@ -57,6 +57,43 @@ fn undo_with_nothing_recorded_says_so() {
     assert!(error.to_string().contains("nothing to undo"));
 }
 
+#[test]
+fn undoing_an_edit_leaves_same_named_neighbours_alone() {
+    let folder = tempfile_folder("siblings");
+    let file = folder.join("changes.jsonl");
+    let firewall = FakeFirewall::new();
+    let neighbour = Rule {
+        detail: RuleDetail {
+            protocol: 17,
+            ..ssh().detail
+        },
+        ..ssh()
+    };
+    let edited = Rule {
+        action: Action::Block,
+        ..ssh()
+    };
+    firewall.seed(neighbour.clone());
+    firewall.seed(edited.clone());
+    let added = appeared(&[neighbour.clone(), ssh()], firewall.snapshot());
+    assert_eq!(added, vec![edited]);
+    record(
+        &file,
+        &Change {
+            at: "2026-12-21T00:00:00Z".to_string(),
+            what: "edit SSH".to_string(),
+            removed: vec![ssh()],
+            added,
+            folders: None,
+        },
+    )
+    .expect("record");
+    undo_last(&firewall, &file).expect("undo");
+    let mut left = firewall.snapshot();
+    left.sort_by_key(|r| return r.detail.protocol);
+    assert_eq!(left, vec![ssh(), neighbour]);
+}
+
 /// A fresh folder under the build directory.
 fn tempfile_folder(name: &str) -> std::path::PathBuf {
     let folder = crate::test_folder::base(&format!("journal-{name}"));

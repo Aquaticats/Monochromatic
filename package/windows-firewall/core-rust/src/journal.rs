@@ -167,6 +167,53 @@ pub fn record(
     return Ok(());
 }
 
+/// Rules in `after` that were not in `before`,
+/// counting copies,
+/// so a same-named neighbour is never mistaken for new.
+pub fn appeared(
+    before: &[Rule],
+    after: Vec<Rule>,
+) -> Vec<Rule> {
+    // `to_vec` makes an owned copy that entries can be struck from.
+    let mut known = before.to_vec();
+    let mut new = Vec::new();
+    for rule in after {
+        match known.iter().position(|k| return *k == rule) {
+            Some(index) => {
+                known.swap_remove(index);
+            }
+            None => new.push(rule),
+        }
+    }
+    return new;
+}
+
+/// Replace the newest entry,
+/// to fill in what Windows actually stored once a change is done.
+pub fn amend_last(
+    file: &Path,
+    change: &Change,
+) -> Result<()> {
+    let mut changes = read(file)?;
+    changes.pop();
+    changes.push(change.clone());
+    return write_all(file, &changes);
+}
+
+/// Write the whole record.
+fn write_all(
+    file: &Path,
+    changes: &[Change],
+) -> Result<()> {
+    let mut text = String::new();
+    for kept in changes {
+        text.push_str(&serde_json::to_string(kept)?);
+        text.push('\n');
+    }
+    std::fs::write(file, text)?;
+    return Ok(());
+}
+
 /// Take back the newest change and drop it from the record.
 ///
 /// Only rules are restored here;
@@ -180,21 +227,37 @@ pub fn undo_last(
         return Err(WfwcError::Invalid("there is nothing to undo".to_string()));
     };
     let current = firewall.list_rules()?;
-    for rule in &change.added {
-        // A rule changed again since then is left alone: undoing it would discard the later edit.
-        if let Some(found) = current.iter().find(|c| return *c == rule) {
-            firewall.delete_rule(found)?;
+    let mut added = change.added.clone();
+    for rule in &change.removed {
+        // A rule that only changed between on and off is switched back where it is, keeping its identity.
+        let flipped = added.iter().position(|a| {
+            // `..a.clone()` copies every other field of the added rule.
+            let back = Rule {
+                enabled: rule.enabled,
+                ..a.clone()
+            };
+            return back == *rule && a.enabled != rule.enabled;
+        });
+        if let Some(index) = flipped {
+            let now = added.swap_remove(index);
+            if current.contains(&now) {
+                firewall.set_enabled(&now, rule.enabled)?;
+                continue;
+            }
+        }
+        // Added before anything is deleted: if Windows refuses, nothing has been lost.
+        // Already present means the recorded change stopped before removing it.
+        if !current.contains(rule) {
+            firewall.add_rule(&NewRule::from(rule))?;
         }
     }
-    for rule in &change.removed {
-        firewall.add_rule(&NewRule::from(rule))?;
+    for rule in &added {
+        // A rule changed again since then is left alone: undoing it would discard the later edit.
+        if current.contains(rule) && !change.removed.contains(rule) {
+            firewall.delete_rule(rule)?;
+        }
     }
-    let mut text = String::new();
-    for kept in &changes {
-        text.push_str(&serde_json::to_string(kept)?);
-        text.push('\n');
-    }
-    std::fs::write(file, text)?;
+    write_all(file, &changes)?;
     return Ok(change);
 }
 

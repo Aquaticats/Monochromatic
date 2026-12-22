@@ -305,22 +305,24 @@ pub fn set_enabled(
         return Ok(());
     }
     // `let mut changed = Vec::new();` collects the updated rule copies for the journal and JSON view.
-    let mut changed = Vec::new();
-    // `for rule in &rules` borrows each old rule; `firewall.set_enabled(rule, enabled)?` writes the new state.
-    for rule in &rules {
-        firewall.set_enabled(rule, enabled)?;
-        // `Rule { enabled, ..rule.clone() }` builds a changed copy with the new flag and the other fields cloned from the old rule.
-        changed.push(Rule {
-            enabled,
-            ..rule.clone()
-        });
-    }
-    // `rules.clone()` and `changed.clone()` copy both sides into the journal before the originals are used for reporting.
+    let changed: Vec<Rule> = rules
+        .iter()
+        .map(|rule| {
+            return Rule {
+                enabled,
+                ..rule.clone()
+            };
+        })
+        .collect();
+    // Recorded first: if switching stops partway, undo still knows every rule that may have changed.
     crate::confirm::record(
         format!("{verb} {}", args.rule),
         rules.clone(),
         changed.clone(),
     )?;
+    for rule in &rules {
+        firewall.set_enabled(rule, enabled)?;
+    }
     if json {
         // `.iter().map(rule_json).collect()` borrows each changed rule and converts it to the JSON view type.
         let view: Vec<_> = changed.iter().map(rule_json).collect();
@@ -359,6 +361,7 @@ pub fn remove(
     }
     // `targets(firewall, args)?` returns matching Windows rules or an error.
     let rules = targets(firewall, args)?;
+    refuse_unrestorable(&rules)?;
     if args.apply.dry_run {
         report("remove", &rules, false);
         return Ok(());
@@ -382,5 +385,18 @@ pub fn remove(
     }
     report("remove", &rules, true);
     output::hint("take it back with: wfwc undo");
+    return Ok(());
+}
+
+/// Refuse to delete or replace a rule wfwc could not put back exactly.
+///
+/// Windows' list of named adapters can be read but is not written by wfwc.
+pub fn refuse_unrestorable(rules: &[Rule]) -> Result<()> {
+    if rules.iter().any(|r| return !r.detail.interfaces.is_empty()) {
+        return Err(WfwcError::Invalid(
+            "that rule is limited to named network adapters, which undo could not restore\nhint: use `wfwc disable` instead"
+                .to_string(),
+        ));
+    }
     return Ok(());
 }

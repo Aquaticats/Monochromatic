@@ -25,10 +25,32 @@ fn event(time: &str) -> WindowsEvent {
 
 #[test]
 fn an_inbound_refusal_names_the_local_port_and_the_caller() {
-    let list = summarize(&[event("b"), event("a")], &|path| return path.to_string());
+    let list = summarize(
+        &[event("b"), event("a")],
+        &|path| return path.to_string(),
+        &|address| return address == "192.0.2.1",
+    );
     assert_eq!(list.len(), 1);
     assert_eq!(list[0].times, 2);
     assert_eq!(list[0].last, "b");
+    assert_eq!(list[0].port, "6739");
+    assert_eq!(list[0].remote_address, "192.0.2.7");
+}
+
+#[test]
+fn the_ends_are_told_apart_even_when_the_fields_are_the_other_way_round() {
+    let mut swapped = event("a");
+    for (field, value) in [
+        ("SourceAddress", "192.0.2.1"),
+        ("SourcePort", "6739"),
+        ("DestAddress", "192.0.2.7"),
+        ("DestPort", "50000"),
+    ] {
+        swapped.data.insert(field.to_string(), value.to_string());
+    }
+    let list = summarize(&[swapped], &|path| return path.to_string(), &|address| {
+        return address == "192.0.2.1";
+    });
     assert_eq!(list[0].port, "6739");
     assert_eq!(list[0].remote_address, "192.0.2.7");
 }

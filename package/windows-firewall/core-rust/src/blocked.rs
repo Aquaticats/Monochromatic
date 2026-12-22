@@ -76,6 +76,7 @@ pub struct Blocked {
 fn read_event(
     event: &WindowsEvent,
     resolve: &dyn Fn(&str) -> String,
+    is_local: &dyn Fn(&str) -> bool,
 ) -> Option<Blocked> {
     let value = |name: &str| return event.data.get(name).cloned().unwrap_or_default();
     let direction = match value("Direction").as_str() {
@@ -84,13 +85,23 @@ fn read_event(
         _ => return None,
     };
     // The event names the two ends "source" and "destination" from the packet's point of view.
-    let (local_port, remote_address, remote_port) = match direction {
-        Direction::In => (
+    // Which end is this computer is decided by the addresses, not by the field names.
+    let here_is_destination = is_local(&value("DestAddress"));
+    let here_is_source = is_local(&value("SourceAddress"));
+    // The packet's direction decides only when the addresses cannot.
+    let local_is_destination = if here_is_destination == here_is_source {
+        direction == Direction::In
+    } else {
+        here_is_destination
+    };
+    let (local_port, remote_address, remote_port) = if local_is_destination {
+        (
             value("DestPort"),
             value("SourceAddress"),
             value("SourcePort"),
-        ),
-        Direction::Out => (value("SourcePort"), value("DestAddress"), value("DestPort")),
+        )
+    } else {
+        (value("SourcePort"), value("DestAddress"), value("DestPort"))
     };
     return Some(Blocked {
         last: event.time.clone(),
@@ -111,11 +122,12 @@ fn read_event(
 pub fn summarize(
     events: &[WindowsEvent],
     resolve: &dyn Fn(&str) -> String,
+    is_local: &dyn Fn(&str) -> bool,
 ) -> Vec<Blocked> {
     let mut list: Vec<Blocked> = Vec::new();
     for found in events
         .iter()
-        .filter_map(|event| return read_event(event, resolve))
+        .filter_map(|event| return read_event(event, resolve, is_local))
     {
         let same = list.iter_mut().find(|b| {
             return b.program == found.program
@@ -143,7 +155,11 @@ pub fn recent(
         within.as_millis()
     );
     let events = crate::event_log::newest("Security", &query, limit)?;
-    return Ok(summarize(&events, &crate::system_text::drive_path));
+    return Ok(summarize(
+        &events,
+        &crate::system_text::drive_path,
+        &is_this_computer,
+    ));
 }
 
 /// What:
@@ -159,3 +175,28 @@ pub fn recent(
 #[cfg(test)]
 #[path = "blocked_tests.rs"]
 mod tests;
+
+/// Whether the address belongs to this computer:
+/// only its own addresses can be bound.
+fn is_this_computer(address: &str) -> bool {
+    let Ok(parsed) = address.parse::<std::net::IpAddr>() else {
+        return false;
+    };
+    return std::net::UdpSocket::bind((parsed, 0)).is_ok();
+}
+
+/// A short code for one kind of refused connection,
+/// which stays the same as newer ones arrive.
+pub fn code(entry: &Blocked) -> String {
+    let text = format!(
+        "{}|{:?}|{}|{}|{}",
+        entry.program, entry.direction, entry.remote_address, entry.port, entry.protocol
+    );
+    // FNV-1a: a lookup code, not a security measure.
+    let mut hash: u32 = 0x811c_9dc5;
+    for byte in text.bytes() {
+        hash ^= u32::from(byte);
+        hash = hash.wrapping_mul(0x0100_0193);
+    }
+    return format!("{:06x}", hash & 0x00ff_ffff);
+}

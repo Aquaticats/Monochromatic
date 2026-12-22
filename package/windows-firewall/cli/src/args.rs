@@ -312,7 +312,7 @@ pub enum Command {
     // ```
     /// Show or set what happens to connections no rule covers.
     Default(/** Holds the default options. */ DefaultArgs),
-    // What: `Lockdown(ApplyArgs)` blocks every outgoing connection that is not allowed.
+    // What: `Lockdown(/** Holds the lockdown options. */ LockdownArgs)` blocks every outgoing connection that is not allowed.
     // Why: a one-command outbound lockdown needs readiness checks and confirmation.
     //
     // In TS you'd write (pseudocode):
@@ -320,7 +320,7 @@ pub enum Command {
     // { kind: 'Lockdown'; args: ApplyArgs }
     // ```
     /// Block every outgoing connection that is not allowed.
-    Lockdown(/** Holds the shared change options. */ ApplyArgs),
+    Lockdown(/** Holds the lockdown options. */ LockdownArgs),
     // What: `Unlock(ApplyArgs)` restores the defaults saved before wfwc changed them.
     // Why: lockdown and default changes should be reversible.
     //
@@ -434,7 +434,8 @@ impl Cli {
             Command::Network(a) => a.category.map(|_| return "changing the network type"),
             Command::Firewall(a) => a.state.map(|_| return "turning the firewall on or off"),
             Command::Default(a) => a.action.map(|_| return "changing the default"),
-            Command::Lockdown(a) | Command::Unlock(a) | Command::Uninstall(a) => {
+            Command::Lockdown(a) => (!a.apply.dry_run).then_some("changing the firewall"),
+            Command::Unlock(a) | Command::Uninstall(a) => {
                 (!a.dry_run).then_some("changing the firewall")
             }
             Command::Backup(_) => Some("saving or restoring the firewall"),

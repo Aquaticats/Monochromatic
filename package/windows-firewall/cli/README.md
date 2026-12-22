@@ -36,13 +36,14 @@ wfwc allow 6739 --from lan        # let the local network reach a port
 wfwc block "C:\Games\Some Game"    # keep a folder's programs offline, including new ones
 wfwc why 6739                     # why can't something reach this port?
 wfwc blocked                      # what was refused, and by which program
-wfwc blocked allow 2              # allow what entry 2 tried to do
+wfwc blocked allow 3fa2c1         # allow what the entry with that code tried to do
 wfwc undo                         # take back the last change
 ```
 
 `wfwc --help` lists every command,
 and `wfwc <command> --help` its options.
-Every command takes `--json` when a script reads the answer.
+The commands that list or show something take `--json`.
+Some that change things ignore it.
 
 ## Rules
 
@@ -74,9 +75,19 @@ and asks for a typed confirmation.
 `wfwc unlock` puts the earlier defaults back.
 
 If wfwc itself will not run and the computer has no network,
-Windows' own way out is `netsh advfirewall reset` in an administrator terminal.
+Windows' own way out is `netsh advfirewall set allprofiles firewallpolicy blockinbound,allowoutbound` in an administrator terminal.
+It keeps every rule.
 
 ## Moving from the earlier commands
 
 Rules and watched folders made by the earlier `wfwc` keep working.
 Watched folders now appear as folder rules in `wfwc rules`.
+
+## Limits
+
+- A rule Windows made,
+  removed and then restored with `undo`,
+  comes back with its name and group but a new internal identifier.
+- Rules limited to named network adapters can be switched off,
+  not removed or edited.
+- Connection security (IPsec) rules are not handled.

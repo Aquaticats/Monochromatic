@@ -288,15 +288,8 @@ pub enum BlockedCommand {
     // ```
     /// Allow what entry number N of the list was trying to do.
     Allow {
-        // What: `number: usize` is the printed entry number; its siblings are `u32` and `u64`.
-        // Why: vector indexing uses `usize`, so the list lookup needs that width.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // number: number;
-        // ```
-        /// Number shown by `wfwc blocked`.
-        number: usize,
+        /// Code shown by `wfwc blocked`.
+        code: String,
         // What: `apply: ApplyArgs` is the flattened shared dry-run and yes options.
         // Why: allowing an entry supports preview and confirmation.
         //
@@ -537,16 +530,12 @@ pub struct EditArgs {
 /// `undo`.
 #[derive(Args, Debug)]
 pub struct UndoArgs {
-    // What: `pub list: bool` is the `--list` flag.
-    // Why: listing is safe to run without elevation while undoing writes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // list: boolean;
-    // ```
     /// Show recorded changes instead of undoing.
     #[arg(long)]
     pub list: bool,
+    /// Do not ask before undoing.
+    #[arg(long, short = 'y')]
+    pub yes: bool,
 }
 
 // What: `struct LimitArgs` holds the count option shared by `history` and `logs`.
@@ -1215,4 +1204,15 @@ pub fn profiles_or(
     }
     // `Profiles(mask)` wraps the accumulated bits in the profile set newtype.
     return Profiles(mask);
+}
+
+/// `lockdown`.
+#[derive(Args, Debug)]
+pub struct LockdownArgs {
+    /// Lock down even though the checks say the computer is not ready.
+    #[arg(long)]
+    pub force: bool,
+    /// Preview and confirmation options.
+    #[command(flatten)]
+    pub apply: ApplyArgs,
 }

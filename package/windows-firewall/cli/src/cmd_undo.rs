@@ -141,6 +141,20 @@ pub fn undo(
     // ```ts
     // const change = undoLast(firewall, journalPath()); // throws on failure
     // ```
+    // Say what is about to be reversed: the newest change may be older than the person expects.
+    if !args.yes {
+        let changes = journal::read(&journal::path())?;
+        if let Some(newest) = changes.last()
+            && !crate::confirm::ask(&format!(
+                "Undo \"{}\" from {}?",
+                newest.what,
+                local_time(&newest.at)
+            ))?
+        {
+            outln!("nothing was changed");
+            return Ok(());
+        }
+    }
     let change = journal::undo_last(firewall, &journal::path())?;
     // `if let Some(watches) = &change.folders` extracts the optional folder snapshot,
     // borrowing it in place; the absent case does nothing because no folder list was recorded.

@@ -57,6 +57,19 @@ Connection security (IPsec) rules.
 
 ## Verification
 
-Unit tests and read-only commands run on the owner's Windows 11 machine from a temporary folder.
-Commands that change the firewall run only in a throwaway Windows virtual machine.
-The original code passed all 198 of its tests on that machine before any change.
+The original code passed all 198 of its tests on the owner's Windows 11 machine before any change.
+The changed code was built on Linux for `x86_64-pc-windows-gnu` and tested only in throwaway Windows virtual machines,
+as the `SYSTEM` account and with confirmations skipped.
+
+Not yet checked:
+
+- A build with the MSVC toolchain,
+  and any run on the owner's machine.
+- Running from an ordinary terminal:
+  the `sudo` elevation,
+  the confirmation prompts,
+  colour and table wrapping.
+- Refused incoming connections;
+  only outgoing ones occurred in the virtual machine.
+- The repository linter's closure check,
+  which cannot compile a Windows-only crate on Linux and reports `core/processing-failure`.

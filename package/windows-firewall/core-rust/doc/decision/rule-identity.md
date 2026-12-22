@@ -1,5 +1,10 @@
 # Rule identity: why wfwc invents its own
 
+Since 2026-12-21 a person may also change rules wfwc did not create,
+by naming them
+([what wfwc replaces](../../../../../doc/planning/windows-firewall-wfwc-replaces-the-built-in-tools.md)).
+Watches and the service still change only wfwc's own.
+
 ## The problem
 
 `INetFwRule` — the COM interface behind `HNetCfg.FwPolicy2`,

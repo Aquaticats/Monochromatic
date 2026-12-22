@@ -49,7 +49,10 @@ pub fn short_id(rule: &Rule) -> String {
         return identity.id;
     }
     // FNV-1a. A lookup code, not a security measure, so it only has to be stable across runs.
-    let text = serde_json::to_string(rule).unwrap_or_default();
+    // Hashed as if switched on, so disabling a rule does not change the id that enables it again.
+    let mut fixed = rule.clone();
+    fixed.enabled = true;
+    let text = serde_json::to_string(&fixed).unwrap_or_default();
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in text.bytes() {
         hash ^= u64::from(byte);

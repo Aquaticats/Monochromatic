@@ -292,9 +292,9 @@ pub fn run(
     match &args.action {
         None => return show(args, json),
         Some(BlockedCommand::Allow {
-            number,
+            code,
             apply,
-        }) => return allow(firewall, args, *number, apply),
+        }) => return allow(firewall, args, code, apply),
         Some(BlockedCommand::On) => {
             // `set_records_blocked(true)?` turns on Windows audit recording for refused connections.
             wfwc_core::audit::set_records_blocked(true)?;
@@ -347,11 +347,19 @@ fn show(
         return Ok(());
     }
     // `output::table(&[...])` creates the shared table layout with seven headings.
-    let mut table = output::table(&["#", "WHEN", "WAY", "PROGRAM", "PORT", "OTHER SIDE", "TIMES"]);
+    let mut table = output::table(&[
+        "CODE",
+        "WHEN",
+        "WAY",
+        "PROGRAM",
+        "PORT",
+        "OTHER SIDE",
+        "TIMES",
+    ]);
     // `.iter().enumerate()` borrows each entry with its zero-based index; `index + 1` is the printed entry number.
-    for (index, entry) in list.iter().enumerate() {
+    for entry in &list {
         table.add_row(vec![
-            Cell::new(index + 1),
+            Cell::new(blocked::code(entry)),
             Cell::new(local_time(&entry.last)),
             Cell::new(direction_word(entry.direction)),
             Cell::new(file_name(&entry.program)),
@@ -361,7 +369,7 @@ fn show(
         ]);
     }
     outln!("{table}");
-    output::hint("allow one with: wfwc blocked allow <#>");
+    output::hint("allow one with: wfwc blocked allow <code>");
     return Ok(());
 }
 
@@ -377,7 +385,7 @@ fn show(
 fn allow(
     firewall: &dyn FirewallBackend,
     args: &BlockedArgs,
-    number: usize,
+    code: &str,
     apply: &ApplyArgs,
 ) -> Result<()> {
     // `listing(args)?` gets the same numbered list shown by `blocked`.
@@ -389,9 +397,12 @@ fn allow(
     // ```ts
     // const entry = list[number - 1]; if (!entry) throw new Error(`there is no entry ${number} ...`);
     // ```
-    let Some(entry) = number.checked_sub(1).and_then(|i| return list.get(i)) else {
+    let Some(entry) = list
+        .iter()
+        .find(|e| return blocked::code(e).eq_ignore_ascii_case(code))
+    else {
         return Err(WfwcError::Invalid(format!(
-            "there is no entry {number} in the last {}; run `wfwc blocked` to see the numbers",
+            "there is no entry {code} in the last {}; run `wfwc blocked` to see the codes",
             args.since
         )));
     };

@@ -171,26 +171,18 @@ pub fn change(
     removed: Vec<Rule>,
     added: Vec<NewRule>,
 ) -> Result<Vec<Rule>> {
-    // `for rule in &removed` borrows each rule for the delete call, leaving the vector available for journaling below.
-    for rule in &removed {
-        firewall.delete_rule(rule)?;
-    }
-    // `for rule in &added` borrows each new rule for the add call; `?` returns on the first firewall failure.
+    let before = firewall.list_rules()?;
+    // Saved before anything changes, so a failure partway can still be undone.
+    record(what.clone(), removed.clone(), Vec::new())?;
     for rule in &added {
         firewall.add_rule(rule)?;
     }
+    for rule in &removed {
+        firewall.delete_rule(rule)?;
+    }
     // Read back what Windows stored, which can differ in spelling from what was asked.
-    // `.map(|r| return r.name.as_str()).collect()` borrows each name as `&str` into a vector for membership tests.
-    let names: Vec<&str> = added.iter().map(|r| return r.name.as_str()).collect();
-    // `.into_iter()` consumes the listed rules; `.filter(...)` keeps names we just added; `.collect()` builds the stored vector.
-    let stored: Vec<Rule> = firewall
-        .list_rules()?
-        .into_iter()
-        .filter(|r| return names.contains(&r.name.as_str()))
-        .collect();
-    // `stored.clone()` passes an owned copy to the journal while `stored` is returned to the caller.
-    record(what, removed, stored.clone())?;
-    // The tail `Ok(stored)` wraps the stored rules as success; no semicolon means this is the return value.
+    let stored = journal::appeared(&before, firewall.list_rules()?);
+    finish(what, removed, stored.clone())?;
     return Ok(stored);
 }
 
@@ -256,6 +248,25 @@ fn append(
             removed,
             added,
             folders,
+        },
+    );
+}
+
+/// Fill in what a change added,
+/// in the entry `record` saved before making it.
+pub fn finish(
+    what: String,
+    removed: Vec<Rule>,
+    added: Vec<Rule>,
+) -> Result<()> {
+    return journal::amend_last(
+        &journal::path(),
+        &Change {
+            at: jiff::Timestamp::now().to_string(),
+            what,
+            removed,
+            added,
+            folders: None,
         },
     );
 }

@@ -114,6 +114,7 @@ use crate::args::{
     CategoryArg,
     DefaultArgs,
     FirewallArgs,
+    LockdownArgs,
     NetworkArgs,
     SwitchArg,
     profiles_or,
@@ -389,7 +390,7 @@ pub fn default_action(
 /// ```
 pub fn lockdown(
     backend: &dyn FirewallBackend,
-    args: &ApplyArgs,
+    args: &LockdownArgs,
     json: bool,
 ) -> Result<()> {
     // `let essentials = bootstrap_plan(backend)?;` computes the Windows services the network needs.
@@ -398,41 +399,35 @@ pub fn lockdown(
         outln!("Windows needs these to keep the network working, so they are allowed first:");
         outln!("{}", essentials.describe());
     }
-    if args.dry_run {
+    if args.apply.dry_run {
         outln!("then outgoing connections without a rule would be blocked; nothing was changed");
         return Ok(());
     }
-    // `apply(backend, &essentials)?` applies the bootstrap allows and returns early on failure.
+    // Nothing changes before the person agrees.
+    if !args.apply.yes && !confirm_phrase()? {
+        outln!("nothing was locked down");
+        return Ok(());
+    }
+    let before = backend.list_rules()?;
     apply(backend, &essentials)?;
-    // What: `let mut problems: Vec<String> = readiness(backend)?.into_iter().collect();` collects readiness failures into an owned list; `if let Some` is not used because the iterator owns its strings.
-    // Why: the person must see every reason lockdown is not ready before confirming.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const problems = [...checkReadiness(backend)];
-    // ```
+    let added = wfwc_core::journal::appeared(&before, backend.list_rules()?);
+    if !added.is_empty() {
+        crate::confirm::record("lockdown essentials".to_string(), Vec::new(), added)?;
+    }
     let mut problems: Vec<String> = readiness(backend)?.into_iter().collect();
     if !wfwc_core::config_store::load()?.watches.is_empty() && !crate::cmd_service::is_installed() {
         problems.push(
             "folder rules go stale without the background service; run `wfwc setup`".to_string(),
         );
     }
-    // `for problem in &problems` borrows each readiness problem and prints it with the red `not ready:` lead.
     for problem in &problems {
         outln!("{} {problem}", paint(BAD, "not ready:"));
     }
-    // --yes answers the confirmation; it does not wave problems through.
-    if !problems.is_empty() && args.yes {
+    if !problems.is_empty() && !args.force {
         return Err(WfwcError::Invalid(
-            "fix the problems above, or run without --yes and confirm by hand".to_string(),
+            "outgoing connections were left as they were\nhint: fix the problems above, or pass --force".to_string(),
         ));
     }
-    // `if !args.yes && !confirm_phrase()?` requires the typed phrase unless `--yes` was given.
-    if !args.yes && !confirm_phrase()? {
-        outln!("nothing was locked down");
-        return Ok(());
-    }
-    // `PolicyBackup::capture(backend)?.save_once()?` records the defaults before replacing them.
     PolicyBackup::capture(backend)?.save_once()?;
     // `policy::set_default(backend, &PROFILES, Direction::Out, Action::Block)?` blocks unmatched outgoing traffic on all profiles.
     policy::set_default(backend, &PROFILES, Direction::Out, Action::Block)?;

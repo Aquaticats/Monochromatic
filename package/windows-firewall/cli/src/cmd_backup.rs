@@ -221,6 +221,7 @@ pub fn run(
                 return Ok(());
             }
             // `Some(&full)` passes the borrowed file path to `netsh import`.
+            keep_copy()?;
             netsh(&["import"], Some(&full))?;
             format!("restored from {}", full.display())
         }
@@ -235,6 +236,7 @@ pub fn run(
                 return Ok(());
             }
             // `None` means reset takes no file argument; `?` returns early if `netsh` fails.
+            keep_copy()?;
             netsh(&["reset"], None)?;
             // `.to_string()` converts the string literal into an owned `String` for the shared done variable.
             "the firewall is back to factory settings".to_string()
@@ -245,5 +247,26 @@ pub fn run(
         return crate::output::json(&std::collections::BTreeMap::from([("done", done)]));
     }
     outln!("{} {done}", paint(GOOD, "done:"));
+    return Ok(());
+}
+
+/// Export the present configuration before it is replaced,
+/// and set the change record aside.
+///
+/// The record describes rules that will no longer exist,
+/// so `undo` must not replay it.
+fn keep_copy() -> Result<()> {
+    wfwc_core::config_store::ensure_data_dir()?;
+    let stamp = jiff::Timestamp::now().as_second();
+    let copy = wfwc_core::config_store::data_dir().join(format!("before-{stamp}.wfw"));
+    netsh(&["export"], Some(&copy))?;
+    outln!("the present configuration is saved in {}", copy.display());
+    let record = wfwc_core::journal::path();
+    if record.exists() {
+        std::fs::rename(&record, record.with_extension(format!("{stamp}.jsonl")))?;
+    }
+    if !wfwc_core::config_store::load()?.watches.is_empty() {
+        outln!("folder rules stay, and their Windows rules will be created again");
+    }
     return Ok(());
 }
