@@ -15,9 +15,13 @@
 //! expect(answer.lines).toHaveLength(1);
 //! ```
 
+use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_fixtures::VisiblePool;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_fixtures::{
+    ORIGIN_DATASET,
     OWN,
     an_owed_record,
     the_bytes,
@@ -28,6 +32,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::destroying_the
     PendingOrigins,
     the_origin_cleanup_look,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::line_of_a_destruction;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::{
     CleanupBlock,
@@ -36,6 +41,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
 use monochromatic_zfs_request_to_openzfs_kernel_device::{
+    DatasetIdentity,
     DeviceError,
     NvList,
 };
@@ -49,6 +55,10 @@ use std::rc::Rc;
 
 /// The moment every look records.
 const NOW: &str = "2026-11-25T09:15:01-05:00";
+/// A record mode the cleanup reader refuses because another account may write it.
+const A_RECORD_MODE_THE_READER_REFUSES: u32 = 0o664;
+/// The private mode the cleanup folder has.
+const THE_PRIVATE_FOLDER_MODE: u32 = 0o700;
 
 /// A manual command is offered only for the record's live snapshot with no dependent.
 #[test]
@@ -816,4 +826,224 @@ fn doctor_reads_the_standing_replacement_and_skips_a_retired_name() {
     assert!(unopened.get().is_none(), "a retired record needs no pool query");
     assert!(empty.is_empty(), "{empty}");
     std::fs::remove_dir_all(common).expect("remove the fixture");
+}
+
+/// A pool reader that runs one action at its first origin dataset identity read.
+struct APoolThatRunsAnActionDuringTheLook<'a> {
+    /// The pool whose answers the attempt reads.
+    inner: &'a VisiblePool,
+    /// What the control does during the attempt.
+    action: &'a dyn Fn(),
+    /// Whether the action ran.
+    fired: Cell<bool>,
+}
+
+impl RemovalPoolReads for APoolThatRunsAnActionDuringTheLook<'_> {
+    fn pool_guid(
+        &self,
+        pool: &str,
+    ) -> Result<DatasetGuid, String> {
+        return self.inner.pool_guid(pool);
+    }
+
+    fn identity(
+        &self,
+        name: &str,
+    ) -> Result<DatasetIdentity, String> {
+        if !self.fired.get() && name == ORIGIN_DATASET {
+            self.fired.set(true);
+            (self.action)();
+        }
+        return self.inner.identity(name);
+    }
+
+    fn snapshots_of(
+        &self,
+        dataset: &str,
+        dataset_guid: DatasetGuid,
+    ) -> Result<Vec<LiveObject>, String> {
+        return self.inner.snapshots_of(dataset, dataset_guid);
+    }
+
+    fn bookmarks_of(
+        &self,
+        dataset: &str,
+        dataset_guid: DatasetGuid,
+    ) -> Result<Vec<LiveObject>, String> {
+        return self.inner.bookmarks_of(dataset, dataset_guid);
+    }
+}
+
+/// A device that records the destroy and changes the record's mode during it.
+struct OneDestroyThatChangesTheRecord {
+    /// The record whose mode changes during the destroy.
+    path: PathBuf,
+    /// The pool's listed flag, which a successful destroy clears.
+    present: Rc<Cell<bool>>,
+    /// Every name the device was asked to destroy.
+    sent: RefCell<Vec<String>>,
+}
+
+impl SnapshotDestroyDevice for OneDestroyThatChangesTheRecord {
+    fn destroy_snaps(
+        &self,
+        _pool: &str,
+        names: &[&str],
+    ) -> Result<Option<NvList>, DeviceError> {
+        self.sent
+            .borrow_mut()
+            .extend(names.iter().map(|name| return String::from(*name)));
+        std::fs::set_permissions(
+            self.path.as_path(),
+            std::fs::Permissions::from_mode(A_RECORD_MODE_THE_READER_REFUSES),
+        )
+        .expect("the record's mode changes during the destroy");
+        self.present.set(false);
+        return Ok(None);
+    }
+}
+
+/// A destroyed origin whose record removal fails keeps the destruction line and the failure.
+#[test]
+fn a_destroyed_origin_whose_record_removal_fails_keeps_the_destruction_line() {
+    let (common, folder) = a_folder("destroyed-record-removal-fails");
+    let record: OriginCleanupRecord = an_owed_record();
+    let path: PathBuf = folder.publish(&record).expect("the record is written");
+    let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
+    let pool: VisiblePool = VisiblePool::free();
+    let device: OneDestroyThatChangesTheRecord = OneDestroyThatChangesTheRecord {
+        path: path.clone(),
+        present: Rc::clone(&pool.present),
+        sent: RefCell::new(Vec::new()),
+    };
+    let answer: LookAnswer = the_origin_cleanup_look(&OriginCleanupLook {
+        common_dir: common.as_path(),
+        reads: &pool,
+        device: &device,
+        now: NOW,
+    });
+    let full_name: String = record.full_snapshot_name();
+    let text: String = answer.lines.join("\n");
+    assert!(
+        answer.lines.iter().any(|line| return line == &line_of_a_destruction(full_name.as_str())),
+        "the destruction line is kept: {answer:?}"
+    );
+    assert!(text.contains("could not be removed"), "{text}");
+    assert!(text.contains(path.display().to_string().as_str()), "{text}");
+    let refusal: String = format!(
+        "not-this-accounts on `file`: mode {:04o}",
+        A_RECORD_MODE_THE_READER_REFUSES
+    );
+    assert!(text.contains(refusal.as_str()), "{text}");
+    let lower: String = text.to_ascii_lowercase();
+    assert!(!lower.contains("nothing was destroyed"), "{text}");
+    assert!(!text.contains("snapshot stays until a person acts"), "{text}");
+    assert!(!device.present.get(), "the origin snapshot was destroyed");
+    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+}
+
+/// An absent origin whose record removal fails is reported without a destruction line.
+#[test]
+fn an_absent_origin_whose_record_removal_fails_reports_absence_without_a_destruction_line() {
+    let (common, folder) = a_folder("absent-record-removal-fails");
+    let record: OriginCleanupRecord = an_owed_record();
+    let path: PathBuf = folder.publish(&record).expect("the record is written");
+    let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
+    let pool: VisiblePool = VisiblePool {
+        present: Rc::new(Cell::new(false)),
+        ..VisiblePool::free()
+    };
+    let change: PathBuf = path.clone();
+    let action = || {
+        std::fs::set_permissions(
+            change.as_path(),
+            std::fs::Permissions::from_mode(A_RECORD_MODE_THE_READER_REFUSES),
+        )
+        .expect("the record's mode changes during the attempt");
+    };
+    let reads: APoolThatRunsAnActionDuringTheLook = APoolThatRunsAnActionDuringTheLook {
+        inner: &pool,
+        action: &action,
+        fired: Cell::new(false),
+    };
+    let device: OneDestroy = OneDestroy {
+        present: Rc::clone(&pool.present),
+        sent: RefCell::new(Vec::new()),
+    };
+    let answer: LookAnswer = the_origin_cleanup_look(&OriginCleanupLook {
+        common_dir: common.as_path(),
+        reads: &reads,
+        device: &device,
+        now: NOW,
+    });
+    let full_name: String = record.full_snapshot_name();
+    let text: String = answer.lines.join("\n");
+    assert!(
+        answer.lines.iter().all(|line| return line != &line_of_a_destruction(full_name.as_str())),
+        "an absent snapshot gets no destruction line: {answer:?}"
+    );
+    assert!(text.contains("already absent"), "{text}");
+    assert!(text.contains("could not be removed"), "{text}");
+    assert!(text.contains(path.display().to_string().as_str()), "{text}");
+    let refusal: String = format!(
+        "not-this-accounts on `file`: mode {:04o}",
+        A_RECORD_MODE_THE_READER_REFUSES
+    );
+    assert!(text.contains(refusal.as_str()), "{text}");
+    assert!(!text.to_ascii_lowercase().contains("nothing was destroyed"), "{text}");
+    assert!(device.sent.borrow().is_empty(), "no destroy request was sent");
+    assert!(!device.present.get(), "the origin snapshot remains absent");
+    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+}
+
+/// A blocked origin whose record write fails keeps the blocked outcome and the write failure.
+#[test]
+fn a_blocked_origin_whose_record_write_fails_keeps_the_blocked_outcome() {
+    let (common, folder) = a_folder("blocked-record-write-fails");
+    let record: OriginCleanupRecord = an_owed_record();
+    let path: PathBuf = folder.publish(&record).expect("the record is written");
+    let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
+    let folder_path: PathBuf = folder.path().to_path_buf();
+    let change: PathBuf = folder_path.clone();
+    let action = || {
+        std::fs::set_permissions(
+            change.as_path(),
+            std::fs::Permissions::from_mode(0o500),
+        )
+        .expect("the cleanup folder refuses new files during the attempt");
+    };
+    let pool: VisiblePool = VisiblePool::pinned();
+    let reads: APoolThatRunsAnActionDuringTheLook = APoolThatRunsAnActionDuringTheLook {
+        inner: &pool,
+        action: &action,
+        fired: Cell::new(false),
+    };
+    let device: OneDestroy = OneDestroy {
+        present: Rc::clone(&pool.present),
+        sent: RefCell::new(Vec::new()),
+    };
+    let answer: LookAnswer = the_origin_cleanup_look(&OriginCleanupLook {
+        common_dir: common.as_path(),
+        reads: &reads,
+        device: &device,
+        now: NOW,
+    });
+    std::fs::set_permissions(
+        folder_path.as_path(),
+        std::fs::Permissions::from_mode(THE_PRIVATE_FOLDER_MODE),
+    )
+    .expect("the cleanup folder's private mode is restored");
+    let text: String = answer.lines.join("\n");
+    assert!(text.contains("still pinned"), "{text}");
+    assert!(
+        text.contains("1 clone(s) and 0 hold(s) pin the snapshot"),
+        "{text}"
+    );
+    assert!(text.contains("could not be written"), "{text}");
+    assert!(text.contains(path.display().to_string().as_str()), "{text}");
+    assert!(text.contains("unreadable on `file`"), "{text}");
+    assert!(!text.to_ascii_lowercase().contains("nothing was destroyed"), "{text}");
+    assert!(device.sent.borrow().is_empty(), "the snapshot stayed blocked");
+    assert!(device.present.get(), "the origin snapshot remains");
+    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
 }

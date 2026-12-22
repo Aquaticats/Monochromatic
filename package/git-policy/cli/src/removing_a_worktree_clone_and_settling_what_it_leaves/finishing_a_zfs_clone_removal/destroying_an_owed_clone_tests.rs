@@ -23,6 +23,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zf
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_fixtures::a_plan_for;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_forced_acts::ForcedActs;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_records_end::RecordsGone;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::TheRemovalDone;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_settle::SettleAnswer;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::ClaimEnd;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
     CLONE,
     CLONE_CREATETXG,
@@ -34,6 +39,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_inventory::LiveObject;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_reads::RemovalPoolReads;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::line_of_a_destruction;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_fixtures::{
     ORIGIN_DATASET,
     OWN,
@@ -955,6 +961,8 @@ fn a_whole_snapshot_failure_without_names_is_refused_before_the_head() {
 
 /// The moment the deferred origin controls record.
 const DEFERRED_NOW: &str = "2026-11-25T09:12:44-05:00";
+/// A record mode the cleanup reader refuses because another account may write it.
+const A_RECORD_MODE_THE_READER_REFUSES: u32 = 0o664;
 
 /// One deferred plan whose origin snapshot has the record name grammar.
 fn a_deferred_origin_plan(name: &str) -> (RemovalFixture, DestructionPlan) {
@@ -1300,7 +1308,172 @@ fn the_deferred_cleanup_keeps_a_retired_or_replaced_record_after_a_blocked_attem
     }
 }
 
-/// A failed blocked-record rewrite is reported instead of silently returning the attempt result.
+/// A finished report carries the lines for the origin outcome it is given.
+fn a_finished_report_with(origin: OriginCleanupDone) -> TheRemovalDone {
+    return TheRemovalDone {
+        slot: String::from("fix-flaky-test"),
+        dataset: String::from(CLONE),
+        destroyed: Vec::new(),
+        bookmarks: Vec::new(),
+        remaining: Vec::new(),
+        head: HeadWord::Gone,
+        holder_reads_unfinished: 0,
+        origin,
+        settle: SettleAnswer {
+            wrote_the_lost_lock: false,
+            released_the_lock: true,
+            removed_the_registration: true,
+            removed_the_underlay: true,
+            lines: Vec::new(),
+        },
+        records: RecordsGone {
+            files: Vec::new(),
+            plan_removed: true,
+            folder_removed: true,
+        },
+        claim: ClaimEnd::Released,
+        forced: ForcedActs::nothing(),
+        plan_path: std::path::PathBuf::from("/unused/plan"),
+        requests: Vec::new(),
+    };
+}
+
+/// A deferred cleanup whose destroyed origin loses its record keeps the destruction line.
+#[test]
+fn the_deferred_cleanup_keeps_a_destruction_line_when_removing_its_record_fails() {
+    let (fixture, plan) = a_deferred_origin_plan("deferred-origin-destroyed-record-fails");
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let path = folder
+        .publish(&an_owed_record())
+        .expect("the origin cleanup record stands");
+    let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
+    let pool: VisiblePool = VisiblePool::free();
+    let device: OneOriginDestroy = OneOriginDestroy {
+        present: Rc::clone(&pool.present),
+        sent: RefCell::new(Vec::new()),
+    };
+    let change: std::path::PathBuf = path.clone();
+    let writer = || {
+        std::fs::set_permissions(
+            change.as_path(),
+            std::fs::Permissions::from_mode(A_RECORD_MODE_THE_READER_REFUSES),
+        )
+        .expect("the record's mode changes during the origin attempt");
+    };
+    let fired: Cell<bool> = Cell::new(false);
+    let reads = AWriterDuringTheDeferredOriginAttempt {
+        inner: &pool,
+        action: &writer,
+        fired: &fired,
+    };
+    let outcome: OriginCleanupDone = attempt_the_origin_cleanup_now_with(
+        fixture.common(),
+        &plan,
+        || return Ok(reads),
+        &device,
+        DEFERRED_NOW,
+    );
+    assert!(fired.get(), "the action ran during the origin attempt");
+    let full_name: String = the_full_name();
+    let destruction: String = line_of_a_destruction(full_name.as_str());
+    assert!(
+        matches!(
+            &outcome,
+            OriginCleanupDone::Finished {
+                snapshot: Some(snapshot),
+                line: Some(line),
+                ..
+            } if snapshot == &full_name && line == &destruction
+        ),
+        "the deferred outcome keeps its destruction line: {outcome:?}"
+    );
+    let text: String = a_finished_report_with(outcome).text();
+    assert!(text.contains(destruction.as_str()), "{text}");
+    assert!(text.contains("could not be removed"), "{text}");
+    assert!(text.contains(path.display().to_string().as_str()), "{text}");
+    let refusal: String = format!(
+        "not-this-accounts on `file`: mode {:04o}",
+        A_RECORD_MODE_THE_READER_REFUSES
+    );
+    assert!(text.contains(refusal.as_str()), "{text}");
+    let lower: String = text.to_ascii_lowercase();
+    assert!(!lower.contains("nothing was destroyed"), "{text}");
+    assert!(!text.contains("could not be read"), "{text}");
+    assert!(!device.present.get(), "the origin snapshot was destroyed");
+    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+}
+
+/// A deferred cleanup with an absent origin reports that absence without a destruction line.
+#[test]
+fn the_deferred_cleanup_reports_an_absent_snapshot_when_removing_its_record_fails() {
+    let (fixture, plan) = a_deferred_origin_plan("deferred-origin-absent-record-fails");
+    let folder: CleanupFolder =
+        CleanupFolder::open_or_create(fixture.common()).expect("the cleanup folder opens");
+    let path = folder
+        .publish(&an_owed_record())
+        .expect("the origin cleanup record stands");
+    let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
+    let pool: VisiblePool = VisiblePool {
+        present: Rc::new(Cell::new(false)),
+        ..VisiblePool::free()
+    };
+    let device: OneOriginDestroy = OneOriginDestroy {
+        present: Rc::clone(&pool.present),
+        sent: RefCell::new(Vec::new()),
+    };
+    let change: std::path::PathBuf = path.clone();
+    let writer = || {
+        std::fs::set_permissions(
+            change.as_path(),
+            std::fs::Permissions::from_mode(A_RECORD_MODE_THE_READER_REFUSES),
+        )
+        .expect("the record's mode changes during the origin attempt");
+    };
+    let fired: Cell<bool> = Cell::new(false);
+    let reads = AWriterDuringTheDeferredOriginAttempt {
+        inner: &pool,
+        action: &writer,
+        fired: &fired,
+    };
+    let outcome: OriginCleanupDone = attempt_the_origin_cleanup_now_with(
+        fixture.common(),
+        &plan,
+        || return Ok(reads),
+        &device,
+        DEFERRED_NOW,
+    );
+    assert!(fired.get(), "the action ran during the origin attempt");
+    assert!(
+        matches!(
+            &outcome,
+            OriginCleanupDone::Finished {
+                snapshot: None,
+                line: None,
+                ..
+            }
+        ),
+        "the deferred outcome reports the absent snapshot without a destruction line: {outcome:?}"
+    );
+    let full_name: String = the_full_name();
+    let destruction: String = line_of_a_destruction(full_name.as_str());
+    let text: String = a_finished_report_with(outcome).text();
+    assert!(text.contains("already absent"), "{text}");
+    assert!(text.contains("could not be removed"), "{text}");
+    assert!(text.contains(path.display().to_string().as_str()), "{text}");
+    let refusal: String = format!(
+        "not-this-accounts on `file`: mode {:04o}",
+        A_RECORD_MODE_THE_READER_REFUSES
+    );
+    assert!(text.contains(refusal.as_str()), "{text}");
+    assert!(!text.contains(destruction.as_str()), "{text}");
+    assert!(!text.to_ascii_lowercase().contains("nothing was destroyed"), "{text}");
+    assert!(!text.contains("could not be read"), "{text}");
+    assert!(device.sent.borrow().is_empty(), "no destroy request was sent");
+    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
+}
+
+/// A failed blocked-record rewrite keeps the true blocked outcome.
 #[test]
 fn the_deferred_cleanup_reports_a_record_write_that_fails() {
     let (fixture, plan) = a_deferred_origin_plan("deferred-origin-write-failure");
@@ -1309,6 +1482,7 @@ fn the_deferred_cleanup_reports_a_record_write_that_fails() {
     let path = folder
         .publish(&an_owed_record())
         .expect("the origin cleanup record stands");
+    let record_bytes: Vec<u8> = std::fs::read(path.as_path()).expect("the record reads");
     let pool: VisiblePool = VisiblePool::pinned();
     let device: OneOriginDestroy = OneOriginDestroy {
         present: Rc::clone(&pool.present),
@@ -1327,21 +1501,27 @@ fn the_deferred_cleanup_reports_a_record_write_that_fails() {
         DEFERRED_NOW,
     );
     AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| *hook.borrow_mut() = None);
-    match &outcome {
-        OriginCleanupDone::Unreadable {
-            path: reported,
-            said,
-        } => {
-            assert_eq!(reported, &path, "the failure names the record's path");
-            assert!(
-                said.contains("the disk refused the write"),
-                "the failure keeps the writer's own reason: {said}"
-            );
-        }
-        other => panic!("the failed record write is reported: {other:?}"),
-    }
+    assert!(
+        matches!(&outcome, OriginCleanupDone::Blocked { .. }),
+        "the failed blocked-record write keeps the blocked outcome: {outcome:?}"
+    );
+    let text: String = a_finished_report_with(outcome).text();
+    assert!(text.contains("still pinned"), "{text}");
+    assert!(
+        text.contains("1 clone(s) and 0 hold(s) pin the snapshot"),
+        "{text}"
+    );
+    assert!(text.contains("could not be written"), "{text}");
+    assert!(text.contains(path.display().to_string().as_str()), "{text}");
+    assert!(
+        text.contains("the disk refused the write"),
+        "the failure keeps the writer's own reason: {text}"
+    );
+    assert!(!text.to_ascii_lowercase().contains("nothing was destroyed"), "{text}");
+    assert!(!text.contains("could not be read"), "{text}");
     assert!(device.sent.borrow().is_empty(), "the snapshot stayed blocked");
     assert!(device.present.get(), "the origin snapshot remains");
+    assert_eq!(std::fs::read(path.as_path()).expect("the record remains"), record_bytes);
 }
 
 /// A malformed or incomplete standing record is reported and left byte for byte.
