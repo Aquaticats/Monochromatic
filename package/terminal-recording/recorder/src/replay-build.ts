@@ -12,11 +12,18 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  isAbortSignalAborted,
+} from './abort-signal-state.ts';
+import {
   environmentWithoutGithubToken,
 } from './child-environment.ts';
 import {
   RecordingBuildError,
+  RecordingInterruptedError,
 } from './errors.ts';
+import {
+  watchChildForInterruption,
+} from './interruptible-child-process.ts';
 import type {
   ReplayBuildStep,
   ReplayManifest,
@@ -32,6 +39,14 @@ type BuildOutcome = {
 };
 
 /**
+ Time a build child gets to exit after SIGTERM before SIGKILL follows.
+
+ A build child that ignores SIGTERM would otherwise hold an interrupted replay
+ open; 5 s leaves a compiler a moment to stop while bounding shutdown.
+ */
+const BUILD_STOP_GRACE_MS = 5_000;
+
+/**
  Runs one declared build command in the repository root.
 
  @param step - build command from the package manifest
@@ -43,10 +58,17 @@ type BuildOutcome = {
 async function runReplayBuildStep({
   step,
   cwd,
+  signal,
 }: {
   readonly step: ReplayBuildStep;
   readonly cwd: string;
+  readonly signal?: AbortSignal;
 },): Promise<void> {
+  if (isAbortSignalAborted(signal,)) {
+    throw new RecordingInterruptedError(
+      `build command ${step.program} was not started because the replay was interrupted`,
+    );
+  }
   /**
    Human-readable command text used in failure messages.
    */
@@ -100,9 +122,18 @@ async function runReplayBuildStep({
    Deferred outcome of the spawned build command.
    */
   const outcome = Promise.withResolvers<BuildOutcome>();
+  /**
+   Interruption watch stopping this build child when its abort signal fires.
+   */
+  const interruption = watchChildForInterruption({
+    child,
+    graceMs: BUILD_STOP_GRACE_MS,
+    ...signal === undefined ? {} : { signal, },
+  },);
   child.once(
     'error',
     function onError(error,): void {
+      interruption.dispose();
       outcome.resolve({ spawnError: error, },);
     },
   );
@@ -110,11 +141,16 @@ async function runReplayBuildStep({
     'close',
     function onClose(
       code,
-      signal,
+      signalName,
     ): void {
+      interruption.dispose();
+      if (interruption.interrupted()) {
+        outcome.resolve({ signalName: signalName ?? 'SIGTERM', },);
+        return;
+      }
       outcome.resolve({
         ...(code === null) ? {} : { exitedCode: code, },
-        ...(signal === null) ? {} : { signalName: signal, },
+        ...(signalName === null) ? {} : { signalName, },
       },);
     },
   );
@@ -122,6 +158,11 @@ async function runReplayBuildStep({
    How the build child ended.
    */
   const finished = await outcome.promise;
+  if (interruption.interrupted()) {
+    throw new RecordingInterruptedError(
+      `build command "${commandText}" was stopped because the replay was interrupted`,
+    );
+  }
   if (finished.spawnError !== undefined) {
     throw new RecordingBuildError(
       `cannot start build command "${commandText}": ${caughtValueText(finished.spawnError,)}`,
@@ -170,15 +211,18 @@ async function runReplayBuildStep({
 export async function buildPackageProgram({
   manifest,
   repositoryRoot,
+  signal,
 }: {
   readonly manifest: ReplayManifest;
   readonly repositoryRoot: string;
+  readonly signal?: AbortSignal;
 },): Promise<void> {
   for (const step of manifest.build) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- build steps run in declared order.
     await runReplayBuildStep({
       step,
       cwd: repositoryRoot,
+      ...signal === undefined ? {} : { signal, },
     },);
   }
 }

@@ -17,6 +17,10 @@ A follow-up Pi run on 2026-12-22 tightened issue ownership and removed
 `GITHUB_TOKEN` from child processes,
 and its lint,
 type check and unit tests passed.
+A further Pi run on 2026-12-22 added concurrent replay,
+`--concurrency`,
+interruption cleanup and their tests;
+its checks are recorded in the final report of that run.
 Open:
 the accepted design's pilot READMEs,
 the SVG converter and the player page are other work,
@@ -601,6 +605,48 @@ scenario's optional `unorderedLines` and `knownDefectLines` declarations.
 It never writes the committed cast.
 Each scenario produces one result:
 
+Packages are prepared one after another because a build uses every processor.
+A package's scenario replays start as soon as that package's build ends,
+while the next package's manifest is read and built,
+and all scenario replays share one concurrency limit.
+The limit defaults to `os.availableParallelism()` from Node.js,
+the number of processors Node reports this process may run on
+(4 on a standard GitHub-hosted `ubuntu-latest` runner),
+so a replay that waits at reading speed does not leave a processor idle
+while another machine's processor count would change what is checked.
+`--concurrency <count>` sets a positive whole number of its own.
+Results always appear in package and scenario order,
+whatever finished first;
+one failed or outdated recording never stops another;
+and `--update-issue` runs once after every replay ended.
+
+Two replays running at the same time share nothing on the host or in Podman:
+
+- Folder and files:
+each replay creates its own staging folder with `mkdtemp`
+under the recording cache base,
+and stages its scenario,
+recorder bundle,
+command,
+inputs and output inside that folder alone.
+- Container name:
+`buildPodmanRunArguments` passes `--name` derived from the staging folder's
+unique base name by `recordingContainerName`,
+so every replay has a distinct container name.
+- Port:
+no `--publish`,
+`-p`,
+`--publish-all` or `-P` option is passed,
+and the container runs with `--network=none`,
+so no replay claims a host port.
+
+An interrupted `replay` that receives `SIGINT` or `SIGTERM`
+stops every running build and replay,
+removes each recording container it started with `podman rm --force --ignore --time 0`,
+removes every staging folder,
+and exits with 128 plus the signal number (130 for `SIGINT`).
+An interrupted run does not write a report or update the GitHub issue.
+
 - `match`:
 the masked replay equals the committed cast;
 a match appends a note naming any declared known-defect line absent from the replay,
@@ -622,6 +668,8 @@ this is never reported as unchanged and does not stop later scenarios.
 
 `replay` exits 0 when every recording matches and 1 when any is outdated,
 missing a requirement or unreplayable.
+`--concurrency <count>` limits how many scenario replays run at once;
+omitting it uses the default from Node's reported processors described above.
 `--report <file>` writes the results as JSON.
 `--update-issue` opens one GitHub issue,
 updates the open issue owned by the check,
@@ -712,6 +760,12 @@ a matching replay,
 a changed first line,
 a missing-requirement replay result,
 a failed replay and build failures that leave later recordings checked,
+the concurrent replay limit,
+the fixed result order when replays finish in another order,
+a failure staying with its own recording,
+removing staging folders when the replay is aborted,
+each replay's distinct container name and mounts and the absent published port,
+replay concurrency option parsing,
 hostile text in the issue body,
 personal token refusal,
 stranger issue protection,
@@ -727,9 +781,10 @@ sysctl,
 packages and kernel module it names,
 including compiling and running a small Cargo crate with the nightly Rust toolchain,
 reports a planted change,
-and checks the missing-prompt,
+checks the missing-prompt,
 early-exit and private-data failure paths with the real `node-pty` and
-asciinema.
+asciinema,
+and checks that an interrupted `replay` removes its container and staging folder.
 
 ## Conditions and limits
 
@@ -747,6 +802,18 @@ asciinema.
 - The sample recording's cast events totalled about 5.6 seconds in the
   final run with the viewing pace;
   the 30 second step deadline leaves room for a slow CI host.
+- Several replays at once share the host's processors,
+  and each container is bounded to the default container limits
+  (`DEFAULT_CONTAINER_LIMITS`:
+  1 GiB,
+  2 CPUs and 256 processes).
+  The only waits with a deadline are `waitFor` and `waitForExit`,
+  each 30 seconds by default from `DEFAULT_STEP_TIMEOUT_MS`;
+  typing and reading pauses have no deadline.
+  A slower host or several replays at once can make a step miss its deadline,
+  which produces an `unreplayable` result naming the step,
+  never an `outdated` result,
+  because comparison runs only after a replay cast is complete.
 - The manifest declares build commands and command naming only;
   a package that needs other container rights,
   packages or kernel modules

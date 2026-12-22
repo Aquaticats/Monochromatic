@@ -1147,6 +1147,82 @@ await describe({
           },
         },),
         it({
+          name: 'updates the issue once after concurrent replays settle in package order',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-cli-concurrency-',
+              ),
+            );
+            for (const packagePath of ['package/first/cli', 'package/second/cli',]) {
+              /**
+               Readme folder of one fixture package without a manifest.
+               */
+              const readmeDirectory = join(
+                directory.path,
+                ...packagePath.split('/',),
+                'asset',
+                'readme',
+              );
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each fixture folder is created before its files are written.
+              await mkdir(
+                readmeDirectory,
+                { recursive: true, },
+              );
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each fixture folder is created before its files are written.
+              await writeFile(
+                join(
+                  readmeDirectory,
+                  'demo.scenario.ts',
+                ),
+                "export default { name: 'demo', title: 'Demo', steps: [{ kind: 'waitForExit' }] };\n",
+                'utf8',
+              );
+              // oxlint-disable-next-line eslint/no-await-in-loop -- each fixture folder is created before its files are written.
+              await writeFile(
+                join(
+                  readmeDirectory,
+                  'demo.cast',
+                ),
+                'not a cast yet\n',
+                'utf8',
+              );
+            }
+            await using standIn = await startGitHubStandIn([],);
+            /**
+             CLI result for the concurrent replay and issue update.
+             */
+            const result = await runCli({
+              cwd: directory.path,
+              args: [
+                'replay',
+                '--concurrency',
+                '2',
+                '--update-issue',
+              ],
+              env: {
+                ...process.env,
+                GITHUB_TOKEN: 'test-token',
+                GITHUB_REPOSITORY: 'owner/repo',
+                GITHUB_API_URL: standIn.apiBaseUrl,
+              },
+            },);
+            expect(result.code,).toBe(0,);
+            expect(result.stderr,).toContain('unreplayable: package/first/cli/asset/readme/demo.cast',);
+            expect(result.stderr,).toContain('unreplayable: package/second/cli/asset/readme/demo.cast',);
+            expect(result.stderr.indexOf('package/first/cli',),).toBeLessThan(
+              result.stderr.indexOf('package/second/cli',),
+            );
+            expect(standIn.issues,).toHaveLength(1,);
+            const posts = standIn.requests.filter(function isPost(request,): boolean {
+              return request.method === 'POST';
+            },);
+            expect(posts,).toHaveLength(1,);
+            expect(standIn.requests.at(-1,)?.method,).toBe('POST',);
+          },
+        },),
+        it({
           name: 'fails the replay command when the GitHub token identity request is refused',
           fn: async () => {
             await using directory = await mkdtempDisposable(

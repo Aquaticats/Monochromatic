@@ -7,6 +7,9 @@
  */
 
 import { CliUsageError, } from './errors.ts';
+import {
+  parseReplayConcurrencyText,
+} from './replay-concurrency.ts';
 
 /**
  Count of arguments after `compare`, which is the subcommand and two cast files.
@@ -45,6 +48,7 @@ export type ReplayCommand = {
   readonly packagePaths: readonly string[];
   readonly reportPath?: string;
   readonly updateIssue: boolean;
+  readonly concurrency?: number;
 };
 
 /**
@@ -239,6 +243,7 @@ function parseReplay(argv: readonly string[],): ReplayCommand {
   const state: {
     reportPath?: string;
     updateIssue: boolean;
+    concurrency?: number;
   } = { updateIssue: false, };
   for (let index = 0; index < argv.length; index += 1) {
     /**
@@ -262,6 +267,17 @@ function parseReplay(argv: readonly string[],): ReplayCommand {
       state.updateIssue = true;
       continue;
     }
+    if (argument === '--concurrency') {
+      if (state.concurrency !== undefined)
+        throw new CliUsageError('replay takes one --concurrency count',);
+      state.concurrency = parseReplayConcurrencyText(valueAfter({
+        argv,
+        index,
+        flag: argument,
+      },),);
+      index += 1;
+      continue;
+    }
     if (argument.startsWith('-',))
       throw new CliUsageError(`unknown replay option ${argument}`,);
     packagePaths.push(argument,);
@@ -271,6 +287,7 @@ function parseReplay(argv: readonly string[],): ReplayCommand {
     packagePaths,
     updateIssue: state.updateIssue,
     ...state.reportPath === undefined ? {} : { reportPath: state.reportPath, },
+    ...state.concurrency === undefined ? {} : { concurrency: state.concurrency, },
   };
 }
 
