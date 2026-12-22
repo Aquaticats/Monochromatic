@@ -1,4 +1,5 @@
-//! Check the eventual runner's clap command line, its conversions and rejected inputs.
+//! Check the eventual runner's clap command line,
+//! its conversions and rejected inputs.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -113,7 +114,9 @@ fn clap_accepts_every_backend_word() {
     }
 }
 
-/// A mistyped backend, unknown flag, missing value or extra positional is rejected.
+/// A mistyped backend,
+/// unknown flag,
+/// missing value or extra positional is rejected.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,7 +158,8 @@ fn clap_rejects_unknown_backend_and_malformed_lines() {
     assert_eq!(extra_error.kind(), clap::error::ErrorKind::UnknownArgument, "extra positional kind");
 }
 
-/// Flags before the step still parse the step, unlike the legacy word scan.
+/// Flags before the step still parse the step,
+/// unlike the legacy word scan.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

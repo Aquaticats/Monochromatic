@@ -8,7 +8,8 @@ the Rust port and its tests.
 
 ## Boundary
 
-These fixtures freeze the pure options, values and argument building of these
+These fixtures freeze the pure options,
+values and argument building of these
 files at commit `a7c5042df5536aaa9debc6f8c26679c8d3376b61`:
 
 - `package/git-policy/cli/bin/mvm-guest-bounds.ts`
@@ -45,7 +46,8 @@ Actual process control is outside this corpus:
 
 The recipe argument words were captured with an inert stand-in `node` program
 that only recorded its argument array and exited with the requested status.
-No guest, `mvm` or service manager was called.
+No guest,
+`mvm` or service manager was called.
 
 ## Fixtures
 

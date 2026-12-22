@@ -1,4 +1,5 @@
-//! Git wrapper release checks, test images and gate evidence.
+//! Git wrapper release checks,
+//! test images and gate evidence.
 //!
 //! Uses the same process supervisor as the Git wrapper to run verification commands.
 //! See the accepted comparison and removal protocol in
@@ -6,8 +7,11 @@
 
 /// Bounds and file modes every guest driver shares.
 /// What:
-///     The module holds the host-command timeout, guest timeout margin,
-///     poll interval, swap size, recipe step bound and private modes
+///     The module holds the host-command timeout,
+/// guest timeout margin,
+///     poll interval,
+/// swap size,
+/// recipe step bound and private modes
 ///     (sibling modules build command text and backend records).
 /// Why:
 ///     One bounds module lets the eventual Rust guest runner share the same
@@ -21,7 +25,8 @@ pub mod guest_options_bounds;
 
 /// The one typed refusal of a guest driver's steps.
 /// What:
-///     The module holds `GuestDriverError`, its refusal constructor and
+///     The module holds `GuestDriverError`,
+/// its refusal constructor and
 ///     `CaughtGuestValue` wrapping (sibling modules build reboot refusals
 ///     and backend refusals).
 /// Why:
@@ -49,7 +54,9 @@ pub mod guest_options_guest_facts;
 
 /// The command line every guest driver reads.
 /// What:
-///     The module holds `RunArguments`, `GuestDriverOptions`, the flag scan
+///     The module holds `RunArguments`,
+/// `GuestDriverOptions`,
+/// the flag scan
 ///     and shared flag lookup (sibling modules build other guest text).
 /// Why:
 ///     Every driver's step word and shared flags use one first-occurrence
@@ -76,13 +83,17 @@ pub mod guest_options_options;
 /// ```
 pub mod guest_options_listing;
 
-/// The backend kinds, their records, hostnames and provider records.
+/// The backend kinds,
+/// their records,
+/// hostnames and provider records.
 /// What:
-///     The module holds backend kind records, hostname rules, push
-///     destinations and virtual provider record reads (sibling module
+///     The module holds backend kind records,
+/// hostname rules,
+/// push destinations and virtual provider record reads (sibling module
 ///     resolves the run's backend word and refuses an unsupported one).
 /// Why:
-///     Every guest step needs one backend's `mvm` words, root words and
+///     Every guest step needs one backend's `mvm` words,
+/// root words and
 ///     shared folder.
 ///
 /// In TS you'd write (pseudocode):
@@ -93,8 +104,8 @@ pub mod guest_options_backend;
 
 /// Resolving the run's backend word and environment to a typed backend.
 /// What:
-///     The module holds `resolve_guest_backend`, `guest_backend_word_of`
-///     and the typed backend choice refusal (sibling module owns the
+///     The module holds `resolve_guest_backend`,
+/// `guest_backend_word_of` and the typed backend choice refusal (sibling module owns the
 ///     backend records).
 /// Why:
 ///     A guest starts only when its backend is named by the run's word or
@@ -106,10 +117,13 @@ pub mod guest_options_backend;
 /// ```
 pub mod guest_options_backend_resolution;
 
-/// Guest command lines, detached script files and status lines.
+/// Guest command lines,
+/// detached script files and status lines.
 /// What:
-///     The module holds timeout arithmetic, shell quoting, guest command
-///     lines, detached script builders and `DONE=` status parsing (sibling
+///     The module holds timeout arithmetic,
+/// shell quoting,
+/// guest command lines,
+/// detached script builders and `DONE=` status parsing (sibling
 ///     module builds reboot lines from guest command lines).
 /// Why:
 ///     Every piece of text a guest driver hands a shell or reads back out of
@@ -123,8 +137,9 @@ pub mod guest_options_command_line;
 
 /// Reboot and boot-id guest lines and their checks.
 /// What:
-///     The module holds reboot and boot-id command lines, boot-id shape
-///     reading, shown boot prefixes and same-boot refusals (sibling module
+///     The module holds reboot and boot-id command lines,
+/// boot-id shape reading,
+/// shown boot prefixes and same-boot refusals (sibling module
 ///     builds ordinary guest command lines).
 /// Why:
 ///     The words a reboot is asked with and the boot id that proves it
@@ -138,11 +153,13 @@ pub mod guest_options_reboot_request;
 
 /// The ZFS binding's guest recipe path and step argument words.
 /// What:
-///     The module holds the recipe driver path, the typed step request and
+///     The module holds the recipe driver path,
+/// the typed step request and
 ///     the argument words and failure sentence (sibling modules supply
 ///     backend records and guest facts).
 /// Why:
-///     A driver's recipe steps need the guest name, log folder and backend
+///     A driver's recipe steps need the guest name,
+/// log folder and backend
 ///     words in one exact order.
 ///
 /// In TS you'd write (pseudocode):

@@ -1,10 +1,15 @@
 //! What:
-//!  The shared bounds and file modes every guest driver uses: host command
-//!  timeout, guest timeout margin, poll interval, swap size, recipe step
-//!  timeout, launcher start-record wait and private folder and log modes.
+//!  The shared bounds and file modes every guest driver uses:
+//!  host command timeout,
+//!  guest timeout margin,
+//!  poll interval,
+//!  swap size,
+//!  recipe step timeout,
+//!  launcher start-record wait and private folder and log modes.
 //! Why:
 //!  The TypeScript module `mvm-guest-bounds.ts` carries one answer for every
-//!  guest driver. Keeping the values here lets the eventual Rust runner share
+//!  guest driver.
+//!  Keeping the values here lets the eventual Rust runner share
 //!  the same bounds without reading process state or starting a guest.
 //!
 //! In TS you'd write (pseudocode):
@@ -14,7 +19,8 @@
 //! ```
 
 /// What:
-///  Milliseconds one host command may take: the `mvm` client calls and the
+///  Milliseconds one host command may take:
+///  the `mvm` client calls and the
 ///  host's `tar` around a guest run.
 ///  `i64` is signed because guest timeout arithmetic can fall below zero
 ///  when a caller gives a bound shorter than the margin (siblings `u64` and
@@ -34,7 +40,8 @@ pub const HOST_COMMAND_TIMEOUT_MS: i64 = 120_000;
 ///  `i64` matches the millisecond arithmetic and the sibling signed types
 ///  (`i32` is narrower and `u64` cannot represent a negative guest timeout).
 /// Why:
-///  A script that runs away is stopped inside the guest, where its log is,
+///  A script that runs away is stopped inside the guest,
+///  where its log is,
 ///  instead of losing the transport with the command.
 ///
 /// In TS you'd write (pseudocode):
@@ -50,7 +57,8 @@ pub const GUEST_TIMEOUT_MARGIN_SECONDS: i64 = 60;
 ///  TypeScript number (siblings `u32` and `i32` were considered and rejected
 ///  for consistency with the bounds).
 /// Why:
-///  A build takes minutes, so a closer poll only costs the guest agent's own
+///  A build takes minutes,
+///  so a closer poll only costs the guest agent's own
 ///  answers.
 ///
 /// In TS you'd write (pseudocode):
@@ -60,7 +68,9 @@ pub const GUEST_TIMEOUT_MARGIN_SECONDS: i64 = 60;
 pub const POLL_INTERVAL_MS: i64 = 15_000;
 
 /// What:
-///  The swap file a guest adds, in gibibytes, as the shell word `6G`.
+///  The swap file a guest adds,
+///  in gibibytes,
+///  as the shell word `6G`.
 ///  `&'static str` is baked into the executable and does not allocate
 ///  (sibling `String` would own a fresh buffer).
 /// Why:
@@ -75,12 +85,15 @@ pub const SWAP_GIBIBYTES: &str = "6G";
 
 /// What:
 ///  How many host-command bounds one guest-recipe step gets before its own
-///  compile and install work, as a plain count.
+///  compile and install work,
+///  as a plain count.
 ///  `i64` multiplies with the millisecond bound (siblings `u32` and `usize`
 ///  would require casts before the product).
 /// Why:
-///  The recipe builds packages, OpenZFS and the Rust toolchain inside one
-///  step, so one host-command bound is too short for it.
+///  The recipe builds packages,
+///  OpenZFS and the Rust toolchain inside one
+///  step,
+///  so one host-command bound is too short for it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,7 +115,8 @@ pub const RECIPE_STEP_TIMEOUT_MS: i64 =
     HOST_COMMAND_TIMEOUT_MS * RECIPE_BOUNDS_PER_HOST_COMMAND;
 
 /// What:
-///  Milliseconds in one second, so a bound stated in milliseconds becomes
+///  Milliseconds in one second,
+///  so a bound stated in milliseconds becomes
 ///  the whole seconds a shell's `timeout` takes.
 ///  `i64` divides with the other millisecond bounds.
 /// Why:
@@ -115,12 +129,16 @@ pub const RECIPE_STEP_TIMEOUT_MS: i64 =
 pub const MILLISECONDS_PER_SECOND: i64 = 1_000;
 
 /// What:
-///  How long the guest's launcher waits, in seconds, for the step file it
-///  started to write its own start record: half of one host command's bound.
+///  How long the guest's launcher waits,
+///  in seconds,
+///  for the step file it
+///  started to write its own start record:
+///  half of one host command's bound.
 ///  `i64` holds the division result and compares with the other bounds.
 /// Why:
 ///  A step file whose shell never ran becomes news before the host's own bound
-///  stops the launcher, which would lose the launcher's status.
+///  stops the launcher,
+///  which would lose the launcher's status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -143,8 +161,10 @@ pub const STEP_START_RECORD_WAIT_SECONDS: i64 =
 pub const STEP_START_RECORD_POLL_SECONDS: i64 = 1;
 
 /// What:
-///  The permissions a folder a driver makes has: the account that runs the
-///  driver, and nobody else.
+///  The permissions a folder a driver makes has:
+///  the account that runs the
+///  driver,
+///  and nobody else.
 ///  `u32` is the mode type `std::os::unix::fs::PermissionsExt::from_mode`
 ///  takes (siblings `u16` and `i32` would need a cast).
 /// Why:
@@ -158,11 +178,14 @@ pub const STEP_START_RECORD_POLL_SECONDS: i64 = 1;
 pub const FOLDER_MODE: u32 = 0o700;
 
 /// What:
-///  The permissions a log a driver writes has: the account that runs the
-///  driver, and nobody else.
+///  The permissions a log a driver writes has:
+///  the account that runs the
+///  driver,
+///  and nobody else.
 ///  `u32` matches the permissions mode API and the sibling folder mode.
 /// Why:
-///  A guest log holds guest output and fixture names, and this machine's
+///  A guest log holds guest output and fixture names,
+///  and this machine's
 ///  `/home` is shared with other accounts.
 ///
 /// In TS you'd write (pseudocode):

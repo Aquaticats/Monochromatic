@@ -1,8 +1,10 @@
 //! What:
-//!  The two host-side facts one guest run names: the guest's `mvm` name and
+//!  The two host-side facts one guest run names:
+//!  the guest's `mvm` name and
 //!  the folder its host-side logs go in.
 //! Why:
-//!  A driver's own options type is wider; a command that needs only the guest
+//!  A driver's own options type is wider;
+//!  a command that needs only the guest
 //!  name or the log folder can take one of these typed records without
 //!  knowing what else a driver's command line carries.
 //!
@@ -27,7 +29,8 @@
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GuestLogFolder {
     /// What:
-    ///  The folder's path, which every host command's log lands in.
+    ///  The folder's path,
+    ///  which every host command's log lands in.
     ///  `String` owns the parsed path (sibling `PathBuf` is possible but the
     ///  TypeScript value is text and arguments are text in this crate).
     /// Why:
@@ -41,7 +44,8 @@ pub struct GuestLogFolder {
 }
 
 /// What:
-///  One run on the host side: the guest it drives and where its logs go.
+///  One run on the host side:
+///  the guest it drives and where its logs go.
 ///  `String` fields own both values because the record outlives the argv
 ///  slice it was parsed from (sibling `&str` would borrow).
 /// Why:
@@ -55,7 +59,8 @@ pub struct GuestLogFolder {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GuestFacts {
     /// What:
-    ///  The guest's `mvm` name, which every command names so a run never
+    ///  The guest's `mvm` name,
+    ///  which every command names so a run never
     ///  reaches another run's guest.
     ///  `String` owns the parsed name (sibling `&str` would borrow from the
     ///  argv array).

@@ -1,4 +1,5 @@
-//! Compare the ported reboot lines, error wrapping and recipe argument words with the captured fixtures.
+//! Compare the ported reboot lines,
+//! error wrapping and recipe argument words with the captured fixtures.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -35,7 +36,8 @@ use std::path::Path;
 // Import Value for semantic JSON comparisons against fixtures.
 use serde_json::Value;
 
-/// Every captured reboot line, boot-id answer and refusal matches the fixture.
+/// Every captured reboot line,
+/// boot-id answer and refusal matches the fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -165,7 +167,8 @@ fn error_module_matches_captured_outcomes() {
     }
 }
 
-/// The recipe path, argument words and failure sentence match the fixture.
+/// The recipe path,
+/// argument words and failure sentence match the fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

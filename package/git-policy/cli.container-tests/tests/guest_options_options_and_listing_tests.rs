@@ -1,4 +1,5 @@
-//! Compare the ported bounds, options and listing lookups with the captured TypeScript fixtures.
+//! Compare the ported bounds,
+//! options and listing lookups with the captured TypeScript fixtures.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -67,7 +68,8 @@ fn constants_match_the_captured_type_script_values() {
     assert_eq!(actual, document["constants"], "constants fixture");
 }
 
-/// Every captured runArguments line produces the recorded step, values and flags.
+/// Every captured runArguments line produces the recorded step,
+/// values and flags.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

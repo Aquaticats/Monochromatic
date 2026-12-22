@@ -1,12 +1,16 @@
 //! What:
 //!  The typed command line the eventual Rust guest runner parses with
-//!  `clap`: one step word and the shared driver flags `--name`, `--log-dir`,
+//!  `clap`:
+//!  one step word and the shared driver flags `--name`,
+//!  `--log-dir`,
 //!  `--keep-guest` and `--backend`.
 //! Why:
 //!  The ported TypeScript helpers read a command line by hand because the
-//!  old drivers shared that behavior. The new Rust runner uses `clap` so a
+//!  old drivers shared that behavior.
+//!  The new Rust runner uses `clap` so a
 //!  mistyped flag gets a help text and the typed options cannot drift from
-//!  the parser. The legacy scan stays in `guest_options_options` for the
+//!  the parser.
+//!  The legacy scan stays in `guest_options_options` for the
 //!  captured TypeScript fixtures.
 //!
 //! In TS you'd write (pseudocode):
@@ -15,15 +19,19 @@
 //! const program = new Command().name('guest-driver').option('--name <guest>').option('--log-dir <folder>').option('--keep-guest').option('--backend <kind>');
 //! ```
 
-/// Import `Parser`, the clap derive trait that generates the command
+/// Import `Parser`,
+/// the clap derive trait that generates the command
 /// parser and `try_parse_from`.
 /// What:
-///     `clap` is the standard Rust command-line parser; its `Parser` trait
+///     `clap` is the standard Rust command-line parser;
+/// its `Parser` trait
 ///     turns a struct whose fields are annotated with `#[arg(...)]` into an
-///     argument grammar. Another way is building a `Command` by method calls,
+///     argument grammar.
+/// Another way is building a `Command` by method calls,
 ///     which suits programs that only learn their flags while running.
 /// Why:
-///     The eventual runner's flags are known now, so the struct and its
+///     The eventual runner's flags are known now,
+/// so the struct and its
 ///     `try_parse_from` give typed options and clap's own diagnostics.
 ///
 /// In TS you'd write (pseudocode):
@@ -32,7 +40,8 @@
 /// ```
 use clap::Parser;
 
-/// Import `ValueEnum`, the clap derive trait that limits a field to a
+/// Import `ValueEnum`,
+/// the clap derive trait that limits a field to a
 /// fixed list of words and names them in help and refusals.
 /// What:
 ///     `ValueEnum` turns an enum into allowed values for one option
@@ -67,7 +76,8 @@ use crate::guest_options_backend::{
 
 /// Import the shared driver options result from the options module.
 /// What:
-///     `GuestDriverOptions` is the step plus name, log folder and keep flag
+///     `GuestDriverOptions` is the step plus name,
+/// log folder and keep flag
 ///     (sibling types are the raw run arguments and guest facts).
 /// Why:
 ///     A parsed clap command converts into the same typed options record.
@@ -79,13 +89,14 @@ use crate::guest_options_backend::{
 use crate::guest_options_options::GuestDriverOptions;
 
 /// What:
-///  The five backend words `clap` accepts for `--backend`; the enum keeps
+///  The five backend words `clap` accepts for `--backend`;
+///  the enum keeps
 ///  unknown words out of the runner.
 ///  The enum is `Copy` because each variant is a small tag (sibling `String`
 ///  would allocate and could hold an unsupported word).
 /// Why:
-///  `clap` reports a mistyped backend with its allowed words, and the
-///  eventual runner receives a typed kind.
+///  `clap` reports a mistyped backend with its allowed words,
+///  and the eventual runner receives a typed kind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -94,7 +105,8 @@ use crate::guest_options_options::GuestDriverOptions;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 pub enum GuestBackendChoice {
     /// What:
-    ///  The Beam backend word; `#[value(name = "beam")]` sets its spelling.
+    ///  The Beam backend word;
+    ///  `#[value(name = "beam")]` sets its spelling.
     /// Why:
     ///  A runner passes `--backend beam`.
     ///
@@ -105,7 +117,8 @@ pub enum GuestBackendChoice {
     #[value(name = "beam")]
     Beam,
     /// What:
-    ///  The Google Compute Engine backend word; its flag spelling is
+    ///  The Google Compute Engine backend word;
+    ///  its flag spelling is
     ///  `gcloud`.
     /// Why:
     ///  A runner passes `--backend gcloud`.
@@ -117,7 +130,8 @@ pub enum GuestBackendChoice {
     #[value(name = "gcloud")]
     Gcloud,
     /// What:
-    ///  The local libvirt backend word; its flag spelling is `libvirt`.
+    ///  The local libvirt backend word;
+    ///  its flag spelling is `libvirt`.
     /// Why:
     ///  A runner passes `--backend libvirt`.
     ///
@@ -128,7 +142,8 @@ pub enum GuestBackendChoice {
     #[value(name = "libvirt")]
     Libvirt,
     /// What:
-    ///  The virtual provider word; its flag spelling is
+    ///  The virtual provider word;
+    ///  its flag spelling is
     ///  `local-beam-gcloud`.
     /// Why:
     ///  A runner passes `--backend local-beam-gcloud`.
@@ -140,7 +155,8 @@ pub enum GuestBackendChoice {
     #[value(name = "local-beam-gcloud")]
     LocalBeamGcloud,
     /// What:
-    ///  The OVHcloud backend word; its flag spelling is `ovh`.
+    ///  The OVHcloud backend word;
+    ///  its flag spelling is `ovh`.
     /// Why:
     ///  A runner passes `--backend ovh`.
     ///
@@ -156,7 +172,8 @@ pub enum GuestBackendChoice {
 ///  Convert the clap backend choice into the closed backend kind every guest
 ///  step reads.
 ///  `self` is a small `Copy` enum (sibling `&self` would borrow for one line
-///  only); the result is the owned kind value.
+///  only);
+///  the result is the owned kind value.
 /// Why:
 ///  Clap's grammar stays in this module while backend behavior reads one
 ///  enum.
@@ -167,7 +184,8 @@ pub enum GuestBackendChoice {
 /// ```
 impl GuestBackendChoice {
     /// What:
-    ///  The backend kind this choice names; `GuestBackendKind` is returned
+    ///  The backend kind this choice names;
+    ///  `GuestBackendKind` is returned
     ///  by value because it is a small `Copy` enum.
     /// Why:
     ///  The runner passes the kind into backend methods and argument
@@ -234,9 +252,11 @@ impl GuestBackendChoice {
 }
 
 /// What:
-///  One runner command line: a step word and the shared driver flags.
+///  One runner command line:
+///  a step word and the shared driver flags.
 ///  `String` fields own the parsed words because the command outlives the
-///  argv slice (sibling `&str` would borrow); `keep_guest` is a plain `bool`
+///  argv slice (sibling `&str` would borrow);
+///  `keep_guest` is a plain `bool`
 ///  and `backend` is an optional typed choice (sibling `String` could hold
 ///  an unsupported word).
 /// Why:
@@ -263,7 +283,8 @@ impl GuestBackendChoice {
 )]
 pub struct GuestDriverCommand {
     /// What:
-    ///  The step word; `Option<String>` allows no step word at all (sibling
+    ///  The step word;
+    ///  `Option<String>` allows no step word at all (sibling
     ///  `String` would force a required positional).
     /// Why:
     ///  The runner dispatches on this word before running a step.
@@ -275,7 +296,8 @@ pub struct GuestDriverCommand {
     #[arg(value_name = "STEP", allow_hyphen_values = true)]
     pub step: Option<String>,
     /// What:
-    ///  The guest name from `--name`; `Option<String>` keeps absence
+    ///  The guest name from `--name`;
+    ///  `Option<String>` keeps absence
     ///  distinct so the caller's default can apply (sibling `String` would
     ///  require a default in the parser).
     /// Why:
@@ -288,7 +310,8 @@ pub struct GuestDriverCommand {
     #[arg(long = "name", value_name = "GUEST")]
     pub name: Option<String>,
     /// What:
-    ///  The log folder from `--log-dir`; `Option<String>` keeps absence
+    ///  The log folder from `--log-dir`;
+    ///  `Option<String>` keeps absence
     ///  distinct for the caller's default (sibling `String` would require a
     ///  parser default).
     /// Why:
@@ -301,7 +324,8 @@ pub struct GuestDriverCommand {
     #[arg(long = "log-dir", value_name = "FOLDER")]
     pub log_dir: Option<String>,
     /// What:
-    ///  Whether `--keep-guest` was given; `bool` is the flag's whole
+    ///  Whether `--keep-guest` was given;
+    ///  `bool` is the flag's whole
     ///  presence answer (sibling `Option<bool>` would add an absent state).
     /// Why:
     ///  Keeping a guest is requested by presence alone.
@@ -313,11 +337,12 @@ pub struct GuestDriverCommand {
     #[arg(long = "keep-guest")]
     pub keep_guest: bool,
     /// What:
-    ///  The backend word from `--backend`; `Option<GuestBackendChoice>`
-    ///  keeps absence distinct and restricts the word to the five known
+    ///  The backend word from `--backend`;
+    ///  `Option<GuestBackendChoice>` keeps absence distinct and restricts the word to the five known
     ///  kinds (sibling `String` would allow any text).
     /// Why:
-    ///  `mvm` refuses a run with no backend named, and a mistyped word
+    ///  `mvm` refuses a run with no backend named,
+    ///  and a mistyped word
     ///  should fail at the parser.
     ///
     /// In TS you'd write (pseudocode):
@@ -332,7 +357,8 @@ pub struct GuestDriverCommand {
 ///  Parse the argument words after the program name into
 ///  `GuestDriverCommand`.
 ///  `argv: &[String]` borrows the caller's command-line words (sibling
-///  `Vec<String>` would consume them); the result is clap's typed command or
+///  `Vec<String>` would consume them);
+///  the result is clap's typed command or
 ///  its own error with help text.
 /// Why:
 ///  The eventual runner passes its `std::env::args().skip(1)` words here and
@@ -395,7 +421,9 @@ pub fn parse_guest_driver_command(
 ///  Convert a parsed clap command into the shared typed driver options,
 ///  applying defaults when a flag is absent.
 ///  `command: &GuestDriverCommand` borrows the parsed record (sibling owned
-///  would consume it), default texts are borrowed `&str`, and the returned
+///  would consume it),
+///  default texts are borrowed `&str`,
+///  and the returned
 ///  `GuestDriverOptions` owns every chosen value.
 /// Why:
 ///  The runner and the legacy scan share one result shape for its steps.
@@ -492,8 +520,10 @@ pub fn guest_driver_options_from_command(
 }
 
 /// What:
-///  The backend kind a parsed command names, or `None` when `--backend` was
-///  absent; `self` is borrowed because the command owns its other fields
+///  The backend kind a parsed command names,
+///  or `None` when `--backend` was
+///  absent;
+///  `self` is borrowed because the command owns its other fields
 ///  (sibling owned would consume the command).
 /// Why:
 ///  The eventual runner resolves the backend from the clap command or its
@@ -505,8 +535,8 @@ pub fn guest_driver_options_from_command(
 /// ```
 impl GuestDriverCommand {
     /// What:
-    ///  The optional typed backend kind; `Option<GuestBackendKind>` carries
-    ///  absence without a sentinel word (sibling `GuestBackendKind` would
+    ///  The optional typed backend kind;
+    ///  `Option<GuestBackendKind>` carries absence without a sentinel word (sibling `GuestBackendKind` would
     ///  require picking a default).
     /// Why:
     ///  A run that names no backend can fall through to `MVM_BACKEND`.
@@ -540,7 +570,8 @@ impl GuestDriverCommand {
     }
 
     /// What:
-    ///  The `--backend` word's spelling for a present choice, or `None`.
+    ///  The `--backend` word's spelling for a present choice,
+    ///  or `None`.
     ///  The result borrows the static kind word as an owned `String` because
     ///  a caller joins it into arguments.
     /// Why:

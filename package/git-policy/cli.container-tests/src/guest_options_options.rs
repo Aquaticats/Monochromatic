@@ -1,10 +1,15 @@
 //! What:
-//!  The command line every guest driver reads: one step word and the flags
-//!  that follow it, including the four shared driver options.
+//!  The command line every guest driver reads:
+//!  one step word and the flags
+//!  that follow it,
+//!  including the four shared driver options.
 //! Why:
 //!  The TypeScript module `mvm-guest-options.ts` answers the first occurrence
-//!  of a flag, a last-word flag with no value, and a bare set of every word
-//!  after the step. The same typed scan gives the eventual Rust runner those
+//!  of a flag,
+//!  a last-word flag with no value,
+//!  and a bare set of every word
+//!  after the step.
+//!  The same typed scan gives the eventual Rust runner those
 //!  answers without reading process state.
 //!
 //! In TS you'd write (pseudocode):
@@ -32,7 +37,8 @@ use std::collections::BTreeMap;
 ///     `BTreeSet` is the standard ordered set (siblings `HashSet` is
 ///     unordered and `BTreeMap` with empty values would carry unused data).
 /// Why:
-///     A flag is a membership question, and sorted words make comparisons
+///     A flag is a membership question,
+/// and sorted words make comparisons
 ///     deterministic.
 ///
 /// In TS you'd write (pseudocode):
@@ -55,10 +61,12 @@ use std::collections::BTreeSet;
 const FLAG_PREFIX: &str = "--";
 
 /// What:
-///  One command line split the way every guest driver reads it: the step
-///  word, the first value of each flag and every word after the step.
+///  One command line split the way every guest driver reads it:
+///  the step word,
+///  the first value of each flag and every word after the step.
 ///  `String` owns the step and words because the result outlives the argv
-///  slice (sibling `&str` would borrow); `BTreeMap` and `BTreeSet` own the
+///  slice (sibling `&str` would borrow);
+///  `BTreeMap` and `BTreeSet` own the
 ///  flag collections.
 /// Why:
 ///  Drivers with extra flags read their own values through the same scan and
@@ -75,8 +83,10 @@ const FLAG_PREFIX: &str = "--";
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RunArguments {
     /// What:
-    ///  The step the command names, which is the first word and is empty
-    ///  text when the command gives none; `String` owns it (sibling `&str`
+    ///  The step the command names,
+    ///  which is the first word and is empty
+    ///  text when the command gives none;
+    ///  `String` owns it (sibling `&str`
     ///  would borrow from argv).
     /// Why:
     ///  A driver dispatches on this word before reading any flags.
@@ -87,8 +97,10 @@ pub struct RunArguments {
     /// ```
     pub step: String,
     /// What:
-    ///  The word that follows each flag-shaped word, with the first
-    ///  occurrence of a flag winning; `BTreeMap` owns key and value Strings
+    ///  The word that follows each flag-shaped word,
+    ///  with the first
+    ///  occurrence of a flag winning;
+    ///  `BTreeMap` owns key and value Strings
     ///  (sibling `HashMap` is unordered).
     /// Why:
     ///  Drivers look up shared flags and their own flags by exact spelling.
@@ -99,8 +111,10 @@ pub struct RunArguments {
     /// ```
     pub values: BTreeMap<String, String>,
     /// What:
-    ///  Every word after the step, so a bare flag is one lookup and no order
-    ///  matters; `BTreeSet` owns the copied words (sibling `HashSet` is
+    ///  Every word after the step,
+    ///  so a bare flag is one lookup and no order
+    ///  matters;
+    ///  `BTreeSet` owns the copied words (sibling `HashSet` is
     ///  unordered).
     /// Why:
     ///  `--keep-guest` has no value and is still recognized wherever it
@@ -114,10 +128,12 @@ pub struct RunArguments {
 }
 
 /// What:
-///  The step and the four flags every guest driver shares: the guest name,
+///  The step and the four flags every guest driver shares:
+///  the guest name,
 ///  the log folder and whether to keep the guest for inspection.
 ///  All text fields own their parsed values because the record outlives the
-///  argv slice (sibling `&str` would borrow); `keep_guest` is a plain `bool`
+///  argv slice (sibling `&str` would borrow);
+///  `keep_guest` is a plain `bool`
 ///  because presence of `--keep-guest` is its whole answer.
 /// Why:
 ///  Every guest driver reads the same four options from the same command
@@ -135,8 +151,10 @@ pub struct RunArguments {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GuestDriverOptions {
     /// What:
-    ///  The step the run performs, empty when the command line named no
-    ///  step; `String` owns the first word (sibling `&str` would borrow).
+    ///  The step the run performs,
+    ///  empty when the command line named no
+    ///  step;
+    ///  `String` owns the first word (sibling `&str` would borrow).
     /// Why:
     ///  The driver dispatches on this word before running any step command.
     ///
@@ -146,8 +164,9 @@ pub struct GuestDriverOptions {
     /// ```
     pub step: String,
     /// What:
-    ///  The guest this run creates, prepares or runs a script in; `String`
-    ///  owns the parsed or default name (sibling `&str` would borrow).
+    ///  The guest this run creates,
+    ///  prepares or runs a script in;
+    ///  `String` owns the parsed or default name (sibling `&str` would borrow).
     /// Why:
     ///  Every `mvm` call names the guest so a run never reaches another
     ///  run's guest.
@@ -158,7 +177,8 @@ pub struct GuestDriverOptions {
     /// ```
     pub name: String,
     /// What:
-    ///  The folder every log of this run is written to; `String` owns the
+    ///  The folder every log of this run is written to;
+    ///  `String` owns the
     ///  parsed or default folder (sibling `&str` would borrow).
     /// Why:
     ///  Host commands keep their output logs inside this folder.
@@ -170,7 +190,8 @@ pub struct GuestDriverOptions {
     pub log_dir: String,
     /// What:
     ///  Whether a run that made the guest keeps it for inspection instead of
-    ///  destroying it; `bool` is the presence answer (sibling `Option<bool>`
+    ///  destroying it;
+    ///  `bool` is the presence answer (sibling `Option<bool>`
     ///  would add an unused absent state).
     /// Why:
     ///  `--keep-guest` is requested by presence alone.
@@ -183,9 +204,11 @@ pub struct GuestDriverOptions {
 }
 
 /// What:
-///  Read one command line into the step, the flag values and the bare flags.
+///  Read one command line into the step,
+///  the flag values and the bare flags.
 ///  `argv: &[String]` borrows the caller's words for this scan only (sibling
-///  `Vec<String>` would consume the command line); the result owns copies
+///  `Vec<String>` would consume the command line);
+///  the result owns copies
 ///  because it outlives the scan.
 /// Why:
 ///  Every guest driver and every captured fixture case passes one argument
@@ -325,9 +348,11 @@ pub fn run_arguments(argv: &[String]) -> RunArguments {
 }
 
 /// What:
-///  The word one flag was given, or the fallback when the line gave it none.
+///  The word one flag was given,
+///  or the fallback when the line gave it none.
 ///  `read: &RunArguments` borrows the scan (sibling owned value would copy
-///  both maps); `flag` and `fallback` are borrowed `&str` texts and the
+///  both maps);
+///  `flag` and `fallback` are borrowed `&str` texts and the
 ///  result is an owned `String` because the caller keeps it.
 /// Why:
 ///  A driver with flags of its own reads each of them through the same rule
@@ -370,10 +395,12 @@ pub fn flag_word(read: &RunArguments, flag: &str, fallback: &str) -> String {
 
 /// What:
 ///  Read the step and the four flags every guest driver shares.
-///  `argv: &[String]` borrows the line; default strings are borrowed `&str`
+///  `argv: &[String]` borrows the line;
+///  default strings are borrowed `&str`
 ///  and the returned `GuestDriverOptions` owns copies of every answer.
 /// Why:
-///  Every guest driver reads `--name`, `--log-dir` and `--keep-guest` here
+///  Every guest driver reads `--name`,
+///  `--log-dir` and `--keep-guest` here
 ///  while flags of its own come from the same `runArguments` scan.
 ///
 /// In TS you'd write (pseudocode):

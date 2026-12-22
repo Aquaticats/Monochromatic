@@ -1,10 +1,14 @@
 //! What:
-//!  One step of the ZFS binding's own guest recipe: where its driver lives
+//!  One step of the ZFS binding's own guest recipe:
+//!  where its driver lives
 //!  and the argument words one step is run with.
 //! Why:
 //!  The TypeScript module `mvm-guest-recipe-step.ts` builds the recipe's
-//!  command line and refuses a nonzero step status. The pure port owns the
-//!  path, the typed request and the argument words; starting the process is
+//!  command line and refuses a nonzero step status.
+//!  The pure port owns the
+//!  path,
+//!  the typed request and the argument words;
+//!  starting the process is
 //!  left to the eventual Rust runner through the shared program supervisor.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,8 +41,11 @@ use std::path::{
 ///     `create_machine_kind_words` (sibling modules resolve backends and
 ///     build other command lines).
 /// Why:
-///     The recipe refuses a run that names no backend, so its argument words
-///     carry the backend's own selection and, on create, its machine words.
+///     The recipe refuses a run that names no backend,
+/// so its argument words
+///     carry the backend's own selection and,
+/// on create,
+/// its machine words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -73,14 +80,18 @@ use crate::guest_options_guest_facts::GuestFacts;
 use crate::guest_options_error::GuestDriverError;
 
 /// What:
-///  The recipe driver's own file, found from this crate's folder so a step
+///  The recipe driver's own file,
+///  found from this crate's folder so a step
 ///  never depends on the directory the run started in.
 ///  The returned `PathBuf` owns the joined path (sibling `&Path` would
-///  borrow a temporary), and `../../zfs/...` climbs from
+///  borrow a temporary),
+///  and `../../zfs/...` climbs from
 ///  `package/git-policy/cli.container-tests` to the ZFS binding's package
 ///  beside `git-policy`.
 /// Why:
-///  The recipe owns guest creation, preparation and destruction, and a wrong
+///  The recipe owns guest creation,
+///  preparation and destruction,
+///  and a wrong
 ///  path dies at the driver's first step.
 ///
 /// In TS you'd write (pseudocode):
@@ -186,8 +197,10 @@ pub fn guest_recipe_path() -> PathBuf {
 }
 
 /// What:
-///  One recipe step request: the guest name, its log folder, the recipe's
-///  own step word and any further words the step takes.
+///  One recipe step request:
+///  the guest name,
+///  its log folder,
+///  the recipe's own step word and any further words the step takes.
 ///  All fields own `String` values because a request can outlive the argv
 ///  or facts it was built from (sibling `&str` would borrow).
 /// Why:
@@ -206,10 +219,12 @@ pub fn guest_recipe_path() -> PathBuf {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GuestRecipeStepRequest {
     /// What:
-    ///  The guest's `mvm` name, which every later recipe step uses; `String`
-    ///  owns the name.
+    ///  The guest's `mvm` name,
+    ///  which every later recipe step uses;
+    ///  `String` owns the name.
     /// Why:
-    ///  The recipe names the guest it creates, prepares or destroys.
+    ///  The recipe names the guest it creates,
+    ///  prepares or destroys.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -217,8 +232,8 @@ pub struct GuestRecipeStepRequest {
     /// ```
     pub name: String,
     /// What:
-    ///  The folder the recipe keeps one log per command in; `String` owns
-    ///  the folder text.
+    ///  The folder the recipe keeps one log per command in;
+    ///  `String` owns the folder text.
     /// Why:
     ///  The recipe's log reader and later steps use the same folder.
     ///
@@ -228,8 +243,10 @@ pub struct GuestRecipeStepRequest {
     /// ```
     pub log_directory: String,
     /// What:
-    ///  The recipe's own step word, such as `create`, `prepare` or
-    ///  `destroy`; `String` owns the step word.
+    ///  The recipe's own step word,
+    ///  such as `create`,
+    ///  `prepare` or `destroy`;
+    ///  `String` owns the step word.
     /// Why:
     ///  The recipe's driver dispatches on this word.
     ///
@@ -239,8 +256,10 @@ pub struct GuestRecipeStepRequest {
     /// ```
     pub step: String,
     /// What:
-    ///  Further words the recipe's step takes, such as the custom template
-    ///  `prepare` reads; `Vec<String>` owns those words in order (sibling
+    ///  Further words the recipe's step takes,
+    ///  such as the custom template
+    ///  `prepare` reads;
+    ///  `Vec<String>` owns those words in order (sibling
     ///  `&[String]` would borrow from the caller).
     /// Why:
     ///  A prepare step forwards its template words after the shared options.
@@ -253,11 +272,14 @@ pub struct GuestRecipeStepRequest {
 }
 
 /// What:
-///  The argument words one recipe step is started with, using an explicit
+///  The argument words one recipe step is started with,
+///  using an explicit
 ///  recipe driver path.
-///  `recipe_path: &Path`, `request: &GuestRecipeStepRequest` and
+///  `recipe_path: &Path`,
+///  `request: &GuestRecipeStepRequest` and
 ///  `backend: &GuestBackend` are borrowed for this build pass (sibling owned
-///  values would consume them); the returned `Vec<String>` owns every word
+///  values would consume them);
+///  the returned `Vec<String>` owns every word
 ///  in order.
 /// Why:
 ///  Separating the path makes the word builder testable without an absolute
@@ -388,7 +410,8 @@ pub fn guest_recipe_argument_words_for(
 }
 
 /// What:
-///  The argument words one recipe step is started with, using the recipe
+///  The argument words one recipe step is started with,
+///  using the recipe
 ///  driver path resolved from this crate's folder.
 ///  `request` and `backend` are borrowed and the returned `Vec<String>` owns
 ///  every word.
@@ -426,11 +449,14 @@ pub fn guest_recipe_argument_words(
 /// What:
 ///  The refusal a nonzero recipe step produces.
 ///  `step` is borrowed for its name and `status` is a signed 32-bit process
-///  exit status (sibling `i64` is wider than an exit code; `u32` would need
-///  a cast before formatting). The returned `GuestDriverError` owns the
+///  exit status (sibling `i64` is wider than an exit code;
+///  `u32` would need
+///  a cast before formatting).
+///  The returned `GuestDriverError` owns the
 ///  sentence.
 /// Why:
-///  The recipe's step exited nonzero, and a person reads which step and
+///  The recipe's step exited nonzero,
+///  and a person reads which step and
 ///  which status in the refusal.
 ///
 /// In TS you'd write (pseudocode):
@@ -460,10 +486,11 @@ pub fn guest_recipe_step_failure(step: &str, status: i32) -> GuestDriverError {
 
 /// What:
 ///  Build one recipe request for a driver's `all` step from its chosen guest
-///  facts, step word and extra words.
-///  `step` and `extra_argument_words` are borrowed; `chosen: &GuestFacts`
-///  borrows the name and log folder; the returned
-///  `GuestRecipeStepRequest` owns copies.
+///  facts,
+///  step word and extra words.
+///  `step` and `extra_argument_words` are borrowed;
+///  `chosen: &GuestFacts` borrows the name and log folder;
+///  the returned `GuestRecipeStepRequest` owns copies.
 /// Why:
 ///  A driver's `all` step makes three recipe entries without repeating the
 ///  name and log folder.

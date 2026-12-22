@@ -1,10 +1,11 @@
 //! What:
-//!  The words one guest's reboot and boot-id read are asked with, the
-//!  kernel boot-id shape and the refusal when a guest answered on the boot
+//!  The words one guest's reboot and boot-id read are asked with,
+//!  the kernel boot-id shape and the refusal when a guest answered on the boot
 //!  before it.
 //! Why:
 //!  The TypeScript module `mvm-guest-reboot-request.ts` keeps those answers
-//!  apart from the step that sends the request. The pure port lets a control
+//!  apart from the step that sends the request.
+//!  The pure port lets a control
 //!  read every word and boot id without a machine or a backend named at
 //!  module load.
 //!
@@ -16,8 +17,9 @@
 
 /// Import the guest command line builder for the reboot and boot-id lines.
 /// What:
-///     `guest_command_line` joins the hostname check, root words, timeout
-///     and quoted script (sibling functions build detached scripts and read
+///     `guest_command_line` joins the hostname check,
+/// root words,
+/// timeout and quoted script (sibling functions build detached scripts and read
 ///     status lines).
 /// Why:
 ///     Both reboot and boot-id commands are ordinary guest command lines.
@@ -72,12 +74,14 @@ pub const BOOT_ID_PATH: &str = "/proc/sys/kernel/random/boot_id";
 
 /// What:
 ///  How many characters of a boot id a printed line or a refusal carries:
-///  its first eight, which tell two boots apart without writing the whole
+///  its first eight,
+///  which tell two boots apart without writing the whole
 ///  value into a repository log.
 ///  `usize` is the take count and slicing width (sibling `u8` would need a
 ///  cast before `chars().take(...)`).
 /// Why:
-///  A whole boot id names the machine it came from, so no refusal prints one.
+///  A whole boot id names the machine it came from,
+///  so no refusal prints one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,8 +90,8 @@ pub const BOOT_ID_PATH: &str = "/proc/sys/kernel/random/boot_id";
 pub const SHOWN_BOOT_ID_CHARACTERS: usize = 8;
 
 /// What:
-///  Milliseconds the host gives the guest to answer with its boot id, which
-///  is one read of one kernel file.
+///  Milliseconds the host gives the guest to answer with its boot id,
+///  which is one read of one kernel file.
 ///  `i64` matches the command-line timeout arithmetic (sibling `u32` would
 ///  need a cast before calling `guest_command_line`).
 /// Why:
@@ -100,7 +104,8 @@ pub const SHOWN_BOOT_ID_CHARACTERS: usize = 8;
 const BOOT_ID_READ_MILLISECONDS: i64 = 60_000;
 
 /// What:
-///  Milliseconds the host gives the reboot request, which the guest answers
+///  Milliseconds the host gives the reboot request,
+///  which the guest answers
 ///  as soon as its manager has taken the job.
 ///  `i64` matches the command-line timeout arithmetic.
 /// Why:
@@ -113,7 +118,8 @@ const BOOT_ID_READ_MILLISECONDS: i64 = 60_000;
 const REBOOT_REQUEST_MILLISECONDS: i64 = 120_000;
 
 /// What:
-///  The command a guest runs to reboot its own machine, which needs its
+///  The command a guest runs to reboot its own machine,
+///  which needs its
 ///  manager's authorization on a machine whose commands run as the image's
 ///  own account.
 ///  `&'static str` is baked into the executable (sibling `String` would own
@@ -140,7 +146,8 @@ const REBOOT_SCRIPT: &str = "systemctl reboot";
 const BOOT_ID_SCRIPT: &str = "cat /proc/sys/kernel/random/boot_id";
 
 /// What:
-///  The characters a boot id's groups are written with, the lowercase half
+///  The characters a boot id's groups are written with,
+///  the lowercase half
 ///  of hexadecimal and nothing else.
 ///  `&'static str` is baked into the executable (sibling `String` would own
 ///  an allocation).
@@ -167,8 +174,9 @@ const BOOT_ID_DIGITS: &str = "0123456789abcdef";
 const BOOT_ID_SEPARATOR: char = '-';
 
 /// What:
-///  The shape of a whole boot id: one mask character per place, with `h`
-///  where a lowercase hexadecimal digit stands and `-` at the four
+///  The shape of a whole boot id:
+///  one mask character per place,
+///  with `h` where a lowercase hexadecimal digit stands and `-` at the four
 ///  separators.
 ///  `&'static str` is baked into the executable (sibling `String` would own
 ///  an allocation for one constant).
@@ -185,7 +193,8 @@ const BOOT_ID_MASK: &str = "hhhhhhhh-hhhh-hhhh-hhhh-hhhhhhhhhhhh";
 ///  The one word `mvm exec` is handed that asks the guest at `name` to
 ///  reboot its machine.
 ///  `name` and `backend` are borrowed for this build pass (sibling owned
-///  values would copy the backend); the result is an owned command String.
+///  values would copy the backend);
+///  the result is an owned command String.
 /// Why:
 ///  The guest's name is checked first and root is asked for with the
 ///  backend's own words.
@@ -240,8 +249,8 @@ pub fn boot_id_read_line(name: &str, backend: &GuestBackend) -> String {
 ///  `line` is borrowed for this index scan (sibling `String` would copy the
 ///  line) and the answer is a plain `bool`.
 /// Why:
-///  An answer's line is accepted as a boot id only when its length, four
-///  separators and lowercase hexadecimal digits match the kernel's shape.
+///  An answer's line is accepted as a boot id only when its length,
+///  four separators and lowercase hexadecimal digits match the kernel's shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -377,9 +386,11 @@ fn has_the_boot_ids_shape(line: &str) -> bool {
 
 /// What:
 ///  The JSON-quoted form of a text the way `JSON.stringify(string)` writes
-///  it; `text` is borrowed and the result is an owned quoted `String`.
+///  it;
+///  `text` is borrowed and the result is an owned quoted `String`.
 /// Why:
-///  A boot-id refusal names what it read with quotes, escapes and newlines
+///  A boot-id refusal names what it read with quotes,
+///  escapes and newlines
 ///  as a person can copy it.
 ///
 /// In TS you'd write (pseudocode):
@@ -418,10 +429,12 @@ fn json_quoted_text(text: &str) -> String {
 }
 
 /// What:
-///  The boot id one answer holds, which is the first line of it the
+///  The boot id one answer holds,
+///  which is the first line of it the
 ///  kernel's own shape fits.
 ///  `answer` borrows everything the command printed (sibling `String` would
-///  copy the guest answer); the result is an owned boot-id `String` or a
+///  copy the guest answer);
+///  the result is an owned boot-id `String` or a
 ///  `GuestDriverError` refusal naming the answer.
 /// Why:
 ///  Two boot-id answers are compared by their whole kernel-shaped line.
@@ -499,12 +512,14 @@ pub fn boot_id_in(answer: &str) -> Result<String, GuestDriverError> {
 }
 
 /// What:
-///  The whole of a boot id a line or a refusal carries: its first eight
+///  The whole of a boot id a line or a refusal carries:
+///  its first eight
 ///  characters.
 ///  `boot_id` is borrowed and the result is an owned `String` because the
 ///  shown prefix outlives the input.
 /// Why:
-///  A whole boot id names the machine it came from, so logs carry only
+///  A whole boot id names the machine it came from,
+///  so logs carry only
 ///  enough characters to tell two boots apart.
 ///
 /// In TS you'd write (pseudocode):
@@ -553,9 +568,10 @@ pub fn boot_id_changed(before: &str, after: &str) -> bool {
 /// What:
 ///  The refusal a guest that answers again on the same boot is read as,
 ///  naming both boots by their first eight characters.
-///  `name`, `before` and `after` are borrowed for this message build
-///  (sibling owned values would copy the boot ids); the returned
-///  `GuestDriverError` owns the sentence.
+///  `name`,
+///  `before` and `after` are borrowed for this message build
+///  (sibling owned values would copy the boot ids);
+///  the returned `GuestDriverError` owns the sentence.
 /// Why:
 ///  A same-boot answer must end the step instead of letting every later
 ///  reading use the boot before it.

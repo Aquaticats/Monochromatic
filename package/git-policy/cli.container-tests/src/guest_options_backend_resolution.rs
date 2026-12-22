@@ -4,7 +4,8 @@
 //!  unsupported backend.
 //! Why:
 //!  The TypeScript module `mvm-guest-backend.ts` resolves the run's word
-//!  first and `MVM_BACKEND` second, and refuses before any guest step runs.
+//!  first and `MVM_BACKEND` second,
+//!  and refuses before any guest step runs.
 //!  Keeping resolution apart from the backend table gives each file one
 //!  question and leaves resolution testable without building the table.
 //!
@@ -54,8 +55,9 @@ use crate::guest_options_options::{
 };
 
 /// What:
-///  Why a run's backend word could not be resolved: nothing named one, or a
-///  word named a backend this package cannot drive.
+///  Why a run's backend word could not be resolved:
+///  nothing named one,
+///  or a word named a backend this package cannot drive.
 ///  The enum's two variants are the exact two refusal branches (sibling
 ///  struct with option fields would allow invalid combinations).
 /// Why:
@@ -78,7 +80,8 @@ pub enum BackendChoiceFailure {
     /// ```
     NoBackendNamed,
     /// What:
-    ///  A word named a backend this package cannot drive; `String` owns the
+    ///  A word named a backend this package cannot drive;
+    ///  `String` owns the
     ///  spelling a person typed (sibling `&str` would borrow from the caller
     ///  for the refusal's lifetime).
     /// Why:
@@ -92,8 +95,10 @@ pub enum BackendChoiceFailure {
 }
 
 /// What:
-///  The refusal of backend resolution, with its TypeScript class name and
-///  its full sentence; both `String` fields are owned because the refusal
+///  The refusal of backend resolution,
+///  with its TypeScript class name and
+///  its full sentence;
+///  both `String` fields are owned because the refusal
 ///  outlives the call (sibling `&str` would borrow from a temporary word).
 /// Why:
 ///  Tests and logs compare the class name and message of the refusal.
@@ -105,7 +110,8 @@ pub enum BackendChoiceFailure {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GuestBackendChoiceError {
     /// What:
-    ///  The class name the TypeScript `Error` carries; `String` owns the
+    ///  The class name the TypeScript `Error` carries;
+    ///  `String` owns the
     ///  text so the refusal prints consistently (sibling `&'static str`
     ///  cannot hold a future named error).
     /// Why:
@@ -117,7 +123,8 @@ pub struct GuestBackendChoiceError {
     /// ```
     name: String,
     /// What:
-    ///  The full refusal sentence; `String` owns it (sibling `&str` would
+    ///  The full refusal sentence;
+    ///  `String` owns it (sibling `&str` would
     ///  borrow from a temporary message).
     /// Why:
     ///  A person reads the ways of naming a backend and the kinds allowed.
@@ -133,7 +140,8 @@ pub struct GuestBackendChoiceError {
 ///  The message of a backend refusal from its failure branch and the kinds a
 ///  driver can drive.
 ///  `failure: &BackendChoiceFailure` borrows the branch (sibling owned would
-///  move it); the result is an owned sentence.
+///  move it);
+///  the result is an owned sentence.
 /// Why:
 ///  `resolveGuestBackend` throws this exact sentence.
 ///
@@ -217,8 +225,8 @@ fn backend_choice_message(failure: &BackendChoiceFailure) -> String {
 }
 
 /// What:
-///  `GuestBackendChoiceError`'s methods expose its class name, sentence and
-///  `Display`/`Error` behavior.
+///  `GuestBackendChoiceError`'s methods expose its class name,
+///  sentence and `Display`/`Error` behavior.
 ///  The refusal owns both strings and prints `name: message` (sibling direct
 ///  field access would leak a mutable representation).
 /// Why:
@@ -230,7 +238,8 @@ fn backend_choice_message(failure: &BackendChoiceFailure) -> String {
 /// ```
 impl GuestBackendChoiceError {
     /// What:
-    ///  Build the refusal from one failure branch; `failure` is borrowed and
+    ///  Build the refusal from one failure branch;
+    ///  `failure` is borrowed and
     ///  the result owns the sentence.
     /// Why:
     ///  One builder turns either branch into the named error.
@@ -270,7 +279,8 @@ impl GuestBackendChoiceError {
     }
 
     /// What:
-    ///  The refusal's class name; `&str` borrows the stored String (sibling
+    ///  The refusal's class name;
+    ///  `&str` borrows the stored String (sibling
     ///  `String` would copy).
     /// Why:
     ///  A test compares the class name the TypeScript throws.
@@ -291,7 +301,8 @@ impl GuestBackendChoiceError {
     }
 
     /// What:
-    ///  The refusal's sentence; `&str` borrows the stored String (sibling
+    ///  The refusal's sentence;
+    ///  `&str` borrows the stored String (sibling
     ///  `String` would copy).
     /// Why:
     ///  A person reads the ways of naming a backend and the allowed kinds.
@@ -313,8 +324,10 @@ impl GuestBackendChoiceError {
 }
 
 /// What:
-///  Print the refusal as `Error: message`, matching JavaScript Error string
-///  conversion; `fmt::Formatter` is the sink and `fmt::Result` the outcome.
+///  Print the refusal as `Error: message`,
+///  matching JavaScript Error string
+///  conversion;
+///  `fmt::Formatter` is the sink and `fmt::Result` the outcome.
 /// Why:
 ///  Tests compare the `String(error)` text the TypeScript throws.
 ///
@@ -325,7 +338,8 @@ impl GuestBackendChoiceError {
 impl std::fmt::Display for GuestBackendChoiceError {
     /// What:
     ///  Write `name: message` into the formatter without allocating a new
-    ///  string; `fmt::Formatter<'_>` is the borrowed sink and `fmt::Result`
+    ///  string;
+    ///  `fmt::Formatter<'_>` is the borrowed sink and `fmt::Result`
     ///  reports a failed write.
     /// Why:
     ///  Logging and asserting use the standard formatting channel.
@@ -361,15 +375,17 @@ impl std::fmt::Display for GuestBackendChoiceError {
 impl std::error::Error for GuestBackendChoiceError {}
 
 /// What:
-///  The backend a run's own word and its environment resolve to, or the
-///  typed refusal.
+///  The backend a run's own word and its environment resolve to,
+///  or the typed refusal.
 ///  `raw: Option<&str>` and `env_value: Option<&str>` are borrowed because
 ///  resolution reads them once and the returned `GuestBackend` owns its
 ///  words.
 /// Why:
-///  The precedence is `mvm`'s own: an explicit `--backend` word wins over
-///  `MVM_BACKEND`, and an empty word falls through to the variable; a run
-///  that names neither refuses here.
+///  The precedence is `mvm`'s own:
+///  an explicit `--backend` word wins over
+///  `MVM_BACKEND`,
+///  and an empty word falls through to the variable;
+///  a run that names neither refuses here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -527,7 +543,8 @@ pub fn resolve_guest_backend(
 }
 
 /// What:
-///  The backend word a driver's own command line gives, empty when it gives
+///  The backend word a driver's own command line gives,
+///  empty when it gives
 ///  none.
 ///  `argv: &[String]` borrows the command line words and the result is an
 ///  owned `String` because a flag scan copies its values.

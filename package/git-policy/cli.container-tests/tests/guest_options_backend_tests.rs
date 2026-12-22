@@ -1,4 +1,5 @@
-//! Compare the ported guest backend records, resolution and provider records with the captured fixture.
+//! Compare the ported guest backend records,
+//! resolution and provider records with the captured fixture.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,7 +52,8 @@ fn backend_facts_value(backend: &GuestBackend) -> Value {
     ]);
 }
 
-/// Every backend kind's facts, membership checks and resolution outcomes match the fixture.
+/// Every backend kind's facts,
+/// membership checks and resolution outcomes match the fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,7 +123,8 @@ fn backend_table_and_resolution_match_captured_cases() {
     }
 }
 
-/// Captured backend words, virtual hostnames and provider record reads match the fixture.
+/// Captured backend words,
+/// virtual hostnames and provider record reads match the fixture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -192,7 +195,8 @@ fn backend_word_hostname_and_provider_records_match_captured_cases() {
     assert_eq!(backend_of_word("ovh").kind, GuestBackendKind::Ovh);
 }
 
-/// The default provider folder follows override or home, and all backends stay in kind order.
+/// The default provider folder follows override or home,
+/// and all backends stay in kind order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

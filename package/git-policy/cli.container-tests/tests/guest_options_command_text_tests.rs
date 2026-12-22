@@ -1,4 +1,5 @@
-//! Compare the ported command-line text, detached scripts and shell cases with the captured fixture.
+//! Compare the ported command-line text,
+//! detached scripts and shell cases with the captured fixture.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
