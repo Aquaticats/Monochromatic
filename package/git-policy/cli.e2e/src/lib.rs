@@ -3019,3 +3019,76 @@ pub mod check_guest_zfs_step_21_steps;
 /// guestBackend();
 /// ```
 pub mod check_guest_zfs_step_21_cli;
+
+/// What:
+///  The fixed guest paths,
+///  pools,
+///  log names,
+///  markers and timeouts of the step 22 measurement driver.
+/// Why:
+///  The driver and its arms share the captured constants in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fixture from './e2e/step-22-arms/measurement-fixture.ts';
+/// ```
+pub mod measure_guest_zfs_step_22_constants;
+
+/// What:
+///  The host-side reader of a mounted guest share's logs.
+/// Why:
+///  A backend that mounts the shared folder lets this host read and discard logs directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sharedFile, lastLineWithText, pullSharedLog, discardSharedLog } from './e2e/step-22-arms/host-shared-log.ts';
+/// ```
+pub mod measure_guest_zfs_step_22_host_shared_log;
+
+/// What:
+///  The step 22 driver's home,
+///  check-home child environment and backend hostname resolution.
+/// Why:
+///  Those facts decide where a guest share is read and what hostname the arms export.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { theHomeAGuestDriverReadsTheShareUnder } from './bin/the-home-a-check-gives-its-children-for-tests.ts';
+/// ```
+pub mod measure_guest_zfs_step_22_environment;
+
+/// What:
+///  Backend-specific log readers and the detached script step of step 22.
+/// Why:
+///  Mounted and guest-asking backends need different readers and discards.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { detachedStep, readersOfOneRun } from './e2e/step-22-arms/detached-step.ts';
+/// ```
+pub mod measure_guest_zfs_step_22_detached_step;
+
+/// What:
+///  The crate build,
+///  pool,
+///  measurement and holder-scan arms of step 22.
+/// Why:
+///  Each arm is one detached script with its own log,
+///  markers and bounds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildInGuest } from './e2e/step-22-arms/crate-build.ts';
+/// ```
+pub mod measure_guest_zfs_step_22_arms;
+
+/// What:
+///  The reusable step 22 guest measurement driver and its command line.
+/// Why:
+///  The binary and tests share one driver dispatch over the shared guest operations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import './e2e/zfs-step-22-measurements-guest.ts';
+/// ```
+pub mod measure_guest_zfs_step_22;

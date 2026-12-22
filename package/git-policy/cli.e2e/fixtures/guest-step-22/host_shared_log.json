@@ -1,0 +1,63 @@
+[
+  {
+    "name": "host-shared-log",
+    "results": [
+      {
+        "name": "sharedFile",
+        "value": "/a/home/.local/share/mvm/vms/guest-a/shared/arm.log"
+      },
+      {
+        "name": "sharedFile-trailing-slash",
+        "value": "/a/home/.local/share/mvm/vms/guest-a/shared/arm.log"
+      },
+      {
+        "name": "sharedFile-dot-segments",
+        "value": "/a/home/.local/share/mvm/vms/guest-a/shared/arm.log"
+      },
+      {
+        "name": "lastLineWithText-missing",
+        "value": ""
+      },
+      {
+        "name": "lastLineWithText-empty",
+        "value": ""
+      },
+      {
+        "name": "lastLineWithText-newlines-only",
+        "value": ""
+      },
+      {
+        "name": "lastLineWithText-trailing-newline",
+        "value": "two"
+      },
+      {
+        "name": "lastLineWithText-no-trailing-newline",
+        "value": "two"
+      },
+      {
+        "name": "lastLineWithText-trimmed-lines",
+        "value": "second"
+      },
+      {
+        "name": "pullSharedLog-existing",
+        "value": "line one\nDONE=0\n",
+        "written": "line one\nDONE=0\n",
+        "mode": 384
+      },
+      {
+        "name": "pullSharedLog-missing",
+        "value": "",
+        "written": "",
+        "mode": 384
+      },
+      {
+        "name": "discardSharedLog-existing",
+        "exists": false
+      },
+      {
+        "name": "discardSharedLog-missing",
+        "exists": false
+      }
+    ]
+  }
+]

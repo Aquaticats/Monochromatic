@@ -1,0 +1,87 @@
+{
+  "cases": [
+    {
+      "name": "mounted-libvirt",
+      "input": {
+        "backendWord": "libvirt",
+        "guest": "guest-a",
+        "file": "guest-arm.log",
+        "hostLog": "host-pull-guest-arm.log",
+        "home": "<case>/home",
+        "logDir": "<case>/logs"
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stderr": "",
+        "lastLine": "DONE=0",
+        "pulled": "STEP22 the arm ran\nDONE=0\n",
+        "calls": [],
+        "pulledFile": "STEP22 the arm ran\nDONE=0\n",
+        "pullStepLog": null,
+        "sharedFileExistsAfterDiscard": false
+      }
+    },
+    {
+      "name": "guest-asking-ovh",
+      "input": {
+        "backendWord": "ovh",
+        "guest": "guest-a",
+        "file": "guest-arm.log",
+        "hostLog": "host-pull-guest-arm.log",
+        "home": "<case>/home",
+        "logDir": "<case>/logs"
+      },
+      "expected": {
+        "exitStatus": 0,
+        "stderr": "",
+        "lastLine": "DONE=0\n",
+        "pulled": "STEP22 the arm ran\nDONE=0\n",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/guest-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/guest-arm.log",
+              "<case>/logs/guest-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "rm",
+              "--force",
+              "/mnt/shared/guest-arm.log"
+            ]
+          }
+        ],
+        "pulledFile": "STEP22 the arm ran\nDONE=0\n",
+        "pullStepLog": "",
+        "sharedFileExistsAfterDiscard": true
+      }
+    }
+  ]
+}
