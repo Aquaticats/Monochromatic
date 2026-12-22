@@ -14,6 +14,7 @@ import {
   compareCasts,
   COMPARISON_MASKS,
   DURATION_MASK,
+  FS_ID_MASK,
   LOG_FILE_MASK,
   parseCast,
   PROCESS_MASK,
@@ -117,6 +118,11 @@ function maskCases(): readonly MaskCase[] {
       left: 'worker pid 4321 running',
       right: 'worker PID: 9876 running',
     },
+    {
+      mask: FS_ID_MASK,
+      left: '/proc\tf-fsid_f700000000\truntime\tno fs-uuid: findmnt printed no UUID for this filesystem',
+      right: '/proc\tf-fsid_1b00000000\truntime\tno fs-uuid: findmnt printed no UUID for this filesystem',
+    },
   ];
 }
 
@@ -185,8 +191,9 @@ await describe({
               'duration',
               'version',
               'process',
+              'fs-id',
             ],);
-            expect(COMPARISON_MASKS,).toHaveLength(5,);
+            expect(COMPARISON_MASKS,).toHaveLength(6,);
           },
         },),
         ...maskCases().map(function makeMaskTest(entry,) {
@@ -209,6 +216,38 @@ await describe({
               expect(unmasked.equal,).toBe(false,);
             },
           },);
+        },),
+        it({
+          name: 'masks every filesystem identity mechanism and keeps the mechanism name',
+          fn: async () => {
+            const identities = [
+              'fs-uuid_1234abcd-0000-4000-8000-000000000001',
+              'volume-uuid_1234abcd-0000-4000-8000-000000000002',
+              'volume-serial_0000abcd',
+              'zfs-fsid_6c1a9140005bf82a',
+              'f-fsid_f700000000',
+              'device-number_243',
+            ];
+            const expected = [
+              'fs-uuid_<fs-id>',
+              'volume-uuid_<fs-id>',
+              'volume-serial_<fs-id>',
+              'zfs-fsid_<fs-id>',
+              'f-fsid_<fs-id>',
+              'device-number_<fs-id>',
+            ];
+            for (const [index, identity,] of identities.entries()) {
+              expect(FS_ID_MASK.apply(identity,),).toBe(expected[index],);
+            }
+          },
+        },),
+        it({
+          name: 'leaves lookalike text that is not a filesystem identity alone',
+          fn: async () => {
+            for (const text of ['my-f-fsid_f700000000', 'xfs-uuid_1234', 'f-fsid_', 'F-FSID_f700000000']) {
+              expect(FS_ID_MASK.apply(text,),).toBe(text,);
+            }
+          },
         },),
         it({
           name: 'masks a prompt clock directly after an ANSI style sequence',
