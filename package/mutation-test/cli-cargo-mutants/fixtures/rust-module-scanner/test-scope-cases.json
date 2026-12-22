@@ -1,0 +1,821 @@
+{
+  "schemaVersion": 1,
+  "captureCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "module": "package/mutation-test/cli-cargo-mutants/src/rust-test-scope.ts",
+  "normalizedFields": [
+    "absolute fixture crate directories in rejection messages are replaced by <crate>"
+  ],
+  "reachingModules": [
+    {
+      "name": "follows importers of importers and stops at a cycle",
+      "input": {
+        "importers": [
+          [
+            "a",
+            [
+              "b"
+            ]
+          ],
+          [
+            "b",
+            [
+              "c",
+              "a"
+            ]
+          ],
+          [
+            "c",
+            [
+              "b"
+            ]
+          ]
+        ],
+        "start": [
+          "a"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "a",
+          "b",
+          "c"
+        ]
+      }
+    },
+    {
+      "name": "keeps a module with no importer alone",
+      "input": {
+        "importers": [],
+        "start": [
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "x"
+        ]
+      }
+    },
+    {
+      "name": "preserves start order and appends importers in discovery order",
+      "input": {
+        "importers": [
+          [
+            "a",
+            [
+              "b"
+            ]
+          ],
+          [
+            "x",
+            []
+          ]
+        ],
+        "start": [
+          "a",
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "a",
+          "x",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "keeps one entry when a module imports itself",
+      "input": {
+        "importers": [
+          [
+            "a",
+            [
+              "a"
+            ]
+          ]
+        ],
+        "start": [
+          "a"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "a"
+        ]
+      }
+    }
+  ],
+  "scopeFilterset": [
+    {
+      "name": "selects library tests by an anchored module-path expression and test targets by name",
+      "input": {
+        "scope": {
+          "libraryModules": [
+            "a",
+            "b_c"
+          ],
+          "libraryModuleCount": 9,
+          "testTargets": [
+            "consumer"
+          ],
+          "mutatedModules": [
+            "a"
+          ]
+        }
+      },
+      "outcome": {
+        "ok": true,
+        "value": "(kind(lib) & test(/^(?:a|b_c)::/)) | binary(=consumer)"
+      }
+    },
+    {
+      "name": "selects only a target when no library module is in scope",
+      "input": {
+        "scope": {
+          "libraryModules": [],
+          "libraryModuleCount": 9,
+          "testTargets": [
+            "consumer"
+          ],
+          "mutatedModules": []
+        }
+      },
+      "outcome": {
+        "ok": true,
+        "value": "binary(=consumer)"
+      }
+    },
+    {
+      "name": "returns the empty text when neither module nor target is selected",
+      "input": {
+        "scope": {
+          "libraryModules": [],
+          "libraryModuleCount": 9,
+          "testTargets": [],
+          "mutatedModules": []
+        }
+      },
+      "outcome": {
+        "ok": true,
+        "value": ""
+      }
+    },
+    {
+      "name": "refuses a module name with a closing parenthesis, pipe and call syntax",
+      "input": {
+        "scope": {
+          "libraryModules": [
+            "a)|all()"
+          ],
+          "libraryModuleCount": 1,
+          "testTargets": [],
+          "mutatedModules": []
+        }
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The name a)|all() is not a plain identifier, so it cannot go into a nextest filterset."
+        }
+      }
+    },
+    {
+      "name": "refuses a module name holding a slash",
+      "input": {
+        "scope": {
+          "libraryModules": [
+            "a/b"
+          ],
+          "libraryModuleCount": 1,
+          "testTargets": [],
+          "mutatedModules": []
+        }
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The name a/b is not a plain identifier, so it cannot go into a nextest filterset."
+        }
+      }
+    },
+    {
+      "name": "refuses a module name holding a space",
+      "input": {
+        "scope": {
+          "libraryModules": [
+            "a b"
+          ],
+          "libraryModuleCount": 1,
+          "testTargets": [],
+          "mutatedModules": []
+        }
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The name a b is not a plain identifier, so it cannot go into a nextest filterset."
+        }
+      }
+    },
+    {
+      "name": "refuses an empty module name",
+      "input": {
+        "scope": {
+          "libraryModules": [
+            ""
+          ],
+          "libraryModuleCount": 1,
+          "testTargets": [],
+          "mutatedModules": []
+        }
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The name  is not a plain identifier, so it cannot go into a nextest filterset."
+        }
+      }
+    },
+    {
+      "name": "refuses a module name holding path separators",
+      "input": {
+        "scope": {
+          "libraryModules": [
+            "a::b"
+          ],
+          "libraryModuleCount": 1,
+          "testTargets": [],
+          "mutatedModules": []
+        }
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The name a::b is not a plain identifier, so it cannot go into a nextest filterset."
+        }
+      }
+    },
+    {
+      "name": "refuses a non-ASCII module name",
+      "input": {
+        "scope": {
+          "libraryModules": [
+            "é"
+          ],
+          "libraryModuleCount": 1,
+          "testTargets": [],
+          "mutatedModules": []
+        }
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The name é is not a plain identifier, so it cannot go into a nextest filterset."
+        }
+      }
+    },
+    {
+      "name": "refuses a name holding a hyphen",
+      "input": {
+        "scope": {
+          "libraryModules": [
+            "a-b"
+          ],
+          "libraryModuleCount": 1,
+          "testTargets": [],
+          "mutatedModules": []
+        }
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The name a-b is not a plain identifier, so it cannot go into a nextest filterset."
+        }
+      }
+    },
+    {
+      "name": "refuses a name holding a dot",
+      "input": {
+        "scope": {
+          "libraryModules": [
+            "a.b"
+          ],
+          "libraryModuleCount": 1,
+          "testTargets": [],
+          "mutatedModules": []
+        }
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The name a.b is not a plain identifier, so it cannot go into a nextest filterset."
+        }
+      }
+    },
+    {
+      "name": "refuses a target name holding a space",
+      "input": {
+        "scope": {
+          "libraryModules": [],
+          "libraryModuleCount": 1,
+          "testTargets": [
+            "bad name"
+          ],
+          "mutatedModules": []
+        }
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The name bad name is not a plain identifier, so it cannot go into a nextest filterset."
+        }
+      }
+    },
+    {
+      "name": "accepts a name with letters, digits and underscores and ignores mutated module spelling",
+      "input": {
+        "scope": {
+          "libraryModules": [
+            "A0_z"
+          ],
+          "libraryModuleCount": 1,
+          "testTargets": [
+            "T9_x"
+          ],
+          "mutatedModules": [
+            "bad name"
+          ]
+        }
+      },
+      "outcome": {
+        "ok": true,
+        "value": "(kind(lib) & test(/^(?:A0_z)::/)) | binary(=T9_x)"
+      }
+    }
+  ],
+  "testScope": [
+    {
+      "name": "takes the module itself, its importers at every depth, and the cycle that imports it, and leaves out the rest",
+      "input": {
+        "crate": "crates/scope-crate",
+        "mutatedFiles": [
+          "src/native/target.rs"
+        ],
+        "excludedTestTargets": [
+          "slow_binary"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "cycle_a",
+              "cycle_b",
+              "direct",
+              "grouped",
+              "indirect",
+              "sibling_tests",
+              "target"
+            ],
+            "libraryModuleCount": 9,
+            "testTargets": [
+              "consumer"
+            ],
+            "mutatedModules": [
+              "target"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "includes every test target that refers to a module in scope",
+      "input": {
+        "crate": "crates/scope-crate",
+        "mutatedFiles": [
+          "src/native/target.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "cycle_a",
+              "cycle_b",
+              "direct",
+              "grouped",
+              "indirect",
+              "sibling_tests",
+              "target"
+            ],
+            "libraryModuleCount": 9,
+            "testTargets": [
+              "slow_binary",
+              "consumer"
+            ],
+            "mutatedModules": [
+              "target"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "leaves out every excluded test target",
+      "input": {
+        "crate": "crates/scope-crate",
+        "mutatedFiles": [
+          "src/native/target.rs"
+        ],
+        "excludedTestTargets": [
+          "slow_binary",
+          "consumer"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "cycle_a",
+              "cycle_b",
+              "direct",
+              "grouped",
+              "indirect",
+              "sibling_tests",
+              "target"
+            ],
+            "libraryModuleCount": 9,
+            "testTargets": [],
+            "mutatedModules": [
+              "target"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepts a test target that refers to a module beyond a direct import",
+      "input": {
+        "crate": "crates/scope-crate",
+        "mutatedFiles": [
+          "src/native/unrelated.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "grouped",
+              "unrelated"
+            ],
+            "libraryModuleCount": 9,
+            "testTargets": [
+              "consumer"
+            ],
+            "mutatedModules": [
+              "unrelated"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "unions the scopes of several mutated files",
+      "input": {
+        "crate": "crates/scope-crate",
+        "mutatedFiles": [
+          "src/native/unrelated.rs",
+          "src/native/island.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "grouped",
+              "island",
+              "unrelated"
+            ],
+            "libraryModuleCount": 9,
+            "testTargets": [
+              "consumer"
+            ],
+            "mutatedModules": [
+              "unrelated",
+              "island"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "does not take a module that only mentions the mutated one in a comment or a string",
+      "input": {
+        "crate": "crates/scope-crate",
+        "mutatedFiles": [
+          "src/native/island.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "island"
+            ],
+            "libraryModuleCount": 9,
+            "testTargets": [],
+            "mutatedModules": [
+              "island"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "finds no scope for a file that is not a module of the library",
+      "input": {
+        "crate": "crates/scope-crate",
+        "mutatedFiles": [
+          "src/native/stray.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "finds the file of a module declared inside an inline module, below the inline module directory",
+      "input": {
+        "crate": "crates/inline-cfg-crate",
+        "mutatedFiles": [
+          "src/outer/inner.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "outer",
+              "sibling_tests"
+            ],
+            "libraryModuleCount": 5,
+            "testTargets": [],
+            "mutatedModules": [
+              "outer"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "follows the path of a cfg_attr path attribute to the file that exists",
+      "input": {
+        "crate": "crates/inline-cfg-crate",
+        "mutatedFiles": [
+          "src/a_unix.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "a"
+            ],
+            "libraryModuleCount": 5,
+            "testTargets": [],
+            "mutatedModules": [
+              "a"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "counts both default and cfg_attr files that exist as the same module",
+      "input": {
+        "crate": "crates/inline-cfg-crate",
+        "mutatedFiles": [
+          "src/both_unix.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "both"
+            ],
+            "libraryModuleCount": 5,
+            "testTargets": [],
+            "mutatedModules": [
+              "both"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "is not thrown off by a bracket inside an attribute string",
+      "input": {
+        "crate": "crates/inline-cfg-crate",
+        "mutatedFiles": [
+          "src/bracket.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "bracket"
+            ],
+            "libraryModuleCount": 5,
+            "testTargets": [],
+            "mutatedModules": [
+              "bracket"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "puts a consumer in scope that reaches the mutated module through a glob import of the crate root",
+      "input": {
+        "crate": "crates/glob-import-crate",
+        "mutatedFiles": [
+          "src/a.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "a",
+              "consumer"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [],
+            "mutatedModules": [
+              "a"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "puts a consumer in scope that reaches the mutated module through an item the root re-exports",
+      "input": {
+        "crate": "crates/reexport-crate",
+        "mutatedFiles": [
+          "src/a.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "a",
+              "consumer"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [],
+            "mutatedModules": [
+              "a"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "puts a consumer in scope that reaches the mutated module through an include of a file the scan does not read",
+      "input": {
+        "crate": "crates/include-crate",
+        "mutatedFiles": [
+          "src/a.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "a",
+              "consumer"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [],
+            "mutatedModules": [
+              "a"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "attributes one shared file to every top-level module that declares it",
+      "input": {
+        "crate": "crates/duplicate-file-crate",
+        "mutatedFiles": [
+          "src/shared.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "first",
+              "second"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [],
+            "mutatedModules": [
+              "first",
+              "second"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "follows a nested module declaration for a mutated nested file",
+      "input": {
+        "crate": "crates/nested-declaration-crate",
+        "mutatedFiles": [
+          "src/outer/inner.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "libraryModules": [
+              "outer"
+            ],
+            "libraryModuleCount": 1,
+            "testTargets": [],
+            "mutatedModules": [
+              "outer"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "stops at a declaration cycle while finding a test scope",
+      "input": {
+        "crate": "crates/cycle-crate",
+        "mutatedFiles": [
+          "src/loop_a.rs"
+        ],
+        "excludedTestTargets": []
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Module declarations nest deeper than 64 below <crate>/src/lib.rs; the scan stopped at <crate>/src/loop_a.rs."
+        }
+      }
+    }
+  ]
+}

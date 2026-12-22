@@ -1,0 +1,15 @@
+[package]
+name = "fixture-crate"
+version = "0.1.0"
+
+[lib]
+name = "fixture_lib"
+path = "src/native/lib.rs"
+
+[[test]]
+name = "slow_binary"
+path = "src/native/slow_binary_tests.rs"
+
+[[test]]
+name = "consumer"
+path = "src/native/consumer_tests.rs"
