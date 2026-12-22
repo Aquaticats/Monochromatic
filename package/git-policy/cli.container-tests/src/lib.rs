@@ -1247,3 +1247,29 @@ pub mod gate_manifest_fixture_root;
 /// Gate image repository,
 /// tag lookup and launcher arguments.
 pub mod gate_manifest_image_tag;
+
+/// Gate refusal types and the verification refusal helpers return.
+pub mod gate_arguments_error;
+
+/// Gate and scope caps,
+/// defaults and every refusal check.
+pub mod gate_arguments_caps;
+
+/// Gate command-line splitting,
+/// whole-number and deadline readers,
+/// and caps resolution.
+pub mod gate_arguments;
+
+/// The gate test filter,
+/// unknown option refusal and suite container command words.
+pub mod gate_arguments_test_filter;
+
+/// Gate labels,
+/// local timestamp stamps and unit names.
+pub mod gate_arguments_unit_name;
+
+/// The locked Rust toolchain and Clippy component the gate mounts.
+pub mod gate_arguments_clippy_toolchain;
+
+/// Typed clap arguments for the new gate and check-scope command lines.
+pub mod gate_arguments_clap;
