@@ -87,15 +87,15 @@ pub fn process_numbers_naming(text: &str) -> Vec<i32> {
     // // const entries = await readdir('/proc');
     // ```
     let entries = fs::read_dir("/proc").expect("process table is readable");
-    for entry in entries {
-        // What: `entry` is one directory entry or the error of a vanished read.
+    for listing_entry in entries {
+        // What: `read_entry` is one directory entry or the error of a vanished read.
         // Why:  A failed listing entry is a vanished process, which this look steps over.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // // for (const entry of entries) { ... }
         // ```
-        let entry = match entry {
+        let read_entry = match listing_entry {
             Ok(entry) => entry,
             Err(error) if is_missing_process_error(&error) => continue,
             Err(error) => panic!("process table entry could not be read: {error}"),
@@ -107,7 +107,7 @@ pub fn process_numbers_naming(text: &str) -> Vec<i32> {
         // ```ts
         // // const name = entry.fileName().toString();
         // ```
-        let name: String = entry.file_name().to_string_lossy().into_owned();
+        let name: String = read_entry.file_name().to_string_lossy().into_owned();
         // What: parses the process number or skips a non-process entry.
         // Why:  `/proc` also holds files such as `cpuinfo`.
         //
