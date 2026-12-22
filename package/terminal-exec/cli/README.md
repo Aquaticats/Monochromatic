@@ -9,6 +9,66 @@ It also reads KDE's `kdeglobals` as a fallback.
 On Windows,
 detects Windows Terminal or falls back to `cmd.exe`.
 
+## What it does
+
+The recordings use invented desktop entries under `~/.local/share/applications`
+and labelled stand-in terminals named Ember and Northstar under `~/stand-ins`,
+which only print the arguments they receive.
+Each recording makes its stand-in executable from its `.bashrc` sample before the first prompt.
+
+Open the terminal emulator that KDE names in `kdeglobals`,
+passing the title,
+working directory,
+hold flag and command from the command line:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/kde-default-terminal.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/kde-default-terminal-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/kde-default-terminal-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/kde-default-terminal-still-light.svg">
+<img src="asset/readme/kde-default-terminal-animated-light.svg" width="1024" height="662" alt="Terminal recording: terminal-exec reads kdeglobals, selects the Ember stand-in terminal named there, and prints the title, directory, hold flag and command it passed to it.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+An explicit entry in `xdg-terminals.list` takes priority over the KDE default.
+The second recording types `xdg-terminal-exec`,
+the other name the package installs for the same launcher:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/explicit-terminal-list.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/explicit-terminal-list-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/explicit-terminal-list-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/explicit-terminal-list-still-light.svg">
+<img src="asset/readme/explicit-terminal-list-animated-light.svg" width="1024" height="596" alt="Terminal recording: terminal-exec shows xdg-terminals.list naming Northstar while kdeglobals names Ember, then xdg-terminal-exec runs bash -l in the Northstar stand-in terminal.">
+</picture>
+</a>
+
+With neither configuration file naming a terminal,
+the launcher scans installed desktop entries for `TerminalEmulator`:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/terminal-exec/cli/asset/readme/fallback-terminal-scan.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fallback-terminal-scan-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fallback-terminal-scan-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fallback-terminal-scan-still-light.svg">
+<img src="asset/readme/fallback-terminal-scan-animated-light.svg" width="1024" height="596" alt="Terminal recording: with no terminal configuration, terminal-exec scans the installed desktop entries, skips the office application, and runs echo in the Ember stand-in terminal with its default -e flag.">
+</picture>
+</a>
+
+**Known issue**:
+the line that starts with `logger file sink:` is an internal notice.
+It appears at each run in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+**Known issue**:
+when no terminal emulator is installed or configured,
+the launcher prints a Node.js stack trace instead of a short diagnostic
+([issue 7220](https://github.com/Aquaticats/Monochromatic/issues/7220)).
+
 ## Motivation
 
 On Plasma,
