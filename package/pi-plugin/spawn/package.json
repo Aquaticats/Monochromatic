@@ -4,7 +4,7 @@
   "description": "Visible child Pi session spawner with automatic parent result forwarding.",
   "type": "module",
   "private": true,
-  "version": "0.0.94",
+  "version": "0.0.95",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -32,6 +32,7 @@
   },
   "dependencies": {
     "@monochromatic-dev/agent-harness-shared-agent-spawn": "workspace:*",
+    "@monochromatic-dev/agent-harness-shared-config-file": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-session-discovery": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-text-scan": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
