@@ -51,7 +51,8 @@ use crate::concurrent_catalog_scenario_outcome::{
 use crate::concurrent_catalog_scenario_types::Expectations;
 /// Import the marker wait result word type.
 /// What:
-///     `MarkerWait` has `Marker`, `Settled` and `Timeout` variants,
+///     `MarkerWait` has `Marker`,
+/// `Settled` and `Timeout` variants,
 ///     matching the preparation marker wait outcomes.
 /// Why:
 ///     Arrival entries carry the same three words without defining a second copy.
@@ -75,7 +76,9 @@ use crate::concurrent_leftovers_barrier::MarkerWait;
 use crate::concurrent_report_ledger_model::AttemptRecord;
 /// Import the adjacent-edit content records and labels.
 /// What:
-///     `AdjacentEditContent`, `AdjacentPlacement`, `SHARED_PATH`,
+///     `AdjacentEditContent`,
+/// `AdjacentPlacement`,
+/// `SHARED_PATH`,
 ///     `FIRST_AGENT_LABEL` and `SECOND_AGENT_LABEL` describe both agents' intended text.
 /// Why:
 ///     The expectations compare captured bytes and the branch tip with the same intended content.

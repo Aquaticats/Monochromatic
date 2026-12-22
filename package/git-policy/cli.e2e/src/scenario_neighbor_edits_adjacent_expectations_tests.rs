@@ -10,8 +10,10 @@
 
 /// Import the production expectations and typed integration trait under test.
 /// What:
-///     `adjacent_expectations`, `prepared_content_expectation`,
-///     `PreparedBarrierExpectations`, `PreparedArrivalEntry` and `AdjacentRun`
+///     `adjacent_expectations`,
+/// `prepared_content_expectation`,
+///     `PreparedBarrierExpectations`,
+/// `PreparedArrivalEntry` and `AdjacentRun`
 ///     are this module's public surface.
 /// Why:
 ///     The captured cases call the same operations the parent will connect to the preparation module.
@@ -42,7 +44,8 @@ use super::{
 use crate::commit_invariants_observation::ExpectationObservation;
 /// Import the marker wait outcome words.
 /// What:
-///     `MarkerWait` has `Marker`, `Settled` and `Timeout` variants.
+///     `MarkerWait` has `Marker`,
+/// `Settled` and `Timeout` variants.
 /// Why:
 ///     Fixture arrival words map to this enum carried by `PreparedArrivalEntry`.
 ///
@@ -65,11 +68,14 @@ use crate::concurrent_leftovers_barrier::MarkerWait;
 use crate::concurrent_report_ledger_model::AttemptRecord;
 /// Import the adjacent content types and agent labels.
 /// What:
-///     `AdjacentEditContent`, `AdjacentPlacement`,
-///     `FIRST_AGENT_LABEL`, `SECOND_AGENT_LABEL` and `SHARED_PATH`
+///     `AdjacentEditContent`,
+/// `AdjacentPlacement`,
+///     `FIRST_AGENT_LABEL`,
+/// `SECOND_AGENT_LABEL` and `SHARED_PATH`
 ///     describe the intended content the checks must receive.
 /// Why:
-///     The spy verifies the exact labels, path and intended text handed to the preparation helper.
+///     The spy verifies the exact labels,
+/// path and intended text handed to the preparation helper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

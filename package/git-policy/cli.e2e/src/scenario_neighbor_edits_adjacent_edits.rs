@@ -184,7 +184,8 @@ impl AdjacentPlacement {
     /// What:
     ///  Return the TypeScript placement word.
     /// Why:
-    ///  Failure details and fixtures print `after`, `before` or `insert`.
+    ///  Failure details and fixtures print `after`,
+    ///  `before` or `insert`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

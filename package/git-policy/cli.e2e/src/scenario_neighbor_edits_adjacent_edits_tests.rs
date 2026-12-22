@@ -11,7 +11,9 @@
 
 /// Import the production content operations and constants under test.
 /// What:
-///     `adjacent_edit_content`, `apply_first_line_edit`, `apply_second_line_edit`,
+///     `adjacent_edit_content`,
+/// `apply_first_line_edit`,
+/// `apply_second_line_edit`,
 ///     the placement enum and the captured constants are the module's public API.
 /// Why:
 ///     The TypeScript unit cases and direct fixture rows call these exact operations.
@@ -431,7 +433,8 @@ fn assert_edit_result(
 }
 
 /// What:
-///  Check constants, placement words and fixture metadata against the capture.
+///  Check constants,
+///  placement words and fixture metadata against the capture.
 /// Why:
 ///  Shared labels and bounds drive seeded draws and reported detail strings.
 ///
@@ -701,7 +704,8 @@ fn apply_first_line_edit_matches_captured_cases() {
 /// What:
 ///  Check every captured direct second-agent edit call.
 /// Why:
-///  After, before and insert placements and their rejected indexes must match the capture.
+///  After,
+///  before and insert placements and their rejected indexes must match the capture.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
