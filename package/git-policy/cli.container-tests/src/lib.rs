@@ -2981,3 +2981,36 @@ pub mod split_rust_source_paths_placement_facts;
 /// Why:
 ///  One import reaches every reusable record and function this group ported.
 pub mod split_rust_source_paths;
+
+/// What:
+///  The program package names a lifted package may not depend on.
+/// Why:
+///  Lifted package manifests and files are checked against names read from the
+///  program's own manifest and the plan's folded list.
+pub mod split_package_contents_program_packages;
+
+/// What:
+///  The page,
+///  task file,
+///  dependency checks and program path check of one lifted package.
+/// Why:
+///  Step ten of the crate split asks these package facts of every lift.
+pub mod split_package_contents_package_facts;
+
+/// What:
+///  How many Rust sources one lifted library's package holds.
+/// Why:
+///  A lift that wrote no source of its own is not done.
+pub mod split_package_contents_package_source_count;
+
+/// What:
+///  One sentence for each lifted package fact that does not hold.
+/// Why:
+///  Round lines print every package fault in one stable order.
+pub mod split_package_contents_why_package_falls_short;
+
+/// What:
+///  The public facade of the split package contents readers.
+/// Why:
+///  One import reaches every record and function this group ported.
+pub mod split_package_contents;
