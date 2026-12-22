@@ -1,12 +1,15 @@
 # Split program dependencies reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 Captured from the live TypeScript implementation for issue 6360.
-Open: the Rust port under `src/split_program_dependencies*` and its planted-defect proof.
+Open:
+the Rust port under `src/split_program_dependencies*` and its planted-defect proof.
 
 ## Boundary and revision
 
-The capture ran from source commit `dd1ed45fcae`, whose parent includes
+The capture ran from source commit `dd1ed45fcae`,
+whose parent includes
 `d941dd868e8`.
 The assigned TypeScript modules under `package/git-policy/cli/bin/` are:
 

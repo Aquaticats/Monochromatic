@@ -1,6 +1,7 @@
 # Reproducing the split program dependencies fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 The capture ran from the repository root at source commit
 `dd1ed45fcae` with Node `v26.15.1`.
 

@@ -25,7 +25,8 @@ pub mod split_program_dependencies_round_thirteen_cases;
 /// The round thirteen dependency shape cases.
 pub mod split_program_dependencies_round_thirteen_shape_cases;
 
-/// The list, refusal and direct tree cases.
+/// The list,
+/// refusal and direct tree cases.
 pub mod split_program_dependencies_round_thirteen_list_and_extra_cases;
 
 /// Direct vectors for the public helper functions.
