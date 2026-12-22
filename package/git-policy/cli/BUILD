@@ -444,9 +444,10 @@ run_shell_command(
 adhoc_tool(
     name="native.lock.check",
     runnable="//:cargo",
-    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "check_tool_locks", "--"],
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "package/git-policy/cli.container-tests/Cargo.toml", "--bin", "check_tool_locks", "--"],
     execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
-    workdir=".",
+    # The recorded manifest paths start at the checkout root.
+    workdir="/",
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",

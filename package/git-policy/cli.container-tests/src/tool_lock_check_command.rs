@@ -285,7 +285,7 @@ pub struct CargoMetadataOutcome {
     /// or minus one when the run timed out or never exited.
     pub status: i32,
     /// Cargo's first error line cut to the report width,
-    /// empty when absent,
+    /// the operating system's error when the run failed,
     /// or the deadline sentence.
     pub detail: String,
 }
@@ -322,6 +322,11 @@ pub fn cargo_metadata_with(
     let status: i32 = if run.timed_out { -1 } else { run.status };
     let detail: String = if run.timed_out {
         String::from("the run was still going at its deadline")
+    } else if let Some(problem) = run.problem {
+        format!(
+            "Could not run {program} metadata in {} ({problem}). Check the directory and {program} on PATH.",
+            directory.display()
+        )
     } else {
         first_error_line(run.stderr.as_str())
     };

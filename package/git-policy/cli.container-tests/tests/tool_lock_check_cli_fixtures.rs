@@ -267,13 +267,24 @@ fn run_case(
         String::from_utf8_lossy(&output.stdout).as_ref(),
         root_text.as_str(),
     );
-    assert_eq!(
-        stdout,
-        expected["stdout"]
-            .as_str()
-            .expect("expected stdout is text"),
-        "{id}: stdout"
-    );
+    let original: &str = expected["stdout"].as_str().expect("expected stdout is text");
+    // TypeScript lost the operating system's reason in these reports.
+    // Keep its recorded lines intact and require just the missing detail on the failed one.
+    let expected_stdout: String = if let Some(directory) = match id {
+        "reports-start-failure-for-missing-directory" => Some("missingdir"),
+        "reports-start-failure-when-cargo-is-absent" => Some("a"),
+        _ => None,
+    } {
+        let problem: std::io::Error = std::fs::metadata(fixture.join("missingdir"))
+            .expect_err("missing directory control");
+        let detail: String = format!(
+            "Could not run cargo metadata in <fixture>/repo/{directory} ({problem}). Check the directory and cargo on PATH."
+        );
+        original.replace(&format!("-1 {directory} \n"), &format!("-1 {directory} {detail}\n"))
+    } else {
+        original.to_owned()
+    };
+    assert_eq!(stdout, expected_stdout, "{id}: stdout");
     let stderr: String = normalized_text(
         String::from_utf8_lossy(&output.stderr).as_ref(),
         root_text.as_str(),
