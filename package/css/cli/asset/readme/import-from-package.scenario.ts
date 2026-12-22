@@ -21,7 +21,7 @@ const PROMPT = 'recorder@recording:~$ ';
 const scenario: Scenario = {
   name: 'import-from-package',
   title: 'build-css imports CSS from a package through its exports map',
-  columns: 80,
+  columns: 61,
   rows: 29,
   sampleFiles: [
     {

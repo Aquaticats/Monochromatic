@@ -33,7 +33,7 @@ and expand mixins:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/import-from-package-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/import-from-package-still-light.svg">
-<img src="asset/readme/import-from-package-animated-light.svg" width="824" height="662" alt="Terminal recording: build-css imports CSS from a package through its exports map, keeps the layer condition, expands mixins, and cat shows the bundle.">
+<img src="asset/readme/import-from-package-animated-light.svg" width="634" height="662" alt="Terminal recording: build-css imports CSS from a package through its exports map, keeps the layer condition, expands mixins, and cat shows the bundle.">
 </picture>
 </a>
 
@@ -44,7 +44,7 @@ A circular mixin reference is refused with the chain that names it:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/circular-mixin-error-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/circular-mixin-error-still-light.svg">
-<img src="asset/readme/circular-mixin-error-animated-light.svg" width="924" height="684" alt="Terminal recording: build-css refuses a circular mixin reference after printing part of its minified source, then the error message names the chain --a -&gt; --b -&gt; --a.">
+<img src="asset/readme/circular-mixin-error-animated-light.svg" width="844" height="684" alt="Terminal recording: build-css refuses a circular mixin reference after printing part of its minified source, then the error message names the chain --a -&gt; --b -&gt; --a.">
 </picture>
 </a>
 

@@ -20,7 +20,7 @@ const PROMPT = 'recorder@recording:~$ ';
 const scenario: Scenario = {
   name: 'circular-mixin-error',
   title: 'build-css refuses a circular mixin reference and names the chain',
-  columns: 90,
+  columns: 82,
   rows: 30,
   sampleFiles: [
     {
