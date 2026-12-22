@@ -593,3 +593,19 @@ These checks cite no owner acceptance of the implementation.
 [publication135]: https://github.com/Aquaticats/Monochromatic/actions/runs/51066014885
 [installed7162]: https://github.com/Aquaticats/Monochromatic/issues/7162#issuecomment-7952643845
 [installed7196]: https://github.com/Aquaticats/Monochromatic/issues/7196#issuecomment-7952691001
+
+## Retrying unrelated removals at 2026-12-22T09:46:02-05:00
+
+Codex compared the installed service's work records for merges `1593024d695` and `aac0bc75d77`
+with the removal notices in their command logs.
+Each merge introduced one new removal.
+Each named the same nine unrelated worktrees again.
+Codex checked their registrations and paths after both attempts.
+All nine still stood.
+The service completed both records even though the retained worktrees stayed busy.
+The [ordinary retries][repeated6387] establish that a subsequent landing reconsiders a retained slot.
+They do not establish why those paths remained busy.
+That separate investigation belongs to [issue 7183](https://github.com/Aquaticats/Monochromatic/issues/7183).
+This record cites no owner acceptance of the implementation.
+
+[repeated6387]: https://github.com/Aquaticats/Monochromatic/issues/6387#issuecomment-7953244300

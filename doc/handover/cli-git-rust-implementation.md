@@ -61,9 +61,8 @@ The self-contained Rust image passed all three seeds with 37 passing and two ski
 Check the remaining imports and map each test to its Rust counterpart before retiring the reference.
 Check every other caller against the current graph and both sets of fixtures before its old source goes.
 Keep the separate mutation campaign hold and native platform holds.
-The Rust runners and fixture checks in `747ca53425c` still need the concrete command bindings.
-The placement and source readers are on main through `d941dd868e8`.
-Finish the dependent rounds and bind them to the existing command.
+The Rust trace, placement, cycle, performance and concurrent commands reached main in `0b697af5a5f`.
+Finish checking the remaining command bindings against the programs their callers run.
 The integrated workload families in `d2cc40ed300` use a shared client and process tracker.
 The rebuilt Git image passed all three seeds in both languages.
 Each checker reproduced the findings in all 111 observations from the other consumer.
@@ -108,8 +107,8 @@ including the line endings in the recorded manifests.
   The [recovery checks][retries] cover the rewound merge,
   queued removal,
   mount reply and prepared pointer.
-  The [installed checks][repairs] used disposable repositories for issues 6387 and 7155.
-  Check an ordinary project occurrence before closing either issue.
+  The [installed checks][repairs] used a disposable repository for issue 7155.
+  Check an ordinary project occurrence before closing it.
   The installed release records ignored entries for issue 7159.
   Check ordinary use with caller-specific exclusions.
   The [held backup push](https://github.com/Aquaticats/Monochromatic/issues/7160) reached a live Pi cleanup.
