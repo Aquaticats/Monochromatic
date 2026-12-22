@@ -584,6 +584,61 @@
       }
     },
     {
+      "id": "judge-commit-factor-over-bound",
+      "operation": "judge",
+      "input": [
+        {
+          "scenario": "commit-service",
+          "kind": "commit",
+          "direct": {
+            "median": 3000,
+            "p95": 3000,
+            "medianAbsoluteDeviation": 0
+          },
+          "wrapped": {
+            "median": 9001,
+            "p95": 9001,
+            "medianAbsoluteDeviation": 0
+          },
+          "addedMedianMilliseconds": 6001,
+          "addedP95Milliseconds": 6001,
+          "pairedDelta": {
+            "median": 6001,
+            "p95": 6001,
+            "maximum": 6001
+          },
+          "pairedRounds": [
+            {
+              "round": 0,
+              "direct": 3000,
+              "wrapped": 9001
+            }
+          ],
+          "rawDirect": [
+            3000
+          ],
+          "rawWrapped": [
+            9001
+          ],
+          "rawPairedDeltas": [
+            6001
+          ]
+        }
+      ],
+      "expected": {
+        "value": [
+          {
+            "scenario": "commit-service",
+            "statistic": "paired commit delta",
+            "value": 6001,
+            "limit": 6000,
+            "round": 0,
+            "nativeMilliseconds": 3000
+          }
+        ]
+      }
+    },
+    {
       "id": "judge-commit-over-floor-under-factor",
       "operation": "judge",
       "input": [
