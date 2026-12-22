@@ -1024,3 +1024,62 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// Paths,
+/// names and bounds shared by the service-manager proofs.
+pub mod service_manager_proof_constants;
+
+/// The refusal type of the service-manager proof commands.
+pub mod service_manager_proof_error;
+
+/// Typed machine records and the injected container identity.
+pub mod service_manager_proof_machine_types;
+
+/// The command execution seam and shared bounded runner.
+pub mod service_manager_proof_command_runner;
+
+/// The explicit proof context holding effects and accepted machines.
+pub mod service_manager_proof_context;
+
+/// Starting and provisioning the disposable proof container.
+pub mod service_manager_proof_machine;
+
+/// The earlier release's service unit text.
+pub mod service_manager_proof_unit_text;
+
+/// The worktree script and background caller lines.
+pub mod service_manager_proof_worktrees;
+
+/// The desktop stand-in,
+/// its state and the manager reload records.
+pub mod service_manager_proof_desktop;
+
+/// The pair readers of both proof command lines.
+pub mod service_manager_proof_options;
+
+/// Clap-backed raw argument collection for the proof entries.
+pub mod service_manager_proof_cli;
+
+/// The install proof's status,
+/// failed-unit and journal readers.
+pub mod service_manager_proof_install_answers;
+
+/// The reload scenario's commit,
+/// desktop-reading and caller steps.
+pub mod service_manager_proof_scenario_steps;
+
+/// The fixture's planted manager-wide reload.
+pub mod service_manager_proof_planted_reload;
+
+/// One arm of the reload proof's scenario.
+pub mod service_manager_proof_scenario;
+
+/// The install proof's commit,
+/// worktree and wrapper steps.
+pub mod service_manager_proof_install_parts;
+
+/// The install proof's steps and judgement.
+pub mod service_manager_proof_install_proof;
+
+/// The reload proof's arm runner and verdict.
+pub mod service_manager_proof_run;
