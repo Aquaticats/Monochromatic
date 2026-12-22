@@ -469,7 +469,7 @@ fn fuzz_controls_executable_runner_prints_copy_refusal_through_buffered_output()
     assert!(matches!(error, FuzzControlsExecutableError::Planted { .. }));
     assert!(output.stdout.is_empty(), "no stdout line before copy succeeds");
     // What: `expected_count` is the number of wrapper snapshot entries plus own cli.fuzz inputs.
-    // Why:  The refusal sentence counts every missing entry from the tested tables.
+    // Why:  An older source-only caller lacking verification inputs keeps the former refusal count.
     //
     // In TS you'd write (pseudocode):
     // ```ts

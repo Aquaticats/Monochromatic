@@ -43,7 +43,7 @@ use tempfile::{
     TempDir,
 };
 
-const CRATE_ENTRIES: [(&str, &[&str]); 12] = [
+const CRATE_ENTRIES: [(&str, &[&str]); 16] = [
     ("git-policy/cli", &[".config", "Cargo.toml", "Cargo.lock", "README.md", "SPEC.md", "clippy.toml", "e2e", "layout-allow-list", "layout-placement", "src"]),
     ("disposable-test-folders/core-rust", &["Cargo.toml", "Cargo.lock", "README.md", "src"]),
     ("jsonc-edit/core-rust", &["Cargo.toml", "Cargo.lock", "src", "fixtures"]),
@@ -56,6 +56,10 @@ const CRATE_ENTRIES: [(&str, &[&str]); 12] = [
     ("forbidden-strings/core", &["Cargo.toml", "Cargo.lock", "src"]),
     ("linter/monochromatic-lint", &["Cargo.toml", "Cargo.lock", "src"]),
     ("zfs/request-to-openzfs-kernel-device", &["Cargo.toml", "Cargo.lock", "src"]),
+    ("git-policy/cli.container-tests", &["Cargo.toml", "Cargo.lock", "src"]),
+    ("git-policy/cli.e2e", &["Cargo.toml", "Cargo.lock", "src", "fixtures/concurrent-commit-suite/current-service/catalog.json"]),
+    ("git-policy/cli.mutation", &["Cargo.toml", "Cargo.lock", "src"]),
+    ("mutation-test/cli-cargo-mutants", &["Cargo.toml", "Cargo.lock", "src"]),
 ];
 const DIRECTORY_ENTRIES: [&str; 7] = [
     ".config",

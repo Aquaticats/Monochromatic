@@ -15,9 +15,12 @@
 
 use git_policy_cli_container_tests::fuzz_command_base_image::{
     FixedBaseImageLoader,
+    FuzzBaseImage,
     detect_cachyos_level,
     resolve_base_image,
 };
+use git_policy_cli_container_tests::fuzz_command_bounds::fuzz_command_bounds;
+use git_policy_cli_container_tests::fuzz_command_build::build_instrumented_targets;
 use git_policy_cli_container_tests::fuzz_command_containerfile::{
     build_image_containerfile_text,
     run_image_containerfile_text,
@@ -35,14 +38,22 @@ use git_policy_cli_container_tests::fuzz_command_process::{
 };
 use git_policy_cli_container_tests::fuzz_command_run::executed_units_in;
 use git_policy_cli_container_tests::fuzz_command_runtime::FuzzCommandRuntime;
+use git_policy_cli_container_tests::fuzz_options_images::FuzzImages;
+use git_policy_cli_container_tests::fuzz_verification_inputs::VERIFICATION_CRATE_ENTRIES;
 use crate::fuzz_command_support::normalize::normalize_stream_ending;
 use crate::fuzz_command_support::{
+    DisposableProject,
+    StandInNextestSnapshot,
     environment_for,
     load_fixture,
     make_project,
 };
 use serde_json::Value;
-use std::path::Path;
+use std::fs;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 #[test]
 fn executed_units_matches_captured_cases() {
@@ -201,4 +212,88 @@ fn base_image_resolution_refuses_non_x64_without_alpine_variant() {
 fn normalized_stream_helpers_keep_expected_edges() {
     assert_eq!(normalize_stream_ending("line\n\n"), "line");
     assert_eq!(normalize_stream_ending(""), "");
+}
+
+/// What:
+///  `build_context_for` runs the real context preparation and build orchestration with fixture stand-ins.
+/// Why:
+///  The test reads the build context after the runner prepared it and before any cleanup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = await buildInstrumentedTargets({ source, context, evidence, ... });
+/// ```
+fn build_context_for(project: &DisposableProject) -> (PathBuf, Result<(), FuzzCommandError>) {
+    let environment = environment_for(project, &Value::Null);
+    let mut output = BufferedOutput::default();
+    let mut runtime = FuzzCommandRuntime {
+        environment: &environment,
+        working_directory: project.source.as_path(),
+        output: &mut output,
+    };
+    let context: PathBuf = project.root.join("context");
+    let evidence: PathBuf = project.root.join("evidence");
+    fs::create_dir_all(context.as_path()).expect("build context exists");
+    fs::create_dir_all(evidence.as_path()).expect("build evidence exists");
+    let base = FuzzBaseImage {
+        image: String::from("docker.io/cachyos/cachyos-v4:latest"),
+        id: String::from("fixture-id"),
+        build_arguments: Vec::<String>::new(),
+    };
+    let images = FuzzImages {
+        build_image: String::from("localhost/git-policy-cli-fuzz-build:fixture"),
+        run_image: String::from("localhost/git-policy-cli-fuzz-run:fixture"),
+    };
+    let bounds = fuzz_command_bounds(&environment);
+    let snapshot = StandInNextestSnapshot;
+    let result = build_instrumented_targets(
+        &mut runtime,
+        project.source.as_path(),
+        context.as_path(),
+        evidence.as_path(),
+        "/fixture/rust-sysroot",
+        &base,
+        &images,
+        &bounds,
+        &snapshot,
+    );
+    return (context, result);
+}
+
+#[test]
+fn build_context_copies_the_verification_reader_crates() {
+    let project = make_project("build-context-verification");
+    let (context, result) = build_context_for(&project);
+    result.expect("fixture build context prepares and builds with stand-ins");
+    for crate_entry in VERIFICATION_CRATE_ENTRIES {
+        for name in crate_entry.names {
+            let copied: PathBuf = context
+                .join("package")
+                .join(crate_entry.crate_folder)
+                .join(name);
+            assert!(copied.exists(), "build context copied {}", copied.display());
+        }
+    }
+}
+
+#[test]
+fn build_context_refuses_a_missing_verification_compile_asset() {
+    let project = make_project("build-context-missing-verification");
+    let missing: PathBuf = project
+        .root
+        .join("package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service/catalog.json");
+    fs::remove_file(missing.as_path()).expect("fixture verification asset is removed");
+    let (context, result) = build_context_for(&project);
+    let error = match result {
+        Err(caught) => caught,
+        Ok(()) => panic!("missing verification asset must refuse context preparation"),
+    };
+    assert_eq!(error.name(), "NativeVerificationError");
+    assert_eq!(
+        error.message(),
+        format!(
+            "Copying 1 snapshot entries into {} failed.",
+            context.to_string_lossy()
+        )
+    );
 }

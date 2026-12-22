@@ -1,6 +1,9 @@
 //! What:
 //!  The repository inputs `planted-controls.ts` copies into its fresh disposable repository copy.
-//!  The list holds the wrapper snapshot entries plus the cli.fuzz manifest, lock, src, fuzz_targets and seed.
+//!  The list holds the wrapper and verification snapshot entries plus the cli.fuzz manifest,
+//!  lock,
+//!  src,
+//!  fuzz_targets and seed.
 //! Why:
 //!  Every plant edits a module inside that copy and runs nextest against the copied sidecar,
 //!  so a missing input would make every plant unobservable.
@@ -25,9 +28,9 @@ use crate::fuzz_options_inputs::{
     SnapshotEntry,
 };
 /// What:
-///  `wrapper_snapshot_entries` lists every crate entry a wrapper snapshot copies.
+///  `wrapper_snapshot_entries` lists every wrapper crate entry a shared snapshot copies.
 /// Why:
-///  A planted copy needs the same wrapper crates the fuzz sidecar compiles against.
+///  A planted copy keeps the ordinary wrapper entries before adding the verification crates.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -35,7 +38,18 @@ use crate::fuzz_options_inputs::{
 /// ```
 use crate::fuzz_options_snapshot::wrapper_snapshot_entries;
 /// What:
-///  `copy_tree` copies files, folders and verbatim symlinks with typed failures.
+///  `verification_snapshot_entries` lists every verification-reader crate entry a fuzz snapshot copies.
+/// Why:
+///  A planted copy needs the crates the fuzz sidecar compiles against.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { verificationSnapshotEntries } from './fuzz-verification-inputs.ts';
+/// ```
+use crate::fuzz_verification_inputs::verification_snapshot_entries;
+/// What:
+///  `copy_tree` copies files,
+///  folders and verbatim symlinks with typed failures.
 /// Why:
 ///  The TypeScript snapshot copy keeps relative symlinks as links inside the copy.
 ///
@@ -61,7 +75,9 @@ use std::path::{
 /// What:
 ///  `OWN_INPUTS` lists the five cli.fuzz paths planted-controls copies itself.
 /// Why:
-///  The TypeScript `ownInputs` names the fuzz sidecar manifest, lock, sources,
+///  The TypeScript `ownInputs` names the fuzz sidecar manifest,
+///  lock,
+///  sources,
 ///  targets and seed corpus in that order.
 ///
 /// In TS you'd write (pseudocode):
@@ -190,10 +206,59 @@ pub fn own_input_entries(
 }
 
 /// What:
-///  `copy_planted_inputs` copies the wrapper snapshot entries and then the five own inputs into a fresh copy.
-///  It counts every failed copy before refusing, matching `copySnapshotEntries`.
+///  `failed_copy_count` copies every supplied entry and counts the ones whose copy failed.
 /// Why:
-///  The planted run must start from a complete repository-shaped copy.
+///  Each copy batch attempts every entry before one refusal reports its failed count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function failedCopyCount(entries) {
+///   let failed = 0;
+///   for (const entry of entries) { try { cpSync(entry.from, entry.to, entry.options); } catch { failed += 1; } }
+///   return failed;
+/// }
+/// ```
+fn failed_copy_count(entries: &[SnapshotEntry]) -> usize {
+    // What: `failed` counts entries whose copy failed.
+    // Why:  Every entry is attempted before one refusal names the count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let failed = 0;
+    // ```
+    let mut failed: usize = 0;
+    for entry in entries {
+        // What: Copy one entry keeping relative symlinks verbatim.
+        // Why:  The snapshot's `uses/` links must resolve inside the copy.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { await cp(entry.from, entry.to, { recursive: true, verbatimSymlinks: true }); }
+        // catch { failed += 1; }
+        // ```
+        if copy_tree(&entry.from, &entry.to, true).is_err() {
+            failed += 1;
+        }
+    }
+    // What: Return how many entries failed to copy.
+    // Why:  The caller turns the non-zero count into the typed snapshot refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return failed;
+    // ```
+    return failed;
+}
+
+/// What:
+///  `copy_planted_inputs` copies the wrapper snapshot entries and five own inputs,
+///  then the verification-reader snapshot entries,
+///  into a fresh copy.
+///  It counts every failed copy in each batch before refusing,
+///  matching `copySnapshotEntries`.
+/// Why:
+///  The planted run must start from a complete repository-shaped copy,
+///  while an older caller whose existing inputs are missing keeps the former refusal count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -201,13 +266,14 @@ pub fn own_input_entries(
 ///   context: root,
 ///   entries: [...wrapperSnapshotEntries({ context: root }), ...ownInputs.map(...)],
 /// });
+/// await copySnapshotEntries({ context: root, entries: verificationSnapshotEntries({ packageRoot, context: root }) });
 /// ```
 pub fn copy_planted_inputs(
     repository: &Path,
     context: &Path,
 ) -> Result<(), FuzzInputsError> {
-    // What: `package_root` is the folder holding every wrapper crate folder.
-    // Why:  `wrapper_snapshot_entries` resolves each crate path under package.
+    // What: `package_root` is the folder holding every wrapper and verification crate folder.
+    // Why:  The entry builders resolve each crate path under package.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -231,28 +297,15 @@ pub fn copy_planted_inputs(
     // entries.push(...ownEntries);
     // ```
     entries.extend(own_input_entries(repository, context));
-    // What: `failed` counts entries whose copy failed.
-    // Why:  Every entry is attempted before one refusal names the count.
+    // What: Count failed copies among the existing wrapper and own inputs.
+    // Why:  An older caller with missing existing inputs keeps its former refusal count.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let failed = 0;
+    // const failed = failedCopyCount(entries);
     // ```
-    let mut failed: usize = 0;
-    for entry in &entries {
-        // What: Copy one entry keeping relative symlinks verbatim.
-        // Why:  The snapshot's `uses/` links must resolve inside the copy.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // try { await cp(entry.from, entry.to, { recursive: true, verbatimSymlinks: true }); }
-        // catch { failed += 1; }
-        // ```
-        if copy_tree(&entry.from, &entry.to, true).is_err() {
-            failed += 1;
-        }
-    }
-    if failed > 0 {
+    let existing_failed: usize = failed_copy_count(entries.as_slice());
+    if existing_failed > 0 {
         // What: Return the typed snapshot refusal naming count and context.
         // Why:  The TypeScript copySnapshotEntries throws this same sentence.
         //
@@ -261,7 +314,37 @@ pub fn copy_planted_inputs(
         // throw new NativeVerificationError(`Copying ${failed} snapshot entries into ${context} failed.`);
         // ```
         return Err(FuzzInputsError::SnapshotEntriesFailed {
-            count: failed,
+            count: existing_failed,
+            context: context.to_path_buf(),
+        });
+    }
+    // What: `verification_entries` lists the verification-reader crate entries.
+    // Why:  The planted build compiles those crates and their compile-time assets too.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verificationEntries = verificationSnapshotEntries({ packageRoot, context });
+    // ```
+    let verification_entries: Vec<SnapshotEntry> =
+        verification_snapshot_entries(package_root.as_path(), context);
+    // What: Count failed copies among the verification-reader entries.
+    // Why:  Every missing verification crate or asset becomes the same typed refusal.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const verificationFailed = failedCopyCount(verificationEntries);
+    // ```
+    let verification_failed: usize = failed_copy_count(verification_entries.as_slice());
+    if verification_failed > 0 {
+        // What: Return the typed snapshot refusal naming the verification failure count.
+        // Why:  A missing verification crate or compile asset must refuse rather than build later.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new NativeVerificationError(`Copying ${verificationFailed} snapshot entries into ${context} failed.`);
+        // ```
+        return Err(FuzzInputsError::SnapshotEntriesFailed {
+            count: verification_failed,
             context: context.to_path_buf(),
         });
     }
