@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded behavior of runGateCommand, runGateCommandOrThrow and stepNameOf in package/git-policy/cli/bin/native-gate-run.ts on inert programs.",
+  "captureCommit": "9f34c2218c4869e9604c78d8e259c06ed90975a5",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-run.ts",
+    "package/git-policy/cli/bin/native-release-host-control-requirements.ts"
+  ],
+  "normalizedFields": [
+    "The command name used as a step is recorded by kind (node or missing) because the absolute Node path is host-specific.",
+    "A spawn failure after the stable prefix is recorded as <spawn-error>."
+  ],
+  "cases": [
+    {
+      "name": "step-name",
+      "input": {
+        "program": "git",
+        "args": [
+          "-C",
+          "/w",
+          "status",
+          "--short"
+        ],
+        "case": "with-args"
+      },
+      "output": "git -C"
+    },
+    {
+      "name": "step-name-no-args",
+      "input": {
+        "program": "git",
+        "args": [],
+        "case": "no-args"
+      },
+      "output": "git"
+    },
+    {
+      "name": "accepted-command-success",
+      "operation": "runGateCommand",
+      "input": {
+        "programKind": "node",
+        "argsKind": "print-hello",
+        "deadlineMilliseconds": 10000
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "stdout": "hello\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      }
+    },
+    {
+      "name": "accepted-command-nonzero-outcome",
+      "operation": "runGateCommand",
+      "input": {
+        "programKind": "node",
+        "argsKind": "fail-3",
+        "deadlineMilliseconds": 10000
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "status": 3,
+          "stdout": "out\n",
+          "stderr": "bad\n",
+          "timedOut": false
+        }
+      }
+    },
+    {
+      "name": "rejected-command-or-throw-nonzero",
+      "operation": "runGateCommandOrThrow",
+      "input": {
+        "programKind": "node",
+        "argsKind": "fail-3",
+        "deadlineMilliseconds": 10000
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "node -e failed with status 3 and said: bad | out"
+        }
+      }
+    },
+    {
+      "name": "rejected-command-missing-program",
+      "operation": "runGateCommandAndOrThrow",
+      "input": {
+        "programKind": "missing",
+        "deadlineMilliseconds": 10000
+      },
+      "outcome": {
+        "command": {
+          "status": -1,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": false,
+          "problem": "<spawn-error>"
+        },
+        "orThrow": {
+          "ok": false,
+          "error": {
+            "name": "NativeGateError",
+            "message": "definitely-no-such-program-gate-checks-fixture could not be run: <spawn-error>"
+          }
+        },
+        "actualCaughtName": "NativeGateError",
+        "actualCaughtPrefix": "definitely-no-such-program-gate-checks-fixture could not be run: "
+      }
+    },
+    {
+      "name": "rejected-command-timeout",
+      "operation": "runGateCommandAndOrThrow",
+      "input": {
+        "programKind": "node",
+        "argsKind": "sleep-5000",
+        "deadlineMilliseconds": 50
+      },
+      "outcome": {
+        "command": {
+          "status": -1,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": true,
+          "problem": null
+        },
+        "orThrow": {
+          "ok": false,
+          "error": {
+            "name": "NativeGateError",
+            "message": "node -e was still running after 50 ms, the bound it is given, so it was stopped and told nothing."
+          }
+        }
+      }
+    }
+  ]
+}

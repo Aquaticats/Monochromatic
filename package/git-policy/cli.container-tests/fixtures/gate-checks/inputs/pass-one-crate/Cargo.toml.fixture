@@ -1,0 +1,15 @@
+[package]
+name = "pass-one-fixture"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+path = "src/lib.rs"
+
+[[test]]
+name = "fast_alpha"
+path = "tests/fast_alpha.rs"
+
+[[test]]
+name = "native_binary"
+path = "tests/native_binary.rs"

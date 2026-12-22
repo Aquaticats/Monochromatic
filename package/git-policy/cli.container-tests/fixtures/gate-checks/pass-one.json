@@ -1,0 +1,404 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded behavior of passOneFor and slowTestTargets in package/git-policy/cli/bin/native-pass-one.ts on a synthetic crate.",
+  "captureCommit": "9f34c2218c4869e9604c78d8e259c06ed90975a5",
+  "sources": [
+    "package/git-policy/cli/bin/native-pass-one.ts"
+  ],
+  "sourceTests": [
+    "package/git-policy/cli/bin/native-pass-one.unit.test.ts"
+  ],
+  "normalizedFields": [],
+  "constants": {
+    "slowTestTargets": [
+      "native_binary"
+    ]
+  },
+  "crateInputs": {
+    "Cargo.toml": "inputs/pass-one-crate/Cargo.toml.fixture",
+    "src/lib.rs": "inputs/pass-one-crate/src/lib.rs.fixture",
+    "src/alpha.rs": "inputs/pass-one-crate/src/alpha.rs.fixture",
+    "src/beta.rs": "inputs/pass-one-crate/src/beta.rs.fixture",
+    "src/delta.rs": "inputs/pass-one-crate/src/delta.rs.fixture",
+    "tests/fast_alpha.rs": "inputs/pass-one-crate/tests/fast_alpha.rs.fixture",
+    "tests/native_binary.rs": "inputs/pass-one-crate/tests/native_binary.rs.fixture"
+  },
+  "cases": [
+    {
+      "name": "accepted-mutated-module-and-reaching-test",
+      "input": {
+        "scopes": [
+          "src/alpha.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha)::/)) | binary(=fast_alpha)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "alpha"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [
+              "fast_alpha"
+            ],
+            "mutatedModules": [
+              "alpha"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:alpha)::/)) | binary(=fast_alpha)"
+        }
+      }
+    },
+    {
+      "name": "accepted-mutated-module-its-importer-and-test",
+      "input": {
+        "scopes": [
+          "src/beta.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha|beta)::/)) | binary(=fast_alpha)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "alpha",
+              "beta"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [
+              "fast_alpha"
+            ],
+            "mutatedModules": [
+              "beta"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:alpha|beta)::/)) | binary(=fast_alpha)"
+        }
+      }
+    },
+    {
+      "name": "accepted-mutated-module-with-no-test-target",
+      "input": {
+        "scopes": [
+          "src/delta.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:delta)::/))",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "delta"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [],
+            "mutatedModules": [
+              "delta"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:delta)::/))"
+        }
+      }
+    },
+    {
+      "name": "accepted-command-without-bare-dashes",
+      "input": {
+        "scopes": [
+          "src/alpha.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--in-place"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha)::/)) | binary(=fast_alpha)",
+            "--cargo-test-arg=--no-tests=pass"
+          ],
+          "scope": {
+            "libraryModules": [
+              "alpha"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [
+              "fast_alpha"
+            ],
+            "mutatedModules": [
+              "alpha"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:alpha)::/)) | binary(=fast_alpha)"
+        }
+      }
+    },
+    {
+      "name": "accepted-two-scopes-union",
+      "input": {
+        "scopes": [
+          "src/alpha.rs",
+          "src/delta.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "command": [
+            "cargo",
+            "mutants",
+            "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha|delta)::/)) | binary(=fast_alpha)",
+            "--cargo-test-arg=--no-tests=pass",
+            "--",
+            "--",
+            "--skip",
+            "x"
+          ],
+          "scope": {
+            "libraryModules": [
+              "alpha",
+              "delta"
+            ],
+            "libraryModuleCount": 3,
+            "testTargets": [
+              "fast_alpha"
+            ],
+            "mutatedModules": [
+              "alpha",
+              "delta"
+            ]
+          },
+          "filterset": "(kind(lib) & test(/^(?:alpha|delta)::/)) | binary(=fast_alpha)"
+        }
+      }
+    },
+    {
+      "name": "rejected-empty-scopes",
+      "input": {
+        "scopes": [],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--passes 2 needs at least one --file scope, because the tests that reach a file are found from the file."
+        }
+      }
+    },
+    {
+      "name": "rejected-star-glob",
+      "input": {
+        "scopes": [
+          "src/alpha*.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--passes 2 needs literal --file paths, but src/alpha*.rs is a glob; name each file, or run one pass."
+        }
+      }
+    },
+    {
+      "name": "rejected-question-glob",
+      "input": {
+        "scopes": [
+          "src/alpha?.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--passes 2 needs literal --file paths, but src/alpha?.rs is a glob; name each file, or run one pass."
+        }
+      }
+    },
+    {
+      "name": "rejected-bracket-glob",
+      "input": {
+        "scopes": [
+          "src/[a]lpha.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--passes 2 needs literal --file paths, but src/[a]lpha.rs is a glob; name each file, or run one pass."
+        }
+      }
+    },
+    {
+      "name": "rejected-brace-glob",
+      "input": {
+        "scopes": [
+          "src/{alpha,beta}.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--passes 2 needs literal --file paths, but src/{alpha,beta}.rs is a glob; name each file, or run one pass."
+        }
+      }
+    },
+    {
+      "name": "rejected-file-not-in-library",
+      "input": {
+        "scopes": [
+          "src/no_such_module.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--passes 2 found no library module for src/no_such_module.rs; the file is not declared by the library, so run one pass."
+        }
+      }
+    },
+    {
+      "name": "rejected-two-files-not-in-library",
+      "input": {
+        "scopes": [
+          "src/no_one.rs",
+          "src/no_two.rs"
+        ],
+        "command": [
+          "cargo",
+          "mutants",
+          "--",
+          "--",
+          "--skip",
+          "x"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--passes 2 found no library module for src/no_one.rs, src/no_two.rs; the file is not declared by the library, so run one pass."
+        }
+      }
+    }
+  ]
+}

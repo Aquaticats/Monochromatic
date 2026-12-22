@@ -1,0 +1,11 @@
+pub fn value() -> u32 {
+    return 1;
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn beta_tests() {
+        let _ = super::value();
+    }
+}
