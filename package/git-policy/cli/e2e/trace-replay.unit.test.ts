@@ -119,6 +119,8 @@ const RESULT: ScenarioResult = {
 /**
  Stand-in Git for trace-execution controls.
  It models native Git's exclusive `index.lock` and records every start and end of an add and a commit.
+ The lock refusal lines are copied from the installed Git 2.56.1 binary's `lockfile.c` message,
+ as the issue 7161 report captured its second line.
 
  @returns the fake script source
 
