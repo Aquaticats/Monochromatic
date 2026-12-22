@@ -6,6 +6,8 @@
  @module
  */
 
+import { isHexText, } from './fetch-rust-dependencies-lock-file.ts';
+import { isDigits, } from './daily-update-first-error.ts';
 import { CHECK_PASS_DEADLINE_MS, } from './daily-update-check-bounds.ts';
 import { compareAfterUpdate, } from './daily-update-check-failed-packages.ts';
 import {
@@ -73,6 +75,42 @@ export const NO_CHECK_REPORT: CheckReport = {
 };
 
 /**
+ A Pants collision can print competing files, beginning with a digest and a byte count.
+ The bounded tail can start in the digest, as in the December 22 run of issue 7190.
+
+ @param line - one line kept in the bounded excerpt
+
+ @returns whether the next lines contain file contents
+ */
+function startsFileDump(line: string,): boolean {
+  if (!line.endsWith(':',)) return false;
+  const header = 'file digest=';
+  const separator = ' size=';
+  const size = line.lastIndexOf(separator,);
+  if (size < 0 || !isDigits(line.slice(size + separator.length, -1,),)) return false;
+  const prefix = line.lastIndexOf(header, size,);
+  const digest = line.slice(prefix < 0 ? 0 : prefix + header.length, size,);
+  return digest !== '' && isHexText(digest,);
+}
+
+/**
+ Leave binary data, undecodable bytes and file contents in the local log.
+ A bare output tail may start midway through a file, so do not publish a prefix of such a tail.
+
+ @param text - error field or output tail being considered for publication
+
+ @returns whether publishing this text could copy a file dump
+ */
+function needsLocalInspection(text: string,): boolean {
+  return text.includes('\0',) || text.includes('\uFFFD',) || text.split('\n',).some(startsFileDump,);
+}
+
+/**
+ A readable explanation when the tool printed file contents in place of a diagnostic.
+ */
+const LOCAL_OUTPUT = 'The check printed non-text data or file contents. Inspect the local journal for the original output.';
+
+/**
  First error to show for a check that did not pass, with a stand-in when it printed no error line.
 
  @param result - the failed or stopped result
@@ -85,8 +123,23 @@ export const NO_CHECK_REPORT: CheckReport = {
  ```
  */
 export function errorOf(result: CheckResult,): FirstError {
-  if (result.firstError !== undefined)
-    return result.firstError;
+  const { firstError, } = result;
+  if (firstError !== undefined) {
+    if (needsLocalInspection(firstError.message,) || needsLocalInspection(firstError.code,)) {
+      return {
+        code: needsLocalInspection(firstError.code,) ? '' : firstError.code,
+        message: 'the diagnostic contains file data',
+        excerpt: LOCAL_OUTPUT,
+      };
+    }
+    if (!needsLocalInspection(firstError.excerpt,)) return firstError;
+    // A compiler's first line can be useful even when its continuation holds file contents.
+    const [firstLine = '',] = firstError.excerpt.split('\n', 1,);
+    return {
+      ...firstError,
+      excerpt: needsLocalInspection(firstLine,) ? LOCAL_OUTPUT : `${firstLine}\n${LOCAL_OUTPUT}`,
+    };
+  }
   /**
    The bounded tail of the check's own output, empty when none was kept.
    */
@@ -95,7 +148,7 @@ export function errorOf(result: CheckResult,): FirstError {
     return {
       code: '',
       message: 'the check failed without printing a line that starts with error',
-      excerpt: outputTail,
+      excerpt: needsLocalInspection(outputTail,) ? LOCAL_OUTPUT : outputTail,
     };
   }
   return {
