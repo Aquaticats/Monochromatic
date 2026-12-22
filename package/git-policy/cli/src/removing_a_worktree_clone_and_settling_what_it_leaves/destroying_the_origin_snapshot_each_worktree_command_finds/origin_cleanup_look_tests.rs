@@ -334,8 +334,9 @@ fn a_record_the_reader_refuses_is_named_and_left() {
 /// What:
 ///  A listed record another command retired before its acquisition is absent and says nothing.
 /// Why:
-///  Issue 7192's ordinary removal listed a record, another command destroyed the snapshot and
-///  retired the record, and this look then reported an unreadable refusal for an absent file.
+///  Issue 7192's ordinary removal listed a record,
+///  another command destroyed the snapshot and retired the record,
+///  and this look then reported an unreadable refusal for an absent file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -353,10 +354,13 @@ fn a_listed_record_retired_before_its_read_is_absent_and_silent() {
         .expect("the record is written");
     let pending: PendingOrigins =
         PendingOrigins::before_command(common.as_path()).expect("the record was listed");
-    folder.remove(OWN).expect("another command retired the record");
-    let answer: LookAnswer = pending.attempt_records(&|_: &OriginCleanupRecord| -> super::CleanupOutcome {
-        panic!("a retired record must not be attempted")
-    });
+    folder
+        .remove(OWN)
+        .expect("another command retired the record");
+    let answer: LookAnswer =
+        pending.attempt_records(&|_: &OriginCleanupRecord| -> super::CleanupOutcome {
+            panic!("a retired record must not be attempted")
+        });
     assert!(answer.lines.is_empty(), "{answer:?}");
     assert_eq!(answer.finished, 0, "{answer:?}");
     assert_eq!(answer.blocked, 0, "{answer:?}");
@@ -367,7 +371,8 @@ fn a_listed_record_retired_before_its_read_is_absent_and_silent() {
 /// What:
 ///  A listed record whose cleanup folder another command removed is absent and says nothing.
 /// Why:
-///  The folder can go between the listing and the read, and a missing folder proves no record stands.
+///  The folder can go between the listing and the read,
+///  and a missing folder proves no record stands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -385,9 +390,10 @@ fn a_listed_record_whose_folder_was_retired_is_absent_and_silent() {
     let pending: PendingOrigins =
         PendingOrigins::before_command(common.as_path()).expect("the record was listed");
     std::fs::remove_dir_all(folder.path()).expect("the cleanup folder is retired");
-    let answer: LookAnswer = pending.attempt_records(&|_: &OriginCleanupRecord| -> super::CleanupOutcome {
-        panic!("a record with no folder must not be attempted")
-    });
+    let answer: LookAnswer =
+        pending.attempt_records(&|_: &OriginCleanupRecord| -> super::CleanupOutcome {
+            panic!("a record with no folder must not be attempted")
+        });
     assert!(answer.lines.is_empty(), "{answer:?}");
     assert_eq!(answer.finished, 0, "{answer:?}");
     assert_eq!(answer.blocked, 0, "{answer:?}");
@@ -427,18 +433,19 @@ fn a_replacement_published_while_a_listed_record_attempts_is_kept() {
         NOW,
     );
     let replacement_bytes: Vec<u8> = replacement.encode().expect("the replacement encodes");
-    let answer: LookAnswer = pending.attempt_records(&|record: &OriginCleanupRecord| -> super::CleanupOutcome {
-        assert_eq!(record, &an_owed_record());
-        folder
-            .remove(OWN)
-            .expect("another command retired the listed record");
-        folder
-            .publish(&replacement)
-            .expect("another command published a replacement");
-        return super::CleanupOutcome::Finished {
-            destroyed: None,
-        };
-    });
+    let answer: LookAnswer =
+        pending.attempt_records(&|record: &OriginCleanupRecord| -> super::CleanupOutcome {
+            assert_eq!(record, &an_owed_record());
+            folder
+                .remove(OWN)
+                .expect("another command retired the listed record");
+            folder
+                .publish(&replacement)
+                .expect("another command published a replacement");
+            return super::CleanupOutcome::Finished {
+                destroyed: None,
+            };
+        });
     assert_eq!(answer.finished, 1, "{answer:?}");
     assert_eq!(answer.blocked, 0, "{answer:?}");
     assert_eq!(answer.refused, 0, "{answer:?}");
@@ -451,8 +458,10 @@ fn a_replacement_published_while_a_listed_record_attempts_is_kept() {
 /// What:
 ///  A replacement published under a listed name before its read is kept and not attempted.
 /// Why:
-///  The listing names an older file, and the new record may be another command's work
-///  or this command's own record, which the later check must not retry.
+///  The listing names an older file,
+///  and the new record may be another command's work
+///  or this command's own record,
+///  which the later check must not retry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -480,15 +489,16 @@ fn a_replacement_between_listing_and_reading_is_preserved_and_not_attempted() {
         NOW,
     );
     let replacement_bytes: Vec<u8> = replacement.encode().expect("the replacement encodes");
-    folder.remove(OWN).expect("another command retired the listed record");
+    folder
+        .remove(OWN)
+        .expect("another command retired the listed record");
     folder
         .publish(&replacement)
         .expect("another command published a replacement");
-    let answer: LookAnswer = pending.attempt_records(
-        &|_: &OriginCleanupRecord| -> super::CleanupOutcome {
+    let answer: LookAnswer =
+        pending.attempt_records(&|_: &OriginCleanupRecord| -> super::CleanupOutcome {
             panic!("a replacement under a listed name must not be attempted")
-        },
-    );
+        });
     assert!(answer.lines.is_empty(), "{answer:?}");
     assert_eq!(answer.finished, 0, "{answer:?}");
     assert_eq!(answer.blocked, 0, "{answer:?}");
@@ -539,19 +549,20 @@ fn a_replacement_published_while_a_listed_record_blocks_is_kept() {
         },
         NOW,
     );
-    let answer: LookAnswer = pending.attempt_records(&|record: &OriginCleanupRecord| -> super::CleanupOutcome {
-        assert_eq!(record, &an_owed_record());
-        folder
-            .remove(OWN)
-            .expect("another command retired the listed record");
-        folder
-            .publish(&replacement)
-            .expect("another command published a replacement");
-        return super::CleanupOutcome::Blocked {
-            record: Box::new(next.clone()),
-            detail: String::from("1 clone(s) pin the snapshot"),
-        };
-    });
+    let answer: LookAnswer =
+        pending.attempt_records(&|record: &OriginCleanupRecord| -> super::CleanupOutcome {
+            assert_eq!(record, &an_owed_record());
+            folder
+                .remove(OWN)
+                .expect("another command retired the listed record");
+            folder
+                .publish(&replacement)
+                .expect("another command published a replacement");
+            return super::CleanupOutcome::Blocked {
+                record: Box::new(next.clone()),
+                detail: String::from("1 clone(s) pin the snapshot"),
+            };
+        });
     assert!(answer.lines.is_empty(), "{answer:?}");
     assert_eq!(answer.finished, 0, "{answer:?}");
     assert_eq!(answer.blocked, 0, "{answer:?}");
@@ -562,9 +573,11 @@ fn a_replacement_published_while_a_listed_record_blocks_is_kept() {
 }
 
 /// What:
-///  A listed record rewritten in place as malformed, missing a field or naming another snapshot still refuses.
+///  A listed record rewritten in place as malformed,
+///  missing a field or naming another snapshot still refuses.
 /// Why:
-///  Treating one retired name as absent must keep every bad record named, left and never acted on.
+///  Treating one retired name as absent must keep every bad record named,
+///  left and never acted on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -602,11 +615,10 @@ fn a_listed_record_that_becomes_malformed_missing_or_mismatched_is_still_refused
         std::fs::write(path.as_path(), bytes.as_slice()).expect("the listed record is rewritten");
         std::fs::set_permissions(path.as_path(), std::fs::Permissions::from_mode(0o600))
             .expect("the rewritten record has the private mode");
-        let answer: LookAnswer = pending.attempt_records(
-            &|_: &OriginCleanupRecord| -> super::CleanupOutcome {
+        let answer: LookAnswer =
+            pending.attempt_records(&|_: &OriginCleanupRecord| -> super::CleanupOutcome {
                 panic!("{case}: a refused record must not be attempted")
-            },
-        );
+            });
         assert_eq!(answer.refused, 1, "{case}: {answer:?}");
         assert_eq!(answer.finished, 0, "{case}: {answer:?}");
         assert_eq!(answer.blocked, 0, "{case}: {answer:?}");
