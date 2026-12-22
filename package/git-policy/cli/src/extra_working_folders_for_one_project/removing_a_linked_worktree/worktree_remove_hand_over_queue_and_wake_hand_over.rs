@@ -198,6 +198,7 @@ pub(crate) fn a_record_is_queued(
 ///
 /// The words for a record that cannot be written,
 /// and for a worktree whose path is not absolute or not nameable in text.
+#[cfg(test)]
 pub(crate) fn hand_over_worktree_removal(
     context: &GitContext,
     git_dir: &Path,
@@ -214,6 +215,38 @@ pub(crate) fn hand_over_worktree_removal(
         compared_with,
         told,
         &Creation::Ordinary,
+    );
+}
+
+/// What:
+///  Hand one landed worktree whose removal recorded its entries to the service,
+///  publishing that recorded fingerprint for the service work item before the record can be seen.
+/// Why:
+///  The fast removal wrote the lines before its destroy failed,
+///  and only a retry of this service item may skip those same unchanged lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await handOverWorktreeRemovalRecording({ ...fields, recordedDeletions });
+/// ```
+pub(crate) fn hand_over_worktree_removal_recording(
+    context: &GitContext,
+    git_dir: &Path,
+    target: &Path,
+    registration: &Path,
+    compared_with: Option<&Path>,
+    told: &dyn TheServiceTold,
+    recorded_deletions: Option<&str>,
+) -> Result<WorkItem, String> {
+    return hand_over_created_worktree_recording(
+        context,
+        git_dir,
+        target,
+        registration,
+        compared_with,
+        told,
+        &Creation::Ordinary,
+        recorded_deletions,
     );
 }
 
@@ -235,6 +268,40 @@ pub(crate) fn hand_over_created_worktree(
     compared_with: Option<&Path>,
     told: &dyn TheServiceTold,
     creation: &Creation,
+) -> Result<WorkItem, String> {
+    return hand_over_created_worktree_recording(
+        context,
+        git_dir,
+        target,
+        registration,
+        compared_with,
+        told,
+        creation,
+        None,
+    );
+}
+
+/// What:
+///  Write the hand-over record,
+///  publish deletion evidence for its work item,
+///  queue the item and wake the service.
+/// Why:
+///  The evidence is in place before the pending record can be read,
+///  and an enqueue that fails removes what this call published so no stale file stands for a new item.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// handOverCreatedWorktreeRecording(context, gitDir, target, registration, comparedWith, told, creation, recordedDeletions)
+/// ```
+fn hand_over_created_worktree_recording(
+    context: &GitContext,
+    git_dir: &Path,
+    target: &Path,
+    registration: &Path,
+    compared_with: Option<&Path>,
+    told: &dyn TheServiceTold,
+    creation: &Creation,
+    recorded_deletions: Option<&str>,
 ) -> Result<WorkItem, String> {
     if !target.is_absolute() {
         return Err(format!(
@@ -258,7 +325,16 @@ pub(crate) fn hand_over_created_worktree(
             item.oid = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::clone_creation_proof::clone_digest(binding);
         }
     }
-    enqueue(work_directory(git_dir).as_path(), &item)?;
+    let published: bool = match recorded_deletions {
+        Some(fingerprint) => crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions_for_service_work::remember_recorded_deletions_for_a_new_work_item(git_dir, &item, fingerprint),
+        None => false,
+    };
+    if let Err(reason) = enqueue(work_directory(git_dir).as_path(), &item) {
+        if published {
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions_for_service_work::forget_recorded_deletions_for_work_item(git_dir, item.id().as_str());
+        }
+        return Err(reason);
+    }
     debug(
         TAG,
         format!(

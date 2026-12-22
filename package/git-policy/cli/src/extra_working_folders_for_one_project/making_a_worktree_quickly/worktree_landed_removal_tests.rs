@@ -4682,15 +4682,15 @@ fn a_landed_hand_over_does_not_repeat_the_deletion_record_a_failed_destroy_attem
     );
     let first: String =
         std::fs::read_to_string(log.as_path()).expect("the failed fast removal wrote the record");
-    assert!(
-        first.contains("\"takes\":\".env\""),
-        "the first attempt named the ignored entry: {first}"
-    );
     assert_eq!(
         first.lines().count(),
         1,
         "the failed fast removal writes one line for the one ignored entry: {first}"
     );
+    let parsed: serde_json::Value = serde_json::from_str(first.lines().next().expect("one line"))
+        .expect("the deletion line is JSON");
+    assert_eq!(parsed["takes"].as_str(), Some(".env"));
+    assert_eq!(parsed["worktree"].as_str(), landed.worktree.to_str());
     assert_eq!(
         crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with(
             Some(&git_context()),

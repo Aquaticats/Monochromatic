@@ -20,16 +20,17 @@ use super::{
 };
 
 /// What:
-///  The time a control's line carries.
+///  The time a control's line carries, quoted as the record writes it.
 /// Why:
 ///  Every control gives the writer the same time,
-///  so a failing assertion reads the words under test and not a clock.
+///  so a failing assertion reads the words under test and not a clock,
+///  and a parsed line proves the time is a JSON string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const AT = '2026-12-04T00:30:16.000Z';
+/// const AT = '"2026-12-04T00:30:16.000Z"';
 /// ```
-const AT: &str = "2026-12-04T00:30:16.000Z";
+const AT: &str = "\"2026-12-04T00:30:16.000Z\"";
 
 /// What:
 ///  The worktree a control's line names,
@@ -80,6 +81,10 @@ fn a_reference_of_a_nested_repository_is_one_line_with_its_object() {
         "the line names the entry, the reference and its object: {}",
         lines[0]
     );
+    let parsed: serde_json::Value =
+        serde_json::from_str(lines[0].as_str()).expect("the nested reference line is JSON");
+    assert_eq!(parsed["takes"].as_str(), Some("nested/"));
+    assert_eq!(parsed["ref"].as_str(), Some("refs/heads/topic"));
 }
 
 /// What:
@@ -106,6 +111,9 @@ fn a_nested_repository_whose_refs_could_not_be_read_is_named_with_that_fact() {
         "the line says the references could not be read and carries Git's reason: {}",
         lines[0]
     );
+    let parsed: serde_json::Value =
+        serde_json::from_str(lines[0].as_str()).expect("the unreadable nested line is JSON");
+    assert_eq!(parsed["refs"].as_str(), Some("cannot be read"));
 }
 
 /// What:
