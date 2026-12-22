@@ -409,7 +409,8 @@ with their runtime dependencies,
 are dereferenced into a `node_modules` folder beside the staged command,
 so a CLI such as `watch-restart` finds `chokidar` without any host folder
 being mounted or shown.
-A TypeScript entry (`.ts`, `.mts` or `.cts`) is staged from source instead:
+A TypeScript entry (`.ts`,
+`.mts` or `.cts`) is staged from source instead:
 the CLI's package tree is copied under `bin/.sources/.cli` with a symlink
 named for the command,
 and each imported package is copied under `bin/.sources` and linked from
