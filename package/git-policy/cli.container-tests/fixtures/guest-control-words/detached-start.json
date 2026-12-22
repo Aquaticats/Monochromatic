@@ -1,0 +1,2695 @@
+{
+  "about": "Detached guest script files, pushes, launcher and refusals",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/mvm-guest-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command-the-step-ending.ts",
+    "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
+    "package/git-policy/cli/bin/mvm-guest-shared-folder.ts"
+  ],
+  "cases": [
+    {
+      "name": "libvirt-launcher",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "issue-6612-guest",
+          "logDir": "<case>/logs"
+        },
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "issue-6612-guest",
+            "<case>/logs/arm.log.step.sh",
+            "/shared/arm.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "issue-6612-guest",
+            "<case>/logs/arm.log.launch.sh",
+            "/shared/arm.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "issue-6612-guest",
+            "--",
+            "sh",
+            "/mnt/shared/arm.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/arm.log.launch.sh",
+            "mode": 384,
+            "content": "test \"$(hostname)\" = issue-6612-guest || exit 1\nrm --force /mnt/shared/arm.log.started\nsetsid nohup sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/arm.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/arm.log.started\ntimeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "libvirt-step",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "issue-6612-guest",
+          "logDir": "<case>/logs"
+        },
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "issue-6612-guest",
+            "<case>/logs/arm.log.step.sh",
+            "/shared/arm.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "issue-6612-guest",
+            "<case>/logs/arm.log.launch.sh",
+            "/shared/arm.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "issue-6612-guest",
+            "--",
+            "sh",
+            "/mnt/shared/arm.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/arm.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/arm.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/arm.log.started\ntest \"$(hostname)\" = issue-6612-guest || { echo \"DONE=1\" >> /mnt/shared/arm.log; exit 1; }\ntimeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "libvirt-none",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "issue-6612-guest",
+          "logDir": "<case>/logs"
+        },
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "none",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "issue-6612-guest",
+            "<case>/logs/arm.log.step.sh",
+            "/shared/arm.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "issue-6612-guest",
+            "<case>/logs/arm.log.launch.sh",
+            "/shared/arm.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "issue-6612-guest",
+            "--",
+            "sh",
+            "/mnt/shared/arm.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/arm.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/arm.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/arm.log.started\ntimeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ovh-launcher",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "ovh",
+          "mvmArgumentWords": [
+            "--backend",
+            "ovh"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "prefixed-with-mvm",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "echo 'a b'",
+        "log": "build.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "ovh",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          [
+            "--backend",
+            "ovh",
+            "push",
+            "guest-a",
+            "<case>/logs/build.log.step.sh",
+            "/mnt/shared/build.log.step.sh"
+          ],
+          [
+            "--backend",
+            "ovh",
+            "push",
+            "guest-a",
+            "<case>/logs/build.log.launch.sh",
+            "/mnt/shared/build.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "ovh",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "sh",
+            "/mnt/shared/build.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/build.log.launch.sh",
+            "mode": 384,
+            "content": "test \"$(hostname)\" = mvm-guest-a || exit 1\nrm --force /mnt/shared/build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/build.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/build.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/build.log.started\nsudo --non-interactive -- timeout 840 sh -ec 'echo '\\''a b'\\''' > /mnt/shared/build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/build.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "beam-action-words-step",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "beam",
+          "mvmArgumentWords": [
+            "--backend",
+            "beam"
+          ],
+          "rootWords": [],
+          "actionWords": [
+            "runuser",
+            "--user",
+            "ubuntu",
+            "--"
+          ],
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "prefixed-with-mvm",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "beam",
+            "exec",
+            "guest-a",
+            "--",
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          [
+            "--backend",
+            "beam",
+            "push",
+            "guest-a",
+            "<case>/logs/arm.log.step.sh",
+            "/mnt/shared/arm.log.step.sh"
+          ],
+          [
+            "--backend",
+            "beam",
+            "push",
+            "guest-a",
+            "<case>/logs/arm.log.launch.sh",
+            "/mnt/shared/arm.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "beam",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/arm.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/arm.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/arm.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/arm.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/arm.log; exit 1; }\nrunuser --user ubuntu -- timeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "gcloud-none",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "gcloud",
+          "mvmArgumentWords": [
+            "--backend",
+            "gcloud"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "prefixed-with-mvm",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "g.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "none",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "gcloud",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          [
+            "--backend",
+            "gcloud",
+            "push",
+            "guest-a",
+            "<case>/logs/g.log.step.sh",
+            "/mnt/shared/g.log.step.sh"
+          ],
+          [
+            "--backend",
+            "gcloud",
+            "push",
+            "guest-a",
+            "<case>/logs/g.log.launch.sh",
+            "/mnt/shared/g.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "gcloud",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "sh",
+            "/mnt/shared/g.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/g.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/g.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/g.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/g.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/g.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/g.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/g.log.started\nsudo --non-interactive -- timeout 840 sh -ec 'true' > /mnt/shared/g.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/g.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "local-beam-gcloud-provider-libvirt",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "local-beam-gcloud",
+          "mvmArgumentWords": [
+            "--backend",
+            "local-beam-gcloud"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "from-provider",
+          "recordedProvider": "libvirt"
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "local.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "push",
+            "guest-a",
+            "<case>/logs/local.log.step.sh",
+            "/mnt/shared/local.log.step.sh"
+          ],
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "push",
+            "guest-a",
+            "<case>/logs/local.log.launch.sh",
+            "/mnt/shared/local.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "sh",
+            "/mnt/shared/local.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/local.log.launch.sh",
+            "mode": 384,
+            "content": "test \"$(hostname)\" = guest-a || exit 1\nrm --force /mnt/shared/local.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/local.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/local.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/local.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/local.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/local.log.started\nsudo --non-interactive -- timeout 840 sh -ec 'true' > /mnt/shared/local.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/local.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "local-beam-gcloud-provider-beam",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "local-beam-gcloud",
+          "mvmArgumentWords": [
+            "--backend",
+            "local-beam-gcloud"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "from-provider",
+          "recordedProvider": "beam"
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "local.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "push",
+            "guest-a",
+            "<case>/logs/local.log.step.sh",
+            "/mnt/shared/local.log.step.sh"
+          ],
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "push",
+            "guest-a",
+            "<case>/logs/local.log.launch.sh",
+            "/mnt/shared/local.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "sh",
+            "/mnt/shared/local.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/local.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/local.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/local.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/local.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/local.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/local.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/local.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/local.log; exit 1; }\nsudo --non-interactive -- timeout 840 sh -ec 'true' > /mnt/shared/local.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/local.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "local-beam-gcloud-no-record",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "local-beam-gcloud",
+          "mvmArgumentWords": [
+            "--backend",
+            "local-beam-gcloud"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "from-provider",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "local.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "none",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "push",
+            "guest-a",
+            "<case>/logs/local.log.step.sh",
+            "/mnt/shared/local.log.step.sh"
+          ],
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "push",
+            "guest-a",
+            "<case>/logs/local.log.launch.sh",
+            "/mnt/shared/local.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "local-beam-gcloud",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "sh",
+            "/mnt/shared/local.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/local.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/local.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/local.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/local.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/local.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/local.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/local.log.started\nsudo --non-interactive -- timeout 840 sh -ec 'true' > /mnt/shared/local.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/local.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "timeout-0",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "t.log",
+        "timeoutMilliseconds": 0,
+        "nameCheck": "none",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/t.log.step.sh",
+            "/shared/t.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/t.log.launch.sh",
+            "/shared/t.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/t.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/t.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/t.log.started\nsetsid nohup sh /mnt/shared/t.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/t.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/t.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/t.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/t.log.started\ntimeout -60 sh -ec 'true' > /mnt/shared/t.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/t.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "timeout-30000",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "t.log",
+        "timeoutMilliseconds": 30000,
+        "nameCheck": "step",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/t.log.step.sh",
+            "/shared/t.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/t.log.launch.sh",
+            "/shared/t.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/t.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/t.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/t.log.started\nsetsid nohup sh /mnt/shared/t.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/t.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/t.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/t.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/t.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/t.log; exit 1; }\ntimeout -30 sh -ec 'true' > /mnt/shared/t.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/t.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "timeout-60000",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "t.log",
+        "timeoutMilliseconds": 60000,
+        "nameCheck": "launcher",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/t.log.step.sh",
+            "/shared/t.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/t.log.launch.sh",
+            "/shared/t.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/t.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/t.log.launch.sh",
+            "mode": 384,
+            "content": "test \"$(hostname)\" = guest-a || exit 1\nrm --force /mnt/shared/t.log.started\nsetsid nohup sh /mnt/shared/t.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/t.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/t.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/t.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/t.log.started\ntimeout 0 sh -ec 'true' > /mnt/shared/t.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/t.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "timeout-900999",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "t.log",
+        "timeoutMilliseconds": 900999,
+        "nameCheck": "none",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/t.log.step.sh",
+            "/shared/t.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/t.log.launch.sh",
+            "/shared/t.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/t.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/t.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/t.log.started\nsetsid nohup sh /mnt/shared/t.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/t.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/t.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/t.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/t.log.started\ntimeout 840 sh -ec 'true' > /mnt/shared/t.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/t.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "script-empty",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "",
+        "log": "empty.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "none",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/empty.log.step.sh",
+            "/shared/empty.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/empty.log.launch.sh",
+            "/shared/empty.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/empty.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/empty.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/empty.log.started\nsetsid nohup sh /mnt/shared/empty.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/empty.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/empty.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/empty.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/empty.log.started\ntimeout 840 sh -ec '' > /mnt/shared/empty.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/empty.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "script-single-quote",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "echo 'hi'",
+        "log": "quote.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/quote.log.step.sh",
+            "/shared/quote.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/quote.log.launch.sh",
+            "/shared/quote.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/quote.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/quote.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/quote.log.started\nsetsid nohup sh /mnt/shared/quote.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/quote.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/quote.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/quote.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/quote.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/quote.log; exit 1; }\ntimeout 840 sh -ec 'echo '\\''hi'\\''' > /mnt/shared/quote.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/quote.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "script-shell-boundaries",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "printf '%s' \"'\"\nprintf '%s' '$HOME `id`'\nprintf '%s' 'two words'",
+        "log": "shell.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "none",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/shell.log.step.sh",
+            "/shared/shell.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/shell.log.launch.sh",
+            "/shared/shell.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/shell.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/shell.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/shell.log.started\nsetsid nohup sh /mnt/shared/shell.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shell.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shell.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/shell.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/shell.log.started\ntimeout 840 sh -ec 'printf '\\''%s'\\'' \"'\\''\"\nprintf '\\''%s'\\'' '\\''$HOME `id`'\\''\nprintf '\\''%s'\\'' '\\''two words'\\''' > /mnt/shared/shell.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shell.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "script-unicode-tabs",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "printf '%s' 'é 漢字 🚀'\n\t\ttrue",
+        "log": "unicode.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/unicode.log.step.sh",
+            "/shared/unicode.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/unicode.log.launch.sh",
+            "/shared/unicode.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/unicode.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/unicode.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/unicode.log.started\nsetsid nohup sh /mnt/shared/unicode.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/unicode.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/unicode.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/unicode.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/unicode.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/unicode.log; exit 1; }\ntimeout 840 sh -ec 'printf '\\''%s'\\'' '\\''é 漢字 🚀'\\''\n\t\ttrue' > /mnt/shared/unicode.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/unicode.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "log-space",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "a b.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/a b.log.step.sh",
+            "/shared/a b.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/a b.log.launch.sh",
+            "/shared/a b.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/a b.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/a b.log.launch.sh",
+            "mode": 384,
+            "content": "test \"$(hostname)\" = guest-a || exit 1\nrm --force /mnt/shared/a b.log.started\nsetsid nohup sh /mnt/shared/a b.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/a b.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/a b.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/a b.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/a b.log.started\ntimeout 840 sh -ec 'true' > /mnt/shared/a b.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/a b.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "log-quote",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "a'b.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/a'b.log.step.sh",
+            "/shared/a'b.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/a'b.log.launch.sh",
+            "/shared/a'b.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/a'b.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/a'b.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/a'b.log.started\nsetsid nohup sh /mnt/shared/a'b.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/a'b.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/a'b.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/a'b.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/a'b.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/a'b.log; exit 1; }\ntimeout 840 sh -ec 'true' > /mnt/shared/a'b.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/a'b.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "log-parent",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "../weird.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "none",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/weird.log.step.sh",
+            "/shared/weird.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/weird.log.launch.sh",
+            "/shared/weird.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/../weird.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/weird.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/../weird.log.started\nsetsid nohup sh /mnt/shared/../weird.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/../weird.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/../weird.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/weird.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/../weird.log.started\ntimeout 840 sh -ec 'true' > /mnt/shared/../weird.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/../weird.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "log-empty",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/.step.sh",
+            "/shared/.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/.launch.sh",
+            "/shared/.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/.launch.sh",
+            "mode": 384,
+            "content": "test \"$(hostname)\" = guest-a || exit 1\nrm --force /mnt/shared/.started\nsetsid nohup sh /mnt/shared/.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/.started\ntimeout 840 sh -ec 'true' > /mnt/shared/ 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "name-space",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "n.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/n.log.step.sh",
+            "/shared/n.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/n.log.launch.sh",
+            "/shared/n.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/n.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/n.log.launch.sh",
+            "mode": 384,
+            "content": "test \"$(hostname)\" = guest-a || exit 1\nrm --force /mnt/shared/n.log.started\nsetsid nohup sh /mnt/shared/n.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/n.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/n.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/n.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/n.log.started\ntimeout 840 sh -ec 'true' > /mnt/shared/n.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/n.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "name-with-space",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "n.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest a",
+            "<case>/logs/n.log.step.sh",
+            "/shared/n.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest a",
+            "<case>/logs/n.log.launch.sh",
+            "/shared/n.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest a",
+            "--",
+            "sh",
+            "/mnt/shared/n.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/n.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/n.log.started\nsetsid nohup sh /mnt/shared/n.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/n.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/n.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/n.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/n.log.started\ntest \"$(hostname)\" = guest a || { echo \"DONE=1\" >> /mnt/shared/n.log; exit 1; }\ntimeout 840 sh -ec 'true' > /mnt/shared/n.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/n.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "launcher-status-1",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "build.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 1
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend libvirt exec guest-a -- sh /mnt/shared/build.log.launch.sh exited 1: the launcher was refused, so 'guest-a' started none of build.log.step.sh"
+          }
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/build.log.step.sh",
+            "/shared/build.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/build.log.launch.sh",
+            "/shared/build.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/build.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/build.log.launch.sh",
+            "mode": 384,
+            "content": "test \"$(hostname)\" = guest-a || exit 1\nrm --force /mnt/shared/build.log.started\nsetsid nohup sh /mnt/shared/build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/build.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/build.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/build.log.started\ntimeout 840 sh -ec 'true' > /mnt/shared/build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/build.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "launcher-status-2",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "build.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 2
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend libvirt exec guest-a -- sh /mnt/shared/build.log.launch.sh exited 2: the launcher was refused, so 'guest-a' started none of build.log.step.sh"
+          }
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/build.log.step.sh",
+            "/shared/build.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/build.log.launch.sh",
+            "/shared/build.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/build.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/build.log.launch.sh",
+            "mode": 384,
+            "content": "test \"$(hostname)\" = guest-a || exit 1\nrm --force /mnt/shared/build.log.started\nsetsid nohup sh /mnt/shared/build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/build.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/build.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/build.log.started\ntimeout 840 sh -ec 'true' > /mnt/shared/build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/build.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "launcher-status-3",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "build.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 3
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend libvirt exec guest-a -- sh /mnt/shared/build.log.launch.sh exited 3: the launcher returned, but /mnt/shared/build.log.started never appeared, so 'guest-a' started none of build.log.step.sh and nothing will write build.log"
+          }
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/build.log.step.sh",
+            "/shared/build.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/build.log.launch.sh",
+            "/shared/build.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/build.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/build.log.launch.sh",
+            "mode": 384,
+            "content": "test \"$(hostname)\" = guest-a || exit 1\nrm --force /mnt/shared/build.log.started\nsetsid nohup sh /mnt/shared/build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/build.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/build.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/build.log.started\ntimeout 840 sh -ec 'true' > /mnt/shared/build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/build.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "launcher-status-255",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "build.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 255
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend libvirt exec guest-a -- sh /mnt/shared/build.log.launch.sh exited 255: the launcher was refused, so 'guest-a' started none of build.log.step.sh"
+          }
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/build.log.step.sh",
+            "/shared/build.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/build.log.launch.sh",
+            "/shared/build.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/build.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/build.log.launch.sh",
+            "mode": 384,
+            "content": "test \"$(hostname)\" = guest-a || exit 1\nrm --force /mnt/shared/build.log.started\nsetsid nohup sh /mnt/shared/build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/build.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/build.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/build.log.started\ntimeout 840 sh -ec 'true' > /mnt/shared/build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/build.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "launcher-status-3-ovh",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "ovh",
+          "mvmArgumentWords": [
+            "--backend",
+            "ovh"
+          ],
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": [
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          "pushDestinationPrefix": "/mnt/shared/",
+          "hostnameRule": "prefixed-with-mvm",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "script": "true",
+        "log": "build.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 3
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend ovh push guest-a <case>/logs/build.log.launch.sh /mnt/shared/build.log.launch.sh exited 3 and wrote nothing; what it wrote is kept in <case>/logs/guest-push-build.log.log.failed"
+          }
+        },
+        "calls": [
+          [
+            "--backend",
+            "ovh",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ],
+          [
+            "--backend",
+            "ovh",
+            "push",
+            "guest-a",
+            "<case>/logs/build.log.step.sh",
+            "/mnt/shared/build.log.step.sh"
+          ],
+          [
+            "--backend",
+            "ovh",
+            "push",
+            "guest-a",
+            "<case>/logs/build.log.launch.sh",
+            "/mnt/shared/build.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/build.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/build.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/build.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/build.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/build.log; exit 1; }\nsudo --non-interactive -- timeout 840 sh -ec 'true' > /mnt/shared/build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/build.log\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "log-dir-normalized",
+      "operation": "startDetachedGuestScript",
+      "input": {
+        "backend": {
+          "kind": "libvirt",
+          "mvmArgumentWords": [
+            "--backend",
+            "libvirt"
+          ],
+          "rootWords": [],
+          "actionWords": null,
+          "guestSharedFolder": "/mnt/shared",
+          "makesTheSharedFolder": null,
+          "pushDestinationPrefix": "/shared/",
+          "hostnameRule": "the-name-itself",
+          "recordedProvider": null
+        },
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs/./../logs/"
+        },
+        "script": "true",
+        "log": "norm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "none",
+        "answers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true
+        },
+        "calls": [
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/norm.log.step.sh",
+            "/shared/norm.log.step.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "push",
+            "guest-a",
+            "<case>/logs/norm.log.launch.sh",
+            "/shared/norm.log.launch.sh"
+          ],
+          [
+            "--backend",
+            "libvirt",
+            "exec",
+            "guest-a",
+            "--",
+            "sh",
+            "/mnt/shared/norm.log.launch.sh"
+          ]
+        ],
+        "files": [
+          {
+            "path": "<case>/logs/norm.log.launch.sh",
+            "mode": 384,
+            "content": "rm --force /mnt/shared/norm.log.started\nsetsid nohup sh /mnt/shared/norm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/norm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/norm.log.started ] || exit 3\nexit 0\n"
+          },
+          {
+            "path": "<case>/logs/norm.log.step.sh",
+            "mode": 384,
+            "content": "echo \"$$\" > /mnt/shared/norm.log.started\ntimeout 840 sh -ec 'true' > /mnt/shared/norm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/norm.log\n"
+          }
+        ]
+      }
+    }
+  ]
+}
