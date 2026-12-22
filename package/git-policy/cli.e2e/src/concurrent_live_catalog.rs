@@ -19,6 +19,8 @@ use crate::concurrent_catalog_scenario_runtime::{
 };
 /// The workload sees the repository and the seed fork belonging to this scenario.
 use crate::concurrent_catalog_scenario_types::{ScenarioContext, ScenarioDefinition};
+/// Wait only for service-owned scratch to disappear. The invariant still sees every surviving entry.
+use crate::concurrent_leftovers_scratch_age::{scratch_trees_in, wait_for_scratch_trees_collected};
 /// Actual repository preparation and tracked worker launches.
 use crate::concurrent_live_repository::LiveRepositoryCommands;
 use crate::concurrent_live_workloads::Workload;
@@ -204,6 +206,16 @@ impl ConcurrentCatalogScenarioRuntime for LiveCatalog {
                 after_commit_records: checks.after_commit_records,
                 signature: checks.signature,
             };
+            // Released service trees can still be disappearing after the last client exits.
+            let pending = scratch_trees_in(&repository.common_dir)?;
+            if !pending.is_empty() {
+                let started = std::time::Instant::now();
+                let standing = wait_for_scratch_trees_collected(&repository.common_dir).await?;
+                eprintln!(
+                    "checking {} before observing the repository: {} scratch directories, {} remaining after {:?}",
+                    repository.root.display(), pending.len(), standing.len(), started.elapsed()
+                );
+            }
             return observe_run(&self.reads, &repository, ledger, &hooks, expectations).await;
         });
     }
