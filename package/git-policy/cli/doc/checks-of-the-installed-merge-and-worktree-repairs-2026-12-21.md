@@ -218,8 +218,7 @@ with ordinary project use of the specific retry paths still to be verified.
 Codex built the wrapper from `510c6a18617` and checked the signed `0.6.1-alpha.129` release.
 The [release job][archive129] prepared the version and tag.
 The [publication run][registry129] published the crate and produced GNU Linux archives for x86-64 and arm64.
-The verified x86-64 archive SHA-256 was
-`d8dd1c8775b7e06c33b4301811b2e560d0001a1bd9d7b1a3fbb1262b75723e51`.
+The verified x86-64 archive SHA-256 was `d8dd1c8775b7e06c33b4301811b2e560d0001a1bd9d7b1a3fbb1262b75723e51`.
 `gh attestation verify` confirmed the source.
 The toolchain commit was `5393db4bf0b`.
 The personal executable and the root-owned handler matched byte for byte after the atomic replacement.

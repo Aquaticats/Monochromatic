@@ -143,7 +143,7 @@ fn independent_helper(value: &str) -> bool {
         let program = command.strip_suffix(" auth git-credential").unwrap_or(command);
         return Path::new(program).is_absolute() && independent_program(program);
     }
-    if let Some(file) = value.strip_prefix("store --file ").or_else(|| return value.strip_prefix("store --file=")) {
+    if let Some(file) = value.strip_prefix("store --file ").or(value.strip_prefix("store --file=")) {
         return Path::new(file).is_absolute() && independent_program(file);
     }
     return independent_program(value);
