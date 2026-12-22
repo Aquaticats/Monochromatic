@@ -1568,3 +1568,15 @@ pub mod scenario_arrival_barrier_landing_kill;
 /// ```
 #[cfg(test)]
 pub(crate) mod scenario_arrival_barrier_reference_fixtures;
+
+/// What:
+///  The client death and lock-gc concurrent commit scenario workloads.
+/// Why:
+///  Five SIGKILL scenarios and two repository interference scenarios need seeded options and typed execution.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SIGKILL_SCENARIOS } from './scenario-sigkill-fixture.ts';
+/// import { LOCK_GC_SCENARIOS } from './scenario-lock-gc-fixture.ts';
+/// ```
+pub mod workload_client_death;
