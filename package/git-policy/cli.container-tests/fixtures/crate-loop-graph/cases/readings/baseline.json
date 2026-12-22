@@ -1,0 +1,225 @@
+{
+  "reading": {
+    "read": {
+      "sourceFiles": 18,
+      "releaseFiles": 18,
+      "testOnlyFiles": 0,
+      "unreachedFiles": [],
+      "pathsWritten": 11,
+      "usesInsideOneFile": 0,
+      "pathsOfAnotherCrate": 0,
+      "targetFolders": 8,
+      "mutualPairs": 2,
+      "usesFollowed": 11,
+      "usesNamingAnUnplacedFile": 0,
+      "usesNamingATestOnlyFile": 0
+    },
+    "uses": [
+      {
+        "from": "native/b.rs",
+        "written": "crate::a::item",
+        "item": "item",
+        "to": "native/a.rs"
+      },
+      {
+        "from": "native/c.rs",
+        "written": "crate::b::item",
+        "item": "item",
+        "to": "native/a.rs"
+      },
+      {
+        "from": "native/d.rs",
+        "written": "crate::b::item",
+        "item": "item",
+        "to": "native/a.rs"
+      },
+      {
+        "from": "native/d.rs",
+        "written": "crate::c::item",
+        "item": "item",
+        "to": "native/a.rs"
+      },
+      {
+        "from": "native/d.rs",
+        "written": "crate::a::other",
+        "item": "other",
+        "to": "native/a.rs"
+      },
+      {
+        "from": "native/d.rs",
+        "written": "crate::a::SPARE",
+        "item": "SPARE",
+        "to": "native/a.rs"
+      },
+      {
+        "from": "native/m/em_one.rs",
+        "written": "super::em_two::thing",
+        "item": "thing",
+        "to": "native/m/em_two.rs"
+      },
+      {
+        "from": "native/p/pee_one.rs",
+        "written": "crate::q::queue_two::TWO",
+        "item": "TWO",
+        "to": "native/q/queue_two.rs"
+      },
+      {
+        "from": "native/q/queue_two.rs",
+        "written": "crate::p::pee_three::THREE",
+        "item": "THREE",
+        "to": "native/p/pee_three.rs"
+      },
+      {
+        "from": "native/x/ex_one.rs",
+        "written": "crate::y::why_two::TWO",
+        "item": "TWO",
+        "to": "native/y/why_two.rs"
+      },
+      {
+        "from": "native/y/why_two.rs",
+        "written": "crate::x::ex_one::ONE",
+        "item": "ONE",
+        "to": "native/x/ex_one.rs"
+      }
+    ],
+    "unfollowed": [],
+    "fileLoops": [
+      {
+        "size": 2,
+        "files": [
+          "native/x/ex_one.rs",
+          "native/y/why_two.rs"
+        ],
+        "usesInside": 2
+      }
+    ],
+    "folderLoops": [
+      {
+        "size": 2,
+        "folders": [
+          "cli/ex",
+          "cli/why"
+        ],
+        "crates": [
+          "cli"
+        ]
+      },
+      {
+        "size": 2,
+        "folders": [
+          "cli/pee",
+          "cli/queue"
+        ],
+        "crates": [
+          "cli"
+        ]
+      }
+    ],
+    "groups": {
+      "stands": false,
+      "file": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "ungroupedFolders": [
+        "cli/a_chain_of_two",
+        "cli/ex",
+        "cli/one_re_export",
+        "cli/pee",
+        "cli/queue",
+        "cli/the_definitions",
+        "cli/the_uses",
+        "cli/why"
+      ]
+    },
+    "groupLoops": [],
+    "pairs": [
+      {
+        "first": "cli/ex",
+        "second": "cli/why",
+        "ends": "CODE",
+        "why": "a loop between files",
+        "moved": [],
+        "fileLoop": [
+          "native/x/ex_one.rs",
+          "native/y/why_two.rs"
+        ],
+        "afterTheMove": {
+          "firstToSecond": 1,
+          "secondToFirst": 1
+        },
+        "firstToSecond": [
+          {
+            "from": "native/x/ex_one.rs",
+            "written": "crate::y::why_two::TWO",
+            "item": "TWO",
+            "to": "native/y/why_two.rs"
+          }
+        ],
+        "secondToFirst": [
+          {
+            "from": "native/y/why_two.rs",
+            "written": "crate::x::ex_one::ONE",
+            "item": "ONE",
+            "to": "native/x/ex_one.rs"
+          }
+        ]
+      },
+      {
+        "first": "cli/pee",
+        "second": "cli/queue",
+        "ends": "ROW",
+        "why": "",
+        "moved": [
+          "native/p/pee_three.rs"
+        ],
+        "fileLoop": [],
+        "afterTheMove": {
+          "firstToSecond": 1,
+          "secondToFirst": 0
+        },
+        "firstToSecond": [
+          {
+            "from": "native/p/pee_one.rs",
+            "written": "crate::q::queue_two::TWO",
+            "item": "TWO",
+            "to": "native/q/queue_two.rs"
+          }
+        ],
+        "secondToFirst": [
+          {
+            "from": "native/q/queue_two.rs",
+            "written": "crate::p::pee_three::THREE",
+            "item": "THREE",
+            "to": "native/p/pee_three.rs"
+          }
+        ]
+      }
+    ],
+    "unplaced": [
+      "native/lib.rs"
+    ],
+    "anyLoop": true
+  },
+  "lines": [
+    "split:loops: the loops between the files, the target folders and the groups of package/git-policy/cli's sources, each use followed to the file that defines the item it names",
+    "read 18 source files: 18 the build compiles and 0 only a test-gated declaration reaches",
+    "wrote 11 paths and followed 11 uses at the file that defines the item; 0 paths named only names of the file that writes them, 0 named a file no placement covers, and 0 a file only tests compile",
+    "every use was followed to the file that defines the item",
+    "loops between files: 1 of two or more, holding 2 of the 18 release files",
+    "  file loop 1: 2 files and 2 uses; native/x/ex_one.rs, native/y/why_two.rs",
+    "loops between target folders: 2 of two or more, holding 4 of the 8 folders the placement data gives the release files",
+    "  folder loop 1: 2 folders of cli; cli/ex, cli/why",
+    "  folder loop 2: 2 folders of cli; cli/pee, cli/queue",
+    "loops between groups: the group data does not stand at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, so this reading prints the loops between files and between target folders and no group level",
+    "pairs of target folders that use each other: 2; CODE ends 1 (1 by a loop between files and 0 because no set of files ends it without moving every file of one folder), ROW ends 1",
+    "folder pair 1 of 2: cli/ex and cli/why: CODE ends it: 2 files stand in one loop between files, native/x/ex_one.rs, native/y/why_two.rs",
+    "  cli/ex -> cli/why: 1 use",
+    "    native/x/ex_one.rs -> native/y/why_two.rs (TWO)",
+    "  cli/why -> cli/ex: 1 use",
+    "    native/y/why_two.rs -> native/x/ex_one.rs (ONE)",
+    "folder pair 2 of 2: cli/pee and cli/queue: ROW ends it: 1 file moves to the other folder of the pair, native/p/pee_three.rs, and after the move 1 use runs cli/pee -> cli/queue and 0 uses run cli/queue -> cli/pee",
+    "  cli/pee -> cli/queue: 1 use",
+    "    native/p/pee_one.rs -> native/q/queue_two.rs (TWO)",
+    "  cli/queue -> cli/pee: 1 use",
+    "    native/q/queue_two.rs -> native/p/pee_three.rs (THREE)",
+    "no placement covers 1 release files: native/lib.rs"
+  ]
+}

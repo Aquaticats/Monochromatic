@@ -1,0 +1,148 @@
+{
+  "reading": {
+    "read": {
+      "sourceFiles": 26,
+      "releaseFiles": 25,
+      "testOnlyFiles": 1,
+      "unreachedFiles": [
+        "native/orphan.rs"
+      ],
+      "pathsWritten": 22,
+      "usesInsideOneFile": 1,
+      "pathsOfAnotherCrate": 3,
+      "targetFolders": 4,
+      "mutualPairs": 0,
+      "usesFollowed": 9,
+      "usesNamingAnUnplacedFile": 1,
+      "usesNamingATestOnlyFile": 1
+    },
+    "uses": [
+      {
+        "from": "native/b.rs",
+        "written": "crate::a::item",
+        "item": "item",
+        "to": "native/a.rs"
+      },
+      {
+        "from": "native/glob_middle.rs",
+        "written": "crate::glob_source::*",
+        "item": "glob_source",
+        "to": "native/glob_source.rs"
+      },
+      {
+        "from": "native/glob_user.rs",
+        "written": "crate::glob_middle::globbed",
+        "item": "globbed",
+        "to": "native/glob_source.rs"
+      },
+      {
+        "from": "native/item_user.rs",
+        "written": "crate::a",
+        "item": "a",
+        "to": "native/a.rs"
+      },
+      {
+        "from": "native/macro_user.rs",
+        "written": "crate::root_macro",
+        "item": "root_macro",
+        "to": "native/lib.rs"
+      },
+      {
+        "from": "native/macro_user.rs",
+        "written": "crate::exported_elsewhere",
+        "item": "exported_elsewhere",
+        "to": "native/macro_one.rs"
+      },
+      {
+        "from": "native/missing_user.rs",
+        "written": "crate::a::Thing::gone",
+        "item": "Thing",
+        "to": "native/a.rs"
+      }
+    ],
+    "unfollowed": [
+      {
+        "from": "native/alias_user.rs",
+        "written": "crate::b::private_item",
+        "kind": "a private `use` of the file carries the name"
+      },
+      {
+        "from": "native/bad_reexport_user.rs",
+        "written": "crate::bad_reexport::HashMap",
+        "kind": "a re-export leads outside the crate"
+      },
+      {
+        "from": "native/cycle_one.rs",
+        "written": "crate::cycle_two::LoopThing",
+        "kind": "the item is defined in no file the path reaches"
+      },
+      {
+        "from": "native/cycle_two.rs",
+        "written": "crate::cycle_one::LoopThing",
+        "kind": "the item is defined in no file the path reaches"
+      },
+      {
+        "from": "native/cycle_user.rs",
+        "written": "crate::cycle_one::LoopThing",
+        "kind": "the item is defined in no file the path reaches"
+      },
+      {
+        "from": "native/item_user.rs",
+        "written": "crate::a::missing_item",
+        "kind": "the item is defined in no file the path reaches"
+      },
+      {
+        "from": "native/macro_user.rs",
+        "written": "crate::twice_exported",
+        "kind": "the item is defined in no file the path reaches"
+      },
+      {
+        "from": "native/missing_user.rs",
+        "written": "crate::ghost::Thing",
+        "kind": "the item is defined in no file the path reaches"
+      },
+      {
+        "from": "native/missing_user.rs",
+        "written": "crate::a::no_such_item",
+        "kind": "the item is defined in no file the path reaches"
+      }
+    ],
+    "fileLoops": [],
+    "folderLoops": [],
+    "groups": {
+      "stands": true,
+      "file": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "ungroupedFolders": [
+        "cli/delta",
+        "cli/root"
+      ]
+    },
+    "groupLoops": [],
+    "pairs": [],
+    "unplaced": [
+      "native/orphan.rs",
+      "native/unplaced_def.rs"
+    ],
+    "anyLoop": false
+  },
+  "lines": [
+    "split:loops: the loops between the files, the target folders and the groups of package/git-policy/cli's sources, each use followed to the file that defines the item it names",
+    "read 26 source files: 25 the build compiles and 1 only a test-gated declaration reaches, and 1 no `mod` declaration reaches",
+    "wrote 22 paths and followed 9 uses at the file that defines the item; 1 paths named only names of the file that writes them, 1 named a file no placement covers, and 1 a file only tests compile",
+    "could not follow 9 uses: a private `use` of the file carries the name, 1; a re-export leads outside the crate, 1; the item is defined in no file the path reaches, 7",
+    "  native/alias_user.rs: crate::b::private_item (a private `use` of the file carries the name)",
+    "  native/bad_reexport_user.rs: crate::bad_reexport::HashMap (a re-export leads outside the crate)",
+    "  native/cycle_one.rs: crate::cycle_two::LoopThing (the item is defined in no file the path reaches)",
+    "  native/cycle_two.rs: crate::cycle_one::LoopThing (the item is defined in no file the path reaches)",
+    "  native/cycle_user.rs: crate::cycle_one::LoopThing (the item is defined in no file the path reaches)",
+    "  native/item_user.rs: crate::a::missing_item (the item is defined in no file the path reaches)",
+    "  native/macro_user.rs: crate::twice_exported (the item is defined in no file the path reaches)",
+    "  native/missing_user.rs: crate::ghost::Thing (the item is defined in no file the path reaches)",
+    "  native/missing_user.rs: crate::a::no_such_item (the item is defined in no file the path reaches)",
+    "loops between files: 0 of two or more, holding 0 of the 25 release files",
+    "loops between target folders: 0 of two or more, holding 0 of the 4 folders the placement data gives the release files",
+    "loops between groups: 0 of two or more, read from package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json; 2 folders of the graph are in no group of that data",
+    "pairs of target folders that use each other: 0; CODE ends 0 (0 by a loop between files and 0 because no set of files ends it without moving every file of one folder), ROW ends 0",
+    "no placement covers 2 release files: native/orphan.rs, native/unplaced_def.rs"
+  ]
+}

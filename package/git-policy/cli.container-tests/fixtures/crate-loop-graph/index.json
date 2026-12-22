@@ -1,0 +1,247 @@
+{
+  "sourceRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sourceFiles": [
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-crate-manifest.ts",
+      "sha256": "13eb7babe8ca73adeadf04175bbbdada2a654819ccbd04a381e1b6529f3445c0",
+      "bytes": 5612
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-defining-file.ts",
+      "sha256": "a60cf0ca85e177660e82cf974f1ead4ecb1c7af2c8857ed3c380e62978c6649c",
+      "bytes": 5313
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-folder-pairs.ts",
+      "sha256": "1b7afdfa00ca48cc1af2f809543b45a2ca2373d33a49c0ba3f06b0b923d36041",
+      "bytes": 10850
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-folders-cut.ts",
+      "sha256": "3e4213f3046cc37600db4534d0459de66c0aac378c9d79bd2f51b51bcd5866ce",
+      "bytes": 10412
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-folders.ts",
+      "sha256": "31c319f822de355b3bc3b1026bc596555153f5e087fe9f42c90e845d06e9e658",
+      "bytes": 8124
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-from-the-tree.ts",
+      "sha256": "2cee26cbf5c70fa123e2a729ae2d026073466edaabfcac07eea3c72e49d9b815",
+      "bytes": 3589
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-from-the-tree.unit.test.ts",
+      "sha256": "a122cccf482a0c808c52fd0d23625eb27c05ad864172805a5cfa2ce8bc5369bc",
+      "bytes": 29607
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-graph-sets.ts",
+      "sha256": "5a48ab3e69132b3c1bd71a0eb71ccc514f69ec4b475805c2e91cf4cfba70de8b",
+      "bytes": 5892
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-graphs.ts",
+      "sha256": "95ca235426713334b5dd9aa0dd952a442f201836d262f31a936d263830d2dec8",
+      "bytes": 2565
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-module-declarations.ts",
+      "sha256": "22a2839e8026a3f87b023441982af46ae287a1b68020ec86806d18757b992cdd",
+      "bytes": 11994
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-module-file-location.ts",
+      "sha256": "4ccb59c30d174e79becad7fb33576977bf0d6c5139c8e19e1755faffbdc348ad",
+      "bytes": 5791
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-module-tree.ts",
+      "sha256": "802ca8db520caf3c46de7db2ade9482a519a513604657cf310bb60ac4aa32c71",
+      "bytes": 5747
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-path-resolution.ts",
+      "sha256": "00f7db21fea8c9b59dc6f479bc6bf8be7cc85be1a90a42c3041ff69c9d1ed01c",
+      "bytes": 7651
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-printed.ts",
+      "sha256": "c3538922fc84369684e98649d4ec92cc43524523cc7d687ba9948044c1290618",
+      "bytes": 12125
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-reading-shapes.ts",
+      "sha256": "ba5c034766f7af76e3944db7bb47b0286862331d5cb251dee05afdfbd90ea82d",
+      "bytes": 5532
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-reading-steps.ts",
+      "sha256": "2472f90b93313c48a2bf8e68c8224537f996f46a85be57e92616288b08b7b9b2",
+      "bytes": 8720
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-reading.ts",
+      "sha256": "943b3790df182f383f9a8e11ef824dc13a7645201ff7700b44a0689a251711e2",
+      "bytes": 10493
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-source-characters.ts",
+      "sha256": "f1eb442f8f5aacae904fff6ff21d4ac2bb4d55ea6211602adb424556db074111",
+      "bytes": 10894
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-source-literals.ts",
+      "sha256": "9afb3cd6880e5c8e71e92c73b84273092b53277711b19857995476f67eb0aa78",
+      "bytes": 6463
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-use-declaration.ts",
+      "sha256": "9f8af024d0fd1b27483c46f70a7add88bb6603f2439adf048b126b26109544d1",
+      "bytes": 7685
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-uses.ts",
+      "sha256": "73ccb4d2bbe3c17a3b069e6803bce95a28cee969635cb9b87799389078e282dd",
+      "bytes": 7243
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-written-in-one-file-the-names-and-paths.ts",
+      "sha256": "420874d8f793f4644faaeedb9a5e367e4df8c845f97a4f5eb25d4b9cfc27e399",
+      "bytes": 7607
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-written-in-one-file.ts",
+      "sha256": "ff8aa72f1e448de04c7b23a639c929db9b80a5cdfb925f9f8d13d79e068a675f",
+      "bytes": 6580
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-lines.ts",
+      "sha256": "ffcdcab57d56067d9e9ff89ce187df3eb84c339995ff7254010339c84ea404a1",
+      "bytes": 7147
+    },
+    {
+      "path": "package/git-policy/cli/bin/source-tree-files.ts",
+      "sha256": "074c3a78097e2fff2b2644fcd6e8cdcf30bc9e8f80fd828d8a083759384cc451",
+      "bytes": 3345
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-sources.ts",
+      "sha256": "d0e562c34625f2ca2795ec418f4d30d81e29ec74ab34e22096735c7d350c6b1f",
+      "bytes": 5846
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-placement-data.ts",
+      "sha256": "17c007c90a7794c5c9bb4bf688ca6a0db1a4b7e0b7bad037213c01cb4043ee40",
+      "bytes": 11615
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-placements.ts",
+      "sha256": "dc1f4b9f8586783a4c1d63580df2043595e742517e059a8c0f1ef0e77f34ff5b",
+      "bytes": 6017
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-arguments.ts",
+      "sha256": "8c45494475298f0864a1ed36a6be80c9498f99fc1bdfedd5d94bd2f2804ed66f",
+      "bytes": 14127
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-main.ts",
+      "sha256": "f1f324e00285c908a62101eba0d2b6cba36d6c4367c61c5e3fb54162ea9f4e24",
+      "bytes": 1655
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-error.ts",
+      "sha256": "0aa33892cb7c79d507385a23287d915e74c30297c216731b5108dd0930524d71",
+      "bytes": 594
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "cases/cli.json",
+      "sha256": "46daeaf871dbf1d16b2fce2416ce50d67b5973147d6b7666990e5c84e55124bf",
+      "bytes": 12148
+    },
+    {
+      "path": "cases/direct-resolution.json",
+      "sha256": "e8ac7bd957e7faa8ffc7206e686624a96fd5f630f0ff79e2fe02249d964f605c",
+      "bytes": 7409
+    },
+    {
+      "path": "cases/direct-steps.json",
+      "sha256": "9b767a9841e0c398d590be47196e786b68a2787678496db98a6e0baa53d532eb",
+      "bytes": 1515
+    },
+    {
+      "path": "cases/printed-edge-cases.json",
+      "sha256": "4715acdc48160360da5bf0f24c8664cbb5106c27693c1c36378611eb79800418",
+      "bytes": 15537
+    },
+    {
+      "path": "cases/pure-inputs.json",
+      "sha256": "bbd5f3b01eb7c0f9e91ac1ed236a8e288cf9dcd20f96055a7b084c03638156b6",
+      "bytes": 18239
+    },
+    {
+      "path": "cases/pure-results.json",
+      "sha256": "86bac231218dfa9ebf9a97af6798835feff370fca8f08c5b2193d73c2b1217ce",
+      "bytes": 26019
+    },
+    {
+      "path": "cases/readings/baseline.json",
+      "sha256": "a708a5c462a27e295d1f67cdabf81afd88c45580a350e053f51272073874dda7",
+      "bytes": 6789
+    },
+    {
+      "path": "cases/readings/cut.json",
+      "sha256": "2eecfdde732e4a272f66451b5a0e738fdc68160a853f3ed9461634bf9f9bdfad",
+      "bytes": 4152
+    },
+    {
+      "path": "cases/readings/edge.json",
+      "sha256": "be05ced254aaf31a09befc72ff851fffcfec663d64bb324dce6ccddb76b71d9d",
+      "bytes": 5803
+    },
+    {
+      "path": "cases/readings/group-stands.json",
+      "sha256": "8d7603ea7364636f802b86f6c31fffbb2c118295bdafdc4c38f593b1d382aa68",
+      "bytes": 6705
+    },
+    {
+      "path": "cases/readings/group-target.json",
+      "sha256": "8d7603ea7364636f802b86f6c31fffbb2c118295bdafdc4c38f593b1d382aa68",
+      "bytes": 6705
+    },
+    {
+      "path": "cases/readings/one-folder.json",
+      "sha256": "a4a6900702daec816f0bb11723db5c51a3d3ef705a7fa09ffff76f871686e080",
+      "bytes": 2149
+    },
+    {
+      "path": "trees/baseline.json",
+      "sha256": "83441f343295cf9392d6cad559bd763474d2a34a222946d3bcca762be5e28acf",
+      "bytes": 5381
+    },
+    {
+      "path": "trees/cut.json",
+      "sha256": "c44be9bed20783d74f23fab3107b33dc2b7bb95b87c47b326ec4a6b07cc360f1",
+      "bytes": 2553
+    },
+    {
+      "path": "trees/edge.json",
+      "sha256": "98c291feeaf6195835ec7ab1ddc94c8e73d8a69c25615e6b5042f89ca57ae0c6",
+      "bytes": 7234
+    },
+    {
+      "path": "trees/group-shelf.json",
+      "sha256": "95df1359f8c4c867aaa221f9ac1e1a34c3be23b6b5199ee410ca4f5471ea04b4",
+      "bytes": 5570
+    },
+    {
+      "path": "trees/one-folder.json",
+      "sha256": "aa3fb575471ed1b58d7262fa45e4997ceb3ba4cc7ac7572e88efdb95eca4241d",
+      "bytes": 1240
+    }
+  ]
+}
