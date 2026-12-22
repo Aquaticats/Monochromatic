@@ -121,3 +121,8 @@ pub(super) fn outside(
         lfs: git.lfs,
     });
 }
+
+/// The query and fallback controls run without accessing a real remote.
+#[cfg(test)]
+#[path = "where_a_service_transfer_starts_tests.rs"]
+mod tests;
