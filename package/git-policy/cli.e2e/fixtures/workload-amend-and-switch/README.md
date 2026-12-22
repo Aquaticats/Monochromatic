@@ -5,7 +5,8 @@ Deterministic reference behavior of the TypeScript workload definitions in
 `package/git-policy/cli/e2e/scenario-amend-switch-fixture.ts`,
 captured before the Rust port.
 
-- Source revision: `63a2f3e1edf08e978d3cb8f015de90bc5863381d`.
+- Source revision:
+  `63a2f3e1edf08e978d3cb8f015de90bc5863381d`.
 - Last TypeScript change to either captured module:
   `ab3f51a3d008cded5b1ab94725d0af7c22eb5ccc`.
 - Captured with Node `v26.15.1` and Git `2.56.1` on 2026-12-22.
@@ -51,7 +52,9 @@ simulated the branch-switch refusal by declining the switch and the moved-branch
 and invoked the repository's scripted editor for the held commit.
 Setup and observation Git commands also used a recording stand-in that delegated to
 real Git with fixed dates and recorded the exact argument vectors and environments.
-No worktree, branch, commit or service of the host or of this checkout was touched.
+No worktree,
+branch,
+commit or service of the host or of this checkout was touched.
 
 ## Reproduction
 

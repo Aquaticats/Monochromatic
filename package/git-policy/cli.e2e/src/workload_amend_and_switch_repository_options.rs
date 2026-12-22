@@ -22,7 +22,8 @@
 use crate::commit_helper_hook_program::HookEvent;
 /// Import the repository option model and its default builder.
 /// What:
-///     `RepositoryOverrides`, `repository_options` and `seed_texts` build complete options.
+///     `RepositoryOverrides`,
+/// `repository_options` and `seed_texts` build complete options.
 /// Why:
 ///     Scenario definitions only override the fields that differ from defaults.
 ///
@@ -37,7 +38,9 @@ use crate::scenario_worker_plans_repository_options::{
 };
 /// Import repository option types and seed file records.
 /// What:
-///     `RepositoryHookMode`, `RepositoryHooks`, `RepositoryOptions`,
+///     `RepositoryHookMode`,
+/// `RepositoryHooks`,
+/// `RepositoryOptions`,
 /// `RepositoryWorktree` and `SeedFile` are the option field types.
 /// Why:
 ///     The returned record matches the TypeScript option shape exactly.
