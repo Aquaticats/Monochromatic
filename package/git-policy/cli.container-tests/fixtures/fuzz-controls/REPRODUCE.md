@@ -22,7 +22,7 @@ Run them through the package test target:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/fuzz-controls/REPRODUCE.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- fuzz_controls
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- fuzz_controls
 ```
 
 The corpus holds no real repository copy,
