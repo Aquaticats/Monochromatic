@@ -436,3 +436,122 @@ pub mod commit_helper_editor_that_marks_two_points;
 /// // from './hooks-ignored-fixture.ts'
 /// ```
 pub mod commit_helper_hooks_ignored;
+
+/// What:
+///  Git version comparison and replay plumbing skip decisions.
+/// Why:
+///  Catalog metadata drives which scenarios run on the Git under test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './git-version-fixture.ts'
+/// ```
+pub mod concurrent_catalog_git_version;
+
+/// What:
+///  Scenario outcome predicates,
+///  expectations and amend landing verdicts.
+/// Why:
+///  The runner and workloads accept landing,
+///  conflicts,
+///  bounded retries and prunes by these pure rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-outcome-fixture.ts' and './scenario-expectation-fixture.ts'
+/// ```
+pub mod concurrent_catalog_scenario_outcome;
+
+/// What:
+///  Scenario catalog entry types,
+///  context and run constants.
+/// Why:
+///  Metadata stays separate from workload and repository dispatch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-model-fixture-the-scenario-types.ts'
+/// ```
+pub mod concurrent_catalog_scenario_types;
+
+/// What:
+///  The real concurrent scenario catalog and filter validation.
+/// Why:
+///  Names and metadata are committed data checked against saved reports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-catalog-fixture.ts'
+/// ```
+pub mod concurrent_catalog_scenario_catalog;
+
+/// What:
+///  The typed runtime seam and clock used by the scenario lifecycle.
+/// Why:
+///  Repository,
+///  service and workload behavior stays behind one trait for deterministic controls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // scenario runtime and clock interfaces
+/// ```
+pub mod concurrent_catalog_scenario_runtime;
+
+/// What:
+///  Scenario result builders for success and failure report fields.
+/// Why:
+///  Duration rounding,
+///  error results and failed attempt notes stay shared and deterministic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // scenario result builders
+/// ```
+pub mod concurrent_catalog_scenario_results;
+
+/// What:
+///  The typed runtime seam and scenario lifecycle runner.
+/// Why:
+///  Timeout,
+///  observation,
+///  verdict and report fields live here while workloads stay injected.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-model-fixture.ts'
+/// ```
+pub mod concurrent_catalog_scenario_lifecycle;
+
+/// What:
+///  Queued-attempt expectations and start helper.
+/// Why:
+///  Frozen-service interleavings check which commits connected before resuming.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-queue-fixture.ts'
+/// ```
+pub mod concurrent_catalog_scenario_queue;
+
+/// What:
+///  Saved report verification against the concurrent catalog.
+/// Why:
+///  Missing,
+///  duplicate and skip-mismatched rows are refused without workload dispatch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // saved seed report comparison
+/// ```
+pub mod concurrent_catalog_report_verification;
+
+/// What:
+///  The concurrent suite consumer entry and helper functions.
+/// Why:
+///  The executable binding supplies a concrete workload runner and reads terminal report text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './concurrent-e2e-consumer.ts'
+/// ```
+pub mod concurrent_catalog_consumer;
