@@ -3,7 +3,8 @@
 //!  service launch and service mode word TypeScript tests.
 //! Why:
 //!  The suite links the wrapper library,
-//!  so the lease, socket bound and service words are checked through production
+//!  so the lease,
+//!  socket bound and service words are checked through production
 //!  constants and consumption instead of parsing Rust source text.
 //!
 //! In TS you'd write (pseudocode):
@@ -27,7 +28,9 @@ mod service_contract_controls_support;
 /// Import the fixture reader and all contract guards.
 /// What:
 ///     `service_contract_fixture` parses the reference and the guard functions decide
-///     equality, socket fit, word match and dispatch acceptance.
+///     equality,
+/// socket fit,
+/// word match and dispatch acceptance.
 /// Why:
 ///     The tests compare live production values through those named checks.
 ///
@@ -394,7 +397,9 @@ fn instance_name_matches_the_wrapper_vector() {
 ///  Check every catalog scenario socket path fits the wrapper socket limit.
 /// Why:
 ///  The scenario service listens on a Unix socket whose path the suite builds from
-///  the runtime directory, socket folder, instance and suffix.
+///  the runtime directory,
+///  socket folder,
+///  instance and suffix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

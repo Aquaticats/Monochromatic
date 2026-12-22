@@ -110,4 +110,5 @@ and no `DBUS_SESSION_BUS_ADDRESS`.
 - The socket length check uses the vector instance name every scenario launch uses.
   It does not enumerate all possible instance names.
 - The malformed-element refusal exists only in the TypeScript source-text parser.
-  The Rust replacement is a compiled constant and dispatch proof, not a parser.
+  The Rust replacement is a compiled constant and dispatch proof,
+  not a parser.

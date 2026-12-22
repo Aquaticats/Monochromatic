@@ -35,9 +35,11 @@ use serde::Deserialize;
 pub(crate) struct ServiceContractFixture {
     /// The captured claim lease values and changed-lease control.
     pub lease: LeaseFixture,
-    /// The captured instance, socket path and overlong socket control.
+    /// The captured instance,
+    /// socket path and overlong socket control.
     pub launch: LaunchFixture,
-    /// The captured launcher words, changed word and malformed element.
+    /// The captured launcher words,
+    /// changed word and malformed element.
     pub service_mode_words: ServiceModeWordsFixture,
 }
 
@@ -125,7 +127,9 @@ pub(crate) struct LaunchFixture {
     pub longest_socket_bytes: usize,
     /// The scenario row holding that longest socket path.
     pub longest_scenario: String,
-    /// Every catalog scenario's captured root, runtime, socket and byte length.
+    /// Every catalog scenario's captured root,
+    /// runtime,
+    /// socket and byte length.
     pub catalog: Vec<CatalogRow>,
     /// A planted control path exactly one byte past the socket limit.
     pub overlong_control: OverlongControl,
@@ -173,7 +177,8 @@ pub(crate) struct OverlongControl {
     pub runtime: String,
     /// The socket path computed for the rewritten vector instance.
     pub socket: String,
-    /// The byte length of that socket path, one more than the limit.
+    /// The byte length of that socket path,
+    /// one more than the limit.
     pub socket_bytes: usize,
     /// Whether that byte length exceeds the socket path limit.
     pub exceeds_limit: bool,
@@ -182,7 +187,8 @@ pub(crate) struct OverlongControl {
 /// What:
 ///  The service mode word reference values.
 /// Why:
-///  The controls compare the compiled constants, dispatch and arguments against these records.
+///  The controls compare the compiled constants,
+///  dispatch and arguments against these records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

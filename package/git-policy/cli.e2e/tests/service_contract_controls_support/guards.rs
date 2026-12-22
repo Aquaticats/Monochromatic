@@ -61,7 +61,8 @@ use git_policy_cli::what_happens_when_you_type_a_command::running_the_background
 /// What:
 ///     `path_bytes` lends the exact OS bytes of a path.
 /// Why:
-///     Socket path length is counted in bytes, matching the kernel's address field.
+///     Socket path length is counted in bytes,
+/// matching the kernel's address field.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
