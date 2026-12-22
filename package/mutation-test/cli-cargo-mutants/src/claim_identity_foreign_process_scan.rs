@@ -297,11 +297,12 @@ fn judge(
         else {
             continue;
         };
-        if let Some(recorded_namespace) = record_namespace {
-            if seen_namespace == recorded_namespace {
-                other_start = true;
-                break;
-            }
+        // A different start in the owner's namespace proves the owner ended.
+        if let Some(recorded_namespace) = record_namespace
+            && seen_namespace == recorded_namespace
+        {
+            other_start = true;
+            break;
         }
     }
     if other_start {
