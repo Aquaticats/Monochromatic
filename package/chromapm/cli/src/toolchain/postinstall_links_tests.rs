@@ -621,7 +621,7 @@ fn a_directory_at_the_first_postinstall_link_does_not_prevent_the_next() {
 }
 
 #[test]
-fn the_first_of_two_blocked_postinstall_links_is_reported_and_a_later_link_is_still_made() {
+fn both_blocked_postinstall_links_are_reported_and_a_later_link_is_still_made() {
     let mut rig = Rig::new();
     let first: LockedTool = a_linked_tool(
         &rig,
@@ -663,8 +663,8 @@ fn the_first_of_two_blocked_postinstall_links_is_reported_and_a_later_link_is_st
         "the first failure is kept: {error}"
     );
     assert!(
-        !error.text().contains(&second_path.display().to_string()),
-        "a later failure does not replace the first: {error}"
+        error.text().contains(&second_path.display().to_string()),
+        "the caller can also see which later link failed: {error}"
     );
     assert_eq!(outcome.made.len(), 1, "the third link is made: {outcome:?}");
     assert_eq!(
