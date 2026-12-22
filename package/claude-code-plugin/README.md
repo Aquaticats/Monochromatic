@@ -189,7 +189,7 @@ For each plugin to migrate from the old per-plugin source-tree layout into the s
     six events plus the user-facing `spawn-claude` CLI bin.
    CLI bin lives in source's `bin` field;
     the per-plugin keeps a four-line `src/cli.ts` shim as a second rolldown entry,
-   built to the committed `bundle/node/cli.mjs` the SessionStart hook's auto-symlink target names,
+   built to the committed `bundle/node/cli.mjs` named in the SessionStart hook's standalone instructions,
    so marketplace installs run a self-contained CLI without node_modules.
    Root `package.json` lists the source package as a devDependency so its
    bin hoists to `node_modules/.bin/spawn-claude`.

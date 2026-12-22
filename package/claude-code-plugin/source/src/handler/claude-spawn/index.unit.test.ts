@@ -124,7 +124,7 @@ await describe({
   name: 'claude-spawn SessionStart writer output',
   children: [
     it({
-      name: 'writes the setup warning as JSON carrying systemMessage',
+      name: 'writes the missing-command warning as JSON carrying systemMessage',
       fn: async function testJsonWarning(): Promise<void> {
         await using home = await makeTempHome();
         const run = runSessionStartHandler(home.path,);
@@ -140,7 +140,8 @@ await describe({
          */
         const message = (output as { readonly systemMessage?: unknown }).systemMessage;
         expect(message,).toBeTypeOf('string',);
-        expect(String(message,),).toContain('Could not auto-setup',);
+        expect(String(message,),).toContain('[claude-spawn]',);
+        expect(String(message,),).toContain('node_modules/.bin',);
       },
     },),
   ],

@@ -26,7 +26,12 @@ pi install ./package/pi-plugin/spawn
 ```
 
 The repository root depends on this package as a workspace dev dependency,
-so `pnpm install` links `spawn-pi` into `node_modules/.bin` for normal repo shells.
+so `pnpm install` links `spawn-pi` into the workspace root `node_modules/.bin` for normal repo shells.
+Add that directory to `PATH` from the workspace root:
+
+```sh
+export PATH="$PWD/node_modules/.bin:$PATH"
+```
 
 For local development without installing:
 
@@ -35,7 +40,13 @@ pi -e ./package/pi-plugin/spawn/src/index.ts
 ```
 
 When the extension starts in an interactive Pi session,
-it symlinks `spawn-pi` to `~/.local/bin/spawn-pi` if no `spawn-pi` command is already on `PATH`.
+it checks for `spawn-pi` on `PATH` and warns with the workspace PATH remedy and standalone instructions when absent.
+It never creates,
+replaces,
+chmods or deletes a command,
+command target,
+home link or bin directory.
+Standalone installs must put a `spawn-pi` command on `PATH`.
 Built package installs expose `dist/final/node/cli.mjs` as the command;
 source-mode development uses `src/cli.ts`,
 which has a Node shebang.
@@ -114,7 +125,7 @@ it:
 - exports its extension path through `PI_SPAWN_EXTENSION_PATH`,
    so child Pi loads the same extension;
 - claims a spawn state when `PI_SPAWN_ID` is present;
-- symlinks the CLI into `~/.local/bin` when interactive and needed.
+- warns when interactive and no `spawn-pi` command is on `PATH`;
 - starts a lightweight monitor that consumes completed child state and calls `pi.sendMessage`.
 
 On child `agent_end`,

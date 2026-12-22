@@ -15,7 +15,9 @@
 import { execFile, } from 'node:child_process';
 import {
   access,
+  mkdir,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
@@ -35,6 +37,7 @@ import {
   createExtensionContext,
   createSessionShutdownEvent,
   createSessionStartEvent,
+  type NotificationRecord,
 } from './test-fixtures.ts';
 import {
   envVar,
@@ -178,12 +181,57 @@ async function driveLifecycleHandlers(
    */
   await using dir = await tempDir({ prefix: 'spawn-pi-verify-', },);
   /**
+   Temporary home the handlers and warning check stay isolated in.
+   */
+  await using homeDir = await tempDir({ prefix: 'spawn-pi-verify-home-', },);
+  /**
    Environment override routing the extension's state into that directory.
    */
   using _agentDir = envVar({
     name: 'PI_CODING_AGENT_DIR',
     value: dir.path,
   },);
+  /**
+   Environment override keeping the verification out of the real home.
+   */
+  using _home = envVar({
+    name: 'HOME',
+    value: homeDir.path,
+  },);
+  /**
+   PATH without a spawn-pi command so the built extension must warn.
+   */
+  using _path = envVar({
+    name: 'PATH',
+    value: '/usr/bin:/bin',
+  },);
+  /**
+   User-local bin directory holding a conflicting personal spawn-pi file.
+   */
+  const localBin = join(
+    homeDir.path,
+    '.local',
+    'bin',
+  );
+  await mkdir(
+    localBin,
+    { recursive: true, },
+  );
+  /**
+   Conflicting file at the retired home link path.
+   */
+  const conflictingPath = join(
+    localBin,
+    'spawn-pi',
+  );
+  await writeFile(
+    conflictingPath,
+    'existing spawn-pi\n',
+  );
+  /**
+   Notifications captured from the interactive fake UI.
+   */
+  const notifications: NotificationRecord[] = [];
 
   /**
    The extension's session-start handler.
@@ -207,8 +255,37 @@ async function driveLifecycleHandlers(
         'verify.jsonl',
       ),
       cwd: dir.path,
+      hasUI: true,
+      notifications,
     },),
   );
+  if (notifications.length !== 1)
+    throw new Error(`spawn-pi missing-command warning count was ${String(notifications.length,)}`,);
+  /**
+   Warning notification the missing command must produce.
+   */
+  const [warning,] = notifications;
+  if (warning === undefined)
+    throw new Error('spawn-pi missing-command warning was not surfaced',);
+  if (warning.level !== 'warning')
+    throw new Error(`spawn-pi missing-command warning level was ${warning.level}`,);
+  /**
+   Whether the warning carries the spawn-pi public warning prefix.
+   */
+  const warningHasTag = warning
+    .message
+    .includes('[spawn-pi]',);
+  if (!warningHasTag)
+    throw new Error(`spawn-pi missing-command warning text was ${warning.message}`,);
+  /**
+   Conflicting file text after the built extension ran.
+   */
+  const conflictingText = await readFile(
+    conflictingPath,
+    'utf8',
+  );
+  if (conflictingText !== 'existing spawn-pi\n')
+    throw new Error('spawn-pi built extension changed the conflicting home file',);
   await sessionShutdown(
     createSessionShutdownEvent(),
     createExtensionContext({ sessionId: 'verify-session', },),

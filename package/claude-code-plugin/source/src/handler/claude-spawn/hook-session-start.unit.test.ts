@@ -1,9 +1,9 @@
 /**
  Tests for the `spawn-claude` executable probe the SessionStart hook uses.
 
- A negative answer decides whether the plugin rewrites the user's
- `~/.local/bin/spawn-claude` symlink and prints a PATH warning, so the probe may
- answer "not executable" only for failures that speak about the path itself.
+ A negative answer decides whether the plugin prints a missing-command PATH
+ warning, so the probe may answer "not executable" only for failures that speak
+ about the path itself.
 
  @module
  */

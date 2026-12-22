@@ -3,7 +3,8 @@
  
  Dispatches across SessionStart, Stop, SessionEnd, PreToolUse, PostToolUse,
  and PostToolUseFailure. SessionStart writes PID-to-session mapping, claims
- spawn ownership, and auto-symlinks the spawn-claude CLI. Stop updates child
+ spawn ownership, and warns when the spawn-claude CLI is absent from PATH.
+ Stop updates child
  `lastMessage` (child sessions) or consumes completed children by blocking
  with reason text (parent sessions). All other consuming events deliver
  completed-child results via `additionalContext`.
