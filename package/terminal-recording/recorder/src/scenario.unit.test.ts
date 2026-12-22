@@ -180,6 +180,140 @@ await describe({
           },
         },),
         it({
+          name: 'accepts sample files from text and beside the scenario plus an outside write step',
+          fn: async () => {
+            const scenario = validateScenario({
+              name: 'files',
+              title: 'Sample files',
+              sampleFiles: [
+                { path: 'src/server.js', content: 'console.log(1);', },
+                { path: 'src/data/note.txt', from: 'files/note.txt', },
+              ],
+              steps: [
+                {
+                  kind: 'writeFile',
+                  path: 'src/server.js',
+                  content: 'console.log(2);',
+                  caption: 'edit src/server.js',
+                },
+                { kind: 'waitForExit', },
+              ],
+            },);
+            expect(scenario.sampleFiles,).toEqual([
+              { path: 'src/server.js', content: 'console.log(1);', },
+              { path: 'src/data/note.txt', from: 'files/note.txt', },
+            ],);
+            expect(scenario.steps[0],).toMatchObject({
+              kind: 'writeFile',
+              path: 'src/server.js',
+              content: 'console.log(2);',
+              caption: 'edit src/server.js',
+            },);
+          },
+        },),
+        it({
+          name: 'refuses a sample file path that leaves the invented home folder',
+          fn: async () => {
+            const failures: string[] = [];
+            const unsafePaths = [
+              '../outside.txt',
+              '/etc/passwd',
+              'src/../../outside.txt',
+              '.',
+            ];
+            for (const path of unsafePaths) {
+              try {
+                validateScenario({
+                  name: 'escape',
+                  title: 'Escape',
+                  sampleFiles: [{ path, content: 'x', },],
+                  steps: [{ kind: 'waitForExit', },],
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(unsafePaths.length,);
+            for (const failure of failures) {
+              expect(failure,).toContain('home folder',);
+            }
+            let stepFailure: unknown;
+            try {
+              validateScenario({
+                name: 'escape step',
+                title: 'Escape step',
+                steps: [
+                  {
+                    kind: 'writeFile',
+                    path: '../outside.txt',
+                    content: 'x',
+                  },
+                  { kind: 'waitForExit', },
+                ],
+              },);
+            }
+            catch (error) {
+              stepFailure = error;
+            }
+            expect((stepFailure as Error).message,).toContain('home folder',);
+          },
+        },),
+        it({
+          name: 'refuses malformed sample files and duplicate sample paths',
+          fn: async () => {
+            const failures: string[] = [];
+            const cases: unknown[] = [
+              {
+                name: 'both',
+                title: 'Both',
+                sampleFiles: [
+                  {
+                    path: 'a.txt',
+                    content: 'text',
+                    from: 'file.txt',
+                  },
+                ],
+                steps: [{ kind: 'waitForExit', },],
+              },
+              {
+                name: 'neither',
+                title: 'Neither',
+                sampleFiles: [{ path: 'a.txt', },],
+                steps: [{ kind: 'waitForExit', },],
+              },
+              {
+                name: 'duplicate',
+                title: 'Duplicate',
+                sampleFiles: [
+                  { path: 'a.txt', content: 'one', },
+                  { path: './a.txt', content: 'two', },
+                ],
+                steps: [{ kind: 'waitForExit', },],
+              },
+              {
+                name: 'not array',
+                title: 'Not array',
+                sampleFiles: 'a.txt',
+                steps: [{ kind: 'waitForExit', },],
+              },
+            ];
+            for (const value of cases) {
+              try {
+                validateScenario(value,);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(cases.length,);
+            expect(failures[0],).toContain('exactly one',);
+            expect(failures[1],).toContain('exactly one',);
+            expect(failures[2],).toContain('duplicate',);
+            expect(failures[3],).toContain('"sampleFiles" must be an array',);
+          },
+        },),
+        it({
           name: 'accepts non-negative viewing pace fields at scenario and step level',
           fn: async () => {
             const scenario = validateScenario({

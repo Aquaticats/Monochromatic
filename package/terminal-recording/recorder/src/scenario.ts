@@ -8,12 +8,22 @@
 
 import { ScenarioError, } from './errors.ts';
 import {
+  isScenarioKey,
+  SCENARIO_KEYS,
+  type ScenarioKey,
+} from './scenario-keys.ts';
+import {
   ABSENT,
   optionalNonNegativeInteger,
   optionalPositiveInteger,
   optionalString,
   requiredString,
 } from './scenario-fields.ts';
+import {
+  NO_SAMPLE_FILES,
+  validateSampleFiles,
+  validateWriteFileStep,
+} from './scenario-sample-files.ts';
 import {
   isUnknownRecord,
   type UnknownRecord,
@@ -77,31 +87,6 @@ export const DEFAULT_READING_PAUSE_MS = 1_000;
 export const DEFAULT_END_PAUSE_MS = 2_000;
 
 /**
- Named keys a scenario may send that have no printable text.
-
- `Control-C` is the interrupt key required by the `node-pty` vet, and `Enter`
- and `Control-D` end a shell or submit input. Arrow keys let a scenario pick
- a suggestion or history entry.
- */
-export const SCENARIO_KEYS = [
-  'Enter',
-  'Tab',
-  'Backspace',
-  'Escape',
-  'Up',
-  'Down',
-  'Left',
-  'Right',
-  'Control-C',
-  'Control-D',
-] as const;
-
-/**
- One named key a scenario can press.
- */
-export type ScenarioKey = (typeof SCENARIO_KEYS)[number];
-
-/**
  Waits until the recorded terminal emits expected text.
 
  @example
@@ -132,6 +117,31 @@ export type TypeStep = {
   readonly label?: string;
   readonly characterIntervalMs?: number;
   readonly enterPauseMs?: number;
+};
+
+/**
+ A sample file a scenario places in the invented home folder before the
+ recording starts.
+
+ `content` carries text inside the scenario; `from` names a text file beside
+ the scenario module. A path must stay inside the invented home folder.
+ */
+export type ScenarioSampleFile = {
+  readonly path: string;
+  readonly content?: string;
+  readonly from?: string;
+};
+
+/**
+ Changes a sample file from outside the recorded terminal while a program
+ runs, printing a caption line so the viewer can follow the outside action.
+ */
+export type WriteFileStep = {
+  readonly kind: 'writeFile';
+  readonly path: string;
+  readonly content: string;
+  readonly caption?: string;
+  readonly label?: string;
 };
 
 /**
@@ -172,6 +182,7 @@ export type ScenarioStep =
   | WaitForStep
     | TypeStep
     | KeyStep
+    | WriteFileStep
     | WaitForExitStep;
 
 /**
@@ -186,38 +197,9 @@ export type Scenario = {
   readonly enterPauseMs?: number;
   readonly readingPauseMs?: number;
   readonly endPauseMs?: number;
+  readonly sampleFiles?: readonly ScenarioSampleFile[];
   readonly steps: readonly ScenarioStep[];
 };
-
-/**
- Bytes each named key sends to the terminal.
- */
-const KEY_BYTES: Readonly<Record<ScenarioKey, string>> = {
-  Enter: '\r',
-  Tab: '\t',
-  Backspace: '\u007F',
-  Escape: '\u001B',
-  Up: '\u001B[A',
-  Down: '\u001B[B',
-  Left: '\u001B[D',
-  Right: '\u001B[C',
-  'Control-C': '\u0003',
-  'Control-D': '\u0004',
-};
-
-/**
- Whether a value is one of the named keys a scenario may press.
-
- @param value - unknown key value
-
- @returns whether the value is a {@link ScenarioKey}
- */
-function isScenarioKey(value: unknown,): value is ScenarioKey {
-  return ((typeof value) === 'string')
-    && SCENARIO_KEYS.some(function matches(candidate,): boolean {
-      return candidate === value;
-    },);
-}
 
 /**
  Validates one scenario step and returns a normalized copy.
@@ -359,6 +341,13 @@ function validateStep({
       ...repeat === ABSENT ? {} : { repeat, },
     };
   }
+  if (kind === 'writeFile') {
+    return validateWriteFileStep({
+      value,
+      where,
+      ...label === ABSENT ? {} : { label, },
+    },);
+  }
   if (kind === 'waitForExit') {
     /**
      Optional expected exit code.
@@ -393,7 +382,7 @@ function validateStep({
     };
   }
   throw new ScenarioError(
-    `${where}: unknown kind "${kind}"; expected waitFor, type, key or waitForExit`,
+    `${where}: unknown kind "${kind}"; expected waitFor, type, key, writeFile or waitForExit`,
   );
 }
 
@@ -483,6 +472,10 @@ export function validateScenario(value: unknown,): Scenario {
     where: 'scenario',
   },);
   /**
+   Checked sample files in declaration order, or absence sentinel.
+   */
+  const sampleFiles = validateSampleFiles(value.sampleFiles,);
+  /**
    Raw steps field from the scenario object.
    */
   const { steps: stepsValue, } = value;
@@ -520,6 +513,7 @@ export function validateScenario(value: unknown,): Scenario {
     ...enterPauseMs === ABSENT ? {} : { enterPauseMs, },
     ...readingPauseMs === ABSENT ? {} : { readingPauseMs, },
     ...endPauseMs === ABSENT ? {} : { endPauseMs, },
+    ...sampleFiles === NO_SAMPLE_FILES ? {} : { sampleFiles, },
     steps,
   };
 }
@@ -554,61 +548,4 @@ export function scenarioColumns(scenario: Scenario,): number {
  */
 export function scenarioRows(scenario: Scenario,): number {
   return scenario.rows ?? DEFAULT_ROWS;
-}
-
-/**
- Short description of one step for errors.
-
- @param step - one scenario step
- 
- @param index - zero-based step position
-
- @returns text naming the step number, kind, label and expected text
-
- @example
- ```ts
- describeScenarioStep({ step: { kind: 'waitFor', text: 'READY' }, index: 0 });
- // 'step 1 (waitFor "READY")'
- ```
- */
-export function describeScenarioStep({
-  step,
-  index,
-}: {
-  readonly step: ScenarioStep;
-  readonly index: number;
-},): string {
-  /**
-   Optional label suffix for the description.
-   */
-  const label = step.label === undefined ? '' : `: ${step.label}`;
-  /**
-   Kind-specific detail suffix for the description.
-   */
-  const detail = step.kind === 'waitFor'
-    ? ` "${step.text}"`
-    : step.kind === 'type'
-      ? ` "${step.text}"`
-      : step.kind === 'key'
-        ? ` ${step.key}`
-        : step.code === undefined
-          ? ''
-          : ` code ${String(step.code,)}`;
-  return `step ${String(index + 1,)} (${step.kind}${detail}${label})`;
-}
-
-/**
- Bytes sent for a named key.
-
- @param key - named key from a scenario
-
- @returns the byte sequence to write to the terminal
-
- @example
- ```ts
- const interrupt = keyBytesOf('Control-C');
- ```
- */
-export function keyBytesOf(key: ScenarioKey,): string {
-  return KEY_BYTES[key];
 }

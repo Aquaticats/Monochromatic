@@ -213,6 +213,38 @@ await describe({
       },
     },),
     it({
+      name: 'places sample files and records an outside file change with its caption',
+      timeout: 180_000,
+      fn: async () => {
+        const out = join(readmeDirectory, 'sample-files.cast',);
+        const result = await runCli({
+          cacheRoot,
+          args: [
+            'record',
+            join(fixturesDirectory, 'sample-files.scenario.ts',),
+            '--cli',
+            cliPath,
+            '--name',
+            'terminal-recorder',
+            '--out',
+            out,
+          ],
+        },);
+        expect(result.code,).toBe(0,);
+        const castText = await readFile(out, 'utf8',);
+        expect(castText,).toContain('inline sample file',);
+        expect(castText,).toContain('initial note beside the scenario',);
+        expect(castText,).toContain('[outside the terminal] edit notes/demo-note.txt',);
+        expect(castText,).toContain('changed from outside the terminal',);
+        const scan = await runCli({
+          cacheRoot,
+          args: ['scan', out,],
+        },);
+        expect(scan.code,).toBe(0,);
+        expect(scan.stdout,).toContain(`clean: ${out}`,);
+      },
+    },),
+    it({
       name: 'reports a planted change in a cast',
       timeout: 60_000,
       fn: async () => {

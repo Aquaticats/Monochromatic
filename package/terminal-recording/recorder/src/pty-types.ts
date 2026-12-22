@@ -6,11 +6,11 @@
  */
 
 import { ScenarioStepError, } from './errors.ts';
-import {
-  describeScenarioStep,
-  type Scenario,
-  type ScenarioStep,
+import type {
+  Scenario,
+  ScenarioStep,
 } from './scenario.ts';
+import { describeScenarioStep, } from './scenario-step-description.ts';
 
 /**
  Disposable returned by a pseudo-terminal subscription.
@@ -31,6 +31,7 @@ export type PtyExit = {
  Minimal pseudo-terminal surface the driver uses.
  */
 export type PtyLike = {
+  readonly pid?: number;
   readonly write: (data: string) => void;
   readonly kill: (signal?: string) => void;
   readonly resize: (

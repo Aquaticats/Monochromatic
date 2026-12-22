@@ -15,6 +15,13 @@ import {
 import {
   driveScenario,
 } from './pty-driver.ts';
+import {
+  writeCaptionToRecordedTerminal,
+} from './recorded-terminal.ts';
+import {
+  placeScenarioSampleFiles,
+  type ResolvedScenarioSampleFile,
+} from './sample-files.ts';
 import type {
   PtyDisposable,
   PtyExit,
@@ -62,6 +69,7 @@ export const CAPTURED_ENVIRONMENT_VARIABLES = [
  Terminal surface returned by `node-pty`'s spawn function.
  */
 type NodePtyTerminal = {
+  readonly pid: number;
   readonly write: (data: string) => void;
   readonly kill: (signal?: string) => void;
   readonly resize: (
@@ -250,6 +258,7 @@ export function createNodePtySpawner(): PtySpawner {
       },
     );
     return {
+      pid: terminal.pid,
       write(data,): void {
         terminal.write(data,);
       },
@@ -297,6 +306,8 @@ export function createNodePtySpawner(): PtySpawner {
  
  @param castPath - cast output path inside the container
 
+ @param sampleFiles - sample files placed in the invented home before recording
+
  @returns the exit event of the recorded program
 
  @throws ScenarioStepError when a step fails
@@ -311,10 +322,16 @@ export function createNodePtySpawner(): PtySpawner {
 export async function runScenarioInContainer({
   scenario,
   castPath,
+  sampleFiles = [],
 }: {
   readonly scenario: Scenario;
   readonly castPath: string;
+  readonly sampleFiles?: readonly ResolvedScenarioSampleFile[];
 },): Promise<PtyExit> {
+  await placeScenarioSampleFiles({
+    homeDirectory: INVENTED_IDENTITY.home,
+    files: sampleFiles,
+  },);
   /**
    Spawner backed by node-pty.
    */
@@ -336,5 +353,11 @@ export async function runScenarioInContainer({
   return await driveScenario({
     scenario,
     pty,
+    async writeCaption(line,): Promise<void> {
+      await writeCaptionToRecordedTerminal({
+        ...pty.pid === undefined ? {} : { rootPid: pty.pid, },
+        line,
+      },);
+    },
   },);
 }

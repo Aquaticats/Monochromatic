@@ -27,6 +27,9 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  stageCliDependencies,
+} from './cli-dependencies.ts';
+import {
   INVENTED_PROMPT,
   isSafeCommandName,
   STAGED_COMMAND_MODE,
@@ -35,6 +38,10 @@ import {
 import {
   RecordingEnvironmentError,
 } from './errors.ts';
+import {
+  resolveScenarioSampleFiles,
+  writeSampleFilesManifest,
+} from './sample-files.ts';
 
 /**
  Hexadecimal digits in a SHA-256 image digest.
@@ -366,6 +373,21 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
     stagedCli,
     STAGED_COMMAND_MODE,
   );
+  await stageCliDependencies({
+    cliExecutablePath: request.cliExecutablePath,
+    binDirectory,
+  },);
+  /**
+   Sample files resolved on the host and staged for the in-container run.
+   */
+  const sampleFiles = await resolveScenarioSampleFiles({
+    scenario: request.scenario,
+    scenarioFilePath: request.scenarioFilePath,
+  },);
+  await writeSampleFilesManifest({
+    inputDirectory,
+    files: sampleFiles,
+  },);
   return {
     inputDirectory,
     outputDirectory,

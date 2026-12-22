@@ -37,6 +37,9 @@ export {
   type CastDifference,
 } from './compare.ts';
 export {
+  stageCliDependencies,
+} from './cli-dependencies.ts';
+export {
   CAPTURED_ENVIRONMENT_VARIABLES,
   ASCIINEMA_PROGRAM,
   buildAsciinemaArguments,
@@ -76,6 +79,12 @@ export {
   driveScenario,
   type ScenarioSleep,
 } from './pty-driver.ts';
+export type {
+  ScenarioCaptionWriter,
+} from './pty-write-file.ts';
+export {
+  writeCaptionToRecordedTerminal,
+} from './recorded-terminal.ts';
 export {
   exitWords,
   stepFailure,
@@ -96,6 +105,14 @@ export {
   type RecordScenarioOptions,
 } from './record.ts';
 export {
+  placeScenarioSampleFiles,
+  readStagedSampleFiles,
+  resolveScenarioSampleFiles,
+  SAMPLE_FILES_MANIFEST_FILE,
+  writeSampleFilesManifest,
+  type ResolvedScenarioSampleFile,
+} from './sample-files.ts';
+export {
   DEFAULT_COLUMNS,
   DEFAULT_END_PAUSE_MS,
   DEFAULT_READING_PAUSE_MS,
@@ -103,17 +120,23 @@ export {
   DEFAULT_STEP_TIMEOUT_MS,
   DEFAULT_TYPE_CHARACTER_INTERVAL_MS,
   DEFAULT_TYPE_ENTER_PAUSE_MS,
-  describeScenarioStep,
-  keyBytesOf,
-  SCENARIO_KEYS,
   scenarioColumns,
   scenarioRows,
   validateScenario,
   type KeyStep,
   type Scenario,
-  type ScenarioKey,
+  type ScenarioSampleFile,
   type ScenarioStep,
   type TypeStep,
   type WaitForExitStep,
   type WaitForStep,
+  type WriteFileStep,
 } from './scenario.ts';
+export {
+  keyBytesOf,
+  SCENARIO_KEYS,
+  type ScenarioKey,
+} from './scenario-keys.ts';
+export {
+  describeScenarioStep,
+} from './scenario-step-description.ts';

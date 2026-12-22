@@ -5,10 +5,19 @@
  */
 
 import {
+  mkdtempDisposable,
+  mkdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   DEFAULT_END_PAUSE_MS,
@@ -164,6 +173,44 @@ await describe({
             const exit = await running;
             expect(exit.exitCode,).toBe(0,);
             expect(fake.writes.join('',),).toBe('echo hi\r',);
+          },
+        },),
+        it({
+          name: 'writes a sample file from outside the terminal and emits its caption',
+          fn: async () => {
+            await using home = await mkdtempDisposable(join(scratchRoot(), 'pty-driver-home-',),);
+            await mkdir(join(home.path, 'src',), { recursive: true, },);
+            await writeFile(join(home.path, 'src', 'note.txt',), 'before\n', 'utf8',);
+            const clock = createFakeClock();
+            const captions: string[] = [];
+            const fake = createFakeTerminal();
+            const running = driveScenario({
+              scenario: {
+                name: 'outside write',
+                title: 'Outside write',
+                steps: [
+                  {
+                    kind: 'writeFile',
+                    path: 'src/note.txt',
+                    content: 'after\n',
+                    caption: 'edit src/note.txt',
+                  },
+                  { kind: 'waitForExit', },
+                ],
+              },
+              pty: fake.pty,
+              sleep: clock.sleep,
+              homeDirectory: home.path,
+              async writeCaption(text,) {
+                captions.push(text,);
+              },
+            },);
+            fake.emitExit({ exitCode: 0, },);
+            await running;
+            expect(await readFile(join(home.path, 'src', 'note.txt',), 'utf8',),).toBe('after\n',);
+            expect(captions,).toEqual([
+              '[outside the terminal] edit src/note.txt',
+            ],);
           },
         },),
         it({

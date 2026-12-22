@@ -10,7 +10,12 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import { INVENTED_IDENTITY, } from './environment-arguments.ts';
 import { ScenarioStepError, } from './errors.ts';
+import {
+  writeSampleFileFromOutside,
+  type ScenarioCaptionWriter,
+} from './pty-write-file.ts';
 import {
   exitWords,
   stepFailure,
@@ -29,10 +34,10 @@ import {
   DEFAULT_STEP_TIMEOUT_MS,
   DEFAULT_TYPE_CHARACTER_INTERVAL_MS,
   DEFAULT_TYPE_ENTER_PAUSE_MS,
-  keyBytesOf,
   type Scenario,
   type ScenarioStep,
 } from './scenario.ts';
+import { keyBytesOf, } from './scenario-keys.ts';
 
 /**
  Delay sink used by the viewing pace; tests inject one that records delays
@@ -51,10 +56,13 @@ function waitForDelay(ms: number,): Promise<undefined> {
   /**
    Deferred resolution of the delay.
    */
-  const { promise, resolve, } = Promise.withResolvers<undefined>();
+  const {
+    promise,
+    resolve: resolveDelay,
+  } = Promise.withResolvers<undefined>();
   setTimeout(
-    function resolveDelay(): void {
-      resolve(undefined,);
+    function resolveAfterDelay(): void {
+      resolveDelay(undefined,);
     },
     ms,
   );
@@ -83,10 +91,14 @@ export async function driveScenario({
   scenario,
   pty,
   sleep = waitForDelay,
+  homeDirectory = INVENTED_IDENTITY.home,
+  writeCaption,
 }: {
   readonly scenario: Scenario;
   readonly pty: PtyLike;
   readonly sleep?: ScenarioSleep;
+  readonly homeDirectory?: string;
+  readonly writeCaption?: ScenarioCaptionWriter;
 },): Promise<PtyExit> {
   /**
    Output and exit state shared by the step waits.
@@ -196,32 +208,38 @@ export async function driveScenario({
   /**
    Exit wait step whose pause setting applies before the end.
    */
-  const exitStep = scenario.steps.at(-1,);
+  const exitStep = scenario.steps
+    .at(-1,);
   /**
    Longer pause before the recording ends, from the exit step, scenario or default.
    */
   const endPauseMs = exitStep?.kind === 'waitForExit'
-    ? exitStep.endPauseMs ?? scenario.endPauseMs ?? DEFAULT_END_PAUSE_MS
+    ? exitStep.endPauseMs ?? scenario.endPauseMs
+      ?? DEFAULT_END_PAUSE_MS
     : DEFAULT_END_PAUSE_MS;
   /**
    Index of the last step before the required waitForExit.
    */
-  const finalStepBeforeExitIndex = scenario.steps.length - 2;
+  const finalStepBeforeExitIndex = scenario.steps
+    .length
+    - 2;
   /**
    Whether the longer end pause already ran before the final input step.
    */
-  let endPauseApplied = false;
+  const progress = {
+    endPauseApplied: false,
+  };
   try {
     for (const [index, step,] of scenario.steps
       .entries()) {
-      if (!endPauseApplied
+      if ((!progress.endPauseApplied)
         && (index === finalStepBeforeExitIndex)
         && ((step.kind === 'type') || (step.kind === 'key'))
         && (state.exit === undefined)
         && (endPauseMs > 0)) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- the end pause runs once before the last input step.
         await sleep(endPauseMs,);
-        endPauseApplied = true;
+        progress.endPauseApplied = true;
       }
       if (step.kind === 'type') {
         /**
@@ -285,6 +303,17 @@ export async function driveScenario({
         },);
         continue;
       }
+      if (step.kind === 'writeFile') {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- outside changes run in scenario order between other steps.
+        await writeSampleFileFromOutside({
+          homeDirectory,
+          step,
+          index,
+          scenario,
+          ...writeCaption === undefined ? {} : { writeCaption, },
+        },);
+        continue;
+      }
       if (step.kind === 'waitFor') {
         // oxlint-disable-next-line eslint/no-await-in-loop -- scenario steps run in order; each waits for the previous step's output.
         await waitForText({
@@ -308,10 +337,11 @@ export async function driveScenario({
         }
         continue;
       }
-      if (!endPauseApplied && (state.exit === undefined) && (endPauseMs > 0)) {
+      if ((!progress.endPauseApplied) && (state.exit === undefined)
+        && (endPauseMs > 0)) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- pause before waiting for the end of the recording.
         await sleep(endPauseMs,);
-        endPauseApplied = true;
+        progress.endPauseApplied = true;
       }
       /**
        Exit event of the recorded program.

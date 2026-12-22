@@ -12,6 +12,7 @@
 import {
   readFile,
 } from 'node:fs/promises';
+import { dirname, } from 'node:path';
 import {
   fileURLToPath,
 } from 'node:url';
@@ -40,6 +41,9 @@ import {
   scanCastText,
   type PrivateDataScanOptions,
 } from './private-data-scan.ts';
+import {
+  readStagedSampleFiles,
+} from './sample-files.ts';
 
 /**
  Lines `--help` prints, including the phrase the sample scenario waits for.
@@ -206,9 +210,14 @@ async function runContainer(command: ContainerCommand,): Promise<number> {
    Scenario loaded inside the recording container.
    */
   const scenario = await loadScenarioFile(command.scenarioPath,);
+  /**
+   Sample files staged beside the scenario on the host.
+   */
+  const sampleFiles = await readStagedSampleFiles(dirname(command.scenarioPath,),);
   await runScenarioInContainer({
     scenario,
     castPath: command.castPath,
+    sampleFiles,
   },);
   return 0;
 }
