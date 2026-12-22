@@ -19,7 +19,7 @@ The corpus covers:
   existing proof,
   deferred beside unit,
   ended beside unit,
-  local run with a record and a failed run,
+  local runs with an unreadable or unpublished record and a failed run,
 - `afterReport` validation of pending,
   validated,
   unvalidated,
@@ -107,6 +107,9 @@ random value or user name is part of an expected result.
 - The Rust workflow tests compare the gate proof decision and error mapping.
   The shared gate proof reader writes its diagnostic lines to process standard output and exposes no public
   sink-taking entry point, so the captured baseline diagnostic lines are not replayed through an injected sink.
+- The shared gate proof limit reader and gate proof reader write some diagnostic lines to process streams.
+  The capture keeps its stderr line from the limit reader,
+  while the Rust replay filters that shared-reader stderr line because the workflow effects cannot intercept it.
 - The shared `CampaignHooks` trait returns a plain value for `baselineProof` and a message string for the other hook
   errors.
   The Rust workflow keeps a typed baseline proof result for its own tests and reports the shared trait boundary as a

@@ -423,3 +423,58 @@ pub mod planted_units_parallel_start;
 /// // import * as reconcile from './native-planted-controls-reconcile.ts';
 /// ```
 pub mod planted_reports_command_reconcile;
+
+/// What:
+///  Production effects and the typed integration point of the Git container mutation campaign.
+/// Why:
+///  Fixture tests replay the workflow with local inert stand-ins while production uses existing modules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { runCampaign } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
+/// ```
+pub mod run_git_container_campaign_effects;
+
+/// What:
+///  Line buffering between sink-writing helpers and campaign effects.
+/// Why:
+///  Existing evidence helpers take chosen writers while the workflow emits lines through effects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // console.log(message); console.error(message);
+/// ```
+pub mod run_git_container_campaign_lines;
+
+/// What:
+///  Ordered manifest record of the Git container mutation campaign.
+/// Why:
+///  The shared runner writes this value with `evidenceJson` and its keys must match the TypeScript manifest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // manifest({ baseImage, toolSha256, container, command, baselineProof, pass })
+/// ```
+pub mod run_git_container_campaign_manifest;
+
+/// What:
+///  Campaign hooks and deferral validation of the Git container mutation workflow.
+/// Why:
+///  The shared campaign runner calls the hooks while the wrapper owns its names and manifest fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // baselineProof, beforeBuild, afterReport, manifest of mutate-native-container.ts
+/// ```
+pub mod run_git_container_campaign_hooks;
+
+/// What:
+///  Composing and running the Git container mutation campaign workflow.
+/// Why:
+///  The executable and isolated workflow tests share one composition and refusal surface.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // await runCampaign({ testImage, mutationImage, keyParts, baselineProof, beforeBuild, afterReport, manifest });
+/// ```
+pub mod run_git_container_campaign_workflow;
