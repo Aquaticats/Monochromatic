@@ -2,7 +2,8 @@
 //!  Direct Rust controls for the quoted-run and nested source-move path cases.
 //! Why:
 //!  the TypeScript suite asserts four spelling-disagreement answers and one `#[path]` rewrite
-//!  that the committed corpus lacked as inputs, so each control selects the captured input and
+//!  that the committed corpus lacked as inputs,
+//!  so each control selects the captured input and
 //!  compares the Rust answer with the original TypeScript assertion.
 //!
 //! In TS you'd write (pseudocode):

@@ -112,7 +112,8 @@ use git_policy_cli_container_tests::source_move_path_types::PathRewrite;
 /// Import the file placement record.
 ///
 /// What:
-///  `FilePlacement` names one moved file's source, target and module facts;
+///  `FilePlacement` names one moved file's source,
+///  target and module facts;
 ///  its sibling `PlacementAnswer` carries the whole move answer.
 /// Why:
 ///  the path-attribute and text-rewrite calls read placements from the fixture.
@@ -141,7 +142,8 @@ use serde_json::Value;
 ///  `fs` reads one committed fixture file;
 ///  `Path` and `PathBuf` join paths from the crate manifest directory.
 /// Why:
-///  nextest may run from another directory, so fixture paths are crate-relative.
+///  nextest may run from another directory,
+///  so fixture paths are crate-relative.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
