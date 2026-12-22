@@ -1108,6 +1108,18 @@ await describe({
       },);
     },),
     it({
+      name: 'passes zero quota wait to Google Cloud when the caller names none, so a full quota moves to the next offer',
+      fn: async () => {
+        await using world = await buildWorld({ probe: thresholdProbe(), },);
+        world.beam.scenario.createError = new BeamCreateFailureError({
+          kind: 'capacity',
+          message: 'Beam refused for capacity',
+        },);
+        await world.backend.create({ name: 'dev-01', needs: ['own-kernel'], },);
+        expect(world.gcloud.calls.create[0]?.quotaWaitSeconds,).toBe(0,);
+      },
+    },),
+    it({
       name: 'moves past a shared-size refusal to the next priced offer and creates on Google Cloud',
       fn: async () => {
         await using world = await buildWorld({ probe: thresholdProbe(), },);
