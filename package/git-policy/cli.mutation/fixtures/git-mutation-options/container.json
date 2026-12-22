@@ -1,0 +1,891 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "package/git-policy/cli/bin/mutate-native-container.ts",
+  "normalizedFields": [
+    "repository root becomes /repo",
+    "disposable working directory becomes /work"
+  ],
+  "cases": [
+    {
+      "id": "defaults one pass",
+      "input": {
+        "args": [],
+        "environment": {}
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "testImage": "localhost/git-policy-native-test:development",
+          "mutationImage": "localhost/git-policy-native-mutation:development",
+          "testImageHint": "; run native:test:container first",
+          "scratchBase": "/repo/package/git-policy/cli/node_modules/.monochromatic",
+          "keyParts": [
+            "6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3",
+            "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7",
+            "2147483648",
+            "512"
+          ],
+          "contextPrefix": "monochromatic-git-policy-cli-mutation-",
+          "evidenceRoot": "/work/target/verification",
+          "evidencePrefix": "native-mutation-",
+          "limits": {
+            "memory": "2g",
+            "cpus": 2,
+            "pidsLimit": 512
+          },
+          "containerReport": "/work/mutation-report",
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--baseline",
+            "run",
+            "--iterate",
+            "--build-timeout",
+            "300",
+            "--timeout",
+            "300",
+            "--no-config",
+            "--no-shuffle",
+            "--test-tool",
+            "nextest",
+            "--output",
+            "/work/mutation-report",
+            "--cargo-arg=--offline",
+            "--cargo-arg=--locked",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--cargo-arg=--features",
+            "--cargo-arg=test-only-switches"
+          ],
+          "passOne": null,
+          "manifest": {
+            "baseImage": "base-image",
+            "toolSha256": "tool-sha256",
+            "container": "container-id",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches"
+            ],
+            "scopes": [],
+            "limits": {
+              "memory": "2g",
+              "cpus": 2,
+              "pids": 512,
+              "buildTimeoutSeconds": 300,
+              "testTimeoutSeconds": 300
+            }
+          },
+          "lines": []
+        }
+      }
+    },
+    {
+      "id": "options one pass with tag",
+      "input": {
+        "args": [
+          "--memory",
+          "4g",
+          "--cpus",
+          "3",
+          "--pids-limit",
+          "64",
+          "--timeout",
+          "60",
+          "--build-timeout",
+          "450",
+          "--examine",
+          "replace foo|bar",
+          "--file",
+          "src/alpha.rs"
+        ],
+        "environment": {
+          "GIT_POLICY_NATIVE_IMAGE_TAG": "ci-42"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "testImage": "localhost/git-policy-native-test:ci-42",
+          "mutationImage": "localhost/git-policy-native-mutation:ci-42",
+          "testImageHint": "; run native:test:container first",
+          "scratchBase": "/repo/package/git-policy/cli/node_modules/.monochromatic",
+          "keyParts": [
+            "6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3",
+            "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7",
+            "4294967296",
+            "64"
+          ],
+          "contextPrefix": "monochromatic-git-policy-cli-mutation-",
+          "evidenceRoot": "/work/target/verification",
+          "evidencePrefix": "native-mutation-",
+          "limits": {
+            "memory": "4g",
+            "cpus": 3,
+            "pidsLimit": 64
+          },
+          "containerReport": "/work/mutation-report",
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--baseline",
+            "run",
+            "--iterate",
+            "--build-timeout",
+            "450",
+            "--timeout",
+            "60",
+            "--no-config",
+            "--no-shuffle",
+            "--test-tool",
+            "nextest",
+            "--output",
+            "/work/mutation-report",
+            "--cargo-arg=--offline",
+            "--cargo-arg=--locked",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--cargo-arg=--features",
+            "--cargo-arg=test-only-switches",
+            "--re",
+            "replace foo|bar",
+            "--file",
+            "src/alpha.rs"
+          ],
+          "passOne": null,
+          "manifest": {
+            "baseImage": "base-image",
+            "toolSha256": "tool-sha256",
+            "container": "container-id",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "450",
+              "--timeout",
+              "60",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches",
+              "--re",
+              "replace foo|bar",
+              "--file",
+              "src/alpha.rs"
+            ],
+            "scopes": [
+              "src/alpha.rs"
+            ],
+            "limits": {
+              "memory": "4g",
+              "cpus": 3,
+              "pids": 64,
+              "buildTimeoutSeconds": 450,
+              "testTimeoutSeconds": 60
+            }
+          },
+          "lines": []
+        }
+      }
+    },
+    {
+      "id": "baseline skip environment",
+      "input": {
+        "args": [
+          "--file",
+          "src/alpha.rs"
+        ],
+        "environment": {
+          "NATIVE_MUTATION_BASELINE_SKIP": "module::tests::name"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "testImage": "localhost/git-policy-native-test:development",
+          "mutationImage": "localhost/git-policy-native-mutation:development",
+          "testImageHint": "; run native:test:container first",
+          "scratchBase": "/repo/package/git-policy/cli/node_modules/.monochromatic",
+          "keyParts": [
+            "6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3",
+            "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7",
+            "2147483648",
+            "512"
+          ],
+          "contextPrefix": "monochromatic-git-policy-cli-mutation-",
+          "evidenceRoot": "/work/target/verification",
+          "evidencePrefix": "native-mutation-",
+          "limits": {
+            "memory": "2g",
+            "cpus": 2,
+            "pidsLimit": 512
+          },
+          "containerReport": "/work/mutation-report",
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--baseline",
+            "run",
+            "--iterate",
+            "--build-timeout",
+            "300",
+            "--timeout",
+            "300",
+            "--no-config",
+            "--no-shuffle",
+            "--test-tool",
+            "nextest",
+            "--output",
+            "/work/mutation-report",
+            "--cargo-arg=--offline",
+            "--cargo-arg=--locked",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--cargo-arg=--features",
+            "--cargo-arg=test-only-switches",
+            "--file",
+            "src/alpha.rs",
+            "--",
+            "--",
+            "--skip",
+            "module::tests::name"
+          ],
+          "passOne": null,
+          "manifest": {
+            "baseImage": "base-image",
+            "toolSha256": "tool-sha256",
+            "container": "container-id",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches",
+              "--file",
+              "src/alpha.rs",
+              "--",
+              "--",
+              "--skip",
+              "module::tests::name"
+            ],
+            "scopes": [
+              "src/alpha.rs"
+            ],
+            "limits": {
+              "memory": "2g",
+              "cpus": 2,
+              "pids": 512,
+              "buildTimeoutSeconds": 300,
+              "testTimeoutSeconds": 300
+            }
+          },
+          "lines": []
+        }
+      }
+    },
+    {
+      "id": "baseline skip invalid",
+      "input": {
+        "args": [
+          "--file",
+          "src/alpha.rs"
+        ],
+        "environment": {
+          "NATIVE_MUTATION_BASELINE_SKIP": "one"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got one."
+        },
+        "lines": []
+      }
+    },
+    {
+      "id": "two passes one scope",
+      "input": {
+        "args": [
+          "--passes",
+          "2",
+          "--timeout",
+          "90",
+          "--file",
+          "src/alpha.rs"
+        ],
+        "environment": {
+          "NATIVE_MUTATION_CRATE_DIRECTORY": "fixture-crate"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "testImage": "localhost/git-policy-native-test:development",
+          "mutationImage": "localhost/git-policy-native-mutation:development",
+          "testImageHint": "; run native:test:container first",
+          "scratchBase": "/repo/package/git-policy/cli/node_modules/.monochromatic",
+          "keyParts": [
+            "6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3",
+            "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7",
+            "2147483648",
+            "512"
+          ],
+          "contextPrefix": "monochromatic-git-policy-cli-mutation-",
+          "evidenceRoot": "/work/target/verification",
+          "evidencePrefix": "native-mutation-",
+          "limits": {
+            "memory": "2g",
+            "cpus": 2,
+            "pidsLimit": 512
+          },
+          "containerReport": "/work/mutation-report",
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--baseline",
+            "run",
+            "--iterate",
+            "--build-timeout",
+            "300",
+            "--timeout",
+            "90",
+            "--no-config",
+            "--no-shuffle",
+            "--test-tool",
+            "nextest",
+            "--output",
+            "/work/mutation-report",
+            "--cargo-arg=--offline",
+            "--cargo-arg=--locked",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--cargo-arg=--features",
+            "--cargo-arg=test-only-switches",
+            "--file",
+            "src/alpha.rs"
+          ],
+          "passOne": {
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "90",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches",
+              "--file",
+              "src/alpha.rs",
+              "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)",
+              "--cargo-test-arg=--no-tests=pass"
+            ]
+          },
+          "manifest": {
+            "baseImage": "base-image",
+            "toolSha256": "tool-sha256",
+            "container": "container-id",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "90",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches",
+              "--file",
+              "src/alpha.rs"
+            ],
+            "passOne": {
+              "mutatedModules": [
+                "alpha"
+              ],
+              "selectedModules": 3,
+              "libraryModuleCount": 6,
+              "testTargets": [
+                "other_target"
+              ],
+              "filterset": "(kind(lib) & test(/^(?:alpha|beta|gamma)::/)) | binary(=other_target)"
+            },
+            "scopes": [
+              "src/alpha.rs"
+            ],
+            "limits": {
+              "memory": "2g",
+              "cpus": 2,
+              "pids": 512,
+              "buildTimeoutSeconds": 300,
+              "testTimeoutSeconds": 90
+            }
+          },
+          "lines": [
+            "Pass 1 selects the tests of 3 of 6 library modules and the test targets other_target (the closure of the importers of alpha); pass 2 runs the whole suite on its survivors."
+          ]
+        }
+      }
+    },
+    {
+      "id": "two passes several scopes and examine",
+      "input": {
+        "args": [
+          "--passes",
+          "2",
+          "--examine",
+          "replace x",
+          "--file",
+          "src/alpha.rs",
+          "--file",
+          "src/delta.rs"
+        ],
+        "environment": {
+          "NATIVE_MUTATION_CRATE_DIRECTORY": "fixture-crate"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "testImage": "localhost/git-policy-native-test:development",
+          "mutationImage": "localhost/git-policy-native-mutation:development",
+          "testImageHint": "; run native:test:container first",
+          "scratchBase": "/repo/package/git-policy/cli/node_modules/.monochromatic",
+          "keyParts": [
+            "6bc97061fccc2e62092ba8e055717d75489338aeb02f079c90ab63c685e6a1a3",
+            "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7",
+            "2147483648",
+            "512"
+          ],
+          "contextPrefix": "monochromatic-git-policy-cli-mutation-",
+          "evidenceRoot": "/work/target/verification",
+          "evidencePrefix": "native-mutation-",
+          "limits": {
+            "memory": "2g",
+            "cpus": 2,
+            "pidsLimit": 512
+          },
+          "containerReport": "/work/mutation-report",
+          "command": [
+            "cargo",
+            "mutants",
+            "--in-place",
+            "--baseline",
+            "run",
+            "--iterate",
+            "--build-timeout",
+            "300",
+            "--timeout",
+            "300",
+            "--no-config",
+            "--no-shuffle",
+            "--test-tool",
+            "nextest",
+            "--output",
+            "/work/mutation-report",
+            "--cargo-arg=--offline",
+            "--cargo-arg=--locked",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--cargo-arg=--features",
+            "--cargo-arg=test-only-switches",
+            "--re",
+            "replace x",
+            "--file",
+            "src/alpha.rs",
+            "--file",
+            "src/delta.rs"
+          ],
+          "passOne": {
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches",
+              "--re",
+              "replace x",
+              "--file",
+              "src/alpha.rs",
+              "--file",
+              "src/delta.rs",
+              "--cargo-test-arg=--filterset=(kind(lib) & test(/^(?:alpha|beta|delta|gamma)::/)) | binary(=other_target) | binary(=unrelated_target)",
+              "--cargo-test-arg=--no-tests=pass"
+            ]
+          },
+          "manifest": {
+            "baseImage": "base-image",
+            "toolSha256": "tool-sha256",
+            "container": "container-id",
+            "command": [
+              "cargo",
+              "mutants",
+              "--in-place",
+              "--baseline",
+              "run",
+              "--iterate",
+              "--build-timeout",
+              "300",
+              "--timeout",
+              "300",
+              "--no-config",
+              "--no-shuffle",
+              "--test-tool",
+              "nextest",
+              "--output",
+              "/work/mutation-report",
+              "--cargo-arg=--offline",
+              "--cargo-arg=--locked",
+              "--exclude-re",
+              "replace \\+= with \\*=",
+              "--exclude-re",
+              "replace -= with /=",
+              "--cargo-arg=--features",
+              "--cargo-arg=test-only-switches",
+              "--re",
+              "replace x",
+              "--file",
+              "src/alpha.rs",
+              "--file",
+              "src/delta.rs"
+            ],
+            "passOne": {
+              "mutatedModules": [
+                "alpha",
+                "delta"
+              ],
+              "selectedModules": 4,
+              "libraryModuleCount": 6,
+              "testTargets": [
+                "other_target",
+                "unrelated_target"
+              ],
+              "filterset": "(kind(lib) & test(/^(?:alpha|beta|delta|gamma)::/)) | binary(=other_target) | binary(=unrelated_target)"
+            },
+            "scopes": [
+              "src/alpha.rs",
+              "src/delta.rs"
+            ],
+            "limits": {
+              "memory": "2g",
+              "cpus": 2,
+              "pids": 512,
+              "buildTimeoutSeconds": 300,
+              "testTimeoutSeconds": 300
+            }
+          },
+          "lines": [
+            "Pass 1 selects the tests of 4 of 6 library modules and the test targets other_target, unrelated_target (the closure of the importers of alpha, delta); pass 2 runs the whole suite on its survivors."
+          ]
+        }
+      }
+    },
+    {
+      "id": "two passes no scopes rejected",
+      "input": {
+        "args": [
+          "--passes",
+          "2"
+        ],
+        "environment": {
+          "NATIVE_MUTATION_CRATE_DIRECTORY": "fixture-crate"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--passes 2 needs at least one --file scope, because the tests that reach a file are found from the file."
+        },
+        "lines": []
+      }
+    },
+    {
+      "id": "two passes glob rejected",
+      "input": {
+        "args": [
+          "--passes",
+          "2",
+          "--file",
+          "src/alpha*.rs"
+        ],
+        "environment": {
+          "NATIVE_MUTATION_CRATE_DIRECTORY": "fixture-crate"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--passes 2 needs literal --file paths, but src/alpha*.rs is a glob; name each file, or run one pass."
+        },
+        "lines": []
+      }
+    },
+    {
+      "id": "two passes missing module rejected",
+      "input": {
+        "args": [
+          "--passes",
+          "2",
+          "--file",
+          "src/no_such_module.rs"
+        ],
+        "environment": {
+          "NATIVE_MUTATION_CRATE_DIRECTORY": "fixture-crate"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--passes 2 found no library module for src/no_such_module.rs; the file is not declared by the library, so run one pass."
+        },
+        "lines": []
+      }
+    },
+    {
+      "id": "pids zero rejected",
+      "input": {
+        "args": [
+          "--pids-limit",
+          "0"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--pids-limit must be a whole number of processes from 1 (for example 128), got 0."
+        },
+        "lines": []
+      }
+    },
+    {
+      "id": "memory zero rejected",
+      "input": {
+        "args": [
+          "--memory",
+          "0"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got 0."
+        },
+        "lines": []
+      }
+    },
+    {
+      "id": "cpus zero rejected",
+      "input": {
+        "args": [
+          "--cpus",
+          "0"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--cpus must be a number of CPUs from 0.01 with at most 2 decimals; fractions are allowed (for example 2 or 1.5), got 0."
+        },
+        "lines": []
+      }
+    },
+    {
+      "id": "timeout above maximum rejected",
+      "input": {
+        "args": [
+          "--timeout",
+          "3601"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--timeout must be a whole number of seconds from 1 to 3600, got 3601."
+        },
+        "lines": []
+      }
+    },
+    {
+      "id": "examine semicolon rejected",
+      "input": {
+        "args": [
+          "--examine",
+          "a;b"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--examine must be a regular expression of plain characters, got a;b."
+        },
+        "lines": []
+      }
+    },
+    {
+      "id": "scope outside src rejected",
+      "input": {
+        "args": [
+          "--file",
+          "tests/origin.rs"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--file must be a src/*.rs glob, got tests/origin.rs."
+        },
+        "lines": []
+      }
+    },
+    {
+      "id": "unknown flag rejected",
+      "input": {
+        "args": [
+          "--bogus",
+          "x"
+        ],
+        "environment": {}
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Only repeated --file <glob> options are accepted, got --bogus x."
+        },
+        "lines": []
+      }
+    }
+  ]
+}

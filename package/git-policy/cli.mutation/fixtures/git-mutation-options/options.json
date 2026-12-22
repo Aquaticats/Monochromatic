@@ -1,0 +1,993 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "package/git-policy/cli/bin/native-mutation-options.ts",
+  "cases": [
+    {
+      "group": "parseTimeout",
+      "id": "defaults",
+      "input": {
+        "options": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "timeout 60",
+      "input": {
+        "options": [
+          "--timeout",
+          "60"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 60,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "timeout 300",
+      "input": {
+        "options": [
+          "--timeout",
+          "300"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "timeout 1",
+      "input": {
+        "options": [
+          "--timeout",
+          "1"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 1,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "timeout 3600",
+      "input": {
+        "options": [
+          "--timeout",
+          "3600"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 3600,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "timeout 3601 rejected",
+      "input": {
+        "options": [
+          "--timeout",
+          "3601"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got 3601."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "timeout 0 rejected",
+      "input": {
+        "options": [
+          "--timeout",
+          "0"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got 0."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "timeout -1 rejected",
+      "input": {
+        "options": [
+          "--timeout",
+          "-1"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got -1."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "timeout 01 rejected",
+      "input": {
+        "options": [
+          "--timeout",
+          "01"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got 01."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "timeout abc rejected",
+      "input": {
+        "options": [
+          "--timeout",
+          "abc"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got abc."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "timeout missing value rejected",
+      "input": {
+        "options": [
+          "--timeout"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got undefined."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "last timeout wins",
+      "input": {
+        "options": [
+          "--timeout",
+          "60",
+          "--timeout",
+          "120"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 120,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "bad later timeout rejected",
+      "input": {
+        "options": [
+          "--timeout",
+          "60",
+          "--timeout",
+          "abc"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--timeout must be a whole number of seconds from 1 to 3600, got abc."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "build timeout 600",
+      "input": {
+        "options": [
+          "--build-timeout",
+          "600"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 600,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "build timeout 3600",
+      "input": {
+        "options": [
+          "--build-timeout",
+          "3600"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 3600,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "build timeout 3601 rejected",
+      "input": {
+        "options": [
+          "--build-timeout",
+          "3601"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--build-timeout must be a whole number of seconds from 1 to 3600, got 3601."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "build timeout 0 rejected",
+      "input": {
+        "options": [
+          "--build-timeout",
+          "0"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--build-timeout must be a whole number of seconds from 1 to 3600, got 0."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "build timeout missing value rejected",
+      "input": {
+        "options": [
+          "--build-timeout"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--build-timeout must be a whole number of seconds from 1 to 3600, got undefined."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "last build timeout wins",
+      "input": {
+        "options": [
+          "--build-timeout",
+          "60",
+          "--build-timeout",
+          "120"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 120,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "passes default one",
+      "input": {
+        "options": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "passes 1",
+      "input": {
+        "options": [
+          "--passes",
+          "1"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "passes 2",
+      "input": {
+        "options": [
+          "--passes",
+          "2"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [],
+          "passes": 2
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "passes 3 rejected",
+      "input": {
+        "options": [
+          "--passes",
+          "3"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got 3."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "passes 0 rejected",
+      "input": {
+        "options": [
+          "--passes",
+          "0"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got 0."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "passes missing value rejected",
+      "input": {
+        "options": [
+          "--passes"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--passes must be 1 or 2, got undefined."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "one examine pattern",
+      "input": {
+        "options": [
+          "--examine",
+          "replace foo"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [
+            "replace foo"
+          ],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "two examine patterns keep order",
+      "input": {
+        "options": [
+          "--examine",
+          "replace a|b",
+          "--examine",
+          "delete x"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [
+            "replace a|b",
+            "delete x"
+          ],
+          "scopeOptions": [],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "examine missing value rejected",
+      "input": {
+        "options": [
+          "--examine"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got undefined."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "examine semicolon rejected",
+      "input": {
+        "options": [
+          "--examine",
+          "a;b"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--examine must be a regular expression of plain characters, got a;b."
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "scope option passes through",
+      "input": {
+        "options": [
+          "--file",
+          "src/a.rs",
+          "--timeout",
+          "60"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 60,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [
+            "--file",
+            "src/a.rs"
+          ],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "several scope options pass through in order",
+      "input": {
+        "options": [
+          "--file",
+          "src/a.rs",
+          "--file",
+          "src/b_*.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [
+            "--file",
+            "src/a.rs",
+            "--file",
+            "src/b_*.rs"
+          ],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "trailing scope flag becomes empty value",
+      "input": {
+        "options": [
+          "--file"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 300,
+          "buildTimeoutSeconds": 300,
+          "examine": [],
+          "scopeOptions": [
+            "--file",
+            ""
+          ],
+          "passes": 1
+        }
+      }
+    },
+    {
+      "group": "parseTimeout",
+      "id": "all options together",
+      "input": {
+        "options": [
+          "--timeout",
+          "90",
+          "--build-timeout",
+          "450",
+          "--passes",
+          "2",
+          "--examine",
+          "replace a|b",
+          "--file",
+          "src/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "timeoutSeconds": 90,
+          "buildTimeoutSeconds": 450,
+          "examine": [
+            "replace a|b"
+          ],
+          "scopeOptions": [
+            "--file",
+            "src/a.rs"
+          ],
+          "passes": 2
+        }
+      }
+    },
+    {
+      "group": "parseScopes",
+      "id": "no scopes",
+      "input": {
+        "options": []
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "group": "parseScopes",
+      "id": "one file scope",
+      "input": {
+        "options": [
+          "--file",
+          "src/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "src/a.rs"
+        ]
+      }
+    },
+    {
+      "group": "parseScopes",
+      "id": "two file scopes keep order",
+      "input": {
+        "options": [
+          "--file",
+          "src/a.rs",
+          "--file",
+          "src/nested/b_*.rs"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "src/a.rs",
+          "src/nested/b_*.rs"
+        ]
+      }
+    },
+    {
+      "group": "parseScopes",
+      "id": "glob question mark and brackets accepted",
+      "input": {
+        "options": [
+          "--file",
+          "src/a?.rs",
+          "--file",
+          "src/[ab].rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/*.rs glob, got src/[ab].rs."
+      }
+    },
+    {
+      "group": "parseScopes",
+      "id": "scope under another folder rejected",
+      "input": {
+        "options": [
+          "--file",
+          "tests/a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/*.rs glob, got tests/a.rs."
+      }
+    },
+    {
+      "group": "parseScopes",
+      "id": "scope without suffix rejected",
+      "input": {
+        "options": [
+          "--file",
+          "src/a"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/*.rs glob, got src/a."
+      }
+    },
+    {
+      "group": "parseScopes",
+      "id": "scope with space rejected",
+      "input": {
+        "options": [
+          "--file",
+          "src/a b.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/*.rs glob, got src/a b.rs."
+      }
+    },
+    {
+      "group": "parseScopes",
+      "id": "scope with parent segment rejected",
+      "input": {
+        "options": [
+          "--file",
+          "src/../a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/*.rs glob, got src/../a.rs."
+      }
+    },
+    {
+      "group": "parseScopes",
+      "id": "scope with empty segment rejected",
+      "input": {
+        "options": [
+          "--file",
+          "src//a.rs"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "--file must be a src/*.rs glob, got src//a.rs."
+      }
+    },
+    {
+      "group": "parseScopes",
+      "id": "unknown flag rejected",
+      "input": {
+        "options": [
+          "--timeout",
+          "60"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "Only repeated --file <glob> options are accepted, got --timeout 60."
+      }
+    },
+    {
+      "group": "parseScopes",
+      "id": "file flag missing value rejected",
+      "input": {
+        "options": [
+          "--file"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "Only repeated --file <glob> options are accepted, got --file."
+      }
+    },
+    {
+      "group": "parseScopes",
+      "id": "file flag with second non-scope rejected",
+      "input": {
+        "options": [
+          "--file",
+          "src/a.rs",
+          "--timeout",
+          "60"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "Only repeated --file <glob> options are accepted, got --timeout 60."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "unset",
+      "input": {
+        "environmentValue": null
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "empty",
+      "input": {
+        "environmentValue": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "simple test path",
+      "input": {
+        "environmentValue": "module::tests::name"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--",
+          "--",
+          "--skip",
+          "module::tests::name"
+        ]
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "two segments",
+      "input": {
+        "environmentValue": "a::b"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--",
+          "--",
+          "--skip",
+          "a::b"
+        ]
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "digits after first character",
+      "input": {
+        "environmentValue": "a1::b_2"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--",
+          "--",
+          "--skip",
+          "a1::b_2"
+        ]
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "underscore start",
+      "input": {
+        "environmentValue": "_a::_b"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--",
+          "--",
+          "--skip",
+          "_a::_b"
+        ]
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "one segment rejected",
+      "input": {
+        "environmentValue": "one"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got one."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "uppercase rejected",
+      "input": {
+        "environmentValue": "Module::tests::name"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got Module::tests::name."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "digit start rejected",
+      "input": {
+        "environmentValue": "1a::b"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got 1a::b."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "trailing separator rejected",
+      "input": {
+        "environmentValue": "a::b::"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got a::b::."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "space rejected",
+      "input": {
+        "environmentValue": "a::b c"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got a::b c."
+      }
+    },
+    {
+      "group": "baselineSkipArguments",
+      "id": "hyphen rejected",
+      "input": {
+        "environmentValue": "a-b::c"
+      },
+      "expected": {
+        "ok": false,
+        "kind": "tooling_error",
+        "name": "CargoMutantsToolingError",
+        "message": "NATIVE_MUTATION_BASELINE_SKIP must be a test path, got a-b::c."
+      }
+    }
+  ]
+}

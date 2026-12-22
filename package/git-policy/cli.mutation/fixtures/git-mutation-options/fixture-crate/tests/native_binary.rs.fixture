@@ -1,0 +1,9 @@
+use git_mutation_fixture_lib::{
+    alpha,
+    delta,
+};
+
+#[test]
+fn binary_uses_alpha_and_delta() {
+    let _ = alpha::alpha_value() + delta::delta_value();
+}
