@@ -14,6 +14,8 @@ use crate::guest_options_backend_resolution::{
 use crate::guest_options_bounds::FOLDER_MODE;
 use crate::guest_options_guest_facts::GuestFacts;
 use crate::remote_machine_action_words::RentedAction;
+/// The prefix every rented name begins with.
+use crate::remote_machine_machines_of_a_round::prefix_of_the_machines_name;
 /// The check and Clippy actions run in a rented container where the backend offers one.
 use crate::remote_machine_container_action::{
     run_the_action_in_a_container,
@@ -145,6 +147,14 @@ pub fn main<R: RemoteMachineProgramRunner, H: RemoteMachineHooks>(
     if let (Some(action), RentedCommitSource::Fetch { fetched }) = (options.step.action(), &source)
         && runs_in_a_container(action, &backend)
     {
+        // What: refuse a name without a round's prefix, as a virtual machine's create does.
+        // Why:  the documentation's sample name has none on purpose, so a pasted example rents nothing here either.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // prefixOfTheMachinesName(chosen.name); // throws for 'sample-r1'
+        // ```
+        prefix_of_the_machines_name(chosen.name.as_str()).map_err(RemoteMachineFailure::Refusal)?;
         return run_the_action_in_a_container(
             runner,
             action,

@@ -137,10 +137,19 @@ pub fn container_line_of(
     filter_words: &[String],
 ) -> String {
     let toolchain_word: String = shell_quote(toolchain);
+    // What: the checkout stands in `/work`.
+    // Why:  `local-beam-gcloud` may pick this workstation's Podman, where the container's Git runs under the host's
+    //  AppArmor profile for Git. That profile lets Git write in `/work`, the folder this package's other containers use,
+    //  and refused it `/checkout` on 2026-12-22.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const steps = ['set -eu', 'mkdir /work', 'cd /work'];
+    // ```
     let mut steps: Vec<String> = vec![
         String::from("set -eu"),
-        String::from("mkdir /checkout"),
-        String::from("cd /checkout"),
+        String::from("mkdir /work"),
+        String::from("cd /work"),
         String::from("git init --quiet"),
         format!(
             "git remote add origin {}",

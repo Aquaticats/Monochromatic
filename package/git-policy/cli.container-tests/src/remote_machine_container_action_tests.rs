@@ -28,6 +28,12 @@ use crate::release_smoke_running_a_command::CommandOutcome;
 use crate::remote_machine_action_words::RentedAction;
 /// The failure a call without an answer ends with.
 use crate::remote_machine_error::RemoteMachineFailure;
+/// A whole call,
+/// with the preparation of a virtual machine left unbound because no case here may reach it.
+use crate::remote_machine_main::{
+    UnboundPreparationHooks,
+    main as run_call,
+};
 /// The Rust release this checkout pins,
 /// read as the route reads it.
 use crate::remote_machine_pins::{
@@ -36,8 +42,12 @@ use crate::remote_machine_pins::{
 };
 /// The interface the stand-in fills.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
-/// The commit each case fetches.
-use crate::rented_commit_source::RentedFetchedCommit;
+/// The commit each case fetches,
+/// and where a call says it comes from.
+use crate::rented_commit_source::{
+    RentedCommitSource,
+    RentedFetchedCommit,
+};
 
 /// What:
 ///  A stand-in that records each command and answers one outcome.
@@ -126,7 +136,7 @@ fn the_line_fetches_the_commit_and_runs_the_action_with_the_pinned_rust() {
     let clippy: String =
         container_line_of(RentedAction::Clippy, &fetched(), "nightly-2000-01-01", &[]);
     for line in [&check, &clippy] {
-        assert!(line.starts_with("set -eu; "), "{line}");
+        assert!(line.starts_with("set -eu; mkdir /work; cd /work; "), "{line}");
         assert!(line.contains("'https://example.invalid/a repository; false.git'"), "{line}");
         assert!(line.contains("export RUSTUP_TOOLCHAIN='nightly-2000-01-01'"), "{line}");
         assert!(!line.contains(','), "{line}");
@@ -206,4 +216,70 @@ fn a_call_that_never_ended_is_refused_and_names_the_listing() {
         "{}",
         failure.message()
     );
+}
+
+/// What:
+///  One whole Clippy call on the combined backend,
+///  with a pushed commit.
+/// Why:
+///  The route is chosen inside the call,
+///  so the cases that follow read what the call itself starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function wholeCall(name: string): { answer: number | Error; calls: string[][] }
+/// ```
+fn whole_call(name: &str) -> (Result<i32, RemoteMachineFailure>, Vec<Vec<String>>) {
+    // The test program itself stands in the build directory, which is where this package's tests may write.
+    let program: std::path::PathBuf = std::env::current_exe().expect("the running test program");
+    let build_directory: &std::path::Path = program.parent().expect("the program's folder");
+    let logs: tempfile::TempDir =
+        tempfile::tempdir_in(build_directory).expect("a disposable log folder");
+    let mut runner: RecordingRunner = RecordingRunner {
+        calls: Vec::new(),
+        status: 0,
+        timed_out: false,
+    };
+    let argv: Vec<String> = ["clippy", name, "--backend", "local-beam-gcloud"]
+        .iter()
+        .map(|word| return String::from(*word))
+        .collect();
+    let answer: Result<i32, RemoteMachineFailure> = run_call(
+        &mut runner,
+        &mut UnboundPreparationHooks,
+        argv.as_slice(),
+        root().as_str(),
+        Some(logs.path().to_string_lossy().as_ref()),
+        Some("one-call"),
+        Some(RentedCommitSource::Fetch {
+            fetched: fetched(),
+        }),
+        &mut |_line: &str| {},
+        &mut |_text: &str| {},
+    );
+    return (answer, runner.calls);
+}
+
+/// A whole call rents the container and nothing else:
+/// no machine is listed,
+/// made or prepared.
+#[test]
+fn a_whole_clippy_call_starts_one_container_and_no_machine() {
+    let (answer, calls) = whole_call("zz-r1");
+    assert_eq!(answer.expect("the container answered"), 0);
+    assert_eq!(calls.len(), 1, "{calls:?}");
+    assert_eq!(calls[0][3], "run", "{calls:?}");
+}
+
+/// The documentation's sample name reaches no provider.
+#[test]
+fn the_sample_name_rents_nothing() {
+    let (answer, calls) = whole_call("sample-r1");
+    let failure: RemoteMachineFailure = answer.expect_err("the sample name is refused");
+    assert!(
+        failure.message().contains("reached no provider"),
+        "{}",
+        failure.message()
+    );
+    assert!(calls.is_empty(), "{calls:?}");
 }
