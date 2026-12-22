@@ -49,6 +49,17 @@ without installing it.
 - **Outdated recordings**:
   the daily update replays the scenarios and reports those whose output changed.
   A person or agent then remakes and reviews them.
+- **A CLI that calls an outside service,
+  needs an account or publishes something**:
+  the real CLI talks to a small local stand-in that returns invented answers,
+  and the README says the answers are sample data.
+- **Order of work**:
+  a pilot of `watch-restart` (simple),
+  `async-prompt` (key presses) and `wg-quicker` (likely its own virtual machine).
+  The owner looks at those READMEs on GitHub,
+  and the rest follow only after the owner's yes.
+  `wfwc` comes last,
+  because its code is being changed now.
 
 ## Chosen from measurements, open to the owner's veto
 
@@ -119,10 +130,8 @@ Images made from pixels were made with a frame cap of 15 per second.
 
 ## Open questions
 
-- What a recording shows for a CLI that calls a paid service,
-  needs an account or publishes something.
-- In what order the packages are done,
-  and what the owner reviews before the rest follow.
+- Whether the owner confirms this design as a whole,
+  after its review.
 
 ## Rejected
 
