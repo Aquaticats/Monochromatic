@@ -2445,6 +2445,12 @@ pub mod remote_verdict_production_process;
 /// Production machine operations of the rented gate command.
 pub mod remote_verdict_production_machine;
 
+/// Whole-second conversion and refusal mappings of the production machine binding.
+pub mod remote_verification_machine_binding_helpers;
+
+/// Production interrupt watch of the rented gate command.
+pub mod remote_verification_machine_interrupt_watch;
+
 /// Production gate program operations.
 pub mod remote_verdict_production_program;
 

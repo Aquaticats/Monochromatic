@@ -1,0 +1,102 @@
+# Remote verification machine reference fixtures
+
+Status:
+unapproved and non-final.
+Captured from the live TypeScript before any Rust edit.
+
+## Boundary and revision
+
+`cases.json` freezes the rented gate machine-operation behavior at source commit
+`879c2d54de180254dbb6ec76b9501a296f7b9bf3`.
+The captured sources are listed in `sources` and `sourceTests`.
+The operations cover the production binding side of the rented gate:
+
+- `native-rented-gate-prepare.ts` and `native-rented-machine-pins.ts`:
+  `gatePreparationScriptOf` over the repository lockfile.
+- `native-rented-gate-script.ts`:
+  `gateScriptOf` and `checksScriptOf` for archive and fetched-commit inputs.
+- `native-rented-machine-the-machine-steps.ts`:
+  `runInTheMachine`,
+  `prepareTheMachine` and `fetchTheCommitInTheMachine`.
+- `native-rented-machine-create-of-the-round.ts`:
+  `makeTheMachineWhenNoneIsListed` for a fresh listing,
+  an own listing,
+  a sibling standing,
+  an unreadable listing and an invalid name.
+- `native-rented-machine-destroy-of-the-round.ts`:
+  `destroyTheMachinesOfTheRound` for two ended machines,
+  machines still standing,
+  a failed destroy step whose machine is gone,
+  and unreadable first and second listings.
+- `native-rented-gate-snapshot.ts`:
+  `pushTheGateSnapshot` over disposable Git,
+  tar and mvm stand-ins and a tracked path outside the worktree.
+
+## Fixture shape
+
+Each case records `id`,
+`group`,
+`operation`,
+`input` and `expected`.
+A successful expectation records the normalized result,
+both captured output streams,
+the ordered stand-in calls and the log-folder files with their modes and text.
+A refusal records the error class name,
+normalized message,
+the same output fields,
+calls and files.
+
+## Normalization
+
+Each capture run used a fresh disposable working root,
+home and temporary folder.
+Only these fields were normalized:
+
+- the disposable case folder is written as `<case>`;
+- the disposable snapshot root is written as `<snapshotRoot>`;
+- the repository checkout root is written as `<root>`;
+- the fixed preparation call token is written as `<callToken>`.
+
+No clock reading,
+host name or absolute scratch path appears in `cases.json`.
+
+## Limits
+
+- Every external program is an inert stand-in that records its arguments and
+  answers from scripted outcomes.
+  No provider,
+  machine,
+  container,
+  network or goal machine is reached.
+- The TypeScript capture used disposable Node stand-ins.
+  The Rust replay uses the native stand-in executable under the same
+  `GUEST_EXECUTION_STANDIN_DIR` answer files.
+- Gate preparation and script cases cover whole-number deadlines accepted by the
+  command line.
+  A non-integer deadline passed through the Rust trait's `f64` field is a
+  limitation of the shared script builder,
+  which takes whole seconds.
+- A guest-driver or gate-command refusal thrown by an adapter is reported with
+  the binding's plain refusal class because `RemoteVerdictError` has no
+  `GuestDriverError` or `NativeGateError` constructor yet.
+  The captured cases here keep refusal paths whose class the shared type
+  represents.
+
+## Rust binding
+
+The production binding lives in
+`src/remote_verdict_production_machine.rs`,
+with helpers in `src/remote_verification_machine_binding_helpers.rs`,
+the interrupt watch in `src/remote_verification_machine_interrupt_watch.rs`
+and the disposable snapshot and signal probe in
+`src/bin/remote_verification_machine_probe.rs`.
+The nextest tests are
+`tests/remote_verification_machine_reference_cases.rs`,
+`tests/remote_verification_machine_binding.rs` and
+`tests/remote_verification_machine_interrupt.rs`.
+
+## Reproduction
+
+See `REPRODUCE.md`.
+The committed `cases.json` is the durable oracle;
+the TypeScript generator is not committed.
