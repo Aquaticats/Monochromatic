@@ -1,0 +1,2505 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "19c8ea515295aff8a610a5db84657ed54e8e2b7f",
+    "files": [
+      "package/git-policy/cli/e2e/scenario-expectation-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-outcome-fixture.ts",
+      "package/git-policy/cli/e2e/git-read-fixture.ts",
+      "package/git-policy/cli/e2e/repository-fixture.ts"
+    ],
+    "node": "v26.15.1",
+    "git": "git version 2.56.1"
+  },
+  "normalization": {
+    "fields": [
+      "commit object IDs in expected detail and error text replaced with commit:<recipe name> from the recipe operation that created the commit",
+      "repository and environment paths replaced with <caseRoot> when present in error text"
+    ],
+    "note": "Expected outputs are serialized directly from the TypeScript amendLandedSafely on disposable isolated Git repositories built from each recipe. Running the capture twice into separate directories must produce byte-identical JSON. No timing, temporary path, host name, user identifier or commit timestamp is retained."
+  },
+  "cases": [
+    {
+      "name": "nonzero-exit-is-accepted",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "no-commit-carries-token",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "missing-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend token [missing-token] names 0 commits on local branches"
+      }
+    },
+    {
+      "name": "two-commits-carry-token",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "b1"
+          },
+          {
+            "kind": "branch",
+            "name": "b2"
+          },
+          {
+            "kind": "checkout",
+            "branch": "b1"
+          },
+          {
+            "kind": "write",
+            "path": "a.txt",
+            "bytes": [
+              97,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "c1",
+            "message": "first [dup-token]",
+            "allowEmpty": false
+          },
+          {
+            "kind": "checkout",
+            "branch": "b2"
+          },
+          {
+            "kind": "write",
+            "path": "b.txt",
+            "bytes": [
+              98,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "c2",
+            "message": "second [dup-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:root",
+        "amend": {
+          "label": "amend",
+          "token": "dup-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:root",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend token [dup-token] names 2 commits on local branches"
+      }
+    },
+    {
+      "name": "replacement-holds-kept-by-base",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "kept-by-base.txt",
+            "bytes": [
+              107,
+              101,
+              112,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "landing",
+            "ref": "commit:root"
+          },
+          {
+            "kind": "checkout",
+            "branch": "landing"
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "kept-by-base.txt",
+            "bytes": [
+              107,
+              101,
+              112,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "replacement-wrong-bytes",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "kept-by-base.txt",
+            "bytes": [
+              107,
+              101,
+              112,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "landing",
+            "ref": "commit:root"
+          },
+          {
+            "kind": "checkout",
+            "branch": "landing"
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "kept-by-base.txt",
+            "bytes": [
+              107,
+              101,
+              112,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  100,
+                  105,
+                  102,
+                  102,
+                  101,
+                  114,
+                  101,
+                  110,
+                  116,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend holds bytes other than its captured bytes for amend.txt"
+      }
+    },
+    {
+      "name": "replacement-landed-path-absent",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "landing",
+            "ref": "commit:root"
+          },
+          {
+            "kind": "checkout",
+            "branch": "landing"
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": true
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  111,
+                  108,
+                  100,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend holds bytes other than its captured bytes for amend.txt"
+      }
+    },
+    {
+      "name": "replacement-changes-no-selected-path",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              118,
+              50,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "landing",
+            "ref": "commit:root"
+          },
+          {
+            "kind": "checkout",
+            "branch": "landing"
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              118,
+              50,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  118,
+                  50,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend changed no paths against the requested base, selected only amend.txt"
+      }
+    },
+    {
+      "name": "captured-absent-deletion-holds",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              49,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              50,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "landing",
+            "ref": "commit:root"
+          },
+          {
+            "kind": "checkout",
+            "branch": "landing"
+          },
+          {
+            "kind": "delete",
+            "path": "amend.txt"
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt"
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "captured-absent-but-landed-present",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "landing",
+            "ref": "commit:root"
+          },
+          {
+            "kind": "checkout",
+            "branch": "landing"
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt"
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend holds bytes other than its captured bytes for amend.txt"
+      }
+    },
+    {
+      "name": "moved-amend-holds",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "w-0.txt",
+            "bytes": [
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "moved",
+            "message": "move",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "moved-amend-changes-unselected",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "w-0.txt",
+            "bytes": [
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "moved",
+            "message": "move",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "w-0.txt",
+            "bytes": [
+              99,
+              104,
+              97,
+              110,
+              103,
+              101,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend changed amend.txt, w-0.txt against its parent, selected only amend.txt"
+      }
+    },
+    {
+      "name": "moved-amend-wrong-bytes",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "w-0.txt",
+            "bytes": [
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "moved",
+            "message": "move",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  119,
+                  114,
+                  111,
+                  110,
+                  103,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend holds bytes other than its captured bytes for amend.txt"
+      }
+    },
+    {
+      "name": "moved-amend-parent-unreached",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": true
+          },
+          {
+            "kind": "checkoutOrphan",
+            "branch": "landing"
+          },
+          {
+            "kind": "commit",
+            "name": "stranger",
+            "message": "stranger",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend landed on parent commit:stranger, expected commit:root or a commit after requested base commit:base"
+      }
+    },
+    {
+      "name": "landing-child-of-requested-base-rejected",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend landed on parent commit:base, expected commit:root or a commit after requested base commit:base"
+      }
+    },
+    {
+      "name": "landing-no-parent-rejected",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "checkoutOrphan",
+            "branch": "landing"
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend landed on parent none, expected commit:root or a commit after requested base commit:base"
+      }
+    },
+    {
+      "name": "replacement-amend-changes-unselected",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "landing",
+            "ref": "commit:root"
+          },
+          {
+            "kind": "checkout",
+            "branch": "landing"
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "w-0.txt",
+            "bytes": [
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend changed amend.txt, w-0.txt against the requested base, selected only amend.txt"
+      }
+    },
+    {
+      "name": "amend-named-wrong-base",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "landing",
+            "ref": "commit:root"
+          },
+          {
+            "kind": "checkout",
+            "branch": "landing"
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:root",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend named base commit:root at invocation, expected requested base commit:base"
+      }
+    },
+    {
+      "name": "selected-path-missing-capture",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "other.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "landing",
+            "ref": "commit:root"
+          },
+          {
+            "kind": "checkout",
+            "branch": "landing"
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "other.txt",
+            "bytes": [
+              111,
+              116,
+              104,
+              101,
+              114,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt",
+            "other.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend holds bytes other than its captured bytes for other.txt"
+      }
+    },
+    {
+      "name": "root-commit-replacement-holds",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "checkoutOrphan",
+            "branch": "landing"
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "multi-parent-observed-rejected",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "side"
+          },
+          {
+            "kind": "write",
+            "path": "main.txt",
+            "bytes": [
+              109,
+              97,
+              105,
+              110,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "mainline",
+            "message": "mainline",
+            "allowEmpty": false
+          },
+          {
+            "kind": "checkout",
+            "branch": "side"
+          },
+          {
+            "kind": "write",
+            "path": "side.txt",
+            "bytes": [
+              115,
+              105,
+              100,
+              101,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "sidecommit",
+            "message": "side",
+            "allowEmpty": false
+          },
+          {
+            "kind": "checkout",
+            "branch": "main"
+          },
+          {
+            "kind": "merge",
+            "name": "landed",
+            "branch": "side",
+            "message": "merge [amend-token]"
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:root",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "main.txt",
+            "side.txt"
+          ],
+          "captured": [
+            {
+              "path": "main.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  109,
+                  97,
+                  105,
+                  110,
+                  10
+                ]
+              }
+            },
+            {
+              "path": "side.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  115,
+                  105,
+                  100,
+                  101,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:root",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend landed on parent commit:mainline commit:sidecommit, expected none or a commit after requested base commit:root"
+      }
+    },
+    {
+      "name": "multi-parent-requested-base-rejected",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "side"
+          },
+          {
+            "kind": "write",
+            "path": "main.txt",
+            "bytes": [
+              109,
+              97,
+              105,
+              110,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "mainline",
+            "message": "mainline",
+            "allowEmpty": false
+          },
+          {
+            "kind": "checkout",
+            "branch": "side"
+          },
+          {
+            "kind": "write",
+            "path": "side.txt",
+            "bytes": [
+              115,
+              105,
+              100,
+              101,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "sidecommit",
+            "message": "side",
+            "allowEmpty": false
+          },
+          {
+            "kind": "checkout",
+            "branch": "main"
+          },
+          {
+            "kind": "merge",
+            "name": "mergebase",
+            "branch": "side",
+            "message": "merge base"
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "commit:mergebase",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "commit:mergebase",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "name": "amend-safe",
+        "holds": false,
+        "detail": "amend landed on parent commit:mergebase, expected commit:mainline commit:sidecommit or a commit after requested base commit:mergebase"
+      }
+    },
+    {
+      "name": "rejection-not-repository",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "plain"
+      },
+      "input": {
+        "requestedBase": "unused",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "unused",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "error": "/usr/bin/git log --branches --format=%H %P --fixed-strings --grep=[amend-token] exited 128\nfatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n"
+      }
+    },
+    {
+      "name": "rejection-invalid-requested-base",
+      "operation": "amendLandedSafely",
+      "repository": {
+        "kind": "git",
+        "defaultBranch": "main",
+        "operations": [
+          {
+            "kind": "write",
+            "path": "root.txt",
+            "bytes": [
+              114,
+              111,
+              111,
+              116,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "root",
+            "message": "root",
+            "allowEmpty": false
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              111,
+              108,
+              100,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "base",
+            "message": "base",
+            "allowEmpty": false
+          },
+          {
+            "kind": "branch",
+            "name": "landing",
+            "ref": "commit:root"
+          },
+          {
+            "kind": "checkout",
+            "branch": "landing"
+          },
+          {
+            "kind": "write",
+            "path": "amend.txt",
+            "bytes": [
+              110,
+              101,
+              119,
+              10
+            ]
+          },
+          {
+            "kind": "commit",
+            "name": "landed",
+            "message": "amend [amend-token]",
+            "allowEmpty": false
+          }
+        ]
+      },
+      "input": {
+        "requestedBase": "no-such-base",
+        "amend": {
+          "label": "amend",
+          "token": "amend-token",
+          "mode": "amend",
+          "selectedPaths": [
+            "amend.txt"
+          ],
+          "captured": [
+            {
+              "path": "amend.txt",
+              "bytes": {
+                "type": "Buffer",
+                "data": [
+                  110,
+                  101,
+                  119,
+                  10
+                ]
+              }
+            }
+          ],
+          "startedAt": 0,
+          "headBefore": "no-such-base",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      },
+      "expected": {
+        "error": "/usr/bin/git rev-list --parents --max-count=1 no-such-base exited 128\nfatal: ambiguous argument 'no-such-base': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n"
+      }
+    }
+  ]
+}
