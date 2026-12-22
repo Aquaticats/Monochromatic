@@ -3020,3 +3020,23 @@ pub mod split_placement_tree_placement_data;
 /// Why:
 ///  Follow-up placement rules import one module for the tree and data readings.
 pub mod split_placement_tree;
+
+/// The level the plan's path keys carry and the key spelling checks.
+pub mod split_file_placement_level;
+
+/// The placement rule,
+/// answer,
+/// refusal and prepared folder file record.
+pub mod split_file_placement_types;
+
+/// The folders the plan names as target folders.
+pub mod split_file_placement_target_folders;
+
+/// The mover's one rule for an old index or a sidecar.
+pub mod split_file_placement_mover_rule;
+
+/// One file's placement over the plan's rows and the tree's facts.
+pub mod split_file_placement_placements;
+
+/// Public facade of the split file placement reading.
+pub mod split_file_placement;
