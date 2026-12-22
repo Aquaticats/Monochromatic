@@ -216,7 +216,8 @@ fn a_clone_at_its_slot_before_the_mount_receipt_uses_the_managed_removal() {
     );
 }
 
-/// Before the add records the clone identity, the mount has no matching evidence.
+/// Before the add records the clone identity,
+/// the mount has no matching evidence.
 #[test]
 fn a_mount_the_record_never_verified_cannot_be_proved() {
     let readings: SlotReadings = SlotReadings {

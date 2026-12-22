@@ -2835,7 +2835,8 @@ impl Fixture {
     }
 
     /// A failed run can leave both its branch and a committed working file behind.
-    /// Start the next add from its own fixture commit, even on a reused guest.
+    /// Start the next add from its own fixture commit,
+    /// even on a reused guest.
     fn prepare_repeated_capture(&self, name: &str) {
         self.clear_the_slot(name);
         self.delete_branch_when_it_stands(name);
