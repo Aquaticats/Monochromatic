@@ -926,3 +926,145 @@ pub mod bounded_tool_run_fixture;
 /// function runMode(mode): number { ... }
 /// ```
 pub mod bounded_tool_fixture_actions;
+
+/// What:
+///  Typed refusals and errors of the local campaign file and lock lifecycle modules.
+/// Why:
+///  Ported operations keep exact TypeScript sentences and Node codes while reusing the existing
+///  campaign record and claim identity failures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CargoMutantsToolingError } from './error.ts';
+/// ```
+pub mod campaign_files_errors;
+
+/// What:
+///  Object-shape and missing-file guards matching `fs-guards.ts`.
+/// Why:
+///  Record readers and claim readers branch on record shape and `ENOENT`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isRecord, isMissing } from './fs-guards.ts';
+/// ```
+pub mod campaign_files_guards;
+
+/// What:
+///  Campaign command,
+///  Containerfile,
+///  test selection,
+///  exit record and failure message builders.
+/// Why:
+///  The campaign key and evidence bytes depend on their exact values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as campaignFiles from './campaign-files.ts';
+/// ```
+pub mod campaign_files_build;
+
+/// What:
+///  Closed-file and directory sync through GNU coreutils under the shared program supervisor.
+/// Why:
+///  Claim publication and release flush their written path and directory entry before returning.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { syncWrittenPath } from './sync-written-path.ts';
+/// ```
+pub mod campaign_files_sync;
+
+/// What:
+///  Private claim files,
+///  exclusive publication,
+///  released tombstones and claim reads.
+/// Why:
+///  A claim series publishes whole records without waiting or replacing a generation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as claimFiles from './claim-files.ts';
+/// ```
+pub mod campaign_files_claim_files;
+
+/// What:
+///  The earlier release's kernel advisory lock on a campaign evidence directory.
+/// Why:
+///  A campaign of the earlier release never looks at a claim file and still excludes this one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdLegacyLock } from './legacy-flock.ts';
+/// ```
+pub mod campaign_files_legacy_lock;
+
+/// What:
+///  The process id and proc filesystem roots used to judge claim owners.
+/// Why:
+///  Production and controls share one runtime record for liveness reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { selfPid: number; procRoot: string; bootIdPath: string };
+/// ```
+pub mod campaign_files_owner_claim_runtime;
+
+/// What:
+///  Optional test pauses between claim listing,
+///  publication and the newer-generation check.
+/// Why:
+///  Controls reproduce stale listings and lost publications at those exact points.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// { afterListing?: () => Promise<void>; afterPublishing?: () => Promise<void> };
+/// ```
+pub mod campaign_files_owner_claim_hooks;
+
+/// What:
+///  Numbered owner claim acquisition,
+///  liveness lookup and idempotent release.
+/// Why:
+///  Another live owner refuses a claim while a killed owner's claim is replaced by the next number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { takeClaim, liveOwnerOf } from './owner-claim.ts';
+/// ```
+pub mod campaign_files_owner_claim;
+
+/// What:
+///  The campaign evidence lock combining a numbered claim and the legacy kernel lock.
+/// Why:
+///  One campaign directory has one live run across both releases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { acquireCampaignLock } from './campaign-lock.ts';
+/// ```
+pub mod campaign_files_lock;
+
+/// What:
+///  A wake-up on the first change in a watched directory.
+/// Why:
+///  A waiting gate learns of a released slot promptly while a missing or closed watch stays silent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { watchDirectoryChanges } from './directory-watch.ts';
+/// ```
+pub mod campaign_files_watch;
+
+/// What:
+///  Opening a campaign directory and preparing its next local attempt.
+/// Why:
+///  The campaign key,
+///  lock,
+///  identity and seeded attempt stay in one inert flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openCampaign, prepareAttempt } from './campaign-attempt.ts';
+/// ```
+pub mod campaign_files_attempt;
