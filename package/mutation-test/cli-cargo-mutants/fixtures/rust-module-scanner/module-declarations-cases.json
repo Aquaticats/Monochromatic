@@ -1,0 +1,344 @@
+{
+  "schemaVersion": 1,
+  "captureCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "module": "package/mutation-test/cli-cargo-mutants/src/rust-module-declarations.ts",
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "lists plain, public and restricted-visibility declarations in source order",
+      "input": {
+        "text": "mod a; pub mod b; pub(crate) mod c;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "b"
+          },
+          {
+            "name": "c"
+          }
+        ]
+      }
+    },
+    {
+      "name": "attaches a path attribute to the declaration that follows it, not to the one after",
+      "input": {
+        "text": "#[cfg(test)]\n#[path = \"a_tests.rs\"]\npub(crate) mod tests;\nmod plain;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "tests",
+            "path": "a_tests.rs"
+          },
+          {
+            "name": "plain"
+          }
+        ]
+      }
+    },
+    {
+      "name": "forgets a path attribute that belongs to an item other than a module declaration",
+      "input": {
+        "text": "#[path = \"x.rs\"] fn f() {} mod after;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "after"
+          }
+        ]
+      }
+    },
+    {
+      "name": "skips inner attributes and does not list inline modules, but lists the declarations inside them with their enclosing modules",
+      "input": {
+        "text": "#![cfg(unix)] mod inline { mod nested; } mod last;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "nested",
+            "inline": [
+              "inline"
+            ]
+          },
+          {
+            "name": "last"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeps the enclosing inline modules of a declaration, however deep, and forgets them at the closing brace",
+      "input": {
+        "text": "pub mod outer { fn f() { let x = 1; } pub mod inner; mod deep { mod x; } } mod after;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "inner",
+            "inline": [
+              "outer"
+            ]
+          },
+          {
+            "name": "x",
+            "inline": [
+              "outer",
+              "deep"
+            ]
+          },
+          {
+            "name": "after"
+          }
+        ]
+      }
+    },
+    {
+      "name": "does not count brackets or braces inside string literals as structure",
+      "input": {
+        "text": "#[doc = \"[\"] pub mod a; mod b { fn f() { let s = \"}\"; } mod c; } mod d;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "c",
+            "inline": [
+              "b"
+            ]
+          },
+          {
+            "name": "d"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lists the paths of cfg_attr path attributes as conditional paths, beside the default file",
+      "input": {
+        "text": "#[cfg_attr(unix, path = \"a_unix.rs\")]\n#[cfg_attr(windows, path = \"a_windows.rs\")]\npub mod a;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "a",
+            "conditionalPaths": [
+              "a_unix.rs",
+              "a_windows.rs"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "ignores the word mod in comments and strings",
+      "input": {
+        "text": "// mod a;\n/* mod b; */ let s = \"mod c;\"; mod d;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "d"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeps the last direct path attribute before a declaration",
+      "input": {
+        "text": "#[path = \"first.rs\"] #[path = \"second.rs\"] mod a;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "a",
+            "path": "second.rs"
+          }
+        ]
+      }
+    },
+    {
+      "name": "clears a pending path when an inline module starts",
+      "input": {
+        "text": "#[path = \"outer.rs\"] mod outer { mod child; } mod after;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "child",
+            "inline": [
+              "outer"
+            ]
+          },
+          {
+            "name": "after"
+          }
+        ]
+      }
+    },
+    {
+      "name": "skips declarations after an unterminated attribute bracket",
+      "input": {
+        "text": "#[path = \"x\" mod y; mod z;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "keeps an inner path attribute pending for the next declaration",
+      "input": {
+        "text": "#![path = \"inner.rs\"] mod a;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "a",
+            "path": "inner.rs"
+          }
+        ]
+      }
+    },
+    {
+      "name": "collects every path value in one cfg_attr attribute",
+      "input": {
+        "text": "#[cfg_attr(unix, path = \"a\", path = \"b\")] mod x;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "x",
+            "conditionalPaths": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "does not read path text out of a cfg_attr string value",
+      "input": {
+        "text": "#[cfg_attr(unix, doc = \"path = \\\"fake\\\"\")] mod x;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "x"
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeps nested inline module names and clears the pending path at the closing brace",
+      "input": {
+        "text": "#[path = \"x\"] mod outer { mod inner { mod leaf; } } mod tail;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "leaf",
+            "inline": [
+              "outer",
+              "inner"
+            ]
+          },
+          {
+            "name": "tail"
+          }
+        ]
+      }
+    },
+    {
+      "name": "reads a raw identifier spelled mod as the mod keyword",
+      "input": {
+        "text": "r#mod raw_name;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "raw_name"
+          }
+        ]
+      }
+    },
+    {
+      "name": "skips a malformed mod declaration without an identifier or terminator",
+      "input": {
+        "text": "mod ; mod a = 1; mod after;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "after"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ignores a stray closing brace without dropping later top-level declarations",
+      "input": {
+        "text": "} mod a; mod b { } mod c;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "a"
+          },
+          {
+            "name": "c"
+          }
+        ]
+      }
+    },
+    {
+      "name": "lists a declaration after an attribute whose path value is not a string",
+      "input": {
+        "text": "#[path = x] mod a;"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          {
+            "name": "a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "does not list an inline module with no file declaration of its own",
+      "input": {
+        "text": "mod outer { fn f() {} }"
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,404 @@
+{
+  "reached": [
+    {
+      "input": {
+        "segments": [
+          "crate",
+          "a",
+          "item"
+        ],
+        "here": "native/glob_user.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "item",
+          "file": "native/a.rs",
+          "item": "item"
+        }
+      }
+    },
+    {
+      "input": {
+        "segments": [
+          "crate",
+          "a"
+        ],
+        "here": "native/glob_user.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "module",
+          "file": "native/a.rs",
+          "item": "a"
+        }
+      }
+    },
+    {
+      "input": {
+        "segments": [
+          "std",
+          "fmt",
+          "Debug"
+        ],
+        "here": "native/a.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "outside"
+        }
+      }
+    },
+    {
+      "input": {
+        "segments": [
+          "crate"
+        ],
+        "here": "native/a.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "nothing"
+        }
+      }
+    },
+    {
+      "input": {
+        "segments": [],
+        "here": "native/a.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "outside"
+        }
+      }
+    },
+    {
+      "input": {
+        "segments": [
+          "self",
+          "local"
+        ],
+        "here": "native/self_user.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "item",
+          "file": "native/self_user.rs",
+          "item": "local"
+        }
+      }
+    },
+    {
+      "input": {
+        "segments": [
+          "super",
+          "a"
+        ],
+        "here": "native/b.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "module",
+          "file": "native/a.rs",
+          "item": "a"
+        }
+      }
+    },
+    {
+      "input": {
+        "segments": [
+          "super",
+          "super",
+          "a"
+        ],
+        "here": "native/b.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "module",
+          "file": "native/a.rs",
+          "item": "a"
+        }
+      }
+    },
+    {
+      "input": {
+        "segments": [
+          "git_policy_cli",
+          "a",
+          "item"
+        ],
+        "here": "native/glob_user.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "item",
+          "file": "native/a.rs",
+          "item": "item"
+        }
+      }
+    },
+    {
+      "input": {
+        "segments": [
+          "a",
+          "item"
+        ],
+        "here": "native/glob_user.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "outside"
+        }
+      }
+    },
+    {
+      "input": {
+        "segments": [
+          "ghost",
+          "Thing"
+        ],
+        "here": "native/a.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "outside"
+        }
+      }
+    },
+    {
+      "input": {
+        "segments": [
+          "crate",
+          "a",
+          "self"
+        ],
+        "here": "native/a.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "module",
+          "file": "native/a.rs",
+          "item": "a"
+        }
+      }
+    }
+  ],
+  "reached_no_module": {
+    "input": {
+      "segments": [
+        "crate",
+        "a"
+      ],
+      "here": "native/x.rs"
+    },
+    "outcome": {
+      "ok": true,
+      "value": {
+        "kind": "no module"
+      }
+    }
+  },
+  "uses_of_path": [
+    {
+      "input": {
+        "path": {
+          "written": "crate::a::item",
+          "segments": [
+            "crate",
+            "a",
+            "item"
+          ],
+          "glob": false
+        },
+        "here": "native/glob_user.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "uses": [
+            {
+              "from": "native/glob_user.rs",
+              "written": "crate::a::item",
+              "item": "item",
+              "to": "native/a.rs"
+            }
+          ],
+          "own": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "path": {
+          "written": "crate::ghost::Thing",
+          "segments": [
+            "crate",
+            "ghost",
+            "Thing"
+          ],
+          "glob": false
+        },
+        "here": "native/a.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "uses": [],
+          "own": 0,
+          "unfollowed": {
+            "from": "native/a.rs",
+            "written": "crate::ghost::Thing",
+            "kind": "the item is defined in no file the path reaches"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "path": {
+          "written": "std::fmt::Debug",
+          "segments": [
+            "std",
+            "fmt",
+            "Debug"
+          ],
+          "glob": false
+        },
+        "here": "native/a.rs"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "uses": [],
+          "own": 0,
+          "outside": true
+        }
+      }
+    }
+  ],
+  "defining_files": [
+    {
+      "reached": {
+        "kind": "module",
+        "file": "native/a.rs",
+        "item": "a"
+      },
+      "outcome": {
+        "files": [
+          "native/a.rs"
+        ]
+      }
+    },
+    {
+      "reached": {
+        "kind": "item",
+        "file": "native/b.rs",
+        "item": "private_item"
+      },
+      "outcome": {
+        "kind": "a private `use` of the file carries the name"
+      }
+    },
+    {
+      "reached": {
+        "kind": "item",
+        "file": "native/bad_reexport.rs",
+        "item": "HashMap"
+      },
+      "outcome": {
+        "kind": "a re-export leads outside the crate"
+      }
+    },
+    {
+      "reached": {
+        "kind": "item",
+        "file": "native/cycle_one.rs",
+        "item": "LoopThing"
+      },
+      "outcome": {
+        "kind": "the item is defined in no file the path reaches"
+      }
+    },
+    {
+      "reached": {
+        "kind": "item",
+        "file": "native/lib.rs",
+        "item": "exported_elsewhere"
+      },
+      "outcome": {
+        "files": [
+          "native/macro_one.rs"
+        ]
+      }
+    },
+    {
+      "reached": {
+        "kind": "item",
+        "file": "native/lib.rs",
+        "item": "twice_exported"
+      },
+      "outcome": {
+        "kind": "the item is defined in no file the path reaches"
+      }
+    },
+    {
+      "reached": {
+        "kind": "item",
+        "file": "native/lib.rs",
+        "item": "root_macro"
+      },
+      "outcome": {
+        "files": [
+          "native/lib.rs"
+        ]
+      }
+    },
+    {
+      "reached": {
+        "kind": "item",
+        "file": "native/lib.rs",
+        "item": "no_such_at_all"
+      },
+      "outcome": {
+        "kind": "the item is defined in no file the path reaches"
+      }
+    },
+    {
+      "reached": {
+        "kind": "outside"
+      },
+      "outcome": {
+        "kind": "the item is defined in no file the path reaches"
+      }
+    },
+    {
+      "reached": {
+        "kind": "no module"
+      },
+      "outcome": {
+        "kind": "no module of the crate holds the path"
+      }
+    },
+    {
+      "reached": {
+        "kind": "nothing"
+      },
+      "outcome": {
+        "kind": "the item is defined in no file the path reaches"
+      }
+    }
+  ]
+}

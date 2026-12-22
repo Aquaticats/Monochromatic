@@ -1,0 +1,1021 @@
+{
+  "characters": {
+    "code_at": [
+      {
+        "text": "abc",
+        "at": 0
+      },
+      {
+        "text": "abc",
+        "at": 2
+      },
+      {
+        "text": "abc",
+        "at": 3
+      },
+      {
+        "text": "abc",
+        "at": 99
+      },
+      {
+        "text": "",
+        "at": 0
+      },
+      {
+        "text": "éx",
+        "at": 0
+      },
+      {
+        "text": "éx",
+        "at": 1
+      }
+    ],
+    "is_name_code": [
+      95,
+      48,
+      57,
+      65,
+      90,
+      97,
+      122,
+      33,
+      0,
+      1000
+    ],
+    "starts_a_name": [
+      95,
+      65,
+      90,
+      97,
+      122,
+      48,
+      33
+    ],
+    "is_blank": [
+      32,
+      9,
+      10,
+      13,
+      65,
+      0
+    ],
+    "after_line_comment": [
+      {
+        "text": "// note\nfn x() {}",
+        "at": 0
+      },
+      {
+        "text": "// no end",
+        "at": 0
+      },
+      {
+        "text": "// note\r\nnext",
+        "at": 0
+      }
+    ],
+    "after_block_comment": [
+      {
+        "text": "/* a /* b */ c */ fn x() {}",
+        "at": 0
+      },
+      {
+        "text": "/* open /* nested */ still open",
+        "at": 0
+      },
+      {
+        "text": "/* plain */rest",
+        "at": 0
+      }
+    ],
+    "after_blanks": [
+      {
+        "text": "  // note\n  x",
+        "at": 0
+      },
+      {
+        "text": "  /* a /* b */ c */  y",
+        "at": 0
+      },
+      {
+        "text": "   \t\r\n ",
+        "at": 0
+      },
+      {
+        "text": "  name",
+        "at": 2
+      }
+    ],
+    "name_at": [
+      {
+        "text": "mod lock;",
+        "at": 4
+      },
+      {
+        "text": "mod lock;",
+        "at": 0
+      },
+      {
+        "text": "mod lock;",
+        "at": 8
+      },
+      {
+        "text": "_a1",
+        "at": 0
+      }
+    ],
+    "starts_a_separator": [
+      {
+        "text": "crate::lock",
+        "at": 5
+      },
+      {
+        "text": "crate::lock",
+        "at": 6
+      },
+      {
+        "text": "a:b",
+        "at": 1
+      }
+    ],
+    "chain_after": [
+      {
+        "text": "crate::foundation::locking",
+        "at": 5
+      },
+      {
+        "text": "crate :: foundation :: locking  tail",
+        "at": 5
+      },
+      {
+        "text": "crate::foundation",
+        "at": 5
+      },
+      {
+        "text": "crate::",
+        "at": 5
+      },
+      {
+        "text": "crate",
+        "at": 5
+      },
+      {
+        "text": "crate// note\n::foundation",
+        "at": 5
+      }
+    ]
+  },
+  "literals": {
+    "after_quoted": [
+      {
+        "text": "let s = \"a\\\"b\";",
+        "at": 8
+      },
+      {
+        "text": "\"unclosed",
+        "at": 0
+      },
+      {
+        "text": "\"\"",
+        "at": 0
+      },
+      {
+        "text": "'a\\'b';",
+        "at": 0
+      }
+    ],
+    "after_raw_string": [
+      {
+        "text": "let s = r#\"a \"b\"#;",
+        "at": 8
+      },
+      {
+        "text": "r###\"x \"# y\"### tail",
+        "at": 0
+      },
+      {
+        "text": "r\"x \" tail",
+        "at": 0
+      },
+      {
+        "text": "r#x",
+        "at": 0
+      },
+      {
+        "text": "r#\"unclosed",
+        "at": 0
+      },
+      {
+        "text": "rname",
+        "at": 0
+      }
+    ],
+    "after_quote": [
+      {
+        "text": "let c = 'x'; let r: &'a str;",
+        "at": 8
+      },
+      {
+        "text": "'\\n' tail",
+        "at": 0
+      },
+      {
+        "text": "&'a str",
+        "at": 1
+      },
+      {
+        "text": "''",
+        "at": 0
+      }
+    ],
+    "after_literal": [
+      {
+        "text": "\"plain\" tail",
+        "at": 0
+      },
+      {
+        "text": "b'x' tail",
+        "at": 0
+      },
+      {
+        "text": "b\"bytes\" tail",
+        "at": 0
+      },
+      {
+        "text": "br#\"raw bytes\"# tail",
+        "at": 0
+      },
+      {
+        "text": "r#\"raw\"# tail",
+        "at": 0
+      },
+      {
+        "text": "let x = 1;",
+        "at": 4
+      },
+      {
+        "text": "bname",
+        "at": 0
+      },
+      {
+        "text": "lifetime 'a",
+        "at": 0
+      }
+    ]
+  },
+  "use_tree": [
+    {
+      "text": "crate::a::{b, inner::thing, e as f, *}",
+      "at": 0,
+      "prefix": [],
+      "depth": 0
+    },
+    {
+      "text": "{a, {b, c::{d, e}}, *}",
+      "at": 0,
+      "prefix": [
+        "crate"
+      ],
+      "depth": 0
+    },
+    {
+      "text": "crate::a::b as alias,",
+      "at": 0,
+      "prefix": [],
+      "depth": 0
+    },
+    {
+      "text": "crate::a::*,",
+      "at": 0,
+      "prefix": [],
+      "depth": 0
+    },
+    {
+      "text": "crate::a::{b,",
+      "at": 0,
+      "prefix": [],
+      "depth": 0
+    },
+    {
+      "text": "crate::a",
+      "at": 0,
+      "prefix": [],
+      "depth": 0
+    },
+    {
+      "text": "crate::a::b",
+      "at": 0,
+      "prefix": [],
+      "depth": 9
+    },
+    {
+      "text": "/// doc\n::x",
+      "at": 0,
+      "prefix": [],
+      "depth": 0
+    },
+    {
+      "text": "a as b,",
+      "at": 0,
+      "prefix": [],
+      "depth": 8
+    }
+  ],
+  "scan_of": [
+    {
+      "text": "//! doc\npub fn item() {}\npub struct Thing;\npub enum Kind { A }\npub trait Read {}\npub type Alias = u8;\npub union U { a: u8 }\nconst fn row() {}\nstatic mut TABLE: u8 = 1;\nextern \"C\" fn start() {}\nasync unsafe fn read() {}\nmacro_rules! local_macro { () => {}; }\n#[macro_export]\nmacro_rules! exported { () => {}; }\nuse crate::a::{b, c as d, *};\npub use crate::e::f;\npub(crate) use crate::g::h;\nuse self::s::T;\nuse super::u::T;\nuse git_policy_cli::v::T;\nuse std::fmt::Debug;\nlet x = crate::x::Y;\nself.field();\npub(crate) struct Visible;\n// crate::hidden::Path\nconst S: &str = \"crate::inside::String\";\nconst C: char = 'z';\nlet lt: &'a str = \"\";\n",
+      "crateNames": [
+        "git_policy_cli"
+      ]
+    },
+    {
+      "text": "pub(crate) use super::a::B; pub use crate::c::D;",
+      "crateNames": []
+    },
+    {
+      "text": "fn crate_like() {}\nuse crate::{self, super::x};\n",
+      "crateNames": []
+    }
+  ],
+  "test_gates": [
+    "test",
+    "all(test, unix)",
+    "any(test, unix)",
+    "not(test)",
+    " all( test ) ",
+    "all(any(foo), test)",
+    "all(not(test))",
+    "all(test, all(unix, test))",
+    "all(unix, windows)",
+    "",
+    "all(",
+    "all()"
+  ],
+  "module_names": [
+    "pub mod lock;",
+    "pub(crate) mod lock;",
+    "pub(in crate::x) mod lock;",
+    "mod lock {}",
+    "mod lock",
+    "mod ;",
+    "fn x;",
+    "pub mod a::b;",
+    "mod _x1;"
+  ],
+  "declarations": [
+    "#[path = \"x.rs\"]\nmod x;\n",
+    "#[cfg(test)]\nmod gated;\n#[cfg(all(not(test), unix))]\nmod release;\n#[cfg(all(test, unix))]\nmod both;\n",
+    "mod inline {\n    pub mod hidden;\n}\n",
+    "#[cfg(test)] mod on_line;\n",
+    "pub mod plain;\n#[cfg(any(test, unix))] pub mod any_release;\n",
+    "#[doc = \"a ] bracket\"]\n#[path = \"y.rs\"]\npub mod y;\n",
+    "#[cfg(test)\nmod unclosed_attr;\n",
+    "pub fn item() {}\n#[cfg(test)]\n// a comment\nmod after_comment;\n"
+  ],
+  "manifests": {
+    "crate_roots": [
+      "[lib]\npath = \"src/native/lib.rs\"\n[[bin]]\npath = \"src/main.rs\"\n[[test]]\npath = \"src/tests/a.rs\"\n[[bench]]\npath = \"src/benches/b.rs\"\n[[example]]\npath = \"src/examples/c.rs\"\n",
+      "[package]\nname = \"x\"\n[lib]\npath = \"other/lib.rs\"\n[[bin]]\npath = src/noquotes.rs\n[[test]]\npath = \"src/t.rs\"\n",
+      "path = \"src/top.rs\"\n",
+      "[lib]\n  path = \"src/a.rs\"  \n"
+    ],
+    "library_names": [
+      "[lib]\nname = \"git_policy_cli\"\npath = \"src/lib.rs\"\n",
+      "[package]\nname = \"x\"\n[lib]\npath = \"src/lib.rs\"\n",
+      "[lib]\nname = \"first\"\nname = \"second\"\n",
+      "[bin]\nname = \"not_lib\"\n"
+    ]
+  },
+  "join_names": [
+    {
+      "folder": "native/index",
+      "part": "../testing/x.rs"
+    },
+    {
+      "folder": "",
+      "part": "a/./b/../c.rs"
+    },
+    {
+      "folder": "a/b",
+      "part": "../../../../root.rs"
+    },
+    {
+      "folder": "a//b",
+      "part": "/leading//double.rs"
+    }
+  ],
+  "under_source": [
+    {
+      "sourceFolder": "/repo/package/git-policy/cli/src",
+      "file": "/repo/package/git-policy/cli/src/native/lib.rs"
+    },
+    {
+      "sourceFolder": "/repo/src",
+      "file": "/other/file.rs"
+    },
+    {
+      "sourceFolder": "/repo/src",
+      "file": "/repo/src"
+    }
+  ],
+  "locate": {
+    "files": [
+      "native/a.rs",
+      "native/ns/mod.rs",
+      "native/pm.rs",
+      "native/plain/mod.rs",
+      "native/attr_target.rs",
+      "native/attr_child.rs",
+      "native/amb.rs",
+      "native/amb/mod.rs"
+    ],
+    "cases": [
+      {
+        "declaration": {
+          "name": "plain",
+          "testOnly": false,
+          "pathAttribute": "plain/mod.rs"
+        },
+        "file": "native/ns/mod.rs",
+        "ownsFolder": true
+      },
+      {
+        "declaration": {
+          "name": "pm",
+          "testOnly": false
+        },
+        "file": "native/a.rs",
+        "ownsFolder": true
+      },
+      {
+        "declaration": {
+          "name": "pm",
+          "testOnly": false
+        },
+        "file": "native/a.rs",
+        "ownsFolder": false
+      },
+      {
+        "declaration": {
+          "name": "attr_target",
+          "testOnly": false,
+          "pathAttribute": "attr_target.rs"
+        },
+        "file": "native/ns/mod.rs",
+        "ownsFolder": true
+      },
+      {
+        "declaration": {
+          "name": "attr_child",
+          "testOnly": false,
+          "pathAttribute": "path_child.rs"
+        },
+        "file": "native/a.rs",
+        "ownsFolder": true
+      },
+      {
+        "declaration": {
+          "name": "amb",
+          "testOnly": false
+        },
+        "file": "native/a.rs",
+        "ownsFolder": true
+      },
+      {
+        "declaration": {
+          "name": "missing",
+          "testOnly": false
+        },
+        "file": "native/a.rs",
+        "ownsFolder": true
+      },
+      {
+        "declaration": {
+          "name": "a",
+          "testOnly": false,
+          "pathAttribute": "../a.rs"
+        },
+        "file": "native/ns/mod.rs",
+        "ownsFolder": true
+      }
+    ]
+  },
+  "module_tree": {
+    "roots": [
+      {
+        "path": "native/lib.rs",
+        "testOnly": false
+      },
+      {
+        "path": "native/t.rs",
+        "testOnly": true
+      }
+    ],
+    "files": [
+      "native/lib.rs",
+      "native/a.rs",
+      "native/ns/mod.rs",
+      "native/ns/child.rs",
+      "native/shared.rs",
+      "native/t.rs",
+      "native/orphan.rs"
+    ],
+    "texts": {
+      "native/lib.rs": "pub mod a;\npub mod ns;\n#[cfg(test)]\npub mod shared;\n#[cfg(test)]\npub mod t;\n",
+      "native/a.rs": "pub mod shared;\n",
+      "native/ns/mod.rs": "pub mod child;\n",
+      "native/ns/child.rs": "",
+      "native/shared.rs": "",
+      "native/t.rs": "",
+      "native/orphan.rs": ""
+    }
+  },
+  "graph": {
+    "scc_edges": [
+      [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "c",
+          "to": "a"
+        }
+      ],
+      [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "a"
+        },
+        {
+          "from": "c",
+          "to": "d"
+        },
+        {
+          "from": "d",
+          "to": "c"
+        },
+        {
+          "from": "e",
+          "to": "e"
+        }
+      ],
+      [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "c",
+          "to": "d"
+        }
+      ],
+      [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "c",
+          "to": "b"
+        },
+        {
+          "from": "c",
+          "to": "d"
+        },
+        {
+          "from": "d",
+          "to": "a"
+        }
+      ],
+      [],
+      [
+        {
+          "from": "z",
+          "to": "a"
+        },
+        {
+          "from": "a",
+          "to": "z"
+        }
+      ],
+      [
+        {
+          "from": "b",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "c",
+          "to": "b"
+        }
+      ]
+    ],
+    "mutual": [
+      [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "a"
+        }
+      ],
+      [
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "b",
+          "to": "c"
+        },
+        {
+          "from": "c",
+          "to": "a"
+        }
+      ],
+      [
+        {
+          "from": "b",
+          "to": "a"
+        },
+        {
+          "from": "a",
+          "to": "b"
+        },
+        {
+          "from": "a",
+          "to": "c"
+        },
+        {
+          "from": "c",
+          "to": "a"
+        }
+      ]
+    ]
+  },
+  "fewest_direct": [
+    {
+      "first": [
+        "a/one.rs"
+      ],
+      "second": [
+        "b/two.rs"
+      ],
+      "uses": [
+        {
+          "from": "a/one.rs",
+          "to": "b/two.rs"
+        }
+      ]
+    },
+    {
+      "first": [
+        "a/one.rs",
+        "a/three.rs"
+      ],
+      "second": [
+        "b/two.rs"
+      ],
+      "uses": [
+        {
+          "from": "a/one.rs",
+          "to": "b/two.rs"
+        },
+        {
+          "from": "b/two.rs",
+          "to": "a/one.rs"
+        },
+        {
+          "from": "a/one.rs",
+          "to": "a/three.rs"
+        }
+      ]
+    },
+    {
+      "first": [],
+      "second": [
+        "b/two.rs"
+      ],
+      "uses": []
+    },
+    {
+      "first": [
+        "a/one.rs"
+      ],
+      "second": [],
+      "uses": []
+    }
+  ],
+  "folders": {
+    "folder_ids": [
+      {
+        "crate": "cli",
+        "folder": "reading_a_command"
+      },
+      {
+        "crate": "cli",
+        "folder": ""
+      },
+      {
+        "crate": "safe_file_saving",
+        "folder": "a_file"
+      }
+    ],
+    "crate_names": [
+      "cli/reading_a_command",
+      "cli",
+      "no_slash",
+      "/leading"
+    ],
+    "groups_in": [
+      {
+        "cli/a": "reading"
+      },
+      {
+        "target_folders": {
+          "cli/a": {
+            "stands_under": "shelf",
+            "why": "x"
+          },
+          "cli/b": {
+            "stands_under": "shelf2"
+          },
+          "cli/c": {
+            "why": "no shelf"
+          }
+        }
+      },
+      {
+        "a": {
+          "group": "one"
+        },
+        "b": {
+          "the group": "two"
+        },
+        "c": {
+          "in the group": "three"
+        },
+        "d": {
+          "deeper": {
+            "e": "four"
+          }
+        },
+        "f": "five",
+        "g": 7,
+        "h": [
+          "x"
+        ]
+      },
+      {
+        "target_folders": {
+          "cli/z": "text",
+          "cli/y": {
+            "stands_under": 3
+          }
+        }
+      },
+      [],
+      null,
+      "text"
+    ],
+    "group_of": [
+      {
+        "folder": "cli/reading_a_command",
+        "groups": {
+          "cli/reading_a_command": "g1"
+        }
+      },
+      {
+        "folder": "cli/reading_a_command",
+        "groups": {
+          "reading_a_command": "g2"
+        }
+      },
+      {
+        "folder": "other/reading_a_command",
+        "groups": {
+          "cli/reading_a_command": "g3"
+        }
+      },
+      {
+        "folder": "cli/none",
+        "groups": {
+          "other": "g4"
+        }
+      },
+      {
+        "folder": "cli",
+        "groups": {
+          "cli": "root",
+          "": "bare"
+        }
+      }
+    ]
+  },
+  "folder_pairs": {
+    "uses_after_the_move": [
+      {
+        "uses": [
+          {
+            "from": "a/one.rs",
+            "written": "crate::bee::two",
+            "item": "two",
+            "to": "b/two.rs"
+          },
+          {
+            "from": "b/two.rs",
+            "written": "crate::a::one",
+            "item": "one",
+            "to": "a/one.rs"
+          },
+          {
+            "from": "a/one.rs",
+            "written": "crate::a::three",
+            "item": "three",
+            "to": "a/three.rs"
+          }
+        ],
+        "first": [
+          "a/one.rs",
+          "a/three.rs"
+        ],
+        "second": [
+          "b/two.rs"
+        ],
+        "moved": [
+          "b/two.rs"
+        ]
+      },
+      {
+        "uses": [
+          {
+            "from": "a/one.rs",
+            "written": "crate::bee::two",
+            "item": "two",
+            "to": "b/two.rs"
+          },
+          {
+            "from": "b/two.rs",
+            "written": "crate::a::one",
+            "item": "one",
+            "to": "a/one.rs"
+          }
+        ],
+        "first": [
+          "a/one.rs"
+        ],
+        "second": [
+          "b/two.rs"
+        ],
+        "moved": []
+      }
+    ],
+    "cuts": [
+      {
+        "first": [
+          "a/one.rs"
+        ],
+        "second": [
+          "b/two.rs"
+        ],
+        "uses": [
+          {
+            "from": "a/one.rs",
+            "to": "b/two.rs"
+          }
+        ]
+      },
+      {
+        "first": [
+          "a/one.rs",
+          "a/three.rs"
+        ],
+        "second": [
+          "b/two.rs"
+        ],
+        "uses": [
+          {
+            "from": "a/one.rs",
+            "to": "b/two.rs"
+          },
+          {
+            "from": "b/two.rs",
+            "to": "a/one.rs"
+          },
+          {
+            "from": "a/one.rs",
+            "to": "a/three.rs"
+          }
+        ]
+      },
+      {
+        "first": [
+          "a/one.rs"
+        ],
+        "second": [
+          "b/two.rs"
+        ],
+        "uses": [
+          {
+            "from": "a/one.rs",
+            "to": "b/two.rs"
+          },
+          {
+            "from": "b/two.rs",
+            "to": "a/one.rs"
+          }
+        ]
+      },
+      {
+        "first": [
+          "a/one.rs"
+        ],
+        "second": [
+          "b/two.rs"
+        ],
+        "uses": []
+      },
+      {
+        "first": [
+          "a/one.rs"
+        ],
+        "second": [
+          "a/one.rs",
+          "b/two.rs"
+        ],
+        "uses": [
+          {
+            "from": "a/one.rs",
+            "to": "b/two.rs"
+          }
+        ]
+      }
+    ],
+    "fewest_pairs": [
+      {
+        "first": [
+          "a/one.rs",
+          "a/two.rs"
+        ],
+        "second": [
+          "b/three.rs"
+        ],
+        "uses": [
+          {
+            "from": "a/one.rs",
+            "to": "b/three.rs"
+          },
+          {
+            "from": "b/three.rs",
+            "to": "a/two.rs"
+          }
+        ]
+      },
+      {
+        "first": [
+          "a/one.rs",
+          "a/two.rs"
+        ],
+        "second": [
+          "b/one.rs",
+          "b/two.rs"
+        ],
+        "uses": [
+          {
+            "from": "a/one.rs",
+            "to": "b/one.rs"
+          },
+          {
+            "from": "b/one.rs",
+            "to": "a/one.rs"
+          },
+          {
+            "from": "b/two.rs",
+            "to": "a/two.rs"
+          }
+        ]
+      }
+    ]
+  }
+}

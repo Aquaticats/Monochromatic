@@ -1,0 +1,24 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "declared": [
+        "at_own_level"
+      ],
+      "insideABody": [
+        "inside_a_body"
+      ]
+    }
+  },
+  "name": "mod-lines-block-literal-body",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "modLines",
+    "programCrate": "cli",
+    "request": {
+      "text": "/*\nmod a_block_comment_tests;\n*/\nconst A: &str = \"mod a_one_line_literal_tests;\";\npub mod at_own_level;\n#[cfg(test)]\nmod tests {\n    mod inside_a_body;\n}\n// mod a_line_comment;\n"
+    },
+    "sourceFolder": "native"
+  }
+}

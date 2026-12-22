@@ -1,0 +1,65 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 2,
+          "lines": 17,
+          "reexportedNames": [],
+          "targetFolder": "a_folder",
+          "text": "//! Holds what a_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first.rs`:\n//!   the first module's own facts.\n//! - `third.rs`:\n//!   the third module's own facts.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // a_folder/index.ts: one `export * from './file'` per module below.\n//! ```\npub mod first;\n\npub mod third;\n"
+        },
+        {
+          "entries": 2,
+          "lines": 17,
+          "reexportedNames": [],
+          "targetFolder": "b_folder",
+          "text": "//! Holds what b_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `second.rs`:\n//!   the second module's own facts.\n//! - `fourth.rs`:\n//!   the fourth module's own facts.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // b_folder/index.ts: one `export * from './file'` per module below.\n//! ```\npub mod second;\n\npub mod fourth;\n"
+        }
+      ],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.",
+      "reportedTargetFolders": [],
+      "unsplit": []
+    }
+  },
+  "name": "split-two-targets-order",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "two-targets",
+      "placements": {
+        "first": {
+          "targetFolder": "a_folder",
+          "targetModule": "first"
+        },
+        "fourth": {
+          "targetFolder": "b_folder",
+          "targetModule": "fourth"
+        },
+        "second": {
+          "targetFolder": "b_folder",
+          "targetModule": "second"
+        },
+        "third": {
+          "targetFolder": "a_folder",
+          "targetModule": "third"
+        }
+      },
+      "preambles": {
+        "a_folder": [
+          "//! Holds what a_folder holds."
+        ],
+        "b_folder": [
+          "//! Holds what b_folder holds."
+        ]
+      },
+      "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first.rs`:\n//!   the first module's own facts.\n//! - `second.rs`:\n//!   the second module's own facts.\n//! - `third.rs`:\n//!   the third module's own facts.\n//! - `fourth.rs`:\n//!   the fourth module's own facts.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // two-targets/index.ts: one `export * from './file'` per module below.\n//! ```\n\npub mod first;\npub mod second;\npub mod third;\npub mod fourth;\n"
+    },
+    "sourceFolder": "native"
+  }
+}

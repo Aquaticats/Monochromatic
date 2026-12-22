@@ -1,0 +1,860 @@
+{
+  "about": "copyInputs copies the wrapper snapshot and the fuzz package inputs into a context.",
+  "copyModuleSources": [
+    "package/git-policy/cli.fuzz/bin/fuzz-inputs.ts",
+    "package/git-policy/cli/bin/native-wrapper-snapshot.ts",
+    "package/git-policy/cli/bin/native-verification-process.ts",
+    "package/git-policy/cli/bin/command-deadline.ts",
+    "package/git-policy/cli/bin/process-group-stop.ts"
+  ],
+  "wrapperRelativePaths": [
+    "git-policy/cli/.config",
+    "git-policy/cli/Cargo.toml",
+    "git-policy/cli/Cargo.lock",
+    "git-policy/cli/README.md",
+    "git-policy/cli/SPEC.md",
+    "git-policy/cli/clippy.toml",
+    "git-policy/cli/e2e",
+    "git-policy/cli/layout-allow-list",
+    "git-policy/cli/layout-placement",
+    "git-policy/cli/src",
+    "disposable-test-folders/core-rust/Cargo.toml",
+    "disposable-test-folders/core-rust/Cargo.lock",
+    "disposable-test-folders/core-rust/README.md",
+    "disposable-test-folders/core-rust/src",
+    "jsonc-edit/core-rust/Cargo.toml",
+    "jsonc-edit/core-rust/Cargo.lock",
+    "jsonc-edit/core-rust/src",
+    "jsonc-edit/core-rust/fixtures",
+    "catalog-specifier/core-rust/Cargo.toml",
+    "catalog-specifier/core-rust/Cargo.lock",
+    "catalog-specifier/core-rust/src",
+    "catalog-specifier/core-rust/fixtures",
+    "dependent-version-bump-check/core-rust/Cargo.toml",
+    "dependent-version-bump-check/core-rust/Cargo.lock",
+    "dependent-version-bump-check/core-rust/src",
+    "parallel-work-within-a-budget/core-rust/Cargo.toml",
+    "parallel-work-within-a-budget/core-rust/Cargo.lock",
+    "parallel-work-within-a-budget/core-rust/src",
+    "starting-and-watching-programs/core-rust/Cargo.toml",
+    "starting-and-watching-programs/core-rust/Cargo.lock",
+    "starting-and-watching-programs/core-rust/src",
+    "fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+    "fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+    "fix-packages-after-copying-a-folder/core-rust/src",
+    "forbidden-strings/cli/Cargo.toml",
+    "forbidden-strings/cli/Cargo.lock",
+    "forbidden-strings/cli/build.rs",
+    "forbidden-strings/cli/src",
+    "forbidden-strings/cli/data",
+    "forbidden-strings/core/Cargo.toml",
+    "forbidden-strings/core/Cargo.lock",
+    "forbidden-strings/core/src",
+    "linter/monochromatic-lint/Cargo.toml",
+    "linter/monochromatic-lint/Cargo.lock",
+    "linter/monochromatic-lint/src",
+    "zfs/request-to-openzfs-kernel-device/Cargo.toml",
+    "zfs/request-to-openzfs-kernel-device/Cargo.lock",
+    "zfs/request-to-openzfs-kernel-device/src"
+  ],
+  "fuzzSourceTree": [
+    {
+      "path": "Cargo.toml",
+      "kind": "file",
+      "content": "manifest\n",
+      "mode": "0644"
+    },
+    {
+      "path": "Cargo.lock",
+      "kind": "file",
+      "content": "lock\n",
+      "mode": "0644"
+    },
+    {
+      "path": "extra-ignored.txt",
+      "kind": "file",
+      "content": "ignored\n",
+      "mode": "0644"
+    },
+    {
+      "path": "src/module.rs",
+      "kind": "file",
+      "content": "fn x() {}\n",
+      "mode": "0644"
+    },
+    {
+      "path": "src/notes.txt",
+      "kind": "file",
+      "content": "notes\n",
+      "mode": "0640"
+    },
+    {
+      "path": "src/nested/relative-link",
+      "kind": "symlink",
+      "target": "../module.rs"
+    },
+    {
+      "path": "fuzz_targets/global_arguments.rs",
+      "kind": "file",
+      "content": "target\n",
+      "mode": "0644"
+    },
+    {
+      "path": "seed/global_arguments/seed.txt",
+      "kind": "file",
+      "content": "seed\n",
+      "mode": "0644"
+    }
+  ],
+  "cases": [
+    {
+      "id": "success-with-symlink-and-ignored-file",
+      "input": {
+        "fuzzSourceTree": [
+          {
+            "path": "Cargo.toml",
+            "kind": "file",
+            "content": "manifest\n",
+            "mode": "0644"
+          },
+          {
+            "path": "Cargo.lock",
+            "kind": "file",
+            "content": "lock\n",
+            "mode": "0644"
+          },
+          {
+            "path": "extra-ignored.txt",
+            "kind": "file",
+            "content": "ignored\n",
+            "mode": "0644"
+          },
+          {
+            "path": "src/module.rs",
+            "kind": "file",
+            "content": "fn x() {}\n",
+            "mode": "0644"
+          },
+          {
+            "path": "src/notes.txt",
+            "kind": "file",
+            "content": "notes\n",
+            "mode": "0640"
+          },
+          {
+            "path": "src/nested/relative-link",
+            "kind": "symlink",
+            "target": "../module.rs"
+          },
+          {
+            "path": "fuzz_targets/global_arguments.rs",
+            "kind": "file",
+            "content": "target\n",
+            "mode": "0644"
+          },
+          {
+            "path": "seed/global_arguments/seed.txt",
+            "kind": "file",
+            "content": "seed\n",
+            "mode": "0644"
+          }
+        ],
+        "missingWrapper": [],
+        "missingFuzz": []
+      },
+      "outcome": {
+        "ok": true,
+        "manifest": [
+          {
+            "path": "package",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/catalog-specifier",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/catalog-specifier/core-rust",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/catalog-specifier/core-rust/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:catalog-specifier/core-rust/Cargo.lock\n"
+          },
+          {
+            "path": "package/catalog-specifier/core-rust/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:catalog-specifier/core-rust/Cargo.toml\n"
+          },
+          {
+            "path": "package/catalog-specifier/core-rust/fixtures",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:catalog-specifier/core-rust/fixtures\n"
+          },
+          {
+            "path": "package/catalog-specifier/core-rust/src",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:catalog-specifier/core-rust/src\n"
+          },
+          {
+            "path": "package/dependent-version-bump-check",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/dependent-version-bump-check/core-rust",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/dependent-version-bump-check/core-rust/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:dependent-version-bump-check/core-rust/Cargo.lock\n"
+          },
+          {
+            "path": "package/dependent-version-bump-check/core-rust/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:dependent-version-bump-check/core-rust/Cargo.toml\n"
+          },
+          {
+            "path": "package/dependent-version-bump-check/core-rust/src",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:dependent-version-bump-check/core-rust/src\n"
+          },
+          {
+            "path": "package/disposable-test-folders",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/disposable-test-folders/core-rust",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/disposable-test-folders/core-rust/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:disposable-test-folders/core-rust/Cargo.lock\n"
+          },
+          {
+            "path": "package/disposable-test-folders/core-rust/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:disposable-test-folders/core-rust/Cargo.toml\n"
+          },
+          {
+            "path": "package/disposable-test-folders/core-rust/README.md",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:disposable-test-folders/core-rust/README.md\n"
+          },
+          {
+            "path": "package/disposable-test-folders/core-rust/src",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:disposable-test-folders/core-rust/src\n"
+          },
+          {
+            "path": "package/fix-packages-after-copying-a-folder",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/fix-packages-after-copying-a-folder/core-rust",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:fix-packages-after-copying-a-folder/core-rust/Cargo.lock\n"
+          },
+          {
+            "path": "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:fix-packages-after-copying-a-folder/core-rust/Cargo.toml\n"
+          },
+          {
+            "path": "package/fix-packages-after-copying-a-folder/core-rust/src",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:fix-packages-after-copying-a-folder/core-rust/src\n"
+          },
+          {
+            "path": "package/forbidden-strings",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/forbidden-strings/cli",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/forbidden-strings/cli/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:forbidden-strings/cli/Cargo.lock\n"
+          },
+          {
+            "path": "package/forbidden-strings/cli/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:forbidden-strings/cli/Cargo.toml\n"
+          },
+          {
+            "path": "package/forbidden-strings/cli/build.rs",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:forbidden-strings/cli/build.rs\n"
+          },
+          {
+            "path": "package/forbidden-strings/cli/data",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:forbidden-strings/cli/data\n"
+          },
+          {
+            "path": "package/forbidden-strings/cli/src",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:forbidden-strings/cli/src\n"
+          },
+          {
+            "path": "package/forbidden-strings/core",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/forbidden-strings/core/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:forbidden-strings/core/Cargo.lock\n"
+          },
+          {
+            "path": "package/forbidden-strings/core/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:forbidden-strings/core/Cargo.toml\n"
+          },
+          {
+            "path": "package/forbidden-strings/core/src",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:forbidden-strings/core/src\n"
+          },
+          {
+            "path": "package/git-policy",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/git-policy/cli",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "lock\n"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "manifest\n"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz/fuzz_targets",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz/fuzz_targets/global_arguments.rs",
+            "kind": "file",
+            "mode": "0644",
+            "content": "target\n"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz/seed",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz/seed/global_arguments",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz/seed/global_arguments/seed.txt",
+            "kind": "file",
+            "mode": "0644",
+            "content": "seed\n"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz/src",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz/src/module.rs",
+            "kind": "file",
+            "mode": "0644",
+            "content": "fn x() {}\n"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz/src/nested",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz/src/nested/relative-link",
+            "kind": "symlink",
+            "target": "<root>/source/src/module.rs"
+          },
+          {
+            "path": "package/git-policy/cli.fuzz/src/notes.txt",
+            "kind": "file",
+            "mode": "0640",
+            "content": "notes\n"
+          },
+          {
+            "path": "package/git-policy/cli/.config",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:git-policy/cli/.config\n"
+          },
+          {
+            "path": "package/git-policy/cli/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:git-policy/cli/Cargo.lock\n"
+          },
+          {
+            "path": "package/git-policy/cli/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:git-policy/cli/Cargo.toml\n"
+          },
+          {
+            "path": "package/git-policy/cli/README.md",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:git-policy/cli/README.md\n"
+          },
+          {
+            "path": "package/git-policy/cli/SPEC.md",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:git-policy/cli/SPEC.md\n"
+          },
+          {
+            "path": "package/git-policy/cli/clippy.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:git-policy/cli/clippy.toml\n"
+          },
+          {
+            "path": "package/git-policy/cli/e2e",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:git-policy/cli/e2e\n"
+          },
+          {
+            "path": "package/git-policy/cli/layout-allow-list",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:git-policy/cli/layout-allow-list\n"
+          },
+          {
+            "path": "package/git-policy/cli/layout-placement",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:git-policy/cli/layout-placement\n"
+          },
+          {
+            "path": "package/git-policy/cli/src",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:git-policy/cli/src\n"
+          },
+          {
+            "path": "package/jsonc-edit",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/jsonc-edit/core-rust",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/jsonc-edit/core-rust/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:jsonc-edit/core-rust/Cargo.lock\n"
+          },
+          {
+            "path": "package/jsonc-edit/core-rust/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:jsonc-edit/core-rust/Cargo.toml\n"
+          },
+          {
+            "path": "package/jsonc-edit/core-rust/fixtures",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:jsonc-edit/core-rust/fixtures\n"
+          },
+          {
+            "path": "package/jsonc-edit/core-rust/src",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/jsonc-edit/core-rust/src/module.rs",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:jsonc-edit/core-rust/src\n"
+          },
+          {
+            "path": "package/jsonc-edit/core-rust/src/relative-link",
+            "kind": "symlink",
+            "target": "module.rs"
+          },
+          {
+            "path": "package/linter",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/linter/monochromatic-lint",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/linter/monochromatic-lint/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:linter/monochromatic-lint/Cargo.lock\n"
+          },
+          {
+            "path": "package/linter/monochromatic-lint/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:linter/monochromatic-lint/Cargo.toml\n"
+          },
+          {
+            "path": "package/linter/monochromatic-lint/src",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:linter/monochromatic-lint/src\n"
+          },
+          {
+            "path": "package/parallel-work-within-a-budget",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/parallel-work-within-a-budget/core-rust",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:parallel-work-within-a-budget/core-rust/Cargo.lock\n"
+          },
+          {
+            "path": "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:parallel-work-within-a-budget/core-rust/Cargo.toml\n"
+          },
+          {
+            "path": "package/parallel-work-within-a-budget/core-rust/src",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:parallel-work-within-a-budget/core-rust/src\n"
+          },
+          {
+            "path": "package/starting-and-watching-programs",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/starting-and-watching-programs/core-rust",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/starting-and-watching-programs/core-rust/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:starting-and-watching-programs/core-rust/Cargo.lock\n"
+          },
+          {
+            "path": "package/starting-and-watching-programs/core-rust/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:starting-and-watching-programs/core-rust/Cargo.toml\n"
+          },
+          {
+            "path": "package/starting-and-watching-programs/core-rust/src",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:starting-and-watching-programs/core-rust/src\n"
+          },
+          {
+            "path": "package/zfs",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/zfs/request-to-openzfs-kernel-device",
+            "kind": "directory",
+            "mode": "0755"
+          },
+          {
+            "path": "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:zfs/request-to-openzfs-kernel-device/Cargo.lock\n"
+          },
+          {
+            "path": "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:zfs/request-to-openzfs-kernel-device/Cargo.toml\n"
+          },
+          {
+            "path": "package/zfs/request-to-openzfs-kernel-device/src",
+            "kind": "file",
+            "mode": "0644",
+            "content": "wrapper:zfs/request-to-openzfs-kernel-device/src\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "missing-one-wrapper-entry",
+      "input": {
+        "fuzzSourceTree": [
+          {
+            "path": "Cargo.toml",
+            "kind": "file",
+            "content": "manifest\n",
+            "mode": "0644"
+          },
+          {
+            "path": "Cargo.lock",
+            "kind": "file",
+            "content": "lock\n",
+            "mode": "0644"
+          },
+          {
+            "path": "extra-ignored.txt",
+            "kind": "file",
+            "content": "ignored\n",
+            "mode": "0644"
+          },
+          {
+            "path": "src/module.rs",
+            "kind": "file",
+            "content": "fn x() {}\n",
+            "mode": "0644"
+          },
+          {
+            "path": "src/notes.txt",
+            "kind": "file",
+            "content": "notes\n",
+            "mode": "0640"
+          },
+          {
+            "path": "src/nested/relative-link",
+            "kind": "symlink",
+            "target": "../module.rs"
+          },
+          {
+            "path": "fuzz_targets/global_arguments.rs",
+            "kind": "file",
+            "content": "target\n",
+            "mode": "0644"
+          },
+          {
+            "path": "seed/global_arguments/seed.txt",
+            "kind": "file",
+            "content": "seed\n",
+            "mode": "0644"
+          }
+        ],
+        "missingWrapper": [
+          "zfs/request-to-openzfs-kernel-device/src"
+        ],
+        "missingFuzz": []
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Copying 1 snapshot entries into <root>/context failed."
+        }
+      }
+    },
+    {
+      "id": "missing-two-wrapper-entries",
+      "input": {
+        "fuzzSourceTree": [
+          {
+            "path": "Cargo.toml",
+            "kind": "file",
+            "content": "manifest\n",
+            "mode": "0644"
+          },
+          {
+            "path": "Cargo.lock",
+            "kind": "file",
+            "content": "lock\n",
+            "mode": "0644"
+          },
+          {
+            "path": "extra-ignored.txt",
+            "kind": "file",
+            "content": "ignored\n",
+            "mode": "0644"
+          },
+          {
+            "path": "src/module.rs",
+            "kind": "file",
+            "content": "fn x() {}\n",
+            "mode": "0644"
+          },
+          {
+            "path": "src/notes.txt",
+            "kind": "file",
+            "content": "notes\n",
+            "mode": "0640"
+          },
+          {
+            "path": "src/nested/relative-link",
+            "kind": "symlink",
+            "target": "../module.rs"
+          },
+          {
+            "path": "fuzz_targets/global_arguments.rs",
+            "kind": "file",
+            "content": "target\n",
+            "mode": "0644"
+          },
+          {
+            "path": "seed/global_arguments/seed.txt",
+            "kind": "file",
+            "content": "seed\n",
+            "mode": "0644"
+          }
+        ],
+        "missingWrapper": [
+          "zfs/request-to-openzfs-kernel-device/src",
+          "linter/monochromatic-lint/src"
+        ],
+        "missingFuzz": []
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Copying 2 snapshot entries into <root>/context failed."
+        }
+      }
+    },
+    {
+      "id": "missing-fuzz-input",
+      "input": {
+        "fuzzSourceTree": [
+          {
+            "path": "Cargo.toml",
+            "kind": "file",
+            "content": "manifest\n",
+            "mode": "0644"
+          },
+          {
+            "path": "Cargo.lock",
+            "kind": "file",
+            "content": "lock\n",
+            "mode": "0644"
+          },
+          {
+            "path": "extra-ignored.txt",
+            "kind": "file",
+            "content": "ignored\n",
+            "mode": "0644"
+          },
+          {
+            "path": "src/module.rs",
+            "kind": "file",
+            "content": "fn x() {}\n",
+            "mode": "0644"
+          },
+          {
+            "path": "src/notes.txt",
+            "kind": "file",
+            "content": "notes\n",
+            "mode": "0640"
+          },
+          {
+            "path": "src/nested/relative-link",
+            "kind": "symlink",
+            "target": "../module.rs"
+          },
+          {
+            "path": "fuzz_targets/global_arguments.rs",
+            "kind": "file",
+            "content": "target\n",
+            "mode": "0644"
+          },
+          {
+            "path": "seed/global_arguments/seed.txt",
+            "kind": "file",
+            "content": "seed\n",
+            "mode": "0644"
+          }
+        ],
+        "missingWrapper": [],
+        "missingFuzz": [
+          "seed"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "ENOENT: no such file or directory, lstat '<root>/source/seed'",
+          "code": "ENOENT",
+          "syscall": "lstat",
+          "path": "<root>/source/seed"
+        }
+      }
+    }
+  ]
+}

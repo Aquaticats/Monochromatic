@@ -1,0 +1,51 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 0,
+          "lines": 5,
+          "reexportedNames": [],
+          "targetFolder": "the_target",
+          "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod placed;\n"
+        }
+      ],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "",
+      "reportedTargetFolders": [],
+      "unsplit": [
+        {
+          "block": [],
+          "line": 2,
+          "message": "The index of 'unplaced-module' holds the line 2 that this reading cannot split, because it names no placed module: pub mod unplaced;",
+          "reason": "names no placed module",
+          "text": "pub mod unplaced;"
+        }
+      ]
+    }
+  },
+  "name": "split-unplaced-module-refusal",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "unplaced-module",
+      "placements": {
+        "placed": {
+          "targetFolder": "the_target",
+          "targetModule": "placed"
+        }
+      },
+      "preambles": {
+        "the_target": [
+          "//! Holds what the_target holds."
+        ]
+      },
+      "text": "pub mod placed;\npub mod unplaced;\n"
+    },
+    "sourceFolder": "native"
+  }
+}

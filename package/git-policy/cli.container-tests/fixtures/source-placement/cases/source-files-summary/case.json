@@ -1,0 +1,81 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "declarations": {
+        "a_module_of_the_target_tests.rs": "native/test_target_folder/test_target_folder_tests.rs",
+        "both_declared_tests.rs": "native/both_declared_folder/a_declaring_module.rs",
+        "declared_twice_tests.rs": "native/two_declarers_folder/second_declaring_module.rs",
+        "odd_guest_tests.rs": "native/one_target_folder/declaring_module.rs"
+      },
+      "files": [
+        {
+          "declaredBy": [],
+          "module": "declaring_module",
+          "path": "native/one_target_folder/declaring_module.rs",
+          "sidecar": false,
+          "testTarget": false,
+          "text": "#[cfg(test)]\n#[path = \"odd_guest_tests.rs\"]\nmod guest_tests;\n"
+        },
+        {
+          "declaredBy": [
+            "native/one_target_folder/declaring_module.rs"
+          ],
+          "module": "odd_guest_tests",
+          "path": "native/one_target_folder/odd_guest_tests.rs",
+          "sidecar": true,
+          "testTarget": false,
+          "text": "// A sidecar whose name is not its subject's prefix.\n"
+        },
+        {
+          "declaredBy": [],
+          "module": "placed_module",
+          "path": "native/one_target_folder/placed_module.rs",
+          "sidecar": false,
+          "testTarget": false,
+          "text": "pub fn placed() {}\n"
+        },
+        {
+          "declaredBy": [],
+          "module": "plain_module",
+          "path": "native/one_target_folder/plain_module.rs",
+          "sidecar": false,
+          "testTarget": false,
+          "text": "pub fn plain() {}\n"
+        },
+        {
+          "declaredBy": [],
+          "module": "plain_module_tests",
+          "path": "native/one_target_folder/plain_module_tests.rs",
+          "sidecar": true,
+          "testTarget": false,
+          "text": "// The sidecar of `plain_module`, which no row places.\n"
+        },
+        {
+          "declaredBy": [],
+          "module": "renamed_module",
+          "path": "native/one_target_folder/renamed_module.rs",
+          "sidecar": false,
+          "testTarget": false,
+          "text": "pub fn renamed() {}\n"
+        },
+        {
+          "declaredBy": [],
+          "module": "renamed_module_tests",
+          "path": "native/one_target_folder/renamed_module_tests.rs",
+          "sidecar": true,
+          "testTarget": false,
+          "text": "// The sidecar of `renamed_module`, whose subject a row renames.\n"
+        }
+      ]
+    }
+  },
+  "name": "source-files-summary",
+  "request": {
+    "base": "main",
+    "folder": "native/one_target_folder",
+    "operation": "readSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

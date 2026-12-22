@@ -1,0 +1,799 @@
+{
+  "source": "package/mutation-test/cli-cargo-mutants/src/campaign-report-attempts.ts",
+  "capturedAtRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "cases": [
+    {
+      "id": "outcomes-valid-object",
+      "operation": "readAttemptOutcomes",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/outcomes.json": "{\"outcomes\":[{\"summary\":\"Caught\",\"scenario\":{\"Mutant\":{\"name\":\"a\"}}}],\"success\":1}"
+        }
+      },
+      "input": {
+        "attempt": "<root>/attempt-001"
+      },
+      "expected": {
+        "value": [
+          {
+            "outcomes": [
+              {
+                "summary": "Caught",
+                "scenario": {
+                  "Mutant": {
+                    "name": "a"
+                  }
+                }
+              }
+            ],
+            "success": 1
+          }
+        ],
+        "files": {
+          "<root>/attempt-001/mutants.out/outcomes.json": "{\"outcomes\":[{\"summary\":\"Caught\",\"scenario\":{\"Mutant\":{\"name\":\"a\"}}}],\"success\":1}"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "outcomes-absent",
+      "operation": "readAttemptOutcomes",
+      "setup": {
+        "dirs": [
+          "attempt-001"
+        ]
+      },
+      "input": {
+        "attempt": "<root>/attempt-001"
+      },
+      "expected": {
+        "value": [],
+        "files": {},
+        "dirs": [
+          "<root>/attempt-001"
+        ]
+      }
+    },
+    {
+      "id": "outcomes-torn",
+      "operation": "readAttemptOutcomes",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/outcomes.json": "{\"outcomes\": ["
+        }
+      },
+      "input": {
+        "attempt": "<root>/attempt-001"
+      },
+      "expected": {
+        "value": [],
+        "files": {
+          "<root>/attempt-001/mutants.out/outcomes.json": "{\"outcomes\": ["
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "outcomes-array-not-record",
+      "operation": "readAttemptOutcomes",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/outcomes.json": "[]"
+        }
+      },
+      "input": {
+        "attempt": "<root>/attempt-001"
+      },
+      "expected": {
+        "value": [],
+        "files": {
+          "<root>/attempt-001/mutants.out/outcomes.json": "[]"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "outcomes-null-not-record",
+      "operation": "readAttemptOutcomes",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/outcomes.json": "null"
+        }
+      },
+      "input": {
+        "attempt": "<root>/attempt-001"
+      },
+      "expected": {
+        "value": [],
+        "files": {
+          "<root>/attempt-001/mutants.out/outcomes.json": "null"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "outcomes-string-not-record",
+      "operation": "readAttemptOutcomes",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/outcomes.json": "\"text\""
+        }
+      },
+      "input": {
+        "attempt": "<root>/attempt-001"
+      },
+      "expected": {
+        "value": [],
+        "files": {
+          "<root>/attempt-001/mutants.out/outcomes.json": "\"text\""
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "outcomes-empty-object",
+      "operation": "readAttemptOutcomes",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/outcomes.json": "{}"
+        }
+      },
+      "input": {
+        "attempt": "<root>/attempt-001"
+      },
+      "expected": {
+        "value": [
+          {}
+        ],
+        "files": {
+          "<root>/attempt-001/mutants.out/outcomes.json": "{}"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "outcomes-directory-is-swallowed",
+      "operation": "readAttemptOutcomes",
+      "setup": {
+        "dirs": [
+          "attempt-001/mutants.out/outcomes.json"
+        ]
+      },
+      "input": {
+        "attempt": "<root>/attempt-001"
+      },
+      "expected": {
+        "value": [],
+        "files": {},
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/attempt-001/mutants.out/outcomes.json"
+        ]
+      }
+    },
+    {
+      "id": "outcome-entries-list",
+      "operation": "outcomeEntries",
+      "setup": {},
+      "input": {
+        "outcomes": {
+          "outcomes": [
+            {
+              "summary": "Caught"
+            },
+            null,
+            [
+              "nested"
+            ]
+          ]
+        }
+      },
+      "expected": {
+        "value": [
+          {
+            "summary": "Caught"
+          },
+          null,
+          [
+            "nested"
+          ]
+        ],
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "outcome-entries-missing-or-wrong-type",
+      "operation": "outcomeEntries",
+      "setup": {},
+      "input": {
+        "outcomes": {
+          "outcomes": {
+            "not": "a list"
+          }
+        }
+      },
+      "expected": {
+        "value": [],
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "outcome-entries-absent",
+      "operation": "outcomeEntries",
+      "setup": {},
+      "input": {
+        "outcomes": {}
+      },
+      "expected": {
+        "value": [],
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "succeeded-count-number",
+      "operation": "succeededCount",
+      "setup": {},
+      "input": {
+        "outcomes": {
+          "success": 2
+        }
+      },
+      "expected": {
+        "value": 2,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "succeeded-count-fractional",
+      "operation": "succeededCount",
+      "setup": {},
+      "input": {
+        "outcomes": {
+          "success": 1.5
+        }
+      },
+      "expected": {
+        "value": 1.5,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "succeeded-count-negative",
+      "operation": "succeededCount",
+      "setup": {},
+      "input": {
+        "outcomes": {
+          "success": -3
+        }
+      },
+      "expected": {
+        "value": -3,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "succeeded-count-string",
+      "operation": "succeededCount",
+      "setup": {},
+      "input": {
+        "outcomes": {
+          "success": "2"
+        }
+      },
+      "expected": {
+        "value": 0,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "succeeded-count-null",
+      "operation": "succeededCount",
+      "setup": {},
+      "input": {
+        "outcomes": {
+          "success": null
+        }
+      },
+      "expected": {
+        "value": 0,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "succeeded-count-absent",
+      "operation": "succeededCount",
+      "setup": {},
+      "input": {
+        "outcomes": {}
+      },
+      "expected": {
+        "value": 0,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "mutant-name-of-entry",
+      "operation": "mutantNameOf",
+      "setup": {},
+      "input": {
+        "entry": {
+          "scenario": {
+            "Mutant": {
+              "name": "src/a.rs:1:1: replace f"
+            }
+          },
+          "summary": "Caught"
+        }
+      },
+      "expected": {
+        "value": "src/a.rs:1:1: replace f",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "mutant-name-of-baseline",
+      "operation": "mutantNameOf",
+      "setup": {},
+      "input": {
+        "entry": {
+          "scenario": {
+            "Baseline": {
+              "description": "F"
+            }
+          },
+          "summary": "Success"
+        }
+      },
+      "expected": {
+        "value": "",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "mutant-name-of-malformed-entries",
+      "operation": "mutantNameOf",
+      "setup": {},
+      "input": {
+        "entry": [
+          {
+            "scenario": {
+              "Mutant": {
+                "name": "a"
+              }
+            }
+          }
+        ]
+      },
+      "expected": {
+        "value": "",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "mutant-name-of-null",
+      "operation": "mutantNameOf",
+      "setup": {},
+      "input": {
+        "entry": null
+      },
+      "expected": {
+        "value": "",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "mutant-name-of-missing-name",
+      "operation": "mutantNameOf",
+      "setup": {},
+      "input": {
+        "entry": {
+          "scenario": {
+            "Mutant": {
+              "file": "a"
+            }
+          }
+        }
+      },
+      "expected": {
+        "value": "",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "mutant-name-of-number-name",
+      "operation": "mutantNameOf",
+      "setup": {},
+      "input": {
+        "entry": {
+          "scenario": {
+            "Mutant": {
+              "name": 7
+            }
+          }
+        }
+      },
+      "expected": {
+        "value": "",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "mutant-name-of-lowercase-mutant",
+      "operation": "mutantNameOf",
+      "setup": {},
+      "input": {
+        "entry": {
+          "scenario": {
+            "mutant": {
+              "name": "a"
+            }
+          }
+        }
+      },
+      "expected": {
+        "value": "",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "mutant-name-of-empty-string",
+      "operation": "mutantNameOf",
+      "setup": {},
+      "input": {
+        "entry": {
+          "scenario": {
+            "Mutant": {
+              "name": ""
+            }
+          }
+        }
+      },
+      "expected": {
+        "value": "",
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "copy-subdir-no-attempts",
+      "operation": "copySubdirectory",
+      "setup": {
+        "dirs": [
+          "composed"
+        ]
+      },
+      "input": {
+        "attempts": [],
+        "composed": "<root>/composed",
+        "name": "log"
+      },
+      "expected": {
+        "value": null,
+        "files": {},
+        "dirs": [
+          "<root>/composed",
+          "<root>/composed/log"
+        ]
+      }
+    },
+    {
+      "id": "copy-subdir-merges-later-overwrites",
+      "operation": "copySubdirectory",
+      "setup": {
+        "files": {
+          "composed/log/old.txt": "old\n",
+          "attempt-001/mutants.out/log/a.txt": "first\n",
+          "attempt-001/mutants.out/log/nested/x.txt": "x1\n",
+          "attempt-003/mutants.out/log/a.txt": "last\n",
+          "attempt-003/mutants.out/log/b.txt": "b3\n"
+        },
+        "dirs": [
+          "attempt-002"
+        ]
+      },
+      "input": {
+        "attempts": [
+          "<root>/attempt-001",
+          "<root>/attempt-002",
+          "<root>/attempt-003"
+        ],
+        "composed": "<root>/composed",
+        "name": "log"
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/attempt-001/mutants.out/log/a.txt": "first\n",
+          "<root>/attempt-001/mutants.out/log/nested/x.txt": "x1\n",
+          "<root>/attempt-003/mutants.out/log/a.txt": "last\n",
+          "<root>/attempt-003/mutants.out/log/b.txt": "b3\n",
+          "<root>/composed/log/a.txt": "last\n",
+          "<root>/composed/log/b.txt": "b3\n",
+          "<root>/composed/log/nested/x.txt": "x1\n",
+          "<root>/composed/log/old.txt": "old\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/attempt-001/mutants.out/log",
+          "<root>/attempt-001/mutants.out/log/nested",
+          "<root>/attempt-002",
+          "<root>/attempt-003",
+          "<root>/attempt-003/mutants.out",
+          "<root>/attempt-003/mutants.out/log",
+          "<root>/composed",
+          "<root>/composed/log",
+          "<root>/composed/log/nested"
+        ]
+      }
+    },
+    {
+      "id": "copy-subdir-creates-empty-name-directory",
+      "operation": "copySubdirectory",
+      "setup": {
+        "dirs": [
+          "composed",
+          "attempt-001"
+        ]
+      },
+      "input": {
+        "attempts": [
+          "<root>/attempt-001"
+        ],
+        "composed": "<root>/composed",
+        "name": "diff"
+      },
+      "expected": {
+        "value": null,
+        "files": {},
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/composed",
+          "<root>/composed/diff"
+        ]
+      }
+    },
+    {
+      "id": "copy-subdir-rejects-destination-file",
+      "operation": "copySubdirectory",
+      "setup": {
+        "files": {
+          "composed/log": "not a directory\n",
+          "attempt-001/mutants.out/log/a.txt": "a\n"
+        }
+      },
+      "input": {
+        "attempts": [
+          "<root>/attempt-001"
+        ],
+        "composed": "<root>/composed",
+        "name": "log"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "EEXIST",
+          "message": "<system error message>"
+        },
+        "files": {
+          "<root>/attempt-001/mutants.out/log/a.txt": "a\n",
+          "<root>/composed/log": "not a directory\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/attempt-001/mutants.out/log",
+          "<root>/composed"
+        ]
+      }
+    },
+    {
+      "id": "copy-mutants-no-attempts",
+      "operation": "copyMutantList",
+      "setup": {
+        "dirs": [
+          "composed"
+        ]
+      },
+      "input": {
+        "attempts": [],
+        "composed": "<root>/composed"
+      },
+      "expected": {
+        "value": null,
+        "files": {},
+        "dirs": [
+          "<root>/composed"
+        ]
+      }
+    },
+    {
+      "id": "copy-mutants-first-present-wins",
+      "operation": "copyMutantList",
+      "setup": {
+        "dirs": [
+          "composed"
+        ],
+        "files": {
+          "attempt-002/mutants.out/mutants.json": "[\n  {\"name\": \"two\"}\n]\n",
+          "attempt-003/mutants.out/mutants.json": "[{\"name\":\"three\"}]"
+        }
+      },
+      "input": {
+        "attempts": [
+          "<root>/attempt-001",
+          "<root>/attempt-002",
+          "<root>/attempt-003"
+        ],
+        "composed": "<root>/composed"
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/attempt-002/mutants.out/mutants.json": "[\n  {\"name\": \"two\"}\n]\n",
+          "<root>/attempt-003/mutants.out/mutants.json": "[{\"name\":\"three\"}]",
+          "<root>/composed/mutants.json": "[\n  {\"name\": \"two\"}\n]\n"
+        },
+        "dirs": [
+          "<root>/attempt-002",
+          "<root>/attempt-002/mutants.out",
+          "<root>/attempt-003",
+          "<root>/attempt-003/mutants.out",
+          "<root>/composed"
+        ]
+      }
+    },
+    {
+      "id": "copy-mutants-keeps-torn-text-verbatim",
+      "operation": "copyMutantList",
+      "setup": {
+        "dirs": [
+          "composed"
+        ],
+        "files": {
+          "attempt-001/mutants.out/mutants.json": "["
+        }
+      },
+      "input": {
+        "attempts": [
+          "<root>/attempt-001"
+        ],
+        "composed": "<root>/composed"
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/attempt-001/mutants.out/mutants.json": "[",
+          "<root>/composed/mutants.json": "["
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/composed"
+        ]
+      }
+    },
+    {
+      "id": "copy-mutants-leaves-existing-when-none",
+      "operation": "copyMutantList",
+      "setup": {
+        "files": {
+          "composed/mutants.json": "old\n"
+        },
+        "dirs": [
+          "attempt-001"
+        ]
+      },
+      "input": {
+        "attempts": [
+          "<root>/attempt-001"
+        ],
+        "composed": "<root>/composed"
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/composed/mutants.json": "old\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/composed"
+        ]
+      }
+    },
+    {
+      "id": "copy-mutants-rejects-absent-composed-directory",
+      "operation": "copyMutantList",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/mutants.json": "[]\n"
+        }
+      },
+      "input": {
+        "attempts": [
+          "<root>/attempt-001"
+        ],
+        "composed": "<root>/missing"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        },
+        "files": {
+          "<root>/attempt-001/mutants.out/mutants.json": "[]\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "copy-mutants-rejects-directory-list",
+      "operation": "copyMutantList",
+      "setup": {
+        "dirs": [
+          "composed",
+          "attempt-001/mutants.out/mutants.json"
+        ]
+      },
+      "input": {
+        "attempts": [
+          "<root>/attempt-001"
+        ],
+        "composed": "<root>/composed"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "EISDIR",
+          "message": "<system error message>"
+        },
+        "files": {},
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/attempt-001/mutants.out/mutants.json",
+          "<root>/composed"
+        ]
+      }
+    }
+  ]
+}

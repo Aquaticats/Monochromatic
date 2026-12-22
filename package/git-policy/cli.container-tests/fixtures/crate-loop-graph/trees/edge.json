@@ -1,0 +1,241 @@
+{
+  "manifest": "[package]\nname = \"monochromatic-git-policy-cli\"\nversion = \"0.0.0\"\n\n[lib]\nname = \"git_policy_cli\"\npath = \"src/native/lib.rs\"\n",
+  "lifted": "{\n  \"lifted, in the order of the lifts\": [],\n  \"folded into the program\": [],\n  \"decided\": \"the fixture holds one crate only\"\n}\n",
+  "sources": [
+    {
+      "path": "native/lib.rs",
+      "text": "//! Edge fixture crate root.\n\n#[macro_export]\nmacro_rules! root_macro {\n    () => {};\n}\n\npub mod a;\npub mod alias_user;\npub mod b;\npub mod bad_reexport;\npub mod bad_reexport_user;\npub mod cycle_one;\npub mod cycle_two;\npub mod cycle_user;\npub mod glob_middle;\npub mod glob_source;\npub mod glob_user;\npub mod item_user;\npub mod macro_one;\npub mod macro_two;\npub mod macro_user;\npub mod missing_user;\npub mod outside_user;\npub mod self_user;\npub mod test_user;\npub mod unplaced_def;\npub mod unreachable_caller;\n#[path = \"path_target.rs\"]\npub mod renamed;\n#[cfg(test)]\npub mod only_tests;\n\npub mod inline {\n    pub mod hidden;\n}\n"
+    },
+    {
+      "path": "native/a.rs",
+      "text": "//! Definitions and literals that look like paths.\n\npub struct Thing;\npub fn item() {}\n\n// crate::fake::InsideLineComment\n/* crate::fake::InsideBlock /* nested */ crate::fake::StillComment */\nconst STRING: &str = \"crate::fake::InsideString\";\nconst RAW: &str = r#\"crate::fake::InsideRaw\"#;\nconst BYTE: &[u8] = b\"crate::fake::InsideByte\";\nconst CHAR: char = 'x';\nconst ESCAPED: char = '\\n';\npub fn generic_lifetime<'a>(value: &'a str) -> &'a str { value }\n"
+    },
+    {
+      "path": "native/b.rs",
+      "text": "//! Private use alias and definitions.\n\nuse crate::a::item as private_item;\npub struct Other;\n"
+    },
+    {
+      "path": "native/alias_user.rs",
+      "text": "//! Uses a private alias of b.\n\nuse crate::b::private_item;\n"
+    },
+    {
+      "path": "native/bad_reexport.rs",
+      "text": "//! Re-exports an item of another crate.\n\npub use std::collections::HashMap;\n"
+    },
+    {
+      "path": "native/bad_reexport_user.rs",
+      "text": "//! Uses the foreign re-export.\n\nuse crate::bad_reexport::HashMap;\n"
+    },
+    {
+      "path": "native/cycle_one.rs",
+      "text": "//! First side of a re-export cycle.\n\npub use crate::cycle_two::LoopThing;\n"
+    },
+    {
+      "path": "native/cycle_two.rs",
+      "text": "//! Second side of a re-export cycle.\n\npub use crate::cycle_one::LoopThing;\n"
+    },
+    {
+      "path": "native/cycle_user.rs",
+      "text": "//! Uses an item in a re-export cycle.\n\nuse crate::cycle_one::LoopThing;\n"
+    },
+    {
+      "path": "native/glob_source.rs",
+      "text": "//! Defines what a glob re-export carries.\n\npub fn globbed() {}\n"
+    },
+    {
+      "path": "native/glob_middle.rs",
+      "text": "//! Re-exports the glob source.\n\npub use crate::glob_source::*;\n"
+    },
+    {
+      "path": "native/glob_user.rs",
+      "text": "//! Uses the globbed item.\n\nuse crate::glob_middle::globbed;\n"
+    },
+    {
+      "path": "native/item_user.rs",
+      "text": "//! Uses a module and a missing item.\n\nuse crate::a;\nuse crate::a::missing_item;\n"
+    },
+    {
+      "path": "native/macro_user.rs",
+      "text": "//! Uses root exported macros.\n\nuse crate::root_macro;\nuse crate::exported_elsewhere;\nuse crate::twice_exported;\n"
+    },
+    {
+      "path": "native/macro_one.rs",
+      "text": "//! Exports a macro at the crate root.\n\n#[macro_export]\nmacro_rules! exported_elsewhere {\n    () => {};\n}\n\n#[macro_export]\nmacro_rules! twice_exported {\n    () => {};\n}\n"
+    },
+    {
+      "path": "native/macro_two.rs",
+      "text": "//! Exports the same macro name again.\n\n#[macro_export]\nmacro_rules! twice_exported {\n    () => {};\n}\n"
+    },
+    {
+      "path": "native/missing_user.rs",
+      "text": "//! Names a module then an item no file defines.\n\nuse crate::a::Thing::gone;\nuse crate::ghost::Thing;\nuse crate::a::no_such_item;\n"
+    },
+    {
+      "path": "native/outside_user.rs",
+      "text": "//! Names another crate and a bare name.\n\nuse std::collections::HashMap;\nuse serde_json::Value;\n"
+    },
+    {
+      "path": "native/path_target.rs",
+      "text": "//! A module reached through a path attribute.\n\npub mod path_child;\n"
+    },
+    {
+      "path": "native/path_child.rs",
+      "text": "//! A child that stands beside the path target.\n\npub const CHILD: u8 = 1;\n"
+    },
+    {
+      "path": "native/self_user.rs",
+      "text": "//! Names its own item with self.\n\npub fn local() {}\n\npub fn call() {\n    self::local();\n}\n"
+    },
+    {
+      "path": "native/test_user.rs",
+      "text": "//! Re-exports a test-only helper, which a release use names.\n\npub use crate::only_tests::helper;\n"
+    },
+    {
+      "path": "native/only_tests.rs",
+      "text": "//! Test-only module.\n\npub fn helper() {}\n"
+    },
+    {
+      "path": "native/unplaced_def.rs",
+      "text": "//! A release module with no placement row.\n\npub const VALUE: u8 = 7;\n"
+    },
+    {
+      "path": "native/unreachable_caller.rs",
+      "text": "//! Uses an unplaced file's item.\n\nuse crate::unplaced_def::VALUE;\n"
+    },
+    {
+      "path": "native/orphan.rs",
+      "text": "//! No mod declaration reaches this file.\n\npub fn orphan() {}\n"
+    }
+  ],
+  "placements": {
+    "a": [
+      "cli",
+      "alpha",
+      "a"
+    ],
+    "alias_user": [
+      "cli",
+      "alpha",
+      "alias_user"
+    ],
+    "b": [
+      "cli",
+      "beta",
+      "b"
+    ],
+    "bad_reexport": [
+      "cli",
+      "beta",
+      "bad_reexport"
+    ],
+    "bad_reexport_user": [
+      "cli",
+      "beta",
+      "bad_reexport_user"
+    ],
+    "cycle_one": [
+      "cli",
+      "gamma",
+      "cycle_one"
+    ],
+    "cycle_two": [
+      "cli",
+      "gamma",
+      "cycle_two"
+    ],
+    "cycle_user": [
+      "cli",
+      "gamma",
+      "cycle_user"
+    ],
+    "glob_source": [
+      "cli",
+      "delta",
+      "glob_source"
+    ],
+    "glob_middle": [
+      "cli",
+      "delta",
+      "glob_middle"
+    ],
+    "glob_user": [
+      "cli",
+      "delta",
+      "glob_user"
+    ],
+    "item_user": [
+      "cli",
+      "delta",
+      "item_user"
+    ],
+    "macro_user": [
+      "cli",
+      "delta",
+      "macro_user"
+    ],
+    "macro_one": [
+      "cli",
+      "delta",
+      "macro_one"
+    ],
+    "macro_two": [
+      "cli",
+      "delta",
+      "macro_two"
+    ],
+    "missing_user": [
+      "cli",
+      "delta",
+      "missing_user"
+    ],
+    "outside_user": [
+      "cli",
+      "delta",
+      "outside_user"
+    ],
+    "path_target": [
+      "cli",
+      "epsilon",
+      "path_target"
+    ],
+    "path_child": [
+      "cli",
+      "epsilon",
+      "path_child"
+    ],
+    "self_user": [
+      "cli",
+      "epsilon",
+      "self_user"
+    ],
+    "test_user": [
+      "cli",
+      "epsilon",
+      "test_user"
+    ],
+    "only_tests": [
+      "cli",
+      "epsilon",
+      "only_tests"
+    ],
+    "unreachable_caller": [
+      "cli",
+      "epsilon",
+      "unreachable_caller"
+    ],
+    "renamed": [
+      "cli",
+      "epsilon",
+      "renamed"
+    ],
+    "lib": [
+      "cli",
+      "root",
+      "lib"
+    ]
+  },
+  "group": {
+    "cli/alpha": "same_shelf",
+    "cli/beta": "same_shelf"
+  }
+}

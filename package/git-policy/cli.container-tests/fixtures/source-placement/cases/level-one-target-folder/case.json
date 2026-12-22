@@ -1,0 +1,36 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "plain_module",
+          "modulePath": "other_target",
+          "rule": "the one target of its source folder one_target_folder",
+          "source": "one_target_folder/plain_module.rs",
+          "target": "other_target/plain_module.rs",
+          "targetFolder": "other_target",
+          "targetModule": "plain_module"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "other_target"
+      ]
+    }
+  },
+  "name": "level-one-target-folder",
+  "request": {
+    "base": "level",
+    "decidedMode": "none",
+    "folder": "one_target_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": ""
+  }
+}

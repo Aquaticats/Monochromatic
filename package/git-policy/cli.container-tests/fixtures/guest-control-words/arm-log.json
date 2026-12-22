@@ -1,0 +1,408 @@
+{
+  "about": "Pulled guest arm log markers, line prefixes and refusals",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/mvm-guest-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command-the-step-ending.ts",
+    "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
+    "package/git-policy/cli/bin/mvm-guest-shared-folder.ts"
+  ],
+  "cases": [
+    {
+      "name": "holds-first-line",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "SKIPPED: no ZFS here\nok",
+        "word": "SKIPPED"
+      },
+      "expected": true
+    },
+    {
+      "name": "holds-after-newline",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "ok\nSKIP\nmore",
+        "word": "SKIP"
+      },
+      "expected": true
+    },
+    {
+      "name": "holds-last-line-no-newline",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "ok\nSKIP",
+        "word": "SKIP"
+      },
+      "expected": true
+    },
+    {
+      "name": "ignores-inside-line",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "the arm printed SKIPPED once\nok",
+        "word": "SKIPPED"
+      },
+      "expected": false
+    },
+    {
+      "name": "ignores-middle-of-line",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "DOCTOR-GUEST SKIP inside\n",
+        "word": "SKIP"
+      },
+      "expected": false
+    },
+    {
+      "name": "ignores-indented",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "  SKIPPED\n",
+        "word": "SKIPPED"
+      },
+      "expected": false
+    },
+    {
+      "name": "empty-log",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "",
+        "word": "SKIPPED"
+      },
+      "expected": false
+    },
+    {
+      "name": "word-longer-than-line",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "SKIP\n",
+        "word": "SKIPPED"
+      },
+      "expected": false
+    },
+    {
+      "name": "empty-word-empty-log",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "",
+        "word": ""
+      },
+      "expected": true
+    },
+    {
+      "name": "empty-word-text",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "abc",
+        "word": ""
+      },
+      "expected": true
+    },
+    {
+      "name": "holds-with-carriage-return",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "line\r\nSKIP\r\n",
+        "word": "SKIP"
+      },
+      "expected": true
+    },
+    {
+      "name": "holds-after-leading-newline",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "\nSKIP",
+        "word": "SKIP"
+      },
+      "expected": true
+    },
+    {
+      "name": "ignores-space-before-word",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "x\n SKIP",
+        "word": "SKIP"
+      },
+      "expected": false
+    },
+    {
+      "name": "ignores-non-ascii-prefix",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "éSKIP",
+        "word": "SKIP"
+      },
+      "expected": false
+    },
+    {
+      "name": "holds-after-non-ascii-line",
+      "operation": "holdsLineStartingWith",
+      "input": {
+        "text": "é\nSKIPé",
+        "word": "SKIP"
+      },
+      "expected": true
+    },
+    {
+      "name": "all-markers-present",
+      "operation": "missingMarkers",
+      "input": {
+        "text": "FORCEDACT phase=path-holder-asked\nFORCEDACT phase=arm-finished\n",
+        "markers": [
+          "FORCEDACT phase=path-holder-asked",
+          "FORCEDACT phase=arm-finished"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "names-missing-in-order",
+      "operation": "missingMarkers",
+      "input": {
+        "text": "FORCEDACT phase=arm-finished\n",
+        "markers": [
+          "FORCEDACT phase=path-holder-asked",
+          "FORCEDACT phase=arm-finished",
+          "FORCEDACT phase=none"
+        ]
+      },
+      "expected": [
+        "FORCEDACT phase=path-holder-asked",
+        "FORCEDACT phase=none"
+      ]
+    },
+    {
+      "name": "empty-log-all-missing",
+      "operation": "missingMarkers",
+      "input": {
+        "text": "",
+        "markers": [
+          "SLOT-STATE done",
+          "REPAIR pruned registration=gone"
+        ]
+      },
+      "expected": [
+        "SLOT-STATE done",
+        "REPAIR pruned registration=gone"
+      ]
+    },
+    {
+      "name": "marker-inside-longer-line",
+      "operation": "missingMarkers",
+      "input": {
+        "text": "     1  DEFERRED done\n",
+        "markers": [
+          "DEFERRED done"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "no-markers",
+      "operation": "missingMarkers",
+      "input": {
+        "text": "anything",
+        "markers": []
+      },
+      "expected": []
+    },
+    {
+      "name": "empty-marker-is-present",
+      "operation": "missingMarkers",
+      "input": {
+        "text": "anything",
+        "markers": [
+          ""
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "duplicate-missing-markers",
+      "operation": "missingMarkers",
+      "input": {
+        "text": "a",
+        "markers": [
+          "b",
+          "b"
+        ]
+      },
+      "expected": [
+        "b",
+        "b"
+      ]
+    },
+    {
+      "name": "marker-with-newline",
+      "operation": "missingMarkers",
+      "input": {
+        "text": "one\ntwo\n",
+        "markers": [
+          "one\ntwo"
+        ]
+      },
+      "expected": []
+    },
+    {
+      "name": "unicode-marker",
+      "operation": "missingMarkers",
+      "input": {
+        "text": "ligne é done\n",
+        "markers": [
+          "ligne é done",
+          "ligne è done"
+        ]
+      },
+      "expected": [
+        "ligne è done"
+      ]
+    },
+    {
+      "name": "require-markers-pass",
+      "operation": "requireMarkers",
+      "input": {
+        "text": "ARM started\nARM done\n",
+        "markers": [
+          "ARM started",
+          "ARM done"
+        ],
+        "subject": "the arm log",
+        "because": "the arm did not run"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "require-markers-first-missing",
+      "operation": "requireMarkers",
+      "input": {
+        "text": "ARM started\n",
+        "markers": [
+          "ARM started",
+          "ARM done"
+        ],
+        "subject": "the arm log",
+        "because": "the arm did not run"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the arm log lacks ARM done; the arm did not run"
+        }
+      }
+    },
+    {
+      "name": "require-markers-empty-text",
+      "operation": "requireMarkers",
+      "input": {
+        "text": "",
+        "markers": [
+          "ARM started",
+          "ARM done"
+        ],
+        "subject": "the pulled lock log",
+        "because": "the guest ran the arm without performing it"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the pulled lock log lacks ARM started; the guest ran the arm without performing it"
+        }
+      }
+    },
+    {
+      "name": "require-markers-none-listed",
+      "operation": "requireMarkers",
+      "input": {
+        "text": "",
+        "markers": [],
+        "subject": "the arm log",
+        "because": "unused"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "require-markers-quotes-in-subject",
+      "operation": "requireMarkers",
+      "input": {
+        "text": "x",
+        "markers": [
+          "y"
+        ],
+        "subject": "the 'pulled' log",
+        "because": "the guest said \"no\""
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the 'pulled' log lacks y; the guest said \"no\""
+        }
+      }
+    },
+    {
+      "name": "require-text-pass",
+      "operation": "requireAPulledLogHoldsText",
+      "input": {
+        "text": "ARM started\nARM done\nDONE=0\n",
+        "subject": "the pulled build log",
+        "because": "the guest wrote nothing to it"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "require-text-empty",
+      "operation": "requireAPulledLogHoldsText",
+      "input": {
+        "text": "",
+        "subject": "the pulled build log",
+        "because": "the guest wrote nothing to it, so a slow step is not the explanation"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the pulled build log holds no text at all; the guest wrote nothing to it, so a slow step is not the explanation"
+        }
+      }
+    },
+    {
+      "name": "require-text-space-only-passes",
+      "operation": "requireAPulledLogHoldsText",
+      "input": {
+        "text": " ",
+        "subject": "the pulled pool log",
+        "because": "nothing of this run has anything to report"
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "require-text-pool-empty",
+      "operation": "requireAPulledLogHoldsText",
+      "input": {
+        "text": "",
+        "subject": "the pulled pool log",
+        "because": "nothing of this run has anything to report"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the pulled pool log holds no text at all; nothing of this run has anything to report"
+        }
+      }
+    }
+  ]
+}

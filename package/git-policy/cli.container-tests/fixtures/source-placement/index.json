@@ -1,0 +1,1112 @@
+{
+  "cases": [
+    "data-bad-folder-targets",
+    "data-bad-item-target",
+    "data-bad-row-shape",
+    "data-folder-row-not-list",
+    "data-items-and-filtered-fields",
+    "data-missing-after-section",
+    "data-missing-placements",
+    "data-valid-summary",
+    "decided-all-missing-folder-empty",
+    "decided-all-reads-every-file",
+    "decided-bad-row",
+    "decided-missing-file-empty",
+    "decided-not-object",
+    "decided-row",
+    "drops-nested-folder-mod-line",
+    "entry-folder-no-shelf",
+    "group-missing-shelf-refusal",
+    "group-shelf-and-library-paths",
+    "index-mod-line-sidecar",
+    "index-target-from-decided-rows",
+    "index-target-from-own-rows",
+    "level-decided-folder",
+    "level-one-target-folder",
+    "mod-lines-block-literal-body",
+    "names-and-path-helpers",
+    "nested-folder-one-target",
+    "nested-folder-several-targets",
+    "one-entry-split-folder",
+    "one-target-of-folder",
+    "parent-index-reads-no-nested-row",
+    "path-declarations-in",
+    "path-line-wins-over-index",
+    "refuses-block-comment-sidecar",
+    "refuses-body-sidecar",
+    "refuses-literal-sidecars",
+    "refuses-lonely-sidecar",
+    "refuses-missing-source-folder",
+    "refuses-mystery-module",
+    "refuses-sidecar-of-split-index",
+    "refuses-two-declarers",
+    "refuses-unheld-target-folder",
+    "refuses-unnamed-crate",
+    "retired-index-top-doc",
+    "row-before-any-rule",
+    "sidecar-by-name",
+    "sidecar-by-path-line",
+    "sidecar-of-split-index-by-own-row",
+    "source-files-summary",
+    "split-absolute-use",
+    "split-crate-path-use",
+    "split-folder-entry",
+    "split-foreign-use",
+    "split-function-refusal",
+    "split-index-folder",
+    "split-list-entry-continuation",
+    "split-multiline-use-reexports",
+    "split-no-preamble-report",
+    "split-receives-nothing-report",
+    "split-refused-list-entry",
+    "split-refused-private-use",
+    "split-renamed-module-attributes",
+    "split-rule",
+    "split-two-targets-order",
+    "split-unclosed-use-refusal",
+    "split-unplaced-module-refusal",
+    "split-unplaced-sidecar-refusal",
+    "split-whole-index",
+    "test-target-root"
+  ],
+  "fixtures": [
+    {
+      "bytes": 136,
+      "path": "bases/level/Cargo.toml.fixture",
+      "sha256": "a2f074c0b656bf6a6ca0b2bfed91b52a363ae1347b09d917c2746d06bcceb200"
+    },
+    {
+      "bytes": 278,
+      "path": "bases/level/data.json",
+      "sha256": "da07fcf562099b0ff0800d8cb6e2765e77ef2de46a2fd4b7a9c662c202f868e5"
+    },
+    {
+      "bytes": 199,
+      "path": "bases/level/decided/native__decided_folder.json",
+      "sha256": "16716be767471d72b6967e640ebc126817fd38294464c00201725b79c189995f"
+    },
+    {
+      "bytes": 761,
+      "path": "bases/level/group.json",
+      "sha256": "ec984cda41540a54612cd356dd56e2c7e52ca4c6102d6af63dbea6958db525fc"
+    },
+    {
+      "bytes": 20,
+      "path": "bases/level/src/decided_folder/decided_module.rs.fixture",
+      "sha256": "5e80237a03df86e1c6fcf7166e2295765fcff253fb2359a806c3f814da0d0019"
+    },
+    {
+      "bytes": 18,
+      "path": "bases/level/src/one_target_folder/plain_module.rs.fixture",
+      "sha256": "4f72640a308ebb14dab01d40efbf580a36ab16d5b04c08d094d38468ff18c6aa"
+    },
+    {
+      "bytes": 261,
+      "path": "bases/main/Cargo.toml.fixture",
+      "sha256": "cae861a5cad6afa30d4f73951f453672793b03306ad5c4f5b19e393b1d3c6e69"
+    },
+    {
+      "bytes": 1797,
+      "path": "bases/main/data.json",
+      "sha256": "4549527749868be54741590664bb57a632657030bce656a946d0b49534a1cf0d"
+    },
+    {
+      "bytes": 205,
+      "path": "bases/main/decided/native__decided_folder.json",
+      "sha256": "31ebfca3c041f28c8928c01d7b60c1dccf4c9778588e1dfb4c798b1cffb6121c"
+    },
+    {
+      "bytes": 2949,
+      "path": "bases/main/group.json",
+      "sha256": "790931fe70aac7688f28704f5b49953616c2946f3844bbbc82c715647e93c5cf"
+    },
+    {
+      "bytes": 60,
+      "path": "bases/main/src/native/both_declared_folder/a_declaring_module.rs.fixture",
+      "sha256": "0b4c74171666bee5eeae731169fb8170af439bd27250a2cb2b7065dd19122482"
+    },
+    {
+      "bytes": 63,
+      "path": "bases/main/src/native/both_declared_folder/both_declared_tests.rs.fixture",
+      "sha256": "460bc54f926451598904e383864debc89e0b1c30b0d10fc4e364306cdd361cd9"
+    },
+    {
+      "bytes": 118,
+      "path": "bases/main/src/native/both_declared_folder/mod.rs.fixture",
+      "sha256": "e7a637699a0e517a2fe3c0e95f5c339f1f27659ac64beb73f8354ceff9ed4725"
+    },
+    {
+      "bytes": 20,
+      "path": "bases/main/src/native/decided_folder/decided_module.rs.fixture",
+      "sha256": "5e80237a03df86e1c6fcf7166e2295765fcff253fb2359a806c3f814da0d0019"
+    },
+    {
+      "bytes": 19,
+      "path": "bases/main/src/native/grouped_folder/a_module_of_a_folded_crate.rs.fixture",
+      "sha256": "0392763dc5183c57b0c010e83a1a0804f74bda623df94e06f8fe188c6792f12d"
+    },
+    {
+      "bytes": 20,
+      "path": "bases/main/src/native/grouped_folder/grouped_module.rs.fixture",
+      "sha256": "2f527c4710e8319838a67e303771ca9f1c4a9b2c1b8961e11b82b844b750a703"
+    },
+    {
+      "bytes": 19,
+      "path": "bases/main/src/native/grouped_folder/lifted_module.rs.fixture",
+      "sha256": "22a6baff296cd7381b68ce820ef267ac4aad5a2f3de7e3c3ebcfa87b74f9cacc"
+    },
+    {
+      "bytes": 51,
+      "path": "bases/main/src/native/index_block_comment_folder/a_block_comment_tests.rs.fixture",
+      "sha256": "3a04119220a109745f13169b40cca3d6d355c3cc3dae885e69952674f1c79acd"
+    },
+    {
+      "bytes": 33,
+      "path": "bases/main/src/native/index_block_comment_folder/mod.rs.fixture",
+      "sha256": "bea8f50ba09eb911bce57219760fab795710ae41f9423634869cb22cf4ec7d1f"
+    },
+    {
+      "bytes": 42,
+      "path": "bases/main/src/native/index_body_folder/an_inline_body_tests.rs.fixture",
+      "sha256": "9b2318fe9dc72858d5b644d550db97269e0fd601bdc85cf1aef03fa7daeed509"
+    },
+    {
+      "bytes": 57,
+      "path": "bases/main/src/native/index_body_folder/mod.rs.fixture",
+      "sha256": "e366c92026db3f1bfbbb3ea2c16c864bbc1f60f01923c200ee10eaec3f8583a4"
+    },
+    {
+      "bytes": 72,
+      "path": "bases/main/src/native/index_folder/an_index_declared_tests.rs.fixture",
+      "sha256": "cb418fa3ed204f11eeef4d32e53f51c68a8862382b355dbdb75fa5c2948c338a"
+    },
+    {
+      "bytes": 99,
+      "path": "bases/main/src/native/index_folder/mod.rs.fixture",
+      "sha256": "222f02af64d647cc8aca1d522e09df721750782bd626f445c946d90ad8b916da"
+    },
+    {
+      "bytes": 50,
+      "path": "bases/main/src/native/index_literal_folder/a_multiline_literal_tests.rs.fixture",
+      "sha256": "d6375123f01d4b3219f877d1a31d2bc46454f8649c52c22783adbf5354563178"
+    },
+    {
+      "bytes": 50,
+      "path": "bases/main/src/native/index_literal_folder/a_one_line_literal_tests.rs.fixture",
+      "sha256": "d6375123f01d4b3219f877d1a31d2bc46454f8649c52c22783adbf5354563178"
+    },
+    {
+      "bytes": 50,
+      "path": "bases/main/src/native/index_literal_folder/a_raw_literal_tests.rs.fixture",
+      "sha256": "d6375123f01d4b3219f877d1a31d2bc46454f8649c52c22783adbf5354563178"
+    },
+    {
+      "bytes": 150,
+      "path": "bases/main/src/native/index_literal_folder/mod.rs.fixture",
+      "sha256": "a9e0cb7817be629ef47a846c45509420a107aa82b43fbd80de7337f51b8b4986"
+    },
+    {
+      "bytes": 81,
+      "path": "bases/main/src/native/one_entry_split_folder/kept_module.rs.fixture",
+      "sha256": "b73a32a3484871e34c02486306fe8b43c9dea071bb1d053daf20ba6ce440b5a3"
+    },
+    {
+      "bytes": 137,
+      "path": "bases/main/src/native/one_entry_split_folder/mod.rs.fixture",
+      "sha256": "e3718d660024ad41cd036da327f92019c0c6bf0cc7f9f4cfa7a0947aac2c6486"
+    },
+    {
+      "bytes": 84,
+      "path": "bases/main/src/native/one_entry_split_folder/sent_module.rs.fixture",
+      "sha256": "8ef710adb7a9e70370a5e51a1f3550201444d54c1b64209bddf3bb0ebdc40378"
+    },
+    {
+      "bytes": 61,
+      "path": "bases/main/src/native/one_target_folder/declaring_module.rs.fixture",
+      "sha256": "0327890bcce865dd47a53d63753c2bb490686de82959f79e322283b26a8a2f71"
+    },
+    {
+      "bytes": 53,
+      "path": "bases/main/src/native/one_target_folder/odd_guest_tests.rs.fixture",
+      "sha256": "88496d24ebabdb1da4a47edb7b3f4b15b349c5c87ec12e6c1ad0b1bcc0734d3e"
+    },
+    {
+      "bytes": 19,
+      "path": "bases/main/src/native/one_target_folder/placed_module.rs.fixture",
+      "sha256": "d4cbc466b1d6849dd8830258ccaadcf0ab698585b332b133cb572911911e9c2b"
+    },
+    {
+      "bytes": 18,
+      "path": "bases/main/src/native/one_target_folder/plain_module.rs.fixture",
+      "sha256": "4f72640a308ebb14dab01d40efbf580a36ab16d5b04c08d094d38468ff18c6aa"
+    },
+    {
+      "bytes": 55,
+      "path": "bases/main/src/native/one_target_folder/plain_module_tests.rs.fixture",
+      "sha256": "ee6976ed542b45b478cce33d3b7631a63194e1abdab71b06048ec9e8e68c8958"
+    },
+    {
+      "bytes": 20,
+      "path": "bases/main/src/native/one_target_folder/renamed_module.rs.fixture",
+      "sha256": "28dd0238515ae737218542cc7f13ce972dc8fcc7c26c717ef49e97a71b5170f8"
+    },
+    {
+      "bytes": 65,
+      "path": "bases/main/src/native/one_target_folder/renamed_module_tests.rs.fixture",
+      "sha256": "515ab1ffac7b9aec01572170cd5d924b9cac24a80531620957e951a185e11fe4"
+    },
+    {
+      "bytes": 20,
+      "path": "bases/main/src/native/refused_folder/a_module_of_a_crate_no_file_names.rs.fixture",
+      "sha256": "c6aeffd604b11a669584f2a62546e9675deee8e0c3af14951a0d9960cc5c234e"
+    },
+    {
+      "bytes": 19,
+      "path": "bases/main/src/native/refused_folder/a_module_of_the_folder_that_has_no_row.rs.fixture",
+      "sha256": "30751ae1522b35c88bfc46c2ae10446c4d7b99644fa1d0518cb5955d192c9ad4"
+    },
+    {
+      "bytes": 124,
+      "path": "bases/main/src/native/split_index_folder/mod.rs.fixture",
+      "sha256": "67f72444d4378efecd0d52c80657a12090170a0206daebb63934fd59acbf8df1"
+    },
+    {
+      "bytes": 86,
+      "path": "bases/main/src/native/split_index_folder/split_alpha.rs.fixture",
+      "sha256": "45c377bcf88264083fbdd8529859bb4424e4f816be65450b8476e4c07fd4cfa5"
+    },
+    {
+      "bytes": 84,
+      "path": "bases/main/src/native/split_index_folder/split_beta.rs.fixture",
+      "sha256": "b1eea5bdacf21abc6e39fac28af1803fe31059b38933d74f5878bd3d282a6450"
+    },
+    {
+      "bytes": 47,
+      "path": "bases/main/src/native/test_target_folder/a_module_of_the_target_tests.rs.fixture",
+      "sha256": "e489396fa5dabd3faaf6d0617d667b1eb06ca016b66e7f3decdf3349393df998"
+    },
+    {
+      "bytes": 121,
+      "path": "bases/main/src/native/test_target_folder/test_target_folder_tests.rs.fixture",
+      "sha256": "f5db2162564b50ecbbde6422e87aabdaacb796a5ed550263364baa15070b5a9f"
+    },
+    {
+      "bytes": 42,
+      "path": "bases/main/src/native/two_declarers_folder/declared_twice_tests.rs.fixture",
+      "sha256": "9bd89a368257752b49acc4ce9d9e727aff6d3d3a03d3d2bb963b632f003af6b2"
+    },
+    {
+      "bytes": 62,
+      "path": "bases/main/src/native/two_declarers_folder/first_declaring_module.rs.fixture",
+      "sha256": "83c66baf7ff0d250359fc390544111d5e85569b1c53eb199d20c641631a5572c"
+    },
+    {
+      "bytes": 69,
+      "path": "bases/main/src/native/two_declarers_folder/mod.rs.fixture",
+      "sha256": "e682023c9387addcfc7b6cdc15f57e48b01beae34fb08c2dcb29ea102fed96b0"
+    },
+    {
+      "bytes": 62,
+      "path": "bases/main/src/native/two_declarers_folder/second_declaring_module.rs.fixture",
+      "sha256": "83c66baf7ff0d250359fc390544111d5e85569b1c53eb199d20c641631a5572c"
+    },
+    {
+      "bytes": 136,
+      "path": "bases/nested-one/Cargo.toml.fixture",
+      "sha256": "a2f074c0b656bf6a6ca0b2bfed91b52a363ae1347b09d917c2746d06bcceb200"
+    },
+    {
+      "bytes": 683,
+      "path": "bases/nested-one/data.json",
+      "sha256": "0d1a4119a45e0092430655bb2a54bf12e1281aa360c98df7bb0036b6b8de748c"
+    },
+    {
+      "bytes": 1937,
+      "path": "bases/nested-one/group.json",
+      "sha256": "493706a84e65a8a7847dc303556cd40d9dd1ec99ea54b66959adaaf89f7fe368"
+    },
+    {
+      "bytes": 125,
+      "path": "bases/nested-one/src/parent_folder/mod.rs.fixture",
+      "sha256": "eaadd7a31caa1d210c806635c2cbd9822d20de4274d7530447493654bfcc810b"
+    },
+    {
+      "bytes": 74,
+      "path": "bases/nested-one/src/parent_folder/module_alpha.rs.fixture",
+      "sha256": "09dc6ea44dcc32fe13f37adf07c69cea2319de9759cc58cee393f3734ce748da"
+    },
+    {
+      "bytes": 74,
+      "path": "bases/nested-one/src/parent_folder/module_beta.rs.fixture",
+      "sha256": "35aa7b196e5c3c3c7b5b12625f9b9fbe99438cd580372eca39003dc267e7f6a2"
+    },
+    {
+      "bytes": 59,
+      "path": "bases/nested-one/src/parent_folder/nested_folder/child_module.rs.fixture",
+      "sha256": "0940d59759e986245411cf18951e334152c4a039ed0af14a9bd4d4e611b2826f"
+    },
+    {
+      "bytes": 91,
+      "path": "bases/nested-one/src/parent_folder/nested_folder/mod.rs.fixture",
+      "sha256": "b39e80cd8a531d6551f32557dd97b3dc70614af1c7a076236e3627380d53954e"
+    },
+    {
+      "bytes": 136,
+      "path": "bases/nested-several/Cargo.toml.fixture",
+      "sha256": "a2f074c0b656bf6a6ca0b2bfed91b52a363ae1347b09d917c2746d06bcceb200"
+    },
+    {
+      "bytes": 772,
+      "path": "bases/nested-several/data.json",
+      "sha256": "f4f4989cec0ba41ae81a2f0a9a0b9b41227d162dd08659f7affc8bdaaab6f7f4"
+    },
+    {
+      "bytes": 1937,
+      "path": "bases/nested-several/group.json",
+      "sha256": "493706a84e65a8a7847dc303556cd40d9dd1ec99ea54b66959adaaf89f7fe368"
+    },
+    {
+      "bytes": 125,
+      "path": "bases/nested-several/src/parent_folder/mod.rs.fixture",
+      "sha256": "eaadd7a31caa1d210c806635c2cbd9822d20de4274d7530447493654bfcc810b"
+    },
+    {
+      "bytes": 74,
+      "path": "bases/nested-several/src/parent_folder/module_alpha.rs.fixture",
+      "sha256": "09dc6ea44dcc32fe13f37adf07c69cea2319de9759cc58cee393f3734ce748da"
+    },
+    {
+      "bytes": 74,
+      "path": "bases/nested-several/src/parent_folder/module_beta.rs.fixture",
+      "sha256": "35aa7b196e5c3c3c7b5b12625f9b9fbe99438cd580372eca39003dc267e7f6a2"
+    },
+    {
+      "bytes": 59,
+      "path": "bases/nested-several/src/parent_folder/nested_folder/child_module.rs.fixture",
+      "sha256": "0940d59759e986245411cf18951e334152c4a039ed0af14a9bd4d4e611b2826f"
+    },
+    {
+      "bytes": 91,
+      "path": "bases/nested-several/src/parent_folder/nested_folder/mod.rs.fixture",
+      "sha256": "b39e80cd8a531d6551f32557dd97b3dc70614af1c7a076236e3627380d53954e"
+    },
+    {
+      "bytes": 378,
+      "path": "cases/data-bad-folder-targets/case.json",
+      "sha256": "641dd1a8e9d6ff56bbaddf73127dab5d94da89125b858664ffb577d555c8dd77"
+    },
+    {
+      "bytes": 164,
+      "path": "cases/data-bad-folder-targets/files/data.json",
+      "sha256": "d92c5ab45f13d10b3e23915e57712e68eb49405504e39b6229d7711b09cdefd0"
+    },
+    {
+      "bytes": 378,
+      "path": "cases/data-bad-item-target/case.json",
+      "sha256": "0beeda8b526af07e82e0bfb3501b417700b509f7ee322d3cd5633805330a828b"
+    },
+    {
+      "bytes": 115,
+      "path": "cases/data-bad-item-target/files/data.json",
+      "sha256": "77adeac5da883d8113d402441a1c576d10483c3735522666816405f6a1ab3b92"
+    },
+    {
+      "bytes": 370,
+      "path": "cases/data-bad-row-shape/case.json",
+      "sha256": "b9d9e84f0abcb56ff4d56b08514dcd8f220871c1ac9d69ce1a63766843e9ab2a"
+    },
+    {
+      "bytes": 148,
+      "path": "cases/data-bad-row-shape/files/data.json",
+      "sha256": "f4c69e9f130770fd9cd625d7f0b9855d1d72c57564757d6a2fda54ad0830b2fc"
+    },
+    {
+      "bytes": 379,
+      "path": "cases/data-folder-row-not-list/case.json",
+      "sha256": "5e0ec7abc3a91e620a76fa90bec532877797a1122b5744cbbeaf39e329a6e73b"
+    },
+    {
+      "bytes": 109,
+      "path": "cases/data-folder-row-not-list/files/data.json",
+      "sha256": "1f7edec7774a5f667084e451c5ef5cf4da59183567a91c02a55d0e63b4ca50ce"
+    },
+    {
+      "bytes": 2578,
+      "path": "cases/data-items-and-filtered-fields/case.json",
+      "sha256": "1cf9f46ee7c38c76340b8c4a5181b3b301211c0ed65b9120c0bbaa395b850bde"
+    },
+    {
+      "bytes": 1945,
+      "path": "cases/data-items-and-filtered-fields/files/data.json",
+      "sha256": "cd840974e49bec55f4e7b1a3530ff6b6e99259b185fcb5f7bbfc3a5961d13681"
+    },
+    {
+      "bytes": 386,
+      "path": "cases/data-missing-after-section/case.json",
+      "sha256": "d7cf9ef3e3d406247e7aacdb55121514b5b426aa9ad60b5d49210ee398ae89ee"
+    },
+    {
+      "bytes": 14,
+      "path": "cases/data-missing-after-section/files/data.json",
+      "sha256": "85dc622d94e0bc577c07127d9c728a2cc983f200a0d8c7f2324bd439229afc04"
+    },
+    {
+      "bytes": 371,
+      "path": "cases/data-missing-placements/case.json",
+      "sha256": "6232924e5592fc093f7e36a5b17c119ac9cec8974b2beed65eabf64d5d164dfd"
+    },
+    {
+      "bytes": 27,
+      "path": "cases/data-missing-placements/files/data.json",
+      "sha256": "0730a66365b87ef1a70f49ad517423a769ccf3d479b9606975b93841af560588"
+    },
+    {
+      "bytes": 2455,
+      "path": "cases/data-valid-summary/case.json",
+      "sha256": "2371bf314297f9d28a62dad7cb6650afbf3e278989e89bd2b9390129f5ca0ed9"
+    },
+    {
+      "bytes": 293,
+      "path": "cases/decided-all-missing-folder-empty/case.json",
+      "sha256": "08157d156b6c350093a89217b89c7fd600fbc09498a366dec628cd047ecd171c"
+    },
+    {
+      "bytes": 535,
+      "path": "cases/decided-all-reads-every-file/case.json",
+      "sha256": "d364ad9a8ca676c81dadd5fcf52d5f0fa92a13ffd22bcb41ebc30df73e90b8e3"
+    },
+    {
+      "bytes": 95,
+      "path": "cases/decided-all-reads-every-file/files/decided/aaa__b.json",
+      "sha256": "4f3ab029412277e286a79fd53a833a8caf74e18da1462aa1a75fa0e020bc305f"
+    },
+    {
+      "bytes": 8,
+      "path": "cases/decided-all-reads-every-file/files/decided/note.txt",
+      "sha256": "a6c7e3c5ddd823efc8b7a30853eabc152dac866843bd7a39dc4a29e0a0eb68b3"
+    },
+    {
+      "bytes": 443,
+      "path": "cases/decided-bad-row/case.json",
+      "sha256": "8a340a688c025b338422576170d2e4d15bd5fa5401a18019d544e5599f52c1df"
+    },
+    {
+      "bytes": 77,
+      "path": "cases/decided-bad-row/files/decided/native__bad_decided.json",
+      "sha256": "25b332bea1055ed740fe9b272759436e903578da2f03b5e00b55414c59fc8a7d"
+    },
+    {
+      "bytes": 268,
+      "path": "cases/decided-missing-file-empty/case.json",
+      "sha256": "6bf8d40af7d754a553d2b9b629658bd81678eca6505b24ccff450c052f23e0f1"
+    },
+    {
+      "bytes": 404,
+      "path": "cases/decided-not-object/case.json",
+      "sha256": "25130f736834a9807419fce16e0c18c684a605668a2e7786b0c204818b7ba513"
+    },
+    {
+      "bytes": 3,
+      "path": "cases/decided-not-object/files/decided/native__list_decided.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "bytes": 997,
+      "path": "cases/decided-row/case.json",
+      "sha256": "ea1212d7503e19c135e1f1ecc8d951ab4f742c72d6f7d9af3b09da4ff2251495"
+    },
+    {
+      "bytes": 3623,
+      "path": "cases/drops-nested-folder-mod-line/case.json",
+      "sha256": "0e316e65bb1fab50a4260ff7e20d87e9a59d573563b8e5c34feb0cb68cdc3922"
+    },
+    {
+      "bytes": 1896,
+      "path": "cases/drops-nested-folder-mod-line/files/data.json",
+      "sha256": "e245d617bdefc1ff341716ac49509ce9aa7bea9e08cba7bdaf885a648a300080"
+    },
+    {
+      "bytes": 63,
+      "path": "cases/drops-nested-folder-mod-line/files/src/native/split_index_folder/a_child/a_child_module.rs.fixture",
+      "sha256": "56a05d814ff896a9739d349cbd8574c7e57a25f2590b65183d22f278c5f5cdff"
+    },
+    {
+      "bytes": 142,
+      "path": "cases/drops-nested-folder-mod-line/files/src/native/split_index_folder/mod.rs.fixture",
+      "sha256": "f38afa86b877fcc2d6b5e7d96cacb2f86b12ff739650d3fd3473296dd3515e36"
+    },
+    {
+      "bytes": 176,
+      "path": "cases/drops-nested-folder-mod-line/files/src/native/split_index_folder/split_alpha.rs.fixture",
+      "sha256": "b9abad39d6a9ccee40f7539a331b532ec156fb79ed7d512f47d714c61977ea58"
+    },
+    {
+      "bytes": 51,
+      "path": "cases/drops-nested-folder-mod-line/files/src/native/split_index_folder/split_alpha_tests.rs.fixture",
+      "sha256": "8cb6d440e07bece0b1d5544da92d5f5394a2ff85f3e4049a161ebc54d3a2682c"
+    },
+    {
+      "bytes": 3599,
+      "path": "cases/entry-folder-no-shelf/case.json",
+      "sha256": "da8bb1b670a2425c12e2eb1b80f50dd5f336dc6f08974d944be7298d06b2a4df"
+    },
+    {
+      "bytes": 3298,
+      "path": "cases/group-missing-shelf-refusal/case.json",
+      "sha256": "c0566f57b0f16fc27385e47e776e845c9e3f5d76a30d5b83912dd6ac64de6e40"
+    },
+    {
+      "bytes": 2188,
+      "path": "cases/group-missing-shelf-refusal/files/group.json",
+      "sha256": "26b9a8cde4cf614ce8ba6af328cc00ade978bd4fb2fc5953731579f916c290b8"
+    },
+    {
+      "bytes": 2091,
+      "path": "cases/group-shelf-and-library-paths/case.json",
+      "sha256": "1db8323edab89b846799c2dbc638ec74617e389acb2dacb27ad3f10adb448789"
+    },
+    {
+      "bytes": 1355,
+      "path": "cases/index-mod-line-sidecar/case.json",
+      "sha256": "8182a219cf65310dd9a6cdc3eafca26e5855f8ea11fdcd8d7eab4ddf8b92549a"
+    },
+    {
+      "bytes": 1324,
+      "path": "cases/index-target-from-decided-rows/case.json",
+      "sha256": "4a2982bccae3b33573fc4cb923435f83325c78df606f62f1a31f33d1a688a41a"
+    },
+    {
+      "bytes": 76,
+      "path": "cases/index-target-from-decided-rows/files/src/native/decided_folder/mod.rs.fixture",
+      "sha256": "70a7c3c486264557cfd1bc554fb8530f1e806aadf8f40076a3680bb8f6b727a1"
+    },
+    {
+      "bytes": 1285,
+      "path": "cases/index-target-from-own-rows/case.json",
+      "sha256": "b47b90067a56449623e1b9561b7555d7c73eefa5aa7decfd2559c85b0ef1c40b"
+    },
+    {
+      "bytes": 1891,
+      "path": "cases/index-target-from-own-rows/files/data.json",
+      "sha256": "188c4936af60b085d9d6bc2bf37fbba35c051a2beafae7e60ad2f28acca7f19f"
+    },
+    {
+      "bytes": 88,
+      "path": "cases/index-target-from-own-rows/files/src/native/no_folder_placement/mod.rs.fixture",
+      "sha256": "092365fb3dae711373872416ba5ab5e56335380a5539e2bc0b3bfd64cd325d14"
+    },
+    {
+      "bytes": 17,
+      "path": "cases/index-target-from-own-rows/files/src/native/no_folder_placement/only_module.rs.fixture",
+      "sha256": "9b303f85e96062d3423ea39f693f6770b33026116e0de4c596ba06c9d07d8daa"
+    },
+    {
+      "bytes": 929,
+      "path": "cases/level-decided-folder/case.json",
+      "sha256": "8260d3c941a7563f318e3efa0867a79da1637fae785a60bd9df4de98c461d5f8"
+    },
+    {
+      "bytes": 907,
+      "path": "cases/level-one-target-folder/case.json",
+      "sha256": "85599099add8e72664e770f25e4e55d5e1e163abf86ced9cff75db0da20d7f25"
+    },
+    {
+      "bytes": 583,
+      "path": "cases/mod-lines-block-literal-body/case.json",
+      "sha256": "b1965e2ea9e86111a3a7a72b9996ce65e5fc19a137b476dc2e85633e84331c0c"
+    },
+    {
+      "bytes": 1199,
+      "path": "cases/names-and-path-helpers/case.json",
+      "sha256": "e0d1a4563a3d88a2ec2af26550214d550c6c8e1eccc1e5875d93cbda6daed912"
+    },
+    {
+      "bytes": 3494,
+      "path": "cases/nested-folder-one-target/case.json",
+      "sha256": "8c056b12735ca452eda1bf093db262aa2acc92ab1cd2a3bfd1f6a5164c86b31a"
+    },
+    {
+      "bytes": 3204,
+      "path": "cases/nested-folder-several-targets/case.json",
+      "sha256": "9e1146cd5ae836c494c493cef1f96c50427ec52a867b0147c75d64c264c2facb"
+    },
+    {
+      "bytes": 2761,
+      "path": "cases/one-entry-split-folder/case.json",
+      "sha256": "0f833a4da7ad282ee714c783b166d4ece59f29596d22960f02d61e8000411baf"
+    },
+    {
+      "bytes": 3598,
+      "path": "cases/one-target-of-folder/case.json",
+      "sha256": "ae949dfb58e5891046afacdc6e589663945b88e00883b71c5a839e68046a6773"
+    },
+    {
+      "bytes": 2222,
+      "path": "cases/parent-index-reads-no-nested-row/case.json",
+      "sha256": "52b5f8fcac438b49db5f7b4ce69812271aede864edede2450fa525c70811b9f9"
+    },
+    {
+      "bytes": 492,
+      "path": "cases/parent-index-reads-no-nested-row/files/data.json",
+      "sha256": "7017b171c631a220ff666d765c85b70406c22a25828a43e3655d16ed3eec4036"
+    },
+    {
+      "bytes": 185,
+      "path": "cases/parent-index-reads-no-nested-row/files/decided/parent_folder__nested_folder.json",
+      "sha256": "011c7553365c0ef384c9eca394bef737b434b9e5b31216b867d3a6a1519c4174"
+    },
+    {
+      "bytes": 773,
+      "path": "cases/path-declarations-in/case.json",
+      "sha256": "1aef5dfc23370d3e55048ce573d1c55866a3caae3441efa75cc03a66261e785c"
+    },
+    {
+      "bytes": 1926,
+      "path": "cases/path-line-wins-over-index/case.json",
+      "sha256": "a8f252048d9e2b1252a493c955dba7de633ce3098eef4542d8fe6420e76b7c34"
+    },
+    {
+      "bytes": 205,
+      "path": "cases/path-line-wins-over-index/files/decided/native__both_declared_folder.json",
+      "sha256": "060d0c62ba8004d8edf248983b999a8d33aec800ed2440e4356ae4c893a9541f"
+    },
+    {
+      "bytes": 1129,
+      "path": "cases/refuses-block-comment-sidecar/case.json",
+      "sha256": "9399b90a18833eaf07cc2631bdfd152ca2d516f4ed0145a43aae036215678df3"
+    },
+    {
+      "bytes": 1108,
+      "path": "cases/refuses-body-sidecar/case.json",
+      "sha256": "667463a9db9add36e6eb96abe112313f43837ee2204f274dae0c37668ffb65cf"
+    },
+    {
+      "bytes": 1780,
+      "path": "cases/refuses-literal-sidecars/case.json",
+      "sha256": "cfa3a32447fc429c9362aeede3db25b5b0aabd4dd4f65ff6152ed8545149726c"
+    },
+    {
+      "bytes": 1115,
+      "path": "cases/refuses-lonely-sidecar/case.json",
+      "sha256": "22afee46676de70fea5c9b3981c9f8d8bb5f1c4427238f0612ac7cf88bd535f9"
+    },
+    {
+      "bytes": 34,
+      "path": "cases/refuses-lonely-sidecar/files/src/native/decided_folder/lonely_tests.rs.fixture",
+      "sha256": "93e589ec3554253478b48aceeaf1de037015adcbefdd2a4573ce7406c1d1b51b"
+    },
+    {
+      "bytes": 469,
+      "path": "cases/refuses-missing-source-folder/case.json",
+      "sha256": "a5b3a75250c623250b90ac2e02f4da2f5470ce51fa2557f5021552d077a2abcd"
+    },
+    {
+      "bytes": 1326,
+      "path": "cases/refuses-mystery-module/case.json",
+      "sha256": "a068eb00822f75ada4ae9a1d50f0110a6104f222028536cfcfdb01b4130551bf"
+    },
+    {
+      "bytes": 20,
+      "path": "cases/refuses-mystery-module/files/src/native/decided_folder/mystery_module.rs.fixture",
+      "sha256": "c85abfdbd48e4794246ba7313320fe89b5e313997884de0d4b191c28f400d34c"
+    },
+    {
+      "bytes": 1950,
+      "path": "cases/refuses-sidecar-of-split-index/case.json",
+      "sha256": "88ce3cb8f45160bec6ddfebdaba8c6a0195719928c4b0411fa72d6acc50572e3"
+    },
+    {
+      "bytes": 167,
+      "path": "cases/refuses-sidecar-of-split-index/files/src/native/split_index_folder/mod.rs.fixture",
+      "sha256": "b958551030ac9a1520b9ce06d3fefd810600050f8437747b7e93f0a8ce4d1a9f"
+    },
+    {
+      "bytes": 83,
+      "path": "cases/refuses-sidecar-of-split-index/files/src/native/split_index_folder/split_index_sidecar_tests.rs.fixture",
+      "sha256": "2c28c9d1422c2b4530d9010d9c1dca8e5e587cc419d857f7e793ac955ac56af1"
+    },
+    {
+      "bytes": 1823,
+      "path": "cases/refuses-two-declarers/case.json",
+      "sha256": "fa17b24734f225c0fbe61d3c003f6a26dead4f35690997a99b7a5c6ecc3d05cb"
+    },
+    {
+      "bytes": 1325,
+      "path": "cases/refuses-unheld-target-folder/case.json",
+      "sha256": "65d1cf1230195d86e55eca4b008f1e72e798fdd797651fd73be39026885b3a3e"
+    },
+    {
+      "bytes": 1318,
+      "path": "cases/refuses-unnamed-crate/case.json",
+      "sha256": "fc5178cdf67dcb78b89b883a753c0651347236ca120c41c3be571697f5555e9f"
+    },
+    {
+      "bytes": 992,
+      "path": "cases/retired-index-top-doc/case.json",
+      "sha256": "9c604926651cef95842954acbb95e8aa7f98c9fe904ceb5992eb4a31999d454b"
+    },
+    {
+      "bytes": 3597,
+      "path": "cases/row-before-any-rule/case.json",
+      "sha256": "ad07a255485a9610737a157d7a69f8d2340e9888c711b11610a2398cc67ce039"
+    },
+    {
+      "bytes": 3593,
+      "path": "cases/sidecar-by-name/case.json",
+      "sha256": "d615216bc569ce6e93093101a5f40893ee1b057eef11dfaf7c182337eed2fac6"
+    },
+    {
+      "bytes": 3598,
+      "path": "cases/sidecar-by-path-line/case.json",
+      "sha256": "e3446bcabb4d65673cdf0f20c5fda4165caa8dbed23e27877c405d1e854968a3"
+    },
+    {
+      "bytes": 3337,
+      "path": "cases/sidecar-of-split-index-by-own-row/case.json",
+      "sha256": "4d8dae4c9e5b6b0f1a67c274693cf4604ecc9ce3fa21e6533262002938460703"
+    },
+    {
+      "bytes": 277,
+      "path": "cases/sidecar-of-split-index-by-own-row/files/decided/native__split_index_folder.json",
+      "sha256": "817a475fe9c9d6c809f4d9d217704e7ffc2846bf7750b5909a89493d7653c13b"
+    },
+    {
+      "bytes": 167,
+      "path": "cases/sidecar-of-split-index-by-own-row/files/src/native/split_index_folder/mod.rs.fixture",
+      "sha256": "b958551030ac9a1520b9ce06d3fefd810600050f8437747b7e93f0a8ce4d1a9f"
+    },
+    {
+      "bytes": 78,
+      "path": "cases/sidecar-of-split-index-by-own-row/files/src/native/split_index_folder/split_index_sidecar_tests.rs.fixture",
+      "sha256": "afa185eb188cebb121d7eeb42b950653a2267cdacf752433d51004384db32871"
+    },
+    {
+      "bytes": 2689,
+      "path": "cases/source-files-summary/case.json",
+      "sha256": "37abe7dc90b70934152ea226a0025e3d0c89a1b13f2364a57827798e3b00d39b"
+    },
+    {
+      "bytes": 1642,
+      "path": "cases/split-absolute-use/case.json",
+      "sha256": "c201ffa786b72a80d28f84a197cb8099d7639c3c677ba2c19c57f88613e99d7a"
+    },
+    {
+      "bytes": 1132,
+      "path": "cases/split-crate-path-use/case.json",
+      "sha256": "c15009fb7601ac687b4868e6a9ca020490e43895511598b38016f307a1a6c132"
+    },
+    {
+      "bytes": 1572,
+      "path": "cases/split-folder-entry/case.json",
+      "sha256": "529fa6a19aaa81274ebbf01f6c92ced1cc013815f7587962f29996d0cfdff70b"
+    },
+    {
+      "bytes": 1643,
+      "path": "cases/split-foreign-use/case.json",
+      "sha256": "ae8c99e57b8963d70002b7e4c743f06767dc9ae7d72b897f1e1187654a1e4d48"
+    },
+    {
+      "bytes": 1383,
+      "path": "cases/split-function-refusal/case.json",
+      "sha256": "e4989d55fba3ec72abc9dee55b70279146f7b5ca4139b277de5ab1fde4c67b57"
+    },
+    {
+      "bytes": 2723,
+      "path": "cases/split-index-folder/case.json",
+      "sha256": "ce86fc67b6526acaa8e28fd1b1e2ff6de3716597572a19151a7149e13a093772"
+    },
+    {
+      "bytes": 1842,
+      "path": "cases/split-list-entry-continuation/case.json",
+      "sha256": "8309b532b30d46153eb3eb58db714880f19888b9347c82615ae7e08a2594971b"
+    },
+    {
+      "bytes": 1206,
+      "path": "cases/split-multiline-use-reexports/case.json",
+      "sha256": "83b6e89f792e2ea68f19922f5001fd6976ab0ce2a5b377de0d1e6f856ecd420c"
+    },
+    {
+      "bytes": 1834,
+      "path": "cases/split-no-preamble-report/case.json",
+      "sha256": "3f1c621c001d7814ca4d456f35c058c42a8266748c2725aa7f8e3358417e9c5e"
+    },
+    {
+      "bytes": 1425,
+      "path": "cases/split-receives-nothing-report/case.json",
+      "sha256": "3a206557d3241711872fee850a8c03321b3b3e792de99c3f63d02897bc9945d7"
+    },
+    {
+      "bytes": 1211,
+      "path": "cases/split-refused-list-entry/case.json",
+      "sha256": "1167a99b4732f1d1d373ee1afb5904fae84351b040377b00951828cab2450279"
+    },
+    {
+      "bytes": 994,
+      "path": "cases/split-refused-private-use/case.json",
+      "sha256": "e643517c6e3a9a790768e7b1e3ea0a97fc274a6918336ba4b3d77090cfedc25d"
+    },
+    {
+      "bytes": 1273,
+      "path": "cases/split-renamed-module-attributes/case.json",
+      "sha256": "a1ae6c39df896d3a69df0cc6b1f565fbf11f07ec8361e8dd2dcbae0ce95cc705"
+    },
+    {
+      "bytes": 1328,
+      "path": "cases/split-rule/case.json",
+      "sha256": "62c1199ef3967ee928ce7a9fa3072a3b2ef759b5ddc491deb048705637034f2c"
+    },
+    {
+      "bytes": 19,
+      "path": "cases/split-rule/files/src/native/split_folder/placed_module.rs.fixture",
+      "sha256": "1809b4b39ebabbe7b9dfa4ec59e6ebd4213ccace5324ec71e4399fe91c9ea742"
+    },
+    {
+      "bytes": 18,
+      "path": "cases/split-rule/files/src/native/split_folder/placed_module_child.rs.fixture",
+      "sha256": "814cc8f07afea8076f6086493ec410b96f84c81b289658bd02232e08b8fa1104"
+    },
+    {
+      "bytes": 2983,
+      "path": "cases/split-two-targets-order/case.json",
+      "sha256": "d1baca123a8dd31c36353ccc99d4317acd47902434a8d2b87833d32fdbf0dc21"
+    },
+    {
+      "bytes": 876,
+      "path": "cases/split-unclosed-use-refusal/case.json",
+      "sha256": "035238656c56b6b815ac4e8b23af2e821ebc2b0023cda75cca843ba736fa49d9"
+    },
+    {
+      "bytes": 1361,
+      "path": "cases/split-unplaced-module-refusal/case.json",
+      "sha256": "6d42062cc3e105fbe474d70e347f07a31d8d50d275400835574994f27a4aa166"
+    },
+    {
+      "bytes": 1097,
+      "path": "cases/split-unplaced-sidecar-refusal/case.json",
+      "sha256": "3b9097135f274c865d46aa69de1b43b8005d0f418922fb8eef73dc59be9c3c7b"
+    },
+    {
+      "bytes": 6317,
+      "path": "cases/split-whole-index/case.json",
+      "sha256": "462e11cbd98d8376dde6fba6e0987fc4801f84431beb1f5de57aac9961796816"
+    },
+    {
+      "bytes": 1614,
+      "path": "cases/test-target-root/case.json",
+      "sha256": "f9657fae692fa67ee69935580898dfc1c29223953aa3572149d9ef2769892964"
+    },
+    {
+      "bytes": 230,
+      "path": "cases/test-target-root/files/decided/native__test_target_folder.json",
+      "sha256": "2a43d33730e9177c3cd18a90d06ce81698a0fd1b2fb75f0955f74c6d8209bf49"
+    }
+  ],
+  "sourceCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    {
+      "bytes": 16132,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines-of-the-body.ts",
+      "sha256": "34927ff14245c48ceab568bc8785d3a86afb2f339c95a19a7d91cc9fcf87afb5"
+    },
+    {
+      "bytes": 5116,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines-of-the-list.ts",
+      "sha256": "1224009bd24ec702bd1392f8b3ce818ccd2155dd075dc9a6dc7b86443500013f"
+    },
+    {
+      "bytes": 2712,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines-saying-why-a-line-is-refused.ts",
+      "sha256": "7e914c216bd2fd476ba0ecb7091c98e3aca82241e74a8aaba75643a1831d6f5d"
+    },
+    {
+      "bytes": 1509,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines.ts",
+      "sha256": "6bcb5f774cf6c4f6f0aacce55e30fa715e838640cd17ad9c5e642c1fd37ff647"
+    },
+    {
+      "bytes": 14321,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-parts.ts",
+      "sha256": "717e305bece7f82a2f242b6993141088aeab5eec719f10cdb500628fc1acf938"
+    },
+    {
+      "bytes": 12761,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-an-old-index.ts",
+      "sha256": "72a8e5307c8fff7df8d36286e30eeca5f6ef61ff3891a0c2469c857c02ff9683"
+    },
+    {
+      "bytes": 6308,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-body.ts",
+      "sha256": "41d3dfc0e25c6dcfaad3b1cf792563817e962944ea7dbc4074dada7c363c3f6d"
+    },
+    {
+      "bytes": 7518,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-lines-identifiers-and-spaces.ts",
+      "sha256": "01059badb99b2a333bf10c3cf6449bd016e52592103862275cd0c348222d74c4"
+    },
+    {
+      "bytes": 11955,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-lines.ts",
+      "sha256": "60f8477d60216829ca9093db755c3be5df26084c80a635dba92c87e92032ff7c"
+    },
+    {
+      "bytes": 6880,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-reexports.ts",
+      "sha256": "30e6defd9ac73fc1a89a6a09f8ca5507b5d1e2e040f449b1c73fd788660448d9"
+    },
+    {
+      "bytes": 8421,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-renaming-a-carried-line.ts",
+      "sha256": "f2a152c4fe872122fcb0c9fc55af5c7d6c9e6a96cd7af114f9c9bb2bdb5b2c2a"
+    },
+    {
+      "bytes": 10277,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder-writing-each-index.ts",
+      "sha256": "fff36fa4eb10b95452b55e5710bbca1cb7335a1697d80ded10c434d934a96efa"
+    },
+    {
+      "bytes": 5765,
+      "path": "package/git-policy/cli/bin/native-one-index-per-target-folder.ts",
+      "sha256": "2a874151e2029afcb5801786b6e16d3cb632d8ec320e2b37447a056ccdfce9d8"
+    },
+    {
+      "bytes": 8289,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-one-files-placement.ts",
+      "sha256": "840aaa7ae065c78831ed54a094455d100abf23035c72bc7af9d15ce832753bb0"
+    },
+    {
+      "bytes": 925,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-placement-data-error.ts",
+      "sha256": "e70261a5471e0e54772c5b4a896a5e814d534b975611dfc7becd0fdb4acec9a3"
+    },
+    {
+      "bytes": 10755,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-placing-a-folders-files.ts",
+      "sha256": "bf7f6d767b70afc0bdbcdb411c11ef6e755a312cabcf6e817b078a660490163e"
+    },
+    {
+      "bytes": 1119,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-reading-a-json-object.ts",
+      "sha256": "447301fc5e69e3d20de718dc46182b2f2be16eaddfed2916b99276d4c9adccc5"
+    },
+    {
+      "bytes": 4774,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-reading-the-crates-manifest.ts",
+      "sha256": "79eeba6f2ac0b6b0bc566b4dae13e72b955026085a78805b1ee35229ef3e04f1"
+    },
+    {
+      "bytes": 7520,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-reading-the-decided-rows.ts",
+      "sha256": "78905076c66a75783d24eb2ad897fc2439095bfa237d1a514e7aaeae6f20e2f1"
+    },
+    {
+      "bytes": 4905,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-reading-the-mod-lines-of-an-index.ts",
+      "sha256": "408f4bacdd2cfdde60a81fc9193392054ede1b7a9c6e59f7fd296d0b0545f8fb"
+    },
+    {
+      "bytes": 7830,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-reading-the-planning-data.ts",
+      "sha256": "3379823a41712e6fe21f5d98f698c6b7fe19d18c5487275f3334e27014d91b58"
+    },
+    {
+      "bytes": 11760,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-reading-the-source-tree.ts",
+      "sha256": "1dd728f44f247f8cf7af7ab6b86c2df39c4ebcc7781256f204c8fe543edb0c62"
+    },
+    {
+      "bytes": 9727,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-reading-the-subject-of-a-sidecar.ts",
+      "sha256": "f0b1090dd795fca6c5653dbbe18af3c6fd5d43a0f3499da546020c7b33da109b"
+    },
+    {
+      "bytes": 11964,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-reading-where-a-file-stands.ts",
+      "sha256": "087ddd711151e039f8f63854bd9b72c9bcc78f558dec0a23d0e251a734d2489e"
+    },
+    {
+      "bytes": 9053,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-splitting-a-folders-index.ts",
+      "sha256": "bec222c4c6f33cf15755ab6acbdd254597a8f47f4086a3dcf6d31210395606ee"
+    },
+    {
+      "bytes": 13957,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-the-modules-an-old-index-declares.ts",
+      "sha256": "17350ffceceb2c581f531c505a06924ebd9029889a85a0d9385a17f64b2bc6dd"
+    },
+    {
+      "bytes": 1862,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-the-names-of-a-file.ts",
+      "sha256": "1301c781b8b1f86e8576e27615568d0f914852ed5ed62d4b24dc3b3f6aaa74ec"
+    },
+    {
+      "bytes": 9303,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-the-path-a-placed-file-takes.ts",
+      "sha256": "82173ef9b09aad21042eaf4d6f45473d117ee1dbf772f87be97bf6f5fb879ccb"
+    },
+    {
+      "bytes": 8759,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-the-row-of-a-files-own-module.ts",
+      "sha256": "6b0f72ed68c0f6619f3f2d0f2a11497c7f2bb435b5b0d78341ce2bc7531f3dc9"
+    },
+    {
+      "bytes": 8564,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-the-row-of-a-sidecar.ts",
+      "sha256": "db431c719c393bdfd9b40baf52e64adea3c8bfe84059b5a1ff11373414e50107"
+    },
+    {
+      "bytes": 7133,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-the-row-of-a-subject-sidecar.ts",
+      "sha256": "21a11aa59da6c524419d8aad8efbef2427f6b308c36fae562de308b79665b086"
+    },
+    {
+      "bytes": 8038,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-the-rows-an-index-reads.ts",
+      "sha256": "d0a45f2390487f199a1abe3352b0a1f67df9657ca49164ea56dec093d9aa95f9"
+    },
+    {
+      "bytes": 7263,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement-the-target-folders-of-an-index.ts",
+      "sha256": "919fcc0a5ac5b20274f2178816a7ac9cae5c4b49a8174900d35e0c689c5ba8f1"
+    },
+    {
+      "bytes": 18047,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement.ts",
+      "sha256": "2753a4317e83feeb2652b1c6e2900d4daf0d9dfe402ad167cd831ba367c88d76"
+    },
+    {
+      "bytes": 84392,
+      "path": "package/git-policy/cli/bin/native-source-folder-placement.unit.test.ts",
+      "sha256": "17a152967ed1ebd796495a84e0bf1526527a65829e78f44034927e17d53b8f37"
+    },
+    {
+      "bytes": 10894,
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-source-characters.ts",
+      "sha256": "f1eb442f8f5aacae904fff6ff21d4ac2bb4d55ea6211602adb424556db074111"
+    },
+    {
+      "bytes": 6463,
+      "path": "package/git-policy/cli/bin/the-crate-split-loops-source-literals.ts",
+      "sha256": "9afb3cd6880e5c8e71e92c73b84273092b53277711b19857995476f67eb0aa78"
+    },
+    {
+      "bytes": 12913,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-byte-test-declarations-the-code-regions.ts",
+      "sha256": "a726cc09a8aa0b157c6fff45ffec9911ffcb6c68b01afb4f5e890f0724ac374c"
+    },
+    {
+      "bytes": 4660,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-byte-test-declarations.ts",
+      "sha256": "48bf03f8b5e8c5f97e117e49d9d159d6af46b66555bfbbc4a8ae3ce32fd6bd14"
+    },
+    {
+      "bytes": 12778,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-comments-of-a-text.ts",
+      "sha256": "4db978feeb2a9fb2f485a5494936c82f923d09830a2e52ff9ab954a91c593641"
+    },
+    {
+      "bytes": 7147,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-lines.ts",
+      "sha256": "ffcdcab57d56067d9e9ff89ce187df3eb84c339995ff7254010339c84ea404a1"
+    }
+  ]
+}

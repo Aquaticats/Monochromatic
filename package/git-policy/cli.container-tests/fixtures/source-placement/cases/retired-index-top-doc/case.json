@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "ok": true,
+    "value": "//! What:\n//!  The folder a move retires.\n//! Why:\n//!  No line of its index reaches a target folder.\n\n//! A note the folder writes after its list.\n\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // a_folder/index.ts: one export per child folder below.\n//! ```"
+  },
+  "name": "retired-index-top-doc",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "topDocWithoutList",
+    "programCrate": "cli",
+    "request": {
+      "text": "//! What:\n//!  The folder a move retires.\n//! Why:\n//!  No line of its index reaches a target folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a_file.rs`:\n//!   the file the index lists.\n//!\n//! A note the folder writes after its list.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // a_folder/index.ts: one export per child folder below.\n//! ```\n\npub mod a_file;\n"
+    },
+    "sourceFolder": "native"
+  }
+}

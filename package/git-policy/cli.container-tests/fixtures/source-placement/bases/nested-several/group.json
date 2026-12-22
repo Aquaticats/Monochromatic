@@ -1,0 +1,63 @@
+{
+  "libraries": {},
+  "shelves": {
+    "alpha_target": {
+      "children": [
+        "alpha_target"
+      ],
+      "kind": "entry",
+      "purpose": "The first entry of the folder the walk was handed."
+    },
+    "beta_target": {
+      "children": [
+        "beta_target"
+      ],
+      "kind": "entry",
+      "purpose": "The second entry of the folder the walk was handed."
+    },
+    "nested_other_target": {
+      "children": [
+        "nested_other_target"
+      ],
+      "kind": "entry",
+      "purpose": "The other entry of a nested folder the case names several targets for."
+    },
+    "nested_target": {
+      "children": [
+        "nested_target"
+      ],
+      "kind": "entry",
+      "purpose": "The entry of the nested folder, as the case that reads one target names it."
+    }
+  },
+  "target_folders": {
+    "cli/alpha_target": {
+      "crate": "cli",
+      "folder": "alpha_target",
+      "stands_under": "alpha_target",
+      "what_it_holds": "The first target folder of the fixture's walk folder.",
+      "why": "The first entry of the folder the walk was handed."
+    },
+    "cli/beta_target": {
+      "crate": "cli",
+      "folder": "beta_target",
+      "stands_under": "beta_target",
+      "what_it_holds": "The second target folder of the fixture's walk folder.",
+      "why": "The second entry of the folder the walk was handed."
+    },
+    "cli/nested_other_target": {
+      "crate": "cli",
+      "folder": "nested_other_target",
+      "stands_under": "nested_other_target",
+      "what_it_holds": "The other target folder a case gives the fixture's nested folder.",
+      "why": "The second entry a case gives the fixture's nested folder."
+    },
+    "cli/nested_target": {
+      "crate": "cli",
+      "folder": "nested_target",
+      "stands_under": "nested_target",
+      "what_it_holds": "The target folder of the fixture's nested folder.",
+      "why": "The entry of the fixture's nested folder."
+    }
+  }
+}

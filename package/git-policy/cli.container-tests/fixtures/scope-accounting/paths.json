@@ -1,0 +1,35 @@
+{
+  "cases": [
+    {
+      "input": {
+        "name": "gpc-check-a-20261127T152200-0500",
+        "userId": 1000
+      },
+      "name": "default root and a user id",
+      "output": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/gpc-check-a-20261127T152200-0500.scope"
+    },
+    {
+      "input": {
+        "name": "gpc-check-b",
+        "root": "/fixture/cgroup-root/",
+        "userId": 0
+      },
+      "name": "explicit fixture root with trailing slash and user zero",
+      "output": "/fixture/cgroup-root/user.slice/user-0.slice/user@0.service/app.slice/gpc-check-b.scope"
+    },
+    {
+      "input": {
+        "name": "gpc-check-c",
+        "root": "/fixture/cgroup-root",
+        "userId": 42
+      },
+      "name": "explicit fixture root without trailing slash",
+      "output": "/fixture/cgroup-root/user.slice/user-42.slice/user@42.service/app.slice/gpc-check-c.scope"
+    }
+  ],
+  "side": "host",
+  "source": [
+    "package/git-policy/cli/bin/native-check-scope-accounting.ts"
+  ],
+  "suite": "checkScopeCgroupPath"
+}

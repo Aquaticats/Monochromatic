@@ -1,0 +1,65 @@
+{
+  "manifest": "[package]\nname = \"monochromatic-git-policy-cli\"\nversion = \"0.0.0\"\n\n[lib]\nname = \"git_policy_cli\"\npath = \"src/native/lib.rs\"\n",
+  "lifted": "{\n  \"lifted, in the order of the lifts\": [],\n  \"folded into the program\": [],\n  \"decided\": \"the fixture holds one crate only\"\n}\n",
+  "placements": {
+    "aitch_one": [
+      "cli",
+      "aitch",
+      "aitch_one"
+    ],
+    "aitch_two": [
+      "cli",
+      "aitch",
+      "aitch_two"
+    ],
+    "aitch_three": [
+      "cli",
+      "aitch",
+      "aitch_three"
+    ],
+    "bee_one": [
+      "cli",
+      "bee",
+      "bee_one"
+    ],
+    "bee_two": [
+      "cli",
+      "bee",
+      "bee_two"
+    ]
+  },
+  "sources": [
+    {
+      "path": "native/lib.rs",
+      "text": "//! The fixture's crate root.\n\npub mod aitch;\npub mod bee;\n"
+    },
+    {
+      "path": "native/aitch/mod.rs",
+      "text": "//! The first folder of the pair.\n\npub mod aitch_one;\npub mod aitch_three;\npub mod aitch_two;\n"
+    },
+    {
+      "path": "native/aitch/aitch_one.rs",
+      "text": "//! A file of the first folder that uses a file of its own folder and one of the other.\n\n/// The number this file defines.\npub const ONE: u8 = 1;\n\n/// A call of the third file of this folder, which stays where it is.\npub fn reads_three() -> u8 {\n    return crate::aitch::aitch_three::THREE;\n}\n\n/// A call of the other folder's second file.\npub fn reads_bee_two() -> u8 {\n    return crate::bee::bee_two::TWO;\n}\n"
+    },
+    {
+      "path": "native/aitch/aitch_three.rs",
+      "text": "//! The file of the first folder the moved file leaves behind.\n\n/// The number this file defines.\npub const THREE: u8 = 3;\n"
+    },
+    {
+      "path": "native/aitch/aitch_two.rs",
+      "text": "//! The file of the first folder that uses its first file.\n\n/// A call of the first file of this folder.\npub fn reads_one() -> u8 {\n    return crate::aitch::aitch_one::ONE;\n}\n"
+    },
+    {
+      "path": "native/bee/mod.rs",
+      "text": "//! The second folder of the pair.\n\npub mod bee_one;\npub mod bee_two;\n"
+    },
+    {
+      "path": "native/bee/bee_one.rs",
+      "text": "//! The file of the second folder that uses the first folder's first file.\n\n/// A call of the other folder's first file.\npub fn reads_aitch_one() -> u8 {\n    return crate::aitch::aitch_one::ONE;\n}\n"
+    },
+    {
+      "path": "native/bee/bee_two.rs",
+      "text": "//! The second folder the first folder's first file uses.\n\n/// The number this file defines.\npub const TWO: u8 = 2;\n"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+// Nothing declares this sidecar.

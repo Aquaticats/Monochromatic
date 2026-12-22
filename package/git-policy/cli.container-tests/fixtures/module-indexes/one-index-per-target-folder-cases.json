@@ -1,0 +1,5152 @@
+{
+  "about": "Deterministic reference corpus for one old folder index split across target folders.",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/native-one-index-per-target-folder.ts",
+    "package/git-policy/cli/bin/native-one-index-per-target-folder-parts.ts",
+    "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-an-old-index.ts",
+    "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-body.ts",
+    "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-lines.ts",
+    "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-lines-identifiers-and-spaces.ts",
+    "package/git-policy/cli/bin/native-one-index-per-target-folder-reading-the-reexports.ts",
+    "package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines.ts",
+    "package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines-of-the-body.ts",
+    "package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines-of-the-list.ts",
+    "package/git-policy/cli/bin/native-one-index-per-target-folder-carrying-the-lines-saying-why-a-line-is-refused.ts",
+    "package/git-policy/cli/bin/native-one-index-per-target-folder-renaming-a-carried-line.ts",
+    "package/git-policy/cli/bin/native-one-index-per-target-folder-writing-each-index.ts"
+  ],
+  "markerWords": "Files in this folder, each using only files listed before it:",
+  "markerLines": [
+    "//! Files in this folder,",
+    "//! each using only files listed before it:"
+  ],
+  "fenceOpening": "In TS you'd write (pseudocode):",
+  "fenceOpeningTypographic": "In TS you’d write (pseudocode):",
+  "normalization": "None: every input is pure text and maps; each input index is written to and read back from a disposable file under the run scratch directory before the functions see it.",
+  "cases": [
+    {
+      "name": "ts-retired-top-doc",
+      "operation": "theTopDocWithoutTheList",
+      "input": {
+        "text": "//! What:\n//!  The folder a move retires.\n//! Why:\n//!  No line of its index reaches a target folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a_file.rs`:\n//!   the file the index lists.\n//!\n//! A note the folder writes after its list.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // a_folder/index.ts: one export per child folder below.\n//! ```\n\npub mod a_file;\n"
+      },
+      "expected": "//! What:\n//!  The folder a move retires.\n//! Why:\n//!  No line of its index reaches a target folder.\n\n//! A note the folder writes after its list.\n\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // a_folder/index.ts: one export per child folder below.\n//! ```"
+    },
+    {
+      "name": "ts-two-targets",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first.rs`:\n//!   the first module's own facts.\n//! - `second.rs`:\n//!   the second module's own facts.\n//! - `third.rs`:\n//!   the third module's own facts.\n//! - `fourth.rs`:\n//!   the fourth module's own facts.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // two-targets/index.ts: one `export * from './file'` per module below.\n//! ```\n\npub mod first;\npub mod second;\npub mod third;\npub mod fourth;\n",
+        "folder": "two-targets",
+        "placements": [
+          {
+            "module": "first",
+            "targetFolder": "a_folder",
+            "targetModule": "first",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "second",
+            "targetFolder": "b_folder",
+            "targetModule": "second",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "third",
+            "targetFolder": "a_folder",
+            "targetModule": "third",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "fourth",
+            "targetFolder": "b_folder",
+            "targetModule": "fourth",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "a_folder",
+            "lines": [
+              "//! Holds what a_folder holds."
+            ]
+          },
+          {
+            "targetFolder": "b_folder",
+            "lines": [
+              "//! Holds what b_folder holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "a_folder",
+            "text": "//! Holds what a_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first.rs`:\n//!   the first module's own facts.\n//! - `third.rs`:\n//!   the third module's own facts.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // a_folder/index.ts: one `export * from './file'` per module below.\n//! ```\npub mod first;\n\npub mod third;\n",
+            "entries": 2,
+            "lines": 17,
+            "reexportedNames": []
+          },
+          {
+            "targetFolder": "b_folder",
+            "text": "//! Holds what b_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `second.rs`:\n//!   the second module's own facts.\n//! - `fourth.rs`:\n//!   the fourth module's own facts.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // b_folder/index.ts: one `export * from './file'` per module below.\n//! ```\npub mod second;\n\npub mod fourth;\n",
+            "entries": 2,
+            "lines": 17,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-renamed-module",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "/// The fixture's own words about the module.\n#[cfg(test)]\n#[path = \"the_old_file.rs\"]\npub(crate) mod the_old_name;\n",
+        "folder": "renamed-module",
+        "placements": [
+          {
+            "module": "the_old_name",
+            "targetFolder": "the_new_folder",
+            "targetModule": "the_new_name",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_new_folder",
+            "lines": [
+              "//! Holds what the_new_folder holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_new_folder",
+            "text": "//! Holds what the_new_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n/// The fixture's own words about the module.\n#[cfg(test)]\n#[path = \"the_new_name.rs\"]\npub(crate) mod the_old_name;\n",
+            "entries": 0,
+            "lines": 8,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-absolute-use",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  The fixture folder whose nested folder re-exports an item by its whole path.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_module.rs`:\n//!   the module the item stands in.\n\npub mod the_module;\n\npub use crate::the_outer::the_nested::the_module::TheItem;\n",
+        "folder": "the_outer/the_nested",
+        "placements": [
+          {
+            "module": "the_module",
+            "targetFolder": "the_target",
+            "targetModule": "the_module",
+            "modulePath": "a_shelf::the_target",
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_module.rs`:\n//!   the module the item stands in.\npub mod the_module;\n\npub use crate::a_shelf::the_target::the_module::TheItem;\n",
+            "entries": 1,
+            "lines": 10,
+            "reexportedNames": [
+              "TheItem"
+            ]
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  The fixture folder whose nested folder re-exports an item by its whole path.",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-folder-entry",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  The fixture folder whose only list is its child folder list.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `a_child_folder/`\n\npub mod a_file;\n\npub mod a_child_folder;\n",
+        "folder": "folder-entry",
+        "placements": [
+          {
+            "module": "a_file",
+            "targetFolder": "the_folder",
+            "targetModule": "a_file",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "a_child_folder",
+            "targetFolder": "the_folder",
+            "targetModule": "a_child_folder",
+            "modulePath": null,
+            "aFolderOfItsOwn": true
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_folder",
+            "lines": [
+              "//! Holds what the_folder holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_folder",
+            "text": "//! Holds what the_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod a_file;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  The fixture folder whose only list is its child folder list.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `a_child_folder/`",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-foreign-use",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub mod first;\n\npub mod second;\n\npub use crate::another_folder::some_module::Item;\n",
+        "folder": "foreign-use",
+        "placements": [
+          {
+            "module": "first",
+            "targetFolder": "a_folder",
+            "targetModule": "first",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "second",
+            "targetFolder": "b_folder",
+            "targetModule": "second",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "a_folder",
+            "lines": [
+              "//! Holds what a_folder holds."
+            ]
+          },
+          {
+            "targetFolder": "b_folder",
+            "lines": [
+              "//! Holds what b_folder holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "a_folder",
+            "text": "//! Holds what a_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod first;\n\npub use crate::another_folder::some_module::Item;\n",
+            "entries": 0,
+            "lines": 7,
+            "reexportedNames": []
+          },
+          {
+            "targetFolder": "b_folder",
+            "text": "//! Holds what b_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod second;\n\npub use crate::another_folder::some_module::Item;\n",
+            "entries": 0,
+            "lines": 7,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-crate-path-use",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub use crate::crate_path_use::module_placed::Item;\n",
+        "folder": "crate_path_use",
+        "placements": [
+          {
+            "module": "module_placed",
+            "targetFolder": "the_folder",
+            "targetModule": "module_placed",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_folder",
+            "lines": [
+              "//! Holds what the_folder holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_folder",
+            "text": "//! Holds what the_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub use crate::the_folder::module_placed::Item;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": [
+              "Item"
+            ]
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-reexports",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub use module_placed::{\n    A,\n    B,\n    C as See,\n};\n",
+        "folder": "reexports",
+        "placements": [
+          {
+            "module": "module_placed",
+            "targetFolder": "the_reexports",
+            "targetModule": "module_renamed",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_reexports",
+            "lines": [
+              "//! Holds what the_reexports holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_reexports",
+            "text": "//! Holds what the_reexports holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub use module_renamed::{\n    A,\n    B,\n    C as See,\n};\n",
+            "entries": 0,
+            "lines": 9,
+            "reexportedNames": [
+              "A",
+              "B",
+              "See"
+            ]
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-list-entry",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first.rs`:\n//!   the first module's own facts,\n//!   and the words it carries.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // list-entry/index.ts: one `export * from './file'` per module below.\n//! ```\n\npub mod first;\n",
+        "folder": "list-entry",
+        "placements": [
+          {
+            "module": "first",
+            "targetFolder": "the_target",
+            "targetModule": "the_new_file",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_new_file.rs`:\n//!   the first module's own facts,\n//!   and the words it carries.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // the_target/index.ts: one `export * from './file'` per module below.\n//! ```\npub mod the_new_file;\n",
+            "entries": 1,
+            "lines": 14,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-holds-a-function",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub mod placed;\n\npub fn helper() {}\n",
+        "folder": "holds-a-function",
+        "placements": [
+          {
+            "module": "placed",
+            "targetFolder": "the_target",
+            "targetModule": "placed",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod placed;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [
+          {
+            "line": 3,
+            "text": "pub fn helper() {}",
+            "block": [],
+            "reason": "code in the index",
+            "message": "The index of 'holds-a-function' holds the line 3 that this reading cannot split, because it is code in the index, which an index may not hold: pub fn helper() {}"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-unplaced-module",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub mod placed;\npub mod unplaced;\n",
+        "folder": "unplaced-module",
+        "placements": [
+          {
+            "module": "placed",
+            "targetFolder": "the_target",
+            "targetModule": "placed",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod placed;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [
+          {
+            "line": 2,
+            "text": "pub mod unplaced;",
+            "block": [],
+            "reason": "names no placed module",
+            "message": "The index of 'unplaced-module' holds the line 2 that this reading cannot split, because it names no placed module: pub mod unplaced;"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-unplaced-sidecar",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "/// The fixture's sidecar.\n#[cfg(test)]\n#[path = \"fixture_sidecar_tests.rs\"]\nmod fixture_sidecar_tests;\n",
+        "folder": "unplaced-sidecar",
+        "placements": [],
+        "preambles": []
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [
+          {
+            "line": 4,
+            "text": "mod fixture_sidecar_tests;",
+            "block": [
+              "/// The fixture's sidecar.",
+              "#[cfg(test)]",
+              "#[path = \"fixture_sidecar_tests.rs\"]"
+            ],
+            "reason": "names no placed module",
+            "message": "The index of 'unplaced-sidecar' holds the line 4 that this reading cannot split, because it names no placed module: mod fixture_sidecar_tests;"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-unclosed-use",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub use unclosed::{\n    A,\n",
+        "folder": "unclosed-use",
+        "placements": [],
+        "preambles": []
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [
+          {
+            "line": 1,
+            "text": "pub use unclosed::{\n    A,",
+            "block": [],
+            "reason": "cannot be read",
+            "message": "The index of 'unclosed-use' holds the line 1 that this reading cannot split, because it is a line this reading cannot read: pub use unclosed::{\n    A,"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-no-sentence",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first.rs`:\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // no-sentence/index.ts: one `export * from './file'` per module below.\n//! ```\n\npub mod first;\n",
+        "folder": "no-sentence",
+        "placements": [
+          {
+            "module": "first",
+            "targetFolder": "the_target",
+            "targetModule": "first",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": []
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first.rs`:\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // the_target/index.ts: one `export * from './file'` per module below.\n//! ```\npub mod first;\n",
+            "entries": 1,
+            "lines": 10,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [
+          {
+            "targetFolder": "the_target",
+            "because": "no preamble",
+            "message": "The target folder 'the_target' of 'no-sentence' receives material and the caller handed it no sentence for its top doc, so its index opens with the marker"
+          }
+        ],
+        "oldParagraph": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-receives-nothing",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub mod first;\n",
+        "folder": "receives-nothing",
+        "placements": [
+          {
+            "module": "first",
+            "targetFolder": "the_receiving_folder",
+            "targetModule": "first",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_receiving_folder",
+            "lines": [
+              "//! Holds what the_receiving_folder holds."
+            ]
+          },
+          {
+            "targetFolder": "the_empty_folder",
+            "lines": [
+              "//! Holds what the_empty_folder holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_receiving_folder",
+            "text": "//! Holds what the_receiving_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod first;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [
+          {
+            "targetFolder": "the_empty_folder",
+            "because": "receives no declared module",
+            "message": "The target folder 'the_empty_folder' of 'receives-nothing' receives no declared module, so it gets no index"
+          }
+        ],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-refused-use-item",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "use private_module::{\n    FirstName,\n    SecondName,\n};\n",
+        "folder": "refused-use-item",
+        "placements": [],
+        "preambles": []
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [
+          {
+            "line": 1,
+            "text": "use private_module::{\n    FirstName,\n    SecondName,\n};",
+            "block": [],
+            "reason": "code in the index",
+            "message": "The index of 'refused-use-item' holds the line 1 that this reading cannot split, because it is code in the index, which an index may not hold: use private_module::{\n    FirstName,\n    SecondName,\n};"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-refused-list-entry",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `unplaced_entry.rs`:\n//!   the entry's first continuation line,\n//!   and its second continuation line.\n",
+        "folder": "refused-list-entry",
+        "placements": [],
+        "preambles": []
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [
+          {
+            "line": 4,
+            "text": "//! - `unplaced_entry.rs`:\n//!   the entry's first continuation line,\n//!   and its second continuation line.",
+            "block": [],
+            "reason": "names no placed module",
+            "message": "The index of 'refused-list-entry' holds the line 4 that this reading cannot split, because it names no placed module: //! - `unplaced_entry.rs`:\n//!   the entry's first continuation line,\n//!   and its second continuation line."
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "ts-whole",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  The whole fixture's own words about its folder.\n//! Why:\n//!  Every kind of item stands in exactly one answered place.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `listed_module.rs`:\n//!   the module the list carries.\n//! - `unplaced_entry.rs`:\n//!   the entry whose file nothing places,\n//!   and its continuation line.\n//!\n//! A note after the list, which no new index carries.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // whole/index.ts: one `export * from './file'` per module below.\n//! ```\n\n/// The carried module's own doc line.\npub mod carried_module;\npub mod renamed_module;\npub mod reexported_module;\npub mod listed_module;\n\n/// The carried re-export's own doc line.\npub use reexported_module::carried_name;\n// The private item's own comment line.\nuse private_module::{\n    PrivateName,\n    OtherName,\n};\npub use unplaced_module::{\n    UnplacedName,\n    AnotherName,\n};\npub fn a_code_function() {\n    let a_code_local = 1;\n}\npub use unclosed_module::{\n    UnclosedName,",
+        "folder": "whole",
+        "placements": [
+          {
+            "module": "carried_module",
+            "targetFolder": "first_target",
+            "targetModule": "carried_module",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "renamed_module",
+            "targetFolder": "second_target",
+            "targetModule": "renamed_module_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "reexported_module",
+            "targetFolder": "first_target",
+            "targetModule": "reexported_module",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "listed_module",
+            "targetFolder": "second_target",
+            "targetModule": "listed_module",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "first_target",
+            "lines": [
+              "//! Holds what first_target holds."
+            ]
+          },
+          {
+            "targetFolder": "second_target",
+            "lines": [
+              "//! Holds what second_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "first_target",
+            "text": "//! Holds what first_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // first_target/index.ts: one `export * from './file'` per module below.\n//! ```\n/// The carried module's own doc line.\npub mod carried_module;\n\npub mod reexported_module;\n\n/// The carried re-export's own doc line.\npub use reexported_module::carried_name;\n",
+            "entries": 0,
+            "lines": 16,
+            "reexportedNames": [
+              "carried_name"
+            ]
+          },
+          {
+            "targetFolder": "second_target",
+            "text": "//! Holds what second_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `listed_module.rs`:\n//!   the module the list carries.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // second_target/index.ts: one `export * from './file'` per module below.\n//! ```\npub mod renamed_module_new;\n\npub mod listed_module;\n",
+            "entries": 1,
+            "lines": 15,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [
+          {
+            "line": 11,
+            "text": "//! - `unplaced_entry.rs`:\n//!   the entry whose file nothing places,\n//!   and its continuation line.",
+            "block": [],
+            "reason": "names no placed module",
+            "message": "The index of 'whole' holds the line 11 that this reading cannot split, because it names no placed module: //! - `unplaced_entry.rs`:\n//!   the entry whose file nothing places,\n//!   and its continuation line."
+          },
+          {
+            "line": 31,
+            "text": "use private_module::{\n    PrivateName,\n    OtherName,\n};",
+            "block": [
+              "// The private item's own comment line."
+            ],
+            "reason": "code in the index",
+            "message": "The index of 'whole' holds the line 31 that this reading cannot split, because it is code in the index, which an index may not hold: use private_module::{\n    PrivateName,\n    OtherName,\n};"
+          },
+          {
+            "line": 35,
+            "text": "pub use unplaced_module::{\n    UnplacedName,\n    AnotherName,\n};",
+            "block": [],
+            "reason": "names no placed module",
+            "message": "The index of 'whole' holds the line 35 that this reading cannot split, because it names no placed module: pub use unplaced_module::{\n    UnplacedName,\n    AnotherName,\n};"
+          },
+          {
+            "line": 39,
+            "text": "pub fn a_code_function() {",
+            "block": [],
+            "reason": "code in the index",
+            "message": "The index of 'whole' holds the line 39 that this reading cannot split, because it is code in the index, which an index may not hold: pub fn a_code_function() {"
+          },
+          {
+            "line": 40,
+            "text": "    let a_code_local = 1;",
+            "block": [],
+            "reason": "code in the index",
+            "message": "The index of 'whole' holds the line 40 that this reading cannot split, because it is code in the index, which an index may not hold:     let a_code_local = 1;"
+          },
+          {
+            "line": 41,
+            "text": "}",
+            "block": [],
+            "reason": "code in the index",
+            "message": "The index of 'whole' holds the line 41 that this reading cannot split, because it is code in the index, which an index may not hold: }"
+          },
+          {
+            "line": 42,
+            "text": "pub use unclosed_module::{\n    UnclosedName,",
+            "block": [],
+            "reason": "cannot be read",
+            "message": "The index of 'whole' holds the line 42 that this reading cannot split, because it is a line this reading cannot read: pub use unclosed_module::{\n    UnclosedName,"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  The whole fixture's own words about its folder.\n//! Why:\n//!  Every kind of item stands in exactly one answered place.",
+        "oldNoteAfterTheList": "//! A note after the list, which no new index carries."
+      }
+    },
+    {
+      "name": "extra-empty-text",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "",
+        "folder": "empty",
+        "placements": [],
+        "preambles": []
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-top-doc-only-no-marker",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  No marker here.\n//!\n//! - `a_folder/`\n//! - `loose.rs`:\n//!   a loose entry\n\npub mod a;\n",
+        "folder": "no-marker-with-list",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod a;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [
+          {
+            "line": 5,
+            "text": "//! - `loose.rs`:",
+            "block": [],
+            "reason": "cannot be read",
+            "message": "The index of 'no-marker-with-list' holds the line 5 that this reading cannot split, because it is a line this reading cannot read: //! - `loose.rs`:"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  No marker here.\n//!\n//! - `a_folder/`\n//! - `loose.rs`:\n//!   a loose entry",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-no-marker-at-all",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub mod a;\n",
+        "folder": "no-marker",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod a;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-typographic-fence",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  A fixture with the typographic fence.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a.rs`:\n//!   the module.\n//!\n//! In TS you’d write (pseudocode):\n//! ```ts\n//! // old/index.ts: one export per module below.\n//! ```\n\npub mod a;\n",
+        "folder": "old",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "new_folder",
+            "targetModule": "a_renamed",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "new_folder",
+            "lines": [
+              "//! Holds what new_folder holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "new_folder",
+            "text": "//! Holds what new_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a_renamed.rs`:\n//!   the module.\n//!\n//! In TS you’d write (pseudocode):\n//! ```ts\n//! // new_folder/index.ts: one export per module below.\n//! ```\npub mod a_renamed;\n",
+            "entries": 1,
+            "lines": 13,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  A fixture with the typographic fence.",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-marker-note-and-fence",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  A fixture with a note like the whole index.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a.rs`:\n//!   the module.\n//!\n//! A note line one.\n//! A note line two.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // noted/index.ts: one export.\n//! ```\n\npub mod a;\n",
+        "folder": "noted",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a.rs`:\n//!   the module.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // the_target/index.ts: one export.\n//! ```\npub mod a;\n",
+            "entries": 1,
+            "lines": 13,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  A fixture with a note like the whole index.",
+        "oldNoteAfterTheList": "//! A note line one.\n//! A note line two."
+      }
+    },
+    {
+      "name": "extra-orphan-comment-block",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub mod a;\n\n// trailing comment\n#![allow(dead_code)]\n",
+        "folder": "orphan-block",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod a;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [
+          {
+            "line": 3,
+            "text": "// trailing comment",
+            "block": [],
+            "reason": "cannot be read",
+            "message": "The index of 'orphan-block' holds the line 3 that this reading cannot split, because it is a line this reading cannot read: // trailing comment"
+          },
+          {
+            "line": 4,
+            "text": "#![allow(dead_code)]",
+            "block": [],
+            "reason": "cannot be read",
+            "message": "The index of 'orphan-block' holds the line 4 that this reading cannot split, because it is a line this reading cannot read: #![allow(dead_code)]"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-mod-visibility-and-comment",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub(crate) mod a; // trailing\npub(super)mod b;\nmod c; //x\npubuse d;\n",
+        "folder": "visibility",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "b",
+            "targetFolder": "the_target",
+            "targetModule": "b_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "c",
+            "targetFolder": "the_target",
+            "targetModule": "c_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub(crate) mod a_new; // trailing\n\npub(super)mod b_new;\n\nmod c_new; //x\n",
+            "entries": 0,
+            "lines": 9,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [
+          {
+            "line": 4,
+            "text": "pubuse d;",
+            "block": [],
+            "reason": "names no placed module",
+            "message": "The index of 'visibility' holds the line 4 that this reading cannot split, because it names no placed module: pubuse d;"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-path-module-renamed",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "/// Doc.\n#[path = \"old_file.rs\"]\npub mod old_mod;\n",
+        "folder": "path-module",
+        "placements": [
+          {
+            "module": "old_mod",
+            "targetFolder": "the_target",
+            "targetModule": "new_mod",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n/// Doc.\n#[path = \"new_mod.rs\"]\npub mod old_mod;\n",
+            "entries": 0,
+            "lines": 7,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-unclosed-use-with-block",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "// doc\n#[cfg(test)]\npub use unclosed::{\n    A,",
+        "folder": "unclosed-block",
+        "placements": [],
+        "preambles": []
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [
+          {
+            "line": 3,
+            "text": "pub use unclosed::{\n    A,",
+            "block": [
+              "// doc",
+              "#[cfg(test)]"
+            ],
+            "reason": "cannot be read",
+            "message": "The index of 'unclosed-block' holds the line 3 that this reading cannot split, because it is a line this reading cannot read: pub use unclosed::{\n    A,"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-private-use-with-block",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "/// Private re-export.\n#[cfg(test)]\nuse private_module::{\n    FirstName,\n};\n",
+        "folder": "private-block",
+        "placements": [],
+        "preambles": []
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [
+          {
+            "line": 3,
+            "text": "use private_module::{\n    FirstName,\n};",
+            "block": [
+              "/// Private re-export.",
+              "#[cfg(test)]"
+            ],
+            "reason": "code in the index",
+            "message": "The index of 'private-block' holds the line 3 that this reading cannot split, because it is code in the index, which an index may not hold: use private_module::{\n    FirstName,\n};"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-list-entry-no-backticks",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - no backticks here\n",
+        "folder": "no-backticks",
+        "placements": [],
+        "preambles": []
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [
+          {
+            "line": 4,
+            "text": "//! - no backticks here",
+            "block": [],
+            "reason": "cannot be read",
+            "message": "The index of 'no-backticks' holds the line 4 that this reading cannot split, because it is a line this reading cannot read: //! - no backticks here"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-short-list-entry-name",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `x`:\n",
+        "folder": "short-entry",
+        "placements": [],
+        "preambles": []
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [
+          {
+            "line": 4,
+            "text": "//! - `x`:",
+            "block": [],
+            "reason": "names no placed module",
+            "message": "The index of 'short-entry' holds the line 4 that this reading cannot split, because it names no placed module: //! - `x`:"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-use-alias-and-self",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub use module_placed::{self, A as B, C, path::D};\n",
+        "folder": "aliases",
+        "placements": [
+          {
+            "module": "module_placed",
+            "targetFolder": "the_target",
+            "targetModule": "m2",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub use m2::{self, A as B, C, path::D};\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": [
+              "module_placed",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-use-absolute-multiline-foreign",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub use crate::another_folder::some_module::{\n    Item,\n};\n",
+        "folder": "foreign-multiline",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "a_folder",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "b",
+            "targetFolder": "b_folder",
+            "targetModule": "b",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "a_folder",
+            "lines": [
+              "//! Holds what a_folder holds."
+            ]
+          },
+          {
+            "targetFolder": "b_folder",
+            "lines": [
+              "//! Holds what b_folder holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "a_folder",
+            "text": "//! Holds what a_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub use crate::another_folder::some_module::{\n    Item,\n};\n",
+            "entries": 0,
+            "lines": 7,
+            "reexportedNames": []
+          },
+          {
+            "targetFolder": "b_folder",
+            "text": "//! Holds what b_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub use crate::another_folder::some_module::{\n    Item,\n};\n",
+            "entries": 0,
+            "lines": 7,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-absolute-use-own-folder-nested",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub use crate::outer::inner::module_placed::{A, B};\n",
+        "folder": "outer/inner",
+        "placements": [
+          {
+            "module": "module_placed",
+            "targetFolder": "the_target",
+            "targetModule": "m2",
+            "modulePath": "shelf::the_target",
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub use crate::shelf::the_target::module_placed::{A, B};\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": [
+              "A",
+              "B"
+            ]
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-preambles-multiple-and-empty",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub mod a;\npub mod b;\n",
+        "folder": "multi-preambles",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "t1",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "b",
+            "targetFolder": "t2",
+            "targetModule": "b",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "t1",
+            "lines": []
+          },
+          {
+            "targetFolder": "t2",
+            "lines": [
+              "//! Holds what t2 holds."
+            ]
+          },
+          {
+            "targetFolder": "t3",
+            "lines": [
+              "//! Holds what t3 holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "t1",
+            "text": "//! Files in this folder,\n//! each using only files listed before it:\npub mod a;\n",
+            "entries": 0,
+            "lines": 3,
+            "reexportedNames": []
+          },
+          {
+            "targetFolder": "t2",
+            "text": "//! Holds what t2 holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod b;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [
+          {
+            "targetFolder": "t1",
+            "because": "no preamble",
+            "message": "The target folder 't1' of 'multi-preambles' receives material and the caller handed it no sentence for its top doc, so its index opens with the marker"
+          },
+          {
+            "targetFolder": "t3",
+            "because": "receives no declared module",
+            "message": "The target folder 't3' of 'multi-preambles' receives no declared module, so it gets no index"
+          }
+        ],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-folder-mod-only",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a_folder/`\n\npub mod a_folder;\n",
+        "folder": "folder-mod-only",
+        "placements": [
+          {
+            "module": "a_folder",
+            "targetFolder": "the_target",
+            "targetModule": "a_folder",
+            "modulePath": null,
+            "aFolderOfItsOwn": true
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [],
+        "reportedTargetFolders": [
+          {
+            "targetFolder": "the_target",
+            "because": "receives no declared module",
+            "message": "The target folder 'the_target' of 'folder-mod-only' receives no declared module, so it gets no index"
+          }
+        ],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-foreign-use-no-targets",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub use crate::another_folder::some_module::Item;\n",
+        "folder": "no-placements",
+        "placements": [],
+        "preambles": []
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [
+          {
+            "line": 1,
+            "text": "pub use crate::another_folder::some_module::Item;",
+            "block": [],
+            "reason": "names no placed module",
+            "message": "The index of 'no-placements' holds the line 1 that this reading cannot split, because it names no placed module: pub use crate::another_folder::some_module::Item;"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-no-marker-folder-entry-skipped",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! - `a_folder/`\n//! - `z_file.rs`: words\n\npub mod a;\n",
+        "folder": "no-marker-entries",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod a;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [
+          {
+            "line": 2,
+            "text": "//! - `z_file.rs`: words",
+            "block": [],
+            "reason": "cannot be read",
+            "message": "The index of 'no-marker-entries' holds the line 2 that this reading cannot split, because it is a line this reading cannot read: //! - `z_file.rs`: words"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! - `a_folder/`\n//! - `z_file.rs`: words",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-reexported-items",
+      "operation": "reexportedItemsOf",
+      "input": {
+        "text": "pub use m::{A, B as C, self};\npub use crate::x::y;\npub use lonely;\npub use outer::inner::Item as Renamed;\n"
+      },
+      "expected": [
+        {
+          "module": "m",
+          "names": [
+            "A",
+            "C",
+            "m"
+          ]
+        },
+        {
+          "module": "crate",
+          "names": [
+            "y"
+          ]
+        },
+        {
+          "module": "outer",
+          "names": [
+            "Renamed"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "extra-parse-whole",
+      "operation": "parseOldIndex",
+      "input": {
+        "text": "//! What:\n//!  The whole fixture's own words about its folder.\n//! Why:\n//!  Every kind of item stands in exactly one answered place.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `listed_module.rs`:\n//!   the module the list carries.\n//! - `unplaced_entry.rs`:\n//!   the entry whose file nothing places,\n//!   and its continuation line.\n//!\n//! A note after the list, which no new index carries.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // whole/index.ts: one `export * from './file'` per module below.\n//! ```\n\n/// The carried module's own doc line.\npub mod carried_module;\npub mod renamed_module;\npub mod reexported_module;\npub mod listed_module;\n\n/// The carried re-export's own doc line.\npub use reexported_module::carried_name;\n// The private item's own comment line.\nuse private_module::{\n    PrivateName,\n    OtherName,\n};\npub use unplaced_module::{\n    UnplacedName,\n    AnotherName,\n};\npub fn a_code_function() {\n    let a_code_local = 1;\n}\npub use unclosed_module::{\n    UnclosedName,"
+      },
+      "expected": {
+        "paragraph": [
+          "//! What:",
+          "//!  The whole fixture's own words about its folder.",
+          "//! Why:",
+          "//!  Every kind of item stands in exactly one answered place."
+        ],
+        "noteAfterTheList": [
+          "//! A note after the list, which no new index carries."
+        ],
+        "fence": [
+          "//! In TS you'd write (pseudocode):",
+          "//! ```ts",
+          "//! // whole/index.ts: one `export * from './file'` per module below.",
+          "//! ```"
+        ],
+        "entries": [
+          {
+            "line": 9,
+            "lines": [
+              "//! - `listed_module.rs`:",
+              "//!   the module the list carries."
+            ],
+            "file": "listed_module.rs"
+          },
+          {
+            "line": 11,
+            "lines": [
+              "//! - `unplaced_entry.rs`:",
+              "//!   the entry whose file nothing places,",
+              "//!   and its continuation line."
+            ],
+            "file": "unplaced_entry.rs"
+          }
+        ],
+        "items": [
+          {
+            "kind": "mod",
+            "line": 23,
+            "declaration": "pub mod carried_module;",
+            "block": [
+              "/// The carried module's own doc line."
+            ],
+            "name": "carried_module"
+          },
+          {
+            "kind": "mod",
+            "line": 24,
+            "declaration": "pub mod renamed_module;",
+            "block": [],
+            "name": "renamed_module"
+          },
+          {
+            "kind": "mod",
+            "line": 25,
+            "declaration": "pub mod reexported_module;",
+            "block": [],
+            "name": "reexported_module"
+          },
+          {
+            "kind": "mod",
+            "line": 26,
+            "declaration": "pub mod listed_module;",
+            "block": [],
+            "name": "listed_module"
+          },
+          {
+            "kind": "use",
+            "line": 29,
+            "block": [
+              "/// The carried re-export's own doc line."
+            ],
+            "lines": [
+              "pub use reexported_module::carried_name;"
+            ],
+            "module": "reexported_module"
+          },
+          {
+            "kind": "use",
+            "line": 35,
+            "block": [],
+            "lines": [
+              "pub use unplaced_module::{",
+              "    UnplacedName,",
+              "    AnotherName,",
+              "};"
+            ],
+            "module": "unplaced_module"
+          }
+        ],
+        "findings": [
+          {
+            "line": 31,
+            "text": "use private_module::{\n    PrivateName,\n    OtherName,\n};",
+            "block": [
+              "// The private item's own comment line."
+            ],
+            "reason": "code in the index"
+          },
+          {
+            "line": 39,
+            "text": "pub fn a_code_function() {",
+            "block": [],
+            "reason": "code in the index"
+          },
+          {
+            "line": 40,
+            "text": "    let a_code_local = 1;",
+            "block": [],
+            "reason": "code in the index"
+          },
+          {
+            "line": 41,
+            "text": "}",
+            "block": [],
+            "reason": "code in the index"
+          },
+          {
+            "line": 42,
+            "text": "pub use unclosed_module::{\n    UnclosedName,",
+            "block": [],
+            "reason": "cannot be read"
+          }
+        ]
+      }
+    },
+    {
+      "name": "extra-parse-empty",
+      "operation": "parseOldIndex",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "paragraph": [],
+        "noteAfterTheList": [],
+        "fence": [],
+        "entries": [],
+        "items": [],
+        "findings": []
+      }
+    },
+    {
+      "name": "extra-parse-unclosed-use",
+      "operation": "parseOldIndex",
+      "input": {
+        "text": "// doc\npub mod a;\npub use unclosed::{\n    A,"
+      },
+      "expected": {
+        "paragraph": [],
+        "noteAfterTheList": [],
+        "fence": [],
+        "entries": [],
+        "items": [
+          {
+            "kind": "mod",
+            "line": 2,
+            "declaration": "pub mod a;",
+            "block": [
+              "// doc"
+            ],
+            "name": "a"
+          }
+        ],
+        "findings": [
+          {
+            "line": 3,
+            "text": "pub use unclosed::{\n    A,",
+            "block": [],
+            "reason": "cannot be read"
+          }
+        ]
+      }
+    },
+    {
+      "name": "extra-topdoc-no-fence",
+      "operation": "theTopDocWithoutTheList",
+      "input": {
+        "text": "//! What:\n//!  A folder with no fence.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a.rs`:\n\npub mod a;\n"
+      },
+      "expected": "//! What:\n//!  A folder with no fence."
+    },
+    {
+      "name": "extra-path-entry",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `sidecar_tests.rs`:\n\n#[path = \"sidecar_tests.rs\"]\nmod tests;\n",
+        "folder": "path-entry",
+        "placements": [
+          {
+            "module": "tests",
+            "targetFolder": "the_target",
+            "targetModule": "tests_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `tests_new.rs`:\n#[path = \"tests_new.rs\"]\nmod tests;\n",
+            "entries": 1,
+            "lines": 8,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-entry-own-fallback",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `foo.rs`:\n\npub mod bar;\n",
+        "folder": "own-fallback",
+        "placements": [
+          {
+            "module": "foo",
+            "targetFolder": "the_target",
+            "targetModule": "foo_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `foo_new.rs`:\n",
+            "entries": 1,
+            "lines": 6,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [
+          {
+            "line": 11,
+            "text": "pub mod bar;",
+            "block": [],
+            "reason": "names no placed module",
+            "message": "The index of 'own-fallback' holds the line 11 that this reading cannot split, because it names no placed module: pub mod bar;"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-entry-declared-missing-own-fallback",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `foo.rs`:\n\n#[path = \"foo.rs\"]\npub mod declared;\n",
+        "folder": "declared-missing-own-fallback",
+        "placements": [
+          {
+            "module": "foo",
+            "targetFolder": "the_target",
+            "targetModule": "foo_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `foo_new.rs`:\n",
+            "entries": 1,
+            "lines": 6,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [
+          {
+            "line": 12,
+            "text": "pub mod declared;",
+            "block": [
+              "#[path = \"foo.rs\"]"
+            ],
+            "reason": "names no placed module",
+            "message": "The index of 'declared-missing-own-fallback' holds the line 12 that this reading cannot split, because it names no placed module: pub mod declared;"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-nested-folder-fence",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a.rs`:\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // inner/index.ts: one `export * from './file'` per module below.\n//! ```\n\npub mod a;\n",
+        "folder": "outer/inner",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a.rs`:\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // the_target/index.ts: one `export * from './file'` per module below.\n//! ```\npub mod a;\n",
+            "entries": 1,
+            "lines": 12,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-preamble-empty-string-line",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub mod a;\n",
+        "folder": "empty-string-preamble",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "t1",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "t1",
+            "lines": [
+              ""
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "t1",
+            "text": "\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod a;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-folder-sort-order",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub mod a;\npub mod b;\npub mod c;\npub mod d;\n",
+        "folder": "sort-order",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "b_folder",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "b",
+            "targetFolder": "A_folder",
+            "targetModule": "b",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "c",
+            "targetFolder": "a_folder",
+            "targetModule": "c",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "d",
+            "targetFolder": "Z_folder",
+            "targetModule": "d",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "b_folder",
+            "lines": [
+              "//! Holds what b_folder holds."
+            ]
+          },
+          {
+            "targetFolder": "A_folder",
+            "lines": [
+              "//! Holds what A_folder holds."
+            ]
+          },
+          {
+            "targetFolder": "a_folder",
+            "lines": [
+              "//! Holds what a_folder holds."
+            ]
+          },
+          {
+            "targetFolder": "Z_folder",
+            "lines": [
+              "//! Holds what Z_folder holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "A_folder",
+            "text": "//! Holds what A_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod b;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          },
+          {
+            "targetFolder": "Z_folder",
+            "text": "//! Holds what Z_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod d;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          },
+          {
+            "targetFolder": "a_folder",
+            "text": "//! Holds what a_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod c;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          },
+          {
+            "targetFolder": "b_folder",
+            "text": "//! Holds what b_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod a;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-use-single-alias",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub use m::A as B;\n",
+        "folder": "single-alias",
+        "placements": [
+          {
+            "module": "m",
+            "targetFolder": "the_target",
+            "targetModule": "m2",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub use m2::A as B;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": [
+              "B"
+            ]
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-use-glob",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub use m::*;\n",
+        "folder": "glob-use",
+        "placements": [
+          {
+            "module": "m",
+            "targetFolder": "the_target",
+            "targetModule": "m2",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub use m2::*;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-pub-crate-foreign-absolute",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub(crate) use crate::another::Item;\n",
+        "folder": "pub-crate-foreign",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [
+          {
+            "line": 1,
+            "text": "pub(crate) use crate::another::Item;",
+            "block": [],
+            "reason": "names no placed module",
+            "message": "The index of 'pub-crate-foreign' holds the line 1 that this reading cannot split, because it names no placed module: pub(crate) use crate::another::Item;"
+          }
+        ],
+        "reportedTargetFolders": [
+          {
+            "targetFolder": "the_target",
+            "because": "receives no declared module",
+            "message": "The target folder 'the_target' of 'pub-crate-foreign' receives no declared module, so it gets no index"
+          }
+        ],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-use-before-mod-order",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub use a::Thing;\npub mod a;\npub use b::{\n    X,\n};\npub mod b;\n",
+        "folder": "mod-before-use",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "b",
+            "targetFolder": "the_target",
+            "targetModule": "b",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod a;\n\npub mod b;\n\npub use a::Thing;\n\npub use b::{\n    X,\n};\n",
+            "entries": 0,
+            "lines": 13,
+            "reexportedNames": [
+              "Thing",
+              "X"
+            ]
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-placed-module-from-continuation-comment",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub use unplaced::{ // use fake::Thing\n    A,\n};\n",
+        "folder": "continuation-comment",
+        "placements": [
+          {
+            "module": "fake",
+            "targetFolder": "the_target",
+            "targetModule": "fake",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [
+          {
+            "line": 1,
+            "text": "pub use unplaced::{ // use fake::Thing\n    A,\n};",
+            "block": [],
+            "reason": "names no placed module",
+            "message": "The index of 'continuation-comment' holds the line 1 that this reading cannot split, because it names no placed module: pub use unplaced::{ // use fake::Thing\n    A,\n};"
+          }
+        ],
+        "reportedTargetFolders": [
+          {
+            "targetFolder": "the_target",
+            "because": "receives no declared module",
+            "message": "The target folder 'the_target' of 'continuation-comment' receives no declared module, so it gets no index"
+          }
+        ],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-orphan-attribute-line-not-inner",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "pub mod a;\n// doc then blank\n\n/// docs above code\npub fn f() {}\n#!notanattribute\n",
+        "folder": "body-predicates",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod a;\n",
+            "entries": 0,
+            "lines": 5,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [
+          {
+            "line": 5,
+            "text": "pub fn f() {}",
+            "block": [
+              "/// docs above code"
+            ],
+            "reason": "code in the index",
+            "message": "The index of 'body-predicates' holds the line 5 that this reading cannot split, because it is code in the index, which an index may not hold: pub fn f() {}"
+          },
+          {
+            "line": 6,
+            "text": "#!notanattribute",
+            "block": [],
+            "reason": "code in the index",
+            "message": "The index of 'body-predicates' holds the line 6 that this reading cannot split, because it is code in the index, which an index may not hold: #!notanattribute"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-block-doc-on-code-and-use",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "/// docs above code\n#[cfg(test)]\npub fn f() {}\n/// docs above private use\nuse hidden::A;\n",
+        "folder": "blocks-on-findings",
+        "placements": [],
+        "preambles": []
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [
+          {
+            "line": 3,
+            "text": "pub fn f() {}",
+            "block": [
+              "/// docs above code",
+              "#[cfg(test)]"
+            ],
+            "reason": "code in the index",
+            "message": "The index of 'blocks-on-findings' holds the line 3 that this reading cannot split, because it is code in the index, which an index may not hold: pub fn f() {}"
+          },
+          {
+            "line": 5,
+            "text": "use hidden::A;",
+            "block": [
+              "/// docs above private use"
+            ],
+            "reason": "code in the index",
+            "message": "The index of 'blocks-on-findings' holds the line 5 that this reading cannot split, because it is code in the index, which an index may not hold: use hidden::A;"
+          }
+        ],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-single-line-marker",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! Files in this folder, each using only files listed before it:\n//!\n//! - `a.rs`:\n\npub mod a;\n",
+        "folder": "single-line-marker",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a.rs`:\npub mod a;\n",
+            "entries": 1,
+            "lines": 7,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-no-marker-with-fence",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  Old text.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // old/index.ts: x\n//! ```\n\npub mod a;\n",
+        "folder": "old",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [
+          {
+            "targetFolder": "the_target",
+            "text": "//! Holds what the_target holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // the_target/index.ts: x\n//! ```\npub mod a;\n",
+            "entries": 0,
+            "lines": 10,
+            "reexportedNames": []
+          }
+        ],
+        "unsplit": [],
+        "reportedTargetFolders": [],
+        "oldParagraph": "//! What:\n//!  Old text.",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-topdoc-only-no-body",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! What:\n//!  Only doc.\n",
+        "folder": "doc-only",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "the_target",
+            "targetModule": "a",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [],
+        "reportedTargetFolders": [
+          {
+            "targetFolder": "the_target",
+            "because": "receives no declared module",
+            "message": "The target folder 'the_target' of 'doc-only' receives no declared module, so it gets no index"
+          }
+        ],
+        "oldParagraph": "//! What:\n//!  Only doc.",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "extra-folder-entry-continuation-dropped",
+      "operation": "oneIndexPerTargetFolder",
+      "input": {
+        "text": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a_folder/`:\n//!   the folder child continuation.\n\npub mod a_folder;\n",
+        "folder": "folder-continuation",
+        "placements": [
+          {
+            "module": "a_folder",
+            "targetFolder": "the_target",
+            "targetModule": "a_folder",
+            "modulePath": null,
+            "aFolderOfItsOwn": true
+          }
+        ],
+        "preambles": [
+          {
+            "targetFolder": "the_target",
+            "lines": [
+              "//! Holds what the_target holds."
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "indexes": [],
+        "unsplit": [],
+        "reportedTargetFolders": [
+          {
+            "targetFolder": "the_target",
+            "because": "receives no declared module",
+            "message": "The target folder 'the_target' of 'folder-continuation' receives no declared module, so it gets no index"
+          }
+        ],
+        "oldParagraph": "",
+        "oldNoteAfterTheList": ""
+      }
+    },
+    {
+      "name": "linesOf-0",
+      "operation": "linesOf",
+      "input": {
+        "text": ""
+      },
+      "expected": []
+    },
+    {
+      "name": "linesOf-1",
+      "operation": "linesOf",
+      "input": {
+        "text": "a"
+      },
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "name": "linesOf-2",
+      "operation": "linesOf",
+      "input": {
+        "text": "a\n"
+      },
+      "expected": [
+        "a"
+      ]
+    },
+    {
+      "name": "linesOf-3",
+      "operation": "linesOf",
+      "input": {
+        "text": "a\nb\n"
+      },
+      "expected": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "linesOf-4",
+      "operation": "linesOf",
+      "input": {
+        "text": "a\n\n"
+      },
+      "expected": [
+        "a",
+        ""
+      ]
+    },
+    {
+      "name": "linesOf-5",
+      "operation": "linesOf",
+      "input": {
+        "text": "\n"
+      },
+      "expected": [
+        ""
+      ]
+    },
+    {
+      "name": "linesOf-6",
+      "operation": "linesOf",
+      "input": {
+        "text": "a\nb"
+      },
+      "expected": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "paragraphsOf-0",
+      "operation": "paragraphsOf",
+      "input": {
+        "lines": [
+          "//! a",
+          "//! b",
+          "//!",
+          "//! c",
+          "body"
+        ],
+        "from": 0,
+        "to": 4
+      },
+      "expected": [
+        {
+          "start": 0,
+          "end": 2
+        },
+        {
+          "start": 3,
+          "end": 4
+        }
+      ]
+    },
+    {
+      "name": "paragraphsOf-1",
+      "operation": "paragraphsOf",
+      "input": {
+        "lines": [
+          "//! a",
+          "//!",
+          "//! b"
+        ],
+        "from": 0,
+        "to": 3
+      },
+      "expected": [
+        {
+          "start": 0,
+          "end": 1
+        },
+        {
+          "start": 2,
+          "end": 3
+        }
+      ]
+    },
+    {
+      "name": "paragraphsOf-2",
+      "operation": "paragraphsOf",
+      "input": {
+        "lines": [
+          "//! a",
+          "//!   ",
+          "//! b"
+        ],
+        "from": 0,
+        "to": 3
+      },
+      "expected": [
+        {
+          "start": 0,
+          "end": 1
+        },
+        {
+          "start": 2,
+          "end": 3
+        }
+      ]
+    },
+    {
+      "name": "paragraphsOf-3",
+      "operation": "paragraphsOf",
+      "input": {
+        "lines": [
+          "//! a",
+          "//! b",
+          "//!",
+          "//! c"
+        ],
+        "from": 2,
+        "to": 4
+      },
+      "expected": [
+        {
+          "start": 3,
+          "end": 4
+        }
+      ]
+    },
+    {
+      "name": "readBody-0",
+      "operation": "readBody",
+      "input": {
+        "lines": [
+          "body",
+          "/// doc",
+          "pub mod a;",
+          "",
+          "pub fn x() {}"
+        ],
+        "from": 0
+      },
+      "expected": {
+        "items": [
+          {
+            "kind": "mod",
+            "line": 3,
+            "declaration": "pub mod a;",
+            "block": [
+              "/// doc"
+            ],
+            "name": "a"
+          }
+        ],
+        "findings": [
+          {
+            "line": 1,
+            "text": "body",
+            "block": [],
+            "reason": "code in the index"
+          },
+          {
+            "line": 5,
+            "text": "pub fn x() {}",
+            "block": [],
+            "reason": "code in the index"
+          }
+        ]
+      }
+    },
+    {
+      "name": "readBody-1",
+      "operation": "readBody",
+      "input": {
+        "lines": [
+          "head",
+          "// block",
+          "",
+          "pub mod a;"
+        ],
+        "from": 0
+      },
+      "expected": {
+        "items": [
+          {
+            "kind": "mod",
+            "line": 4,
+            "declaration": "pub mod a;",
+            "block": [],
+            "name": "a"
+          }
+        ],
+        "findings": [
+          {
+            "line": 1,
+            "text": "head",
+            "block": [],
+            "reason": "code in the index"
+          }
+        ]
+      }
+    },
+    {
+      "name": "readBody-2",
+      "operation": "readBody",
+      "input": {
+        "lines": [
+          "head",
+          "/// dangling",
+          "#[cfg(test)]"
+        ],
+        "from": 0
+      },
+      "expected": {
+        "items": [],
+        "findings": [
+          {
+            "line": 1,
+            "text": "head",
+            "block": [],
+            "reason": "code in the index"
+          },
+          {
+            "line": 2,
+            "text": "/// dangling",
+            "block": [],
+            "reason": "cannot be read"
+          },
+          {
+            "line": 3,
+            "text": "#[cfg(test)]",
+            "block": [],
+            "reason": "cannot be read"
+          }
+        ]
+      }
+    },
+    {
+      "name": "readBody-3",
+      "operation": "readBody",
+      "input": {
+        "lines": [
+          "head",
+          "pub use m::{",
+          "    A,",
+          "};",
+          "tail"
+        ],
+        "from": 1
+      },
+      "expected": {
+        "items": [
+          {
+            "kind": "use",
+            "line": 2,
+            "block": [],
+            "lines": [
+              "pub use m::{",
+              "    A,",
+              "};"
+            ],
+            "module": "m"
+          }
+        ],
+        "findings": [
+          {
+            "line": 5,
+            "text": "tail",
+            "block": [],
+            "reason": "code in the index"
+          }
+        ]
+      }
+    },
+    {
+      "name": "modDeclarationOf-0",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "pub mod index_lock;"
+      },
+      "expected": "index_lock"
+    },
+    {
+      "name": "modDeclarationOf-1",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "pub(crate) mod a;"
+      },
+      "expected": "a"
+    },
+    {
+      "name": "modDeclarationOf-2",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "pub (super) mod a;"
+      },
+      "expected": "a"
+    },
+    {
+      "name": "modDeclarationOf-3",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "pub(crate)mod a;"
+      },
+      "expected": "a"
+    },
+    {
+      "name": "modDeclarationOf-4",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "mod a; // c"
+      },
+      "expected": "a"
+    },
+    {
+      "name": "modDeclarationOf-5",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "mod a;//c"
+      },
+      "expected": "a"
+    },
+    {
+      "name": "modDeclarationOf-6",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "mod a; /* c */"
+      },
+      "expected": ""
+    },
+    {
+      "name": "modDeclarationOf-7",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "mod a"
+      },
+      "expected": ""
+    },
+    {
+      "name": "modDeclarationOf-8",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "mod;"
+      },
+      "expected": ""
+    },
+    {
+      "name": "modDeclarationOf-9",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "public mod a;"
+      },
+      "expected": ""
+    },
+    {
+      "name": "modDeclarationOf-10",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "modulex;"
+      },
+      "expected": ""
+    },
+    {
+      "name": "modDeclarationOf-11",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "pub mod _a1;"
+      },
+      "expected": "_a1"
+    },
+    {
+      "name": "modDeclarationOf-12",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "  mod   a  ;  // hi"
+      },
+      "expected": "a"
+    },
+    {
+      "name": "modDeclarationOf-13",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "pub\tmod\ta;"
+      },
+      "expected": "a"
+    },
+    {
+      "name": "modDeclarationOf-14",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "mod a;é"
+      },
+      "expected": ""
+    },
+    {
+      "name": "modDeclarationOf-15",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "mod a; //"
+      },
+      "expected": "a"
+    },
+    {
+      "name": "modDeclarationOf-16",
+      "operation": "modDeclarationOf",
+      "input": {
+        "line": "mod (a);"
+      },
+      "expected": ""
+    },
+    {
+      "name": "useLineOf-0",
+      "operation": "useLineOf",
+      "input": {
+        "line": "pub use a::B;"
+      },
+      "expected": {
+        "isUse": true,
+        "isPublic": true,
+        "module": "a"
+      }
+    },
+    {
+      "name": "useLineOf-1",
+      "operation": "useLineOf",
+      "input": {
+        "line": "use a::B;"
+      },
+      "expected": {
+        "isUse": true,
+        "isPublic": false,
+        "module": "a"
+      }
+    },
+    {
+      "name": "useLineOf-2",
+      "operation": "useLineOf",
+      "input": {
+        "line": "pub(crate) use a::B;"
+      },
+      "expected": {
+        "isUse": true,
+        "isPublic": true,
+        "module": "a"
+      }
+    },
+    {
+      "name": "useLineOf-3",
+      "operation": "useLineOf",
+      "input": {
+        "line": "pub (crate) use a::B;"
+      },
+      "expected": {
+        "isUse": true,
+        "isPublic": true,
+        "module": "a"
+      }
+    },
+    {
+      "name": "useLineOf-4",
+      "operation": "useLineOf",
+      "input": {
+        "line": "pub(crate)use a::B;"
+      },
+      "expected": {
+        "isUse": true,
+        "isPublic": true,
+        "module": "a"
+      }
+    },
+    {
+      "name": "useLineOf-5",
+      "operation": "useLineOf",
+      "input": {
+        "line": "pub use"
+      },
+      "expected": {
+        "isUse": true,
+        "isPublic": true,
+        "module": ""
+      }
+    },
+    {
+      "name": "useLineOf-6",
+      "operation": "useLineOf",
+      "input": {
+        "line": "use"
+      },
+      "expected": {
+        "isUse": true,
+        "isPublic": false,
+        "module": ""
+      }
+    },
+    {
+      "name": "useLineOf-7",
+      "operation": "useLineOf",
+      "input": {
+        "line": "useful;"
+      },
+      "expected": {
+        "isUse": false,
+        "isPublic": false,
+        "module": ""
+      }
+    },
+    {
+      "name": "useLineOf-8",
+      "operation": "useLineOf",
+      "input": {
+        "line": "pub use::{a};"
+      },
+      "expected": {
+        "isUse": false,
+        "isPublic": false,
+        "module": ""
+      }
+    },
+    {
+      "name": "useLineOf-9",
+      "operation": "useLineOf",
+      "input": {
+        "line": "use\ta::B;"
+      },
+      "expected": {
+        "isUse": true,
+        "isPublic": false,
+        "module": "a"
+      }
+    },
+    {
+      "name": "useLineOf-10",
+      "operation": "useLineOf",
+      "input": {
+        "line": "pub use a;"
+      },
+      "expected": {
+        "isUse": true,
+        "isPublic": true,
+        "module": "a"
+      }
+    },
+    {
+      "name": "useLineOf-11",
+      "operation": "useLineOf",
+      "input": {
+        "line": "pub(self) use a;"
+      },
+      "expected": {
+        "isUse": true,
+        "isPublic": true,
+        "module": "a"
+      }
+    },
+    {
+      "name": "useLineOf-12",
+      "operation": "useLineOf",
+      "input": {
+        "line": "pub use;"
+      },
+      "expected": {
+        "isUse": false,
+        "isPublic": false,
+        "module": ""
+      }
+    },
+    {
+      "name": "useLineOf-13",
+      "operation": "useLineOf",
+      "input": {
+        "line": "pub use  "
+      },
+      "expected": {
+        "isUse": true,
+        "isPublic": true,
+        "module": ""
+      }
+    },
+    {
+      "name": "useLineOf-14",
+      "operation": "useLineOf",
+      "input": {
+        "line": "use;"
+      },
+      "expected": {
+        "isUse": false,
+        "isPublic": false,
+        "module": ""
+      }
+    },
+    {
+      "name": "useLineOf-15",
+      "operation": "useLineOf",
+      "input": {
+        "line": " public use a;"
+      },
+      "expected": {
+        "isUse": false,
+        "isPublic": false,
+        "module": ""
+      }
+    },
+    {
+      "name": "readUseItem-0",
+      "operation": "readUseItem",
+      "input": {
+        "lines": [
+          "pub use a::B;"
+        ],
+        "from": 0
+      },
+      "expected": {
+        "kind": "closed",
+        "lines": [
+          "pub use a::B;"
+        ],
+        "end": 1
+      }
+    },
+    {
+      "name": "readUseItem-1",
+      "operation": "readUseItem",
+      "input": {
+        "lines": [
+          "pub use a::{",
+          "    X,",
+          "};"
+        ],
+        "from": 0
+      },
+      "expected": {
+        "kind": "closed",
+        "lines": [
+          "pub use a::{",
+          "    X,",
+          "};"
+        ],
+        "end": 3
+      }
+    },
+    {
+      "name": "readUseItem-2",
+      "operation": "readUseItem",
+      "input": {
+        "lines": [
+          "pub use a::{",
+          "    X,"
+        ],
+        "from": 0
+      },
+      "expected": {
+        "kind": "unclosed",
+        "lines": [
+          "pub use a::{",
+          "    X,"
+        ]
+      }
+    },
+    {
+      "name": "readUseItem-3",
+      "operation": "readUseItem",
+      "input": {
+        "lines": [
+          "pub use a::{",
+          "    X,",
+          "}"
+        ],
+        "from": 0
+      },
+      "expected": {
+        "kind": "unclosed",
+        "lines": [
+          "pub use a::{",
+          "    X,",
+          "}"
+        ]
+      }
+    },
+    {
+      "name": "readUseItem-4",
+      "operation": "readUseItem",
+      "input": {
+        "lines": [
+          "skip",
+          "pub use a::{",
+          "    X,",
+          "};",
+          "tail"
+        ],
+        "from": 1
+      },
+      "expected": {
+        "kind": "closed",
+        "lines": [
+          "pub use a::{",
+          "    X,",
+          "};"
+        ],
+        "end": 4
+      }
+    },
+    {
+      "name": "readUseItem-5",
+      "operation": "readUseItem",
+      "input": {
+        "lines": [
+          "pub use a::{ // { tricky",
+          "    X,",
+          "};"
+        ],
+        "from": 0
+      },
+      "expected": {
+        "kind": "unclosed",
+        "lines": [
+          "pub use a::{ // { tricky",
+          "    X,",
+          "};"
+        ]
+      }
+    },
+    {
+      "name": "readUseItem-6",
+      "operation": "readUseItem",
+      "input": {
+        "lines": [
+          "pub use a::{",
+          "    X",
+          "}",
+          ";"
+        ],
+        "from": 0
+      },
+      "expected": {
+        "kind": "closed",
+        "lines": [
+          "pub use a::{",
+          "    X",
+          "}",
+          ";"
+        ],
+        "end": 4
+      }
+    },
+    {
+      "name": "readUseItem-7",
+      "operation": "readUseItem",
+      "input": {
+        "lines": [
+          "pub use a::B;",
+          "pub use c::D;"
+        ],
+        "from": 1
+      },
+      "expected": {
+        "kind": "closed",
+        "lines": [
+          "pub use c::D;"
+        ],
+        "end": 2
+      }
+    },
+    {
+      "name": "readUseItem-8",
+      "operation": "readUseItem",
+      "input": {
+        "lines": [
+          "pub use a::B;"
+        ],
+        "from": 1
+      },
+      "expected": {
+        "kind": "unclosed",
+        "lines": []
+      }
+    },
+    {
+      "name": "readUseItem-9",
+      "operation": "readUseItem",
+      "input": {
+        "lines": [],
+        "from": 0
+      },
+      "expected": {
+        "kind": "unclosed",
+        "lines": []
+      }
+    },
+    {
+      "name": "useModuleOf-0",
+      "operation": "useModuleOf",
+      "input": {
+        "lines": [
+          "pub use a::B;"
+        ]
+      },
+      "expected": "a"
+    },
+    {
+      "name": "useModuleOf-1",
+      "operation": "useModuleOf",
+      "input": {
+        "lines": [
+          "pub use",
+          "a::B;"
+        ]
+      },
+      "expected": "a"
+    },
+    {
+      "name": "useModuleOf-2",
+      "operation": "useModuleOf",
+      "input": {
+        "lines": [
+          "pub use a::{",
+          "    X,",
+          "};"
+        ]
+      },
+      "expected": "a"
+    },
+    {
+      "name": "useModuleOf-3",
+      "operation": "useModuleOf",
+      "input": {
+        "lines": [
+          "// pub use x::Y;"
+        ]
+      },
+      "expected": ""
+    },
+    {
+      "name": "useModuleOf-4",
+      "operation": "useModuleOf",
+      "input": {
+        "lines": [
+          "",
+          "pub",
+          "use",
+          "m::A;"
+        ]
+      },
+      "expected": "m"
+    },
+    {
+      "name": "useModuleOf-5",
+      "operation": "useModuleOf",
+      "input": {
+        "lines": [
+          "pub  use   module_a::B;"
+        ]
+      },
+      "expected": "module_a"
+    },
+    {
+      "name": "reexportedNamesOf-0",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "pub use m::{A, B as C};"
+        ],
+        "module": "m"
+      },
+      "expected": [
+        "A",
+        "C"
+      ]
+    },
+    {
+      "name": "reexportedNamesOf-1",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "pub use m::A;"
+        ],
+        "module": "m"
+      },
+      "expected": [
+        "A"
+      ]
+    },
+    {
+      "name": "reexportedNamesOf-2",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "pub use m::{self, A as B, C, path::D};"
+        ],
+        "module": "m"
+      },
+      "expected": [
+        "m",
+        "B",
+        "C",
+        "D"
+      ]
+    },
+    {
+      "name": "reexportedNamesOf-3",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "pub use m::{sub::self, X as Y as Z};"
+        ],
+        "module": "m"
+      },
+      "expected": [
+        "m",
+        "Z"
+      ]
+    },
+    {
+      "name": "reexportedNamesOf-4",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "pub use m::*;"
+        ],
+        "module": "m"
+      },
+      "expected": []
+    },
+    {
+      "name": "reexportedNamesOf-5",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "pub use m::{nested::{A, B}, C};"
+        ],
+        "module": "m"
+      },
+      "expected": [
+        "A",
+        "C"
+      ]
+    },
+    {
+      "name": "reexportedNamesOf-6",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "pub use m::{A as   B, C as D,};"
+        ],
+        "module": "m"
+      },
+      "expected": [
+        "B",
+        "D"
+      ]
+    },
+    {
+      "name": "reexportedNamesOf-7",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "pub use m::{",
+          "    A,",
+          "    B as C,",
+          "};"
+        ],
+        "module": "m"
+      },
+      "expected": [
+        "A",
+        "C"
+      ]
+    },
+    {
+      "name": "reexportedNamesOf-8",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "foo"
+        ],
+        "module": "m"
+      },
+      "expected": []
+    },
+    {
+      "name": "reexportedNamesOf-9",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "pub use m::{A, A};"
+        ],
+        "module": "m"
+      },
+      "expected": [
+        "A",
+        "A"
+      ]
+    },
+    {
+      "name": "reexportedNamesOf-10",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "pub use m::{self as SelfName};"
+        ],
+        "module": "m"
+      },
+      "expected": [
+        "SelfName"
+      ]
+    },
+    {
+      "name": "reexportedNamesOf-11",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "// use m::A;"
+        ],
+        "module": "m"
+      },
+      "expected": [
+        "A"
+      ]
+    },
+    {
+      "name": "reexportedNamesOf-12",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "pub use m::{a_b_1, _c};"
+        ],
+        "module": "m"
+      },
+      "expected": [
+        "a_b_1",
+        "_c"
+      ]
+    },
+    {
+      "name": "reexportedNamesOf-13",
+      "operation": "reexportedNamesOf",
+      "input": {
+        "lines": [
+          "pub use m::{ A , };"
+        ],
+        "module": "m"
+      },
+      "expected": [
+        "A"
+      ]
+    },
+    {
+      "name": "pathValueIn-0",
+      "operation": "pathValueIn",
+      "input": {
+        "line": "#[path = \"odd_guest_tests.rs\"]"
+      },
+      "expected": "odd_guest_tests.rs"
+    },
+    {
+      "name": "pathValueIn-1",
+      "operation": "pathValueIn",
+      "input": {
+        "line": "#[path=\"x.rs\"]"
+      },
+      "expected": "x.rs"
+    },
+    {
+      "name": "pathValueIn-2",
+      "operation": "pathValueIn",
+      "input": {
+        "line": "#[path = broken]"
+      },
+      "expected": ""
+    },
+    {
+      "name": "pathValueIn-3",
+      "operation": "pathValueIn",
+      "input": {
+        "line": "#[path = \"x.rs"
+      },
+      "expected": ""
+    },
+    {
+      "name": "pathValueIn-4",
+      "operation": "pathValueIn",
+      "input": {
+        "line": "// #[path = \"comment.rs\"]"
+      },
+      "expected": "comment.rs"
+    },
+    {
+      "name": "pathValueIn-5",
+      "operation": "pathValueIn",
+      "input": {
+        "line": "no attribute"
+      },
+      "expected": ""
+    },
+    {
+      "name": "pathValueIn-6",
+      "operation": "pathValueIn",
+      "input": {
+        "line": "#[cfg(test)] #[path = \"a.rs\"] #[path = \"b.rs\"]"
+      },
+      "expected": "a.rs"
+    },
+    {
+      "name": "pathValueIn-7",
+      "operation": "pathValueIn",
+      "input": {
+        "line": "#[path] \"x.rs\""
+      },
+      "expected": "x.rs"
+    },
+    {
+      "name": "pathValueIn-8",
+      "operation": "pathValueIn",
+      "input": {
+        "line": "#[path = \"\"]"
+      },
+      "expected": ""
+    },
+    {
+      "name": "identifierAt-0",
+      "operation": "identifierAt",
+      "input": {
+        "text": "mod index_lock;",
+        "from": 4
+      },
+      "expected": {
+        "name": "index_lock",
+        "end": 14
+      }
+    },
+    {
+      "name": "identifierAt-1",
+      "operation": "identifierAt",
+      "input": {
+        "text": "abc",
+        "from": 0
+      },
+      "expected": {
+        "name": "abc",
+        "end": 3
+      }
+    },
+    {
+      "name": "identifierAt-2",
+      "operation": "identifierAt",
+      "input": {
+        "text": "abc",
+        "from": 3
+      },
+      "expected": {
+        "name": "",
+        "end": 3
+      }
+    },
+    {
+      "name": "identifierAt-3",
+      "operation": "identifierAt",
+      "input": {
+        "text": "9abc",
+        "from": 1
+      },
+      "expected": {
+        "name": "abc",
+        "end": 4
+      }
+    },
+    {
+      "name": "identifierAt-4",
+      "operation": "identifierAt",
+      "input": {
+        "text": "a_b1",
+        "from": 0
+      },
+      "expected": {
+        "name": "a_b1",
+        "end": 4
+      }
+    },
+    {
+      "name": "identifierAt-5",
+      "operation": "identifierAt",
+      "input": {
+        "text": "éa",
+        "from": 2
+      },
+      "expected": {
+        "name": "",
+        "end": 2
+      }
+    },
+    {
+      "name": "skipSpaces-0",
+      "operation": "skipSpaces",
+      "input": {
+        "text": "  mod",
+        "from": 0
+      },
+      "expected": 2
+    },
+    {
+      "name": "skipSpaces-1",
+      "operation": "skipSpaces",
+      "input": {
+        "text": " \tabc",
+        "from": 1
+      },
+      "expected": 2
+    },
+    {
+      "name": "skipSpaces-2",
+      "operation": "skipSpaces",
+      "input": {
+        "text": "abc",
+        "from": 1
+      },
+      "expected": 1
+    },
+    {
+      "name": "skipSpaces-3",
+      "operation": "skipSpaces",
+      "input": {
+        "text": "abc",
+        "from": 3
+      },
+      "expected": 3
+    },
+    {
+      "name": "visibilityEnd-0",
+      "operation": "visibilityEnd",
+      "input": {
+        "text": "pub(crate) mod index_lock;",
+        "from": 0
+      },
+      "expected": 11
+    },
+    {
+      "name": "visibilityEnd-1",
+      "operation": "visibilityEnd",
+      "input": {
+        "text": "pub (crate) mod x;",
+        "from": 0
+      },
+      "expected": 12
+    },
+    {
+      "name": "visibilityEnd-2",
+      "operation": "visibilityEnd",
+      "input": {
+        "text": "pub mod x;",
+        "from": 0
+      },
+      "expected": 4
+    },
+    {
+      "name": "visibilityEnd-3",
+      "operation": "visibilityEnd",
+      "input": {
+        "text": "mod x;",
+        "from": 0
+      },
+      "expected": 0
+    },
+    {
+      "name": "visibilityEnd-4",
+      "operation": "visibilityEnd",
+      "input": {
+        "text": "pub(crate",
+        "from": 0
+      },
+      "expected": 3
+    },
+    {
+      "name": "visibilityEnd-5",
+      "operation": "visibilityEnd",
+      "input": {
+        "text": "public mod x;",
+        "from": 0
+      },
+      "expected": 3
+    },
+    {
+      "name": "visibilityEnd-6",
+      "operation": "visibilityEnd",
+      "input": {
+        "text": "pub()use x;",
+        "from": 0
+      },
+      "expected": 5
+    },
+    {
+      "name": "visibilityEnd-7",
+      "operation": "visibilityEnd",
+      "input": {
+        "text": "pub",
+        "from": 0
+      },
+      "expected": 3
+    },
+    {
+      "name": "isBlankDocLine-0",
+      "operation": "isBlankDocLine",
+      "input": {
+        "line": "//!"
+      },
+      "expected": true
+    },
+    {
+      "name": "isBlankDocLine-1",
+      "operation": "isBlankDocLine",
+      "input": {
+        "line": "//!   "
+      },
+      "expected": true
+    },
+    {
+      "name": "isBlankDocLine-2",
+      "operation": "isBlankDocLine",
+      "input": {
+        "line": " //!"
+      },
+      "expected": false
+    },
+    {
+      "name": "isBlankDocLine-3",
+      "operation": "isBlankDocLine",
+      "input": {
+        "line": "//! x"
+      },
+      "expected": false
+    },
+    {
+      "name": "isBlankDocLine-4",
+      "operation": "isBlankDocLine",
+      "input": {
+        "line": ""
+      },
+      "expected": false
+    },
+    {
+      "name": "isBlankDocLine-5",
+      "operation": "isBlankDocLine",
+      "input": {
+        "line": "//!x"
+      },
+      "expected": false
+    },
+    {
+      "name": "isDocLine-0",
+      "operation": "isDocLine",
+      "input": {
+        "line": "//! x"
+      },
+      "expected": true
+    },
+    {
+      "name": "isDocLine-1",
+      "operation": "isDocLine",
+      "input": {
+        "line": " //! x"
+      },
+      "expected": false
+    },
+    {
+      "name": "isDocLine-2",
+      "operation": "isDocLine",
+      "input": {
+        "line": "/// x"
+      },
+      "expected": false
+    },
+    {
+      "name": "isDocLine-3",
+      "operation": "isDocLine",
+      "input": {
+        "line": ""
+      },
+      "expected": false
+    },
+    {
+      "name": "docWords-0",
+      "operation": "docWords",
+      "input": {
+        "line": "//! Files in this folder,"
+      },
+      "expected": "Files in this folder,"
+    },
+    {
+      "name": "docWords-1",
+      "operation": "docWords",
+      "input": {
+        "line": "//!   padded  "
+      },
+      "expected": "padded"
+    },
+    {
+      "name": "docWords-2",
+      "operation": "docWords",
+      "input": {
+        "line": "//!"
+      },
+      "expected": ""
+    },
+    {
+      "name": "docWords-3",
+      "operation": "docWords",
+      "input": {
+        "line": "x"
+      },
+      "expected": ""
+    },
+    {
+      "name": "paragraphWords-0",
+      "operation": "paragraphWords",
+      "input": {
+        "lines": [
+          "//! Files in this folder,",
+          "//! each using only files listed before it:"
+        ]
+      },
+      "expected": "Files in this folder, each using only files listed before it:"
+    },
+    {
+      "name": "paragraphWords-1",
+      "operation": "paragraphWords",
+      "input": {
+        "lines": [
+          "//! a",
+          "//!  b "
+        ]
+      },
+      "expected": "a b"
+    },
+    {
+      "name": "paragraphWords-2",
+      "operation": "paragraphWords",
+      "input": {
+        "lines": []
+      },
+      "expected": ""
+    },
+    {
+      "name": "isFenceOpening-0",
+      "operation": "isFenceOpening",
+      "input": {
+        "line": "//! In TS you'd write (pseudocode):"
+      },
+      "expected": true
+    },
+    {
+      "name": "isFenceOpening-1",
+      "operation": "isFenceOpening",
+      "input": {
+        "line": "//! In TS you’d write (pseudocode):"
+      },
+      "expected": true
+    },
+    {
+      "name": "isFenceOpening-2",
+      "operation": "isFenceOpening",
+      "input": {
+        "line": "//! In TS you'd write"
+      },
+      "expected": false
+    },
+    {
+      "name": "isFenceOpening-3",
+      "operation": "isFenceOpening",
+      "input": {
+        "line": "//! padded In TS you'd write (pseudocode):"
+      },
+      "expected": false
+    },
+    {
+      "name": "isFenceOpening-4",
+      "operation": "isFenceOpening",
+      "input": {
+        "line": "In TS you'd write (pseudocode):"
+      },
+      "expected": false
+    },
+    {
+      "name": "isEntryLine-0",
+      "operation": "isEntryLine",
+      "input": {
+        "line": "//! - `a.rs`:"
+      },
+      "expected": true
+    },
+    {
+      "name": "isEntryLine-1",
+      "operation": "isEntryLine",
+      "input": {
+        "line": "//! - "
+      },
+      "expected": true
+    },
+    {
+      "name": "isEntryLine-2",
+      "operation": "isEntryLine",
+      "input": {
+        "line": "//!- `a`"
+      },
+      "expected": false
+    },
+    {
+      "name": "isEntryLine-3",
+      "operation": "isEntryLine",
+      "input": {
+        "line": "//!  - `a`"
+      },
+      "expected": false
+    },
+    {
+      "name": "isEntryLine-4",
+      "operation": "isEntryLine",
+      "input": {
+        "line": ""
+      },
+      "expected": false
+    },
+    {
+      "name": "isContinuationLine-0",
+      "operation": "isContinuationLine",
+      "input": {
+        "line": "//!   cont"
+      },
+      "expected": true
+    },
+    {
+      "name": "isContinuationLine-1",
+      "operation": "isContinuationLine",
+      "input": {
+        "line": "//!  "
+      },
+      "expected": false
+    },
+    {
+      "name": "isContinuationLine-2",
+      "operation": "isContinuationLine",
+      "input": {
+        "line": "//! "
+      },
+      "expected": false
+    },
+    {
+      "name": "isContinuationLine-3",
+      "operation": "isContinuationLine",
+      "input": {
+        "line": "//!"
+      },
+      "expected": false
+    },
+    {
+      "name": "isContinuationLine-4",
+      "operation": "isContinuationLine",
+      "input": {
+        "line": "//!    "
+      },
+      "expected": false
+    },
+    {
+      "name": "isContinuationLine-5",
+      "operation": "isContinuationLine",
+      "input": {
+        "line": " //!   cont"
+      },
+      "expected": false
+    },
+    {
+      "name": "backtickedName-0",
+      "operation": "backtickedName",
+      "input": {
+        "text": "`index_lock.rs`: the lock"
+      },
+      "expected": "index_lock.rs"
+    },
+    {
+      "name": "backtickedName-1",
+      "operation": "backtickedName",
+      "input": {
+        "text": "no ticks"
+      },
+      "expected": ""
+    },
+    {
+      "name": "backtickedName-2",
+      "operation": "backtickedName",
+      "input": {
+        "text": "`unclosed"
+      },
+      "expected": ""
+    },
+    {
+      "name": "backtickedName-3",
+      "operation": "backtickedName",
+      "input": {
+        "text": "``"
+      },
+      "expected": ""
+    },
+    {
+      "name": "backtickedName-4",
+      "operation": "backtickedName",
+      "input": {
+        "text": "`a` and `b`"
+      },
+      "expected": "a"
+    },
+    {
+      "name": "declarationRenamed-0",
+      "operation": "declarationRenamed",
+      "input": {
+        "declaration": "pub(crate) mod command_options;",
+        "name": "command_options",
+        "targetModule": "reading_options"
+      },
+      "expected": "pub(crate) mod reading_options;"
+    },
+    {
+      "name": "declarationRenamed-1",
+      "operation": "declarationRenamed",
+      "input": {
+        "declaration": "   mod old; // c",
+        "name": "old",
+        "targetModule": "new"
+      },
+      "expected": "   mod new; // c"
+    },
+    {
+      "name": "declarationRenamed-2",
+      "operation": "declarationRenamed",
+      "input": {
+        "declaration": "mod old;",
+        "name": "absent",
+        "targetModule": "new"
+      },
+      "expected": "mod old;"
+    },
+    {
+      "name": "declarationRenamed-3",
+      "operation": "declarationRenamed",
+      "input": {
+        "declaration": "pub fn old() {}",
+        "name": "old",
+        "targetModule": "new"
+      },
+      "expected": "pub fn old() {}"
+    },
+    {
+      "name": "declarationRenamed-4",
+      "operation": "declarationRenamed",
+      "input": {
+        "declaration": "pub modulex mod old;",
+        "name": "old",
+        "targetModule": "new"
+      },
+      "expected": "pub modulex mod old;"
+    },
+    {
+      "name": "pathRenamed-0",
+      "operation": "pathRenamed",
+      "input": {
+        "line": "#[path = \"old.rs\"]",
+        "targetModule": "new"
+      },
+      "expected": "#[path = \"new.rs\"]"
+    },
+    {
+      "name": "pathRenamed-1",
+      "operation": "pathRenamed",
+      "input": {
+        "line": "#[path=\"old.rs\"]",
+        "targetModule": "new"
+      },
+      "expected": "#[path=\"new.rs\"]"
+    },
+    {
+      "name": "pathRenamed-2",
+      "operation": "pathRenamed",
+      "input": {
+        "line": "#[cfg(test)]",
+        "targetModule": "new"
+      },
+      "expected": "#[cfg(test)]"
+    },
+    {
+      "name": "pathRenamed-3",
+      "operation": "pathRenamed",
+      "input": {
+        "line": "#[path = \"old.rs",
+        "targetModule": "new"
+      },
+      "expected": "#[path = \"old.rs"
+    },
+    {
+      "name": "pathRenamed-4",
+      "operation": "pathRenamed",
+      "input": {
+        "line": "#[path = old.rs]",
+        "targetModule": "new"
+      },
+      "expected": "#[path = old.rs]"
+    },
+    {
+      "name": "pathRenamed-5",
+      "operation": "pathRenamed",
+      "input": {
+        "line": "text #[path = \"a.rs\"] tail",
+        "targetModule": "new"
+      },
+      "expected": "text #[path = \"new.rs\"] tail"
+    },
+    {
+      "name": "useRenamed-0",
+      "operation": "useRenamed",
+      "input": {
+        "lines": [
+          "pub use bookmark_rule::{",
+          "};"
+        ],
+        "module": "bookmark_rule",
+        "targetModule": "bookmarks"
+      },
+      "expected": [
+        "pub use bookmarks::{",
+        "};"
+      ]
+    },
+    {
+      "name": "useRenamed-1",
+      "operation": "useRenamed",
+      "input": {
+        "lines": [
+          "pub use a::B;"
+        ],
+        "module": "x",
+        "targetModule": "y"
+      },
+      "expected": [
+        "pub use a::B;"
+      ]
+    },
+    {
+      "name": "useRenamed-2",
+      "operation": "useRenamed",
+      "input": {
+        "lines": [
+          "// pub use a::B;"
+        ],
+        "module": "a",
+        "targetModule": "y"
+      },
+      "expected": [
+        "// pub use y::B;"
+      ]
+    },
+    {
+      "name": "useRenamed-3",
+      "operation": "useRenamed",
+      "input": {
+        "lines": [
+          "pub use a::B;",
+          "pub use a::C;"
+        ],
+        "module": "a",
+        "targetModule": "z"
+      },
+      "expected": [
+        "pub use z::B;",
+        "pub use a::C;"
+      ]
+    },
+    {
+      "name": "useRenamed-4",
+      "operation": "useRenamed",
+      "input": {
+        "lines": [
+          "no keyword"
+        ],
+        "module": "a",
+        "targetModule": "y"
+      },
+      "expected": [
+        "no keyword"
+      ]
+    },
+    {
+      "name": "useRenamed-5",
+      "operation": "useRenamed",
+      "input": {
+        "lines": [
+          "pub use  a::B;"
+        ],
+        "module": "",
+        "targetModule": "y"
+      },
+      "expected": [
+        "pub use  ya::B;"
+      ]
+    },
+    {
+      "name": "entryRenamed-0",
+      "operation": "entryRenamed",
+      "input": {
+        "line": "//! - `index_lock.rs`:",
+        "file": "index_lock.rs",
+        "targetModule": "the_lock_file"
+      },
+      "expected": "//! - `the_lock_file.rs`:"
+    },
+    {
+      "name": "entryRenamed-1",
+      "operation": "entryRenamed",
+      "input": {
+        "line": "//! - `other.rs`:",
+        "file": "index_lock.rs",
+        "targetModule": "x"
+      },
+      "expected": "//! - `other.rs`:"
+    },
+    {
+      "name": "entryRenamed-2",
+      "operation": "entryRenamed",
+      "input": {
+        "line": "//! - `index_lock.rs`: and `index_lock.rs`",
+        "file": "index_lock.rs",
+        "targetModule": "x"
+      },
+      "expected": "//! - `x.rs`: and `index_lock.rs`"
+    },
+    {
+      "name": "entryRenamed-3",
+      "operation": "entryRenamed",
+      "input": {
+        "line": "//! - `a/b.rs`:",
+        "file": "a/b.rs",
+        "targetModule": "b"
+      },
+      "expected": "//! - `b.rs`:"
+    },
+    {
+      "name": "fenceFor-0",
+      "operation": "fenceFor",
+      "input": {
+        "fence": [
+          "//! // old/index.ts: a",
+          "//! // old/index.ts: b"
+        ],
+        "oldFolderName": "old",
+        "targetFolder": "new"
+      },
+      "expected": [
+        "//! // new/index.ts: a",
+        "//! // new/index.ts: b"
+      ]
+    },
+    {
+      "name": "fenceFor-1",
+      "operation": "fenceFor",
+      "input": {
+        "fence": [
+          "//! // x/index.ts: a"
+        ],
+        "oldFolderName": "old",
+        "targetFolder": "new"
+      },
+      "expected": [
+        "//! // x/index.ts: a"
+      ]
+    },
+    {
+      "name": "fenceFor-2",
+      "operation": "fenceFor",
+      "input": {
+        "fence": [],
+        "oldFolderName": "old",
+        "targetFolder": "new"
+      },
+      "expected": []
+    },
+    {
+      "name": "fenceFor-3",
+      "operation": "fenceFor",
+      "input": {
+        "fence": [
+          "//! /index.ts"
+        ],
+        "oldFolderName": "",
+        "targetFolder": "new"
+      },
+      "expected": [
+        "//! new/index.ts"
+      ]
+    },
+    {
+      "name": "moduleOfFileOf-0",
+      "operation": "moduleOfFileOf",
+      "input": {
+        "text": "pub mod a;\n#[path = \"odd.rs\"]\nmod b;\n"
+      },
+      "expected": [
+        [
+          "a.rs",
+          "a"
+        ],
+        [
+          "odd.rs",
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "moduleOfFileOf-1",
+      "operation": "moduleOfFileOf",
+      "input": {
+        "text": "pub mod a;\npub mod a;\n"
+      },
+      "expected": [
+        [
+          "a.rs",
+          "a"
+        ]
+      ]
+    },
+    {
+      "name": "moduleOfFileOf-2",
+      "operation": "moduleOfFileOf",
+      "input": {
+        "text": ""
+      },
+      "expected": []
+    },
+    {
+      "name": "pathOfBlock-0",
+      "operation": "pathOfBlock",
+      "input": {
+        "block": [
+          "// #[path = \"comment.rs\"]",
+          "#[path = \"real.rs\"]"
+        ]
+      },
+      "expected": "comment.rs"
+    },
+    {
+      "name": "pathOfBlock-1",
+      "operation": "pathOfBlock",
+      "input": {
+        "block": [
+          "#[path = \"first.rs\"]",
+          "#[path = \"second.rs\"]"
+        ]
+      },
+      "expected": "first.rs"
+    },
+    {
+      "name": "pathOfBlock-2",
+      "operation": "pathOfBlock",
+      "input": {
+        "block": []
+      },
+      "expected": ""
+    },
+    {
+      "name": "pathOfBlock-3",
+      "operation": "pathOfBlock",
+      "input": {
+        "block": [
+          "#[cfg(test)]",
+          "/// doc"
+        ]
+      },
+      "expected": ""
+    },
+    {
+      "name": "carriedItemsOf-0",
+      "operation": "carriedItemsOf",
+      "input": {
+        "text": "pub mod a;\npub mod b;\n",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "t1",
+            "targetModule": "a_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "everyTargetFolder": [
+          "t1"
+        ],
+        "folderPath": ""
+      },
+      "expected": {
+        "mods": [
+          {
+            "targetFolder": "t1",
+            "order": 0,
+            "lines": [
+              "pub mod a_new;"
+            ]
+          }
+        ],
+        "uses": [],
+        "findings": [
+          {
+            "line": 2,
+            "text": "pub mod b;",
+            "block": [],
+            "reason": "names no placed module"
+          }
+        ]
+      }
+    },
+    {
+      "name": "carriedItemsOf-1",
+      "operation": "carriedItemsOf",
+      "input": {
+        "text": "pub mod folder;\npub mod unplaced;\n",
+        "placements": [
+          {
+            "module": "folder",
+            "targetFolder": "t1",
+            "targetModule": "folder",
+            "modulePath": null,
+            "aFolderOfItsOwn": true
+          }
+        ],
+        "everyTargetFolder": [],
+        "folderPath": ""
+      },
+      "expected": {
+        "mods": [],
+        "uses": [],
+        "findings": [
+          {
+            "line": 2,
+            "text": "pub mod unplaced;",
+            "block": [],
+            "reason": "names no placed module"
+          }
+        ]
+      }
+    },
+    {
+      "name": "carriedItemsOf-2",
+      "operation": "carriedItemsOf",
+      "input": {
+        "text": "pub use crate::old::m::Item;\n",
+        "placements": [
+          {
+            "module": "m",
+            "targetFolder": "target",
+            "targetModule": "m2",
+            "modulePath": "shelf::target",
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "everyTargetFolder": [
+          "target"
+        ],
+        "folderPath": "old"
+      },
+      "expected": {
+        "mods": [],
+        "uses": [
+          {
+            "targetFolder": "target",
+            "order": 0,
+            "lines": [
+              "pub use crate::shelf::target::m::Item;"
+            ],
+            "reexportedNames": [
+              "Item"
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "carriedItemsOf-3",
+      "operation": "carriedItemsOf",
+      "input": {
+        "text": "pub use crate::another::Item;\n",
+        "placements": [
+          {
+            "module": "z",
+            "targetFolder": "t1",
+            "targetModule": "z",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          },
+          {
+            "module": "y",
+            "targetFolder": "t2",
+            "targetModule": "y",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "everyTargetFolder": [
+          "t1",
+          "t2"
+        ],
+        "folderPath": "this_folder"
+      },
+      "expected": {
+        "mods": [],
+        "uses": [
+          {
+            "targetFolder": "t1",
+            "order": 0,
+            "lines": [
+              "pub use crate::another::Item;"
+            ],
+            "reexportedNames": []
+          },
+          {
+            "targetFolder": "t2",
+            "order": 0,
+            "lines": [
+              "pub use crate::another::Item;"
+            ],
+            "reexportedNames": []
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "carriedItemsOf-4",
+      "operation": "carriedItemsOf",
+      "input": {
+        "text": "pub use crate::another::Item;\n",
+        "placements": [
+          {
+            "module": "m",
+            "targetFolder": "t1",
+            "targetModule": "m",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "everyTargetFolder": [
+          "t1"
+        ],
+        "folderPath": ""
+      },
+      "expected": {
+        "mods": [],
+        "uses": [
+          {
+            "targetFolder": "t1",
+            "order": 0,
+            "lines": [
+              "pub use crate::another::Item;"
+            ],
+            "reexportedNames": []
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "carriedItemsOf-5",
+      "operation": "carriedItemsOf",
+      "input": {
+        "text": "#[path = \"x.rs\"]\npub mod m;\n",
+        "placements": [
+          {
+            "module": "m",
+            "targetFolder": "t1",
+            "targetModule": "m_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "everyTargetFolder": [],
+        "folderPath": ""
+      },
+      "expected": {
+        "mods": [
+          {
+            "targetFolder": "t1",
+            "order": 0,
+            "lines": [
+              "#[path = \"m_new.rs\"]",
+              "pub mod m;"
+            ]
+          }
+        ],
+        "uses": [],
+        "findings": []
+      }
+    },
+    {
+      "name": "carriedItemsOf-6",
+      "operation": "carriedItemsOf",
+      "input": {
+        "text": "pub use m::{A, B as C};\n",
+        "placements": [
+          {
+            "module": "m",
+            "targetFolder": "t1",
+            "targetModule": "m_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ],
+        "everyTargetFolder": [],
+        "folderPath": ""
+      },
+      "expected": {
+        "mods": [],
+        "uses": [
+          {
+            "targetFolder": "t1",
+            "order": 0,
+            "lines": [
+              "pub use m_new::{A, B as C};"
+            ],
+            "reexportedNames": [
+              "A",
+              "C"
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "carriedEntriesOf-0",
+      "operation": "carriedEntriesOf",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `a.rs`:\n\npub mod a;\n",
+        "placements": [
+          {
+            "module": "a",
+            "targetFolder": "t1",
+            "targetModule": "a_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ]
+      },
+      "expected": {
+        "carried": [
+          {
+            "targetFolder": "t1",
+            "order": 0,
+            "lines": [
+              "//! - `a_new.rs`:"
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "carriedEntriesOf-1",
+      "operation": "carriedEntriesOf",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `folder/`\n//! - `unplaced.rs`:",
+        "placements": []
+      },
+      "expected": {
+        "carried": [],
+        "findings": [
+          {
+            "line": 10,
+            "text": "//! - `unplaced.rs`:",
+            "block": [],
+            "reason": "names no placed module"
+          }
+        ]
+      }
+    },
+    {
+      "name": "carriedEntriesOf-2",
+      "operation": "carriedEntriesOf",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `x`:",
+        "placements": []
+      },
+      "expected": {
+        "carried": [],
+        "findings": [
+          {
+            "line": 9,
+            "text": "//! - `x`:",
+            "block": [],
+            "reason": "names no placed module"
+          }
+        ]
+      }
+    },
+    {
+      "name": "carriedEntriesOf-3",
+      "operation": "carriedEntriesOf",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `no_ticks`",
+        "placements": []
+      },
+      "expected": {
+        "carried": [],
+        "findings": [
+          {
+            "line": 9,
+            "text": "//! - `no_ticks`",
+            "block": [],
+            "reason": "names no placed module"
+          }
+        ]
+      }
+    },
+    {
+      "name": "carriedEntriesOf-4",
+      "operation": "carriedEntriesOf",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `foo.rs`:\n\n#[path = \"foo.rs\"]\npub mod declared;\n",
+        "placements": [
+          {
+            "module": "foo",
+            "targetFolder": "t1",
+            "targetModule": "foo_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ]
+      },
+      "expected": {
+        "carried": [
+          {
+            "targetFolder": "t1",
+            "order": 0,
+            "lines": [
+              "//! - `foo_new.rs`:"
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "carriedEntriesOf-5",
+      "operation": "carriedEntriesOf",
+      "input": {
+        "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `foo.rs`:\n\n#[path = \"foo.rs\"]\npub mod declared;\n",
+        "placements": [
+          {
+            "module": "declared",
+            "targetFolder": "t1",
+            "targetModule": "decl_new",
+            "modulePath": null,
+            "aFolderOfItsOwn": false
+          }
+        ]
+      },
+      "expected": {
+        "carried": [
+          {
+            "targetFolder": "t1",
+            "order": 0,
+            "lines": [
+              "//! - `decl_new.rs`:"
+            ]
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "name": "unsplitLine-0",
+      "operation": "unsplitLine",
+      "input": {
+        "finding": {
+          "line": 1,
+          "text": "the line",
+          "block": [],
+          "reason": "code in the index"
+        },
+        "folder": "some_folder"
+      },
+      "expected": {
+        "line": 1,
+        "text": "the line",
+        "block": [],
+        "reason": "code in the index",
+        "message": "The index of 'some_folder' holds the line 1 that this reading cannot split, because it is code in the index, which an index may not hold: the line"
+      }
+    },
+    {
+      "name": "unsplitLine-1",
+      "operation": "unsplitLine",
+      "input": {
+        "finding": {
+          "line": 2,
+          "text": "the line",
+          "block": [],
+          "reason": "names no placed module"
+        },
+        "folder": "some_folder"
+      },
+      "expected": {
+        "line": 2,
+        "text": "the line",
+        "block": [],
+        "reason": "names no placed module",
+        "message": "The index of 'some_folder' holds the line 2 that this reading cannot split, because it names no placed module: the line"
+      }
+    },
+    {
+      "name": "unsplitLine-2",
+      "operation": "unsplitLine",
+      "input": {
+        "finding": {
+          "line": 3,
+          "text": "the line",
+          "block": [],
+          "reason": "cannot be read"
+        },
+        "folder": "some_folder"
+      },
+      "expected": {
+        "line": 3,
+        "text": "the line",
+        "block": [],
+        "reason": "cannot be read",
+        "message": "The index of 'some_folder' holds the line 3 that this reading cannot split, because it is a line this reading cannot read: the line"
+      }
+    },
+    {
+      "name": "findingsOf-sorts-stable",
+      "operation": "findingsOf",
+      "input": {
+        "findings": [
+          {
+            "line": 5,
+            "text": "five",
+            "block": [],
+            "reason": "cannot be read"
+          },
+          {
+            "line": 2,
+            "text": "two-a",
+            "block": [
+              "b"
+            ],
+            "reason": "code in the index"
+          },
+          {
+            "line": 2,
+            "text": "two-b",
+            "block": [],
+            "reason": "names no placed module"
+          }
+        ],
+        "folder": "some_folder"
+      },
+      "expected": [
+        {
+          "line": 2,
+          "text": "two-a",
+          "block": [
+            "b"
+          ],
+          "reason": "code in the index",
+          "message": "The index of 'some_folder' holds the line 2 that this reading cannot split, because it is code in the index, which an index may not hold: two-a"
+        },
+        {
+          "line": 2,
+          "text": "two-b",
+          "block": [],
+          "reason": "names no placed module",
+          "message": "The index of 'some_folder' holds the line 2 that this reading cannot split, because it names no placed module: two-b"
+        },
+        {
+          "line": 5,
+          "text": "five",
+          "block": [],
+          "reason": "cannot be read",
+          "message": "The index of 'some_folder' holds the line 5 that this reading cannot split, because it is a line this reading cannot read: five"
+        }
+      ]
+    }
+  ]
+}

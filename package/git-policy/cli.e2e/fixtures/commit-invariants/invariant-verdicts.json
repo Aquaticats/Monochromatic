@@ -1,0 +1,4293 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "c8a5c30d661342654e448deb87025d4fad25e0e2",
+    "files": [
+      "package/git-policy/cli/e2e/invariant-fixture.ts",
+      "package/git-policy/cli/e2e/invariant-model-fixture.ts",
+      "package/git-policy/cli/e2e/invariant.unit.test.ts",
+      "package/git-policy/cli/e2e/scenario-model-fixture-the-scenario-types.ts",
+      "package/git-policy/cli/e2e/jsonl-event-fixture.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [],
+    "note": "No output field is normalized. Inputs are fixed observations with deterministic SHA-256 content digests and SHA-1 commit IDs derived from fixed text; event issue strings come from the real TypeScript event extractor and exit-consistency checker on fixed stderr. No timing, temporary path, runtime version, user, host, or machine identifier is recorded."
+  },
+  "eventControls": [
+    {
+      "id": "clean-policy-events",
+      "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"finding\",\"severity\":\"warn\",\"code\":\"final-newline/missing\"}\n{\"schemaVersion\":1,\"sequence\":1,\"type\":\"commit-landed\",\"oid\":\"ff83ca14a004df3da13a4db9fb4fc0de5eb4a786\"}\n",
+      "exitCode": 0,
+      "expectedIssues": [
+        "commit-landed event with exit 0",
+        "exit 0 with a blocking event"
+      ]
+    },
+    {
+      "id": "sequence-gap",
+      "stderr": "{\"schemaVersion\":1,\"sequence\":3,\"type\":\"finding\"}\n",
+      "exitCode": 1,
+      "expectedIssues": [
+        "event 0 has sequence 3"
+      ]
+    },
+    {
+      "id": "missing-schema-version",
+      "stderr": "{\"sequence\":0,\"type\":\"finding\"}\n",
+      "exitCode": 1,
+      "expectedIssues": [
+        "JSONL line has no schemaVersion 1: {\"sequence\":0,\"type\":\"finding\"}"
+      ]
+    },
+    {
+      "id": "non-object-line",
+      "stderr": "[1]\n",
+      "exitCode": 1,
+      "expectedIssues": []
+    },
+    {
+      "id": "blocking-finding-with-exit-zero",
+      "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"finding\",\"severity\":\"error\",\"code\":\"x/y\"}\n",
+      "exitCode": 0,
+      "expectedIssues": [
+        "blocking finding with exit 0",
+        "exit 0 with a blocking event"
+      ]
+    },
+    {
+      "id": "commit-landed-not-final",
+      "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"commit-landed\",\"oid\":\"ff83ca14a004df3da13a4db9fb4fc0de5eb4a786\"}\n{\"schemaVersion\":1,\"sequence\":1,\"type\":\"finding\",\"severity\":\"warn\"}\n",
+      "exitCode": 0,
+      "expectedIssues": [
+        "commit-landed event with exit 0",
+        "commit-landed is not the final event",
+        "exit 0 with a blocking event"
+      ]
+    }
+  ],
+  "describeContent": [
+    {
+      "id": "absent",
+      "input": {
+        "state": "absent"
+      },
+      "expected": "absent"
+    },
+    {
+      "id": "full-sha256-digest",
+      "input": {
+        "state": "present",
+        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+      },
+      "expected": "sha256:920d2eb9c5b3"
+    },
+    {
+      "id": "short-digest",
+      "input": {
+        "state": "present",
+        "digest": "abc"
+      },
+      "expected": "sha256:abc"
+    },
+    {
+      "id": "empty-digest",
+      "input": {
+        "state": "present",
+        "digest": ""
+      },
+      "expected": "sha256:"
+    },
+    {
+      "id": "twelve-character-digest",
+      "input": {
+        "state": "present",
+        "digest": "0123456789ab"
+      },
+      "expected": "sha256:0123456789ab"
+    },
+    {
+      "id": "thirteen-character-digest",
+      "input": {
+        "state": "present",
+        "digest": "0123456789abc"
+      },
+      "expected": "sha256:0123456789ab"
+    }
+  ],
+  "sameContent": [
+    {
+      "id": "absent-absent",
+      "input": {
+        "left": {
+          "state": "absent"
+        },
+        "right": {
+          "state": "absent"
+        }
+      },
+      "expected": true
+    },
+    {
+      "id": "absent-present",
+      "input": {
+        "left": {
+          "state": "absent"
+        },
+        "right": {
+          "state": "present",
+          "digest": "8bfe5f10912d733d91a002a4f9990bd72ff03120817d46742f810c0484d626ef"
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "present-absent",
+      "input": {
+        "left": {
+          "state": "present",
+          "digest": "8bfe5f10912d733d91a002a4f9990bd72ff03120817d46742f810c0484d626ef"
+        },
+        "right": {
+          "state": "absent"
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "same-digest",
+      "input": {
+        "left": {
+          "state": "present",
+          "digest": "8bfe5f10912d733d91a002a4f9990bd72ff03120817d46742f810c0484d626ef"
+        },
+        "right": {
+          "state": "present",
+          "digest": "8bfe5f10912d733d91a002a4f9990bd72ff03120817d46742f810c0484d626ef"
+        }
+      },
+      "expected": true
+    },
+    {
+      "id": "different-digest",
+      "input": {
+        "left": {
+          "state": "present",
+          "digest": "8bfe5f10912d733d91a002a4f9990bd72ff03120817d46742f810c0484d626ef"
+        },
+        "right": {
+          "state": "present",
+          "digest": "86227c603500a5e6a5a5520e52c8fe8fa8e48cf429407fa3d89deef7cbeaa710"
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "digest-case-differs",
+      "input": {
+        "left": {
+          "state": "present",
+          "digest": "abc"
+        },
+        "right": {
+          "state": "present",
+          "digest": "ABC"
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "empty-digests-equal",
+      "input": {
+        "left": {
+          "state": "present",
+          "digest": ""
+        },
+        "right": {
+          "state": "present",
+          "digest": ""
+        }
+      },
+      "expected": true
+    }
+  ],
+  "checkInvariants": [
+    {
+      "id": "clean-run",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "clean-merged-content-and-harness-staged-path",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "clean-empty-observation",
+      "input": {
+        "attempts": [],
+        "auxiliaries": [],
+        "worktree": [],
+        "staged": [],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": " \n\t "
+        },
+        "expectations": []
+      },
+      "expected": []
+    },
+    {
+      "id": "exit-zero-no-landing",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "landed-once",
+          "subject": "w0",
+          "detail": "exited 0 but landed 0 times"
+        }
+      ]
+    },
+    {
+      "id": "exit-zero-two-landings",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              },
+              {
+                "oid": "925ba6674f5fcd8f61f2c884c7a0102835bbc0ec",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "landed-once",
+          "subject": "w0",
+          "detail": "exited 0 but landed 2 times"
+        }
+      ]
+    },
+    {
+      "id": "failed-exit-one-with-landing",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 1,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "landed-once",
+          "subject": "w0",
+          "detail": "exited 1 without commit-landed but landed 1 times"
+        }
+      ]
+    },
+    {
+      "id": "failed-exit-one-without-landing",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 1,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "failed-exit-two-landed-event-names-commit",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 2,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false,
+            "landedEventOid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786"
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "failed-exit-two-landed-event-names-other",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 2,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false,
+            "landedEventOid": "3a509d39e4b580465d96cb729fd686e9a6eec68f"
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "landed-once",
+          "subject": "w0",
+          "detail": "commit-landed names 3a509d39e4b580465d96cb729fd686e9a6eec68f but history has 1 landings"
+        }
+      ]
+    },
+    {
+      "id": "failed-exit-two-missing-commit-landed-event",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 2,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "landed-once",
+          "subject": "w0",
+          "detail": "exited 2 without commit-landed but landed 1 times"
+        }
+      ]
+    },
+    {
+      "id": "missing-commit-landed-event-no-landing",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 2,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "killed-no-landing",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": -1,
+            "killed": true,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "killed-one-landing",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": -1,
+            "killed": true,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "killed-two-landings",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": -1,
+            "killed": true,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              },
+              {
+                "oid": "8c260636bed62eaa4243bde4a37c4c4d5652f294",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "landed-once",
+          "subject": "w0",
+          "detail": "killed attempt landed 2 times"
+        }
+      ]
+    },
+    {
+      "id": "wrong-branch-scope-and-bytes",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": false,
+                "changedPaths": [
+                  "a.txt",
+                  "other.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "absent"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "landed-branch",
+          "subject": "w0 ff83ca14a004",
+          "detail": "the branch HEAD named at invocation does not reach the landed commit"
+        },
+        {
+          "invariant": "landed-scope",
+          "subject": "w0 ff83ca14a004",
+          "detail": "changes unselected paths other.txt"
+        },
+        {
+          "invariant": "landed-bytes",
+          "subject": "w0 ff83ca14a004 a.txt",
+          "detail": "landed absent, accepted sha256:920d2eb9c5b3"
+        }
+      ]
+    },
+    {
+      "id": "wrong-bytes-multiple-acceptable",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "98c61e0636a32d6585dead944d2975be548775f99611d625851787367e95cdd7"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "absent"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "landed-bytes",
+          "subject": "w0 ff83ca14a004 a.txt",
+          "detail": "landed sha256:98c61e0636a3, accepted sha256:920d2eb9c5b3 or absent"
+        }
+      ]
+    },
+    {
+      "id": "wrong-bytes-empty-acceptable",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "8bfe5f10912d733d91a002a4f9990bd72ff03120817d46742f810c0484d626ef"
+                    },
+                    "acceptable": []
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "landed-bytes",
+          "subject": "w0 ff83ca14a004 a.txt",
+          "detail": "landed sha256:8bfe5f10912d, accepted "
+        }
+      ]
+    },
+    {
+      "id": "missing-remote-and-hook-facts",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": false,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": false,
+                  "afterCommitRecords": 2,
+                  "signatureValid": false
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "remote-contains",
+          "subject": "w0 ff83ca14a004",
+          "detail": "the remote branch does not reach the landed commit after exit 0"
+        },
+        {
+          "invariant": "editor-trailer",
+          "subject": "w0 ff83ca14a004",
+          "detail": "the landed message lacks the trailer the message editor appended"
+        },
+        {
+          "invariant": "after-commit-work-once",
+          "subject": "w0 ff83ca14a004",
+          "detail": "the service settled 2 push records for the landed commit"
+        },
+        {
+          "invariant": "signature-valid",
+          "subject": "w0 ff83ca14a004",
+          "detail": "git verify-commit rejected the landed commit"
+        }
+      ]
+    },
+    {
+      "id": "remote-not-required-and-empty-hooks",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": false,
+                "onAmendedPublishedHistory": false,
+                "hooks": {}
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": false,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "hook-facts-absent-are-not-failures",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {}
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "hook-after-commit-zero-record",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 0,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "after-commit-work-once",
+          "subject": "w0 ff83ca14a004",
+          "detail": "the service settled 0 push records for the landed commit"
+        }
+      ]
+    },
+    {
+      "id": "hook-after-commit-failure-on-failed-attempt",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 1,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "afterCommitRecords": 2
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "landed-once",
+          "subject": "w0",
+          "detail": "exited 1 without commit-landed but landed 1 times"
+        }
+      ]
+    },
+    {
+      "id": "amended-published-history-rejection-surfaced",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": false,
+                "onAmendedPublishedHistory": true,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": true
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": []
+    },
+    {
+      "id": "amended-published-history-rejection-missing",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": false,
+                "onAmendedPublishedHistory": true,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "push-rejection-surfaced",
+          "subject": "w0 ff83ca14a004",
+          "detail": "the commit landed on an amended published history, but exit 0 surfaced no non-fast-forward auto-push rejection"
+        }
+      ]
+    },
+    {
+      "id": "not-amended-published-history-rejection-surfaced",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": false,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": true
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "remote-contains",
+          "subject": "w0 ff83ca14a004",
+          "detail": "the remote branch does not reach the landed commit after exit 0"
+        }
+      ]
+    },
+    {
+      "id": "killed-exit-zero-applies-exit-zero-obligations",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": true,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": false,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "landed-branch",
+          "subject": "w0 ff83ca14a004",
+          "detail": "the branch HEAD named at invocation does not reach the landed commit"
+        }
+      ]
+    },
+    {
+      "id": "attempt-event-issue-blocking-finding-with-exit-zero",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [
+              "blocking finding with exit 0",
+              "exit 0 with a blocking event"
+            ],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "exit-events",
+          "subject": "w0",
+          "detail": "blocking finding with exit 0"
+        },
+        {
+          "invariant": "exit-events",
+          "subject": "w0",
+          "detail": "exit 0 with a blocking event"
+        }
+      ]
+    },
+    {
+      "id": "attempt-corrupted-sequence-gap-event-issue",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [
+              "event 0 has sequence 3"
+            ],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "exit-events",
+          "subject": "w0",
+          "detail": "event 0 has sequence 3"
+        }
+      ]
+    },
+    {
+      "id": "attempt-missing-schema-event-issue",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [
+              "JSONL line has no schemaVersion 1: {\"sequence\":0,\"type\":\"finding\"}"
+            ],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "exit-events",
+          "subject": "w0",
+          "detail": "JSONL line has no schemaVersion 1: {\"sequence\":0,\"type\":\"finding\"}"
+        }
+      ]
+    },
+    {
+      "id": "attempt-commit-landed-not-final-event-issue",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [
+              "commit-landed event with exit 0",
+              "commit-landed is not the final event",
+              "exit 0 with a blocking event"
+            ],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "exit-events",
+          "subject": "w0",
+          "detail": "commit-landed event with exit 0"
+        },
+        {
+          "invariant": "exit-events",
+          "subject": "w0",
+          "detail": "commit-landed is not the final event"
+        },
+        {
+          "invariant": "exit-events",
+          "subject": "w0",
+          "detail": "exit 0 with a blocking event"
+        }
+      ]
+    },
+    {
+      "id": "auxiliary-command-succeeds-and-event-issues",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 128,
+            "mustSucceed": true,
+            "eventIssues": [
+              "malformed JSONL line",
+              "exit 0 with a blocking event"
+            ],
+            "stderrTail": "fatal: pathspec did not match"
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "command-succeeds",
+          "subject": "add",
+          "detail": "exited 128: fatal: pathspec did not match"
+        },
+        {
+          "invariant": "exit-events",
+          "subject": "add",
+          "detail": "malformed JSONL line"
+        },
+        {
+          "invariant": "exit-events",
+          "subject": "add",
+          "detail": "exit 0 with a blocking event"
+        }
+      ]
+    },
+    {
+      "id": "auxiliary-optional-command-fails-with-event-issues",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "status",
+            "exitCode": 128,
+            "mustSucceed": false,
+            "eventIssues": [
+              "event 0 has sequence 3"
+            ],
+            "stderrTail": "fatal: not a git repository"
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "exit-events",
+          "subject": "status",
+          "detail": "event 0 has sequence 3"
+        }
+      ]
+    },
+    {
+      "id": "auxiliary-command-succeeds-without-stderr-tail",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "status",
+            "exitCode": 2,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "command-succeeds",
+          "subject": "status",
+          "detail": "exited 2"
+        }
+      ]
+    },
+    {
+      "id": "lost-worktree-index-leftovers-unsettled-fsck-expectations",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "absent"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "a.txt",
+            "expectedByHarness": false,
+            "revertsLandedContent": true
+          },
+          {
+            "path": "c.txt",
+            "expectedByHarness": false,
+            "revertsLandedContent": false
+          },
+          {
+            "path": "d.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": true
+          }
+        ],
+        "leftovers": [
+          ".git/index.lock",
+          ".git/cli-git-lock-holders/123.digest"
+        ],
+        "unsettledWork": [
+          "claimed/push-a",
+          "pending/push-b"
+        ],
+        "fsck": {
+          "exitCode": 0,
+          "output": "broken link\n"
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": false,
+            "detail": "w1 exited 2"
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "worktree-preserved",
+          "subject": "a.txt",
+          "detail": "expected sha256:920d2eb9c5b3, found absent"
+        },
+        {
+          "invariant": "index-no-revert",
+          "subject": "a.txt",
+          "detail": "the real index stages content a landed commit replaced"
+        },
+        {
+          "invariant": "index-matches-head",
+          "subject": "c.txt",
+          "detail": "the real index differs from HEAD without a harness write"
+        },
+        {
+          "invariant": "no-leftovers",
+          "subject": ".git/index.lock",
+          "detail": "remains after the run"
+        },
+        {
+          "invariant": "no-leftovers",
+          "subject": ".git/cli-git-lock-holders/123.digest",
+          "detail": "remains after the run"
+        },
+        {
+          "invariant": "after-commit-work-settles",
+          "subject": "claimed/push-a",
+          "detail": "the service did not finish this after-commit record"
+        },
+        {
+          "invariant": "after-commit-work-settles",
+          "subject": "pending/push-b",
+          "detail": "the service did not finish this after-commit record"
+        },
+        {
+          "invariant": "fsck-clean",
+          "subject": "repository",
+          "detail": "exit 0: broken link"
+        },
+        {
+          "invariant": "all-commits-succeed",
+          "subject": "scenario",
+          "detail": "w1 exited 2"
+        }
+      ]
+    },
+    {
+      "id": "fsck-nonzero-with-trimmed-output",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "ff83ca14a004df3da13a4db9fb4fc0de5eb4a786",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "a.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "b726ae12d00cf8c81e3e6d41bafb88fec8e24dea2816282ea7b464ad96cc278d"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "920d2eb9c5b31b3f171113376e30dfd8af7a1f601522b976b0d835341f9bf7a0"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 2,
+          "output": "  dangling tree\n"
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "fsck-clean",
+          "subject": "repository",
+          "detail": "exit 2: dangling tree"
+        }
+      ]
+    },
+    {
+      "id": "multiple-attempts-and-auxiliaries-order",
+      "input": {
+        "attempts": [
+          {
+            "label": "w0",
+            "exitCode": 1,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [],
+            "eventIssues": [
+              "blocking finding with exit 0",
+              "exit 0 with a blocking event"
+            ],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          },
+          {
+            "label": "w1",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [
+              {
+                "oid": "773dd6fbdc791c7c3643fa1ebad3d58c3601c992",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "a.txt",
+                  "b.txt"
+                ],
+                "paths": [],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          },
+          {
+            "label": "w2",
+            "exitCode": -1,
+            "killed": true,
+            "selectedPaths": [
+              "a.txt"
+            ],
+            "landings": [],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add",
+            "exitCode": 1,
+            "mustSucceed": true,
+            "eventIssues": [
+              "event 0 has sequence 3"
+            ],
+            "stderrTail": "fatal: x"
+          },
+          {
+            "label": "status",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "a.txt",
+            "expected": {
+              "state": "present",
+              "digest": "8bfe5f10912d733d91a002a4f9990bd72ff03120817d46742f810c0484d626ef"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "86227c603500a5e6a5a5520e52c8fe8fa8e48cf429407fa3d89deef7cbeaa710"
+            }
+          },
+          {
+            "path": "b.txt",
+            "expected": {
+              "state": "absent"
+            },
+            "actual": {
+              "state": "absent"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "a.txt",
+            "expectedByHarness": false,
+            "revertsLandedContent": true
+          },
+          {
+            "path": "b.txt",
+            "expectedByHarness": true,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [
+          ".git/index.lock"
+        ],
+        "unsettledWork": [
+          "pending/push-w1"
+        ],
+        "fsck": {
+          "exitCode": 1,
+          "output": "missing blob\n"
+        },
+        "expectations": [
+          {
+            "name": "all-commits-succeed",
+            "holds": false,
+            "detail": "w0 exited 1; w2 killed"
+          },
+          {
+            "name": "one-lands",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "exit-events",
+          "subject": "w0",
+          "detail": "blocking finding with exit 0"
+        },
+        {
+          "invariant": "exit-events",
+          "subject": "w0",
+          "detail": "exit 0 with a blocking event"
+        },
+        {
+          "invariant": "landed-scope",
+          "subject": "w1 773dd6fbdc79",
+          "detail": "changes unselected paths b.txt"
+        },
+        {
+          "invariant": "command-succeeds",
+          "subject": "add",
+          "detail": "exited 1: fatal: x"
+        },
+        {
+          "invariant": "exit-events",
+          "subject": "add",
+          "detail": "event 0 has sequence 3"
+        },
+        {
+          "invariant": "worktree-preserved",
+          "subject": "a.txt",
+          "detail": "expected sha256:8bfe5f10912d, found sha256:86227c603500"
+        },
+        {
+          "invariant": "index-no-revert",
+          "subject": "a.txt",
+          "detail": "the real index stages content a landed commit replaced"
+        },
+        {
+          "invariant": "no-leftovers",
+          "subject": ".git/index.lock",
+          "detail": "remains after the run"
+        },
+        {
+          "invariant": "after-commit-work-settles",
+          "subject": "pending/push-w1",
+          "detail": "the service did not finish this after-commit record"
+        },
+        {
+          "invariant": "fsck-clean",
+          "subject": "repository",
+          "detail": "exit 1: missing blob"
+        },
+        {
+          "invariant": "all-commits-succeed",
+          "subject": "scenario",
+          "detail": "w0 exited 1; w2 killed"
+        }
+      ]
+    },
+    {
+      "id": "realistic-shared-file-conflict-observation",
+      "input": {
+        "attempts": [
+          {
+            "label": "writer-a",
+            "exitCode": 0,
+            "killed": false,
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "landings": [
+              {
+                "oid": "3f09c7f6916d8645afb55a0c7963b3be110edbfa",
+                "onExpectedBranch": true,
+                "changedPaths": [
+                  "shared.txt"
+                ],
+                "paths": [
+                  {
+                    "path": "shared.txt",
+                    "landed": {
+                      "state": "present",
+                      "digest": "1eb9d21fc1e592aba5187d2f4bfcf0a2ac1fca4789439350189991bded0e5cb5"
+                    },
+                    "acceptable": [
+                      {
+                        "state": "present",
+                        "digest": "1eb9d21fc1e592aba5187d2f4bfcf0a2ac1fca4789439350189991bded0e5cb5"
+                      },
+                      {
+                        "state": "present",
+                        "digest": "c5e27e9ca800fa367787858710ffff1db8ae528adc171e29dd14e94ad3a29d25"
+                      }
+                    ]
+                  }
+                ],
+                "remoteContains": true,
+                "onAmendedPublishedHistory": false,
+                "hooks": {
+                  "editorTrailer": true,
+                  "afterCommitRecords": 1,
+                  "signatureValid": true
+                }
+              }
+            ],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          },
+          {
+            "label": "writer-b",
+            "exitCode": 1,
+            "killed": false,
+            "selectedPaths": [
+              "shared.txt"
+            ],
+            "landings": [],
+            "eventIssues": [],
+            "requiresRemote": true,
+            "pushRejectionSurfaced": false
+          }
+        ],
+        "auxiliaries": [
+          {
+            "label": "add shared.txt",
+            "exitCode": 0,
+            "mustSucceed": true,
+            "eventIssues": []
+          }
+        ],
+        "worktree": [
+          {
+            "path": "shared.txt",
+            "expected": {
+              "state": "present",
+              "digest": "040f25b4155289332bf32f543fa0addac9f84c9841cac8dfe5d13bfe5a2f63e2"
+            },
+            "actual": {
+              "state": "present",
+              "digest": "040f25b4155289332bf32f543fa0addac9f84c9841cac8dfe5d13bfe5a2f63e2"
+            }
+          }
+        ],
+        "staged": [
+          {
+            "path": "other.txt",
+            "expectedByHarness": false,
+            "revertsLandedContent": false
+          }
+        ],
+        "leftovers": [],
+        "unsettledWork": [],
+        "fsck": {
+          "exitCode": 0,
+          "output": ""
+        },
+        "expectations": [
+          {
+            "name": "one-lands",
+            "holds": true,
+            "detail": ""
+          },
+          {
+            "name": "conflict-reported",
+            "holds": true,
+            "detail": ""
+          }
+        ]
+      },
+      "expected": [
+        {
+          "invariant": "index-matches-head",
+          "subject": "other.txt",
+          "detail": "the real index differs from HEAD without a harness write"
+        }
+      ]
+    }
+  ],
+  "judge": [
+    {
+      "id": "ordinary-clean",
+      "input": {
+        "definition": {},
+        "violations": []
+      },
+      "expected": {
+        "passed": true,
+        "violations": []
+      }
+    },
+    {
+      "id": "ordinary-violated",
+      "input": {
+        "definition": {},
+        "violations": [
+          {
+            "invariant": "x",
+            "subject": "s",
+            "detail": "d"
+          }
+        ]
+      },
+      "expected": {
+        "passed": false,
+        "violations": [
+          {
+            "invariant": "x",
+            "subject": "s",
+            "detail": "d"
+          }
+        ]
+      }
+    },
+    {
+      "id": "positive-control-exact-planted-set",
+      "input": {
+        "definition": {
+          "expectedViolations": [
+            "a",
+            "b"
+          ]
+        },
+        "violations": [
+          {
+            "invariant": "b",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "t",
+            "detail": "d"
+          }
+        ]
+      },
+      "expected": {
+        "passed": true,
+        "violations": [],
+        "detail": "detected planted violations: a, b"
+      }
+    },
+    {
+      "id": "positive-control-missing-expected-name",
+      "input": {
+        "definition": {
+          "expectedViolations": [
+            "a",
+            "b",
+            "c"
+          ]
+        },
+        "violations": [
+          {
+            "invariant": "b",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "t",
+            "detail": "d"
+          }
+        ]
+      },
+      "expected": {
+        "passed": false,
+        "violations": [
+          {
+            "invariant": "positive-control",
+            "subject": "checker",
+            "detail": "expected a, b, c; found a, b"
+          },
+          {
+            "invariant": "b",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "t",
+            "detail": "d"
+          }
+        ]
+      }
+    },
+    {
+      "id": "positive-control-no-violations-found",
+      "input": {
+        "definition": {
+          "expectedViolations": [
+            "a"
+          ]
+        },
+        "violations": []
+      },
+      "expected": {
+        "passed": false,
+        "violations": [
+          {
+            "invariant": "positive-control",
+            "subject": "checker",
+            "detail": "expected a; found "
+          }
+        ]
+      }
+    },
+    {
+      "id": "positive-control-empty-expected-set",
+      "input": {
+        "definition": {
+          "expectedViolations": []
+        },
+        "violations": []
+      },
+      "expected": {
+        "passed": true,
+        "violations": [],
+        "detail": "detected planted violations: "
+      }
+    },
+    {
+      "id": "positive-control-duplicate-expected-name",
+      "input": {
+        "definition": {
+          "expectedViolations": [
+            "b",
+            "a",
+            "b"
+          ]
+        },
+        "violations": [
+          {
+            "invariant": "b",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "t",
+            "detail": "d"
+          }
+        ]
+      },
+      "expected": {
+        "passed": false,
+        "violations": [
+          {
+            "invariant": "positive-control",
+            "subject": "checker",
+            "detail": "expected a, b, b; found a, b"
+          },
+          {
+            "invariant": "b",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "t",
+            "detail": "d"
+          }
+        ]
+      }
+    },
+    {
+      "id": "positive-control-extra-found-name",
+      "input": {
+        "definition": {
+          "expectedViolations": [
+            "a"
+          ]
+        },
+        "violations": [
+          {
+            "invariant": "b",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "t",
+            "detail": "d"
+          }
+        ]
+      },
+      "expected": {
+        "passed": false,
+        "violations": [
+          {
+            "invariant": "positive-control",
+            "subject": "checker",
+            "detail": "expected a; found a, b"
+          },
+          {
+            "invariant": "b",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "t",
+            "detail": "d"
+          }
+        ]
+      }
+    },
+    {
+      "id": "positive-control-failure-keeps-original-order",
+      "input": {
+        "definition": {
+          "expectedViolations": [
+            "z"
+          ]
+        },
+        "violations": [
+          {
+            "invariant": "b",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "t",
+            "detail": "d"
+          }
+        ]
+      },
+      "expected": {
+        "passed": false,
+        "violations": [
+          {
+            "invariant": "positive-control",
+            "subject": "checker",
+            "detail": "expected z; found a, b"
+          },
+          {
+            "invariant": "b",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "a",
+            "subject": "t",
+            "detail": "d"
+          }
+        ]
+      }
+    },
+    {
+      "id": "positive-control-unicode-utf16-sort",
+      "input": {
+        "definition": {
+          "expectedViolations": [
+            "𐀀",
+            ""
+          ]
+        },
+        "violations": [
+          {
+            "invariant": "",
+            "subject": "s",
+            "detail": "d"
+          },
+          {
+            "invariant": "𐀀",
+            "subject": "s",
+            "detail": "d"
+          }
+        ]
+      },
+      "expected": {
+        "passed": true,
+        "violations": [],
+        "detail": "detected planted violations: 𐀀, "
+      }
+    }
+  ]
+}

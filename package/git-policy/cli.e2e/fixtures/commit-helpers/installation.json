@@ -1,0 +1,25 @@
+{
+  "toolsDir": "<root>/installation/tools",
+  "names": {
+    "hook": "tools/e2e-hook.cjs",
+    "editor": "tools/holding-editor.cjs",
+    "scriptedEditor": "tools/scripted-editor.cjs"
+  },
+  "installed": [
+    {
+      "name": "e2e-hook.cjs",
+      "mode": "755",
+      "isFile": true
+    },
+    {
+      "name": "holding-editor.cjs",
+      "mode": "755",
+      "isFile": true
+    },
+    {
+      "name": "scripted-editor.cjs",
+      "mode": "755",
+      "isFile": true
+    }
+  ]
+}

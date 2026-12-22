@@ -1,0 +1,145 @@
+{
+  "cases": [
+    {
+      "input": {
+        "args": [
+          "-e",
+          "process.stdout.write(\"out\\n\"); process.stderr.write(\"err\\n\"); process.exit(3);"
+        ],
+        "deadlineMilliseconds": 10000,
+        "program": "node"
+      },
+      "name": "reports exit status and both captured streams",
+      "outcome": {
+        "problem": null,
+        "status": 3,
+        "stderr": "err\n",
+        "stdout": "out\n",
+        "timedOut": false
+      }
+    },
+    {
+      "input": {
+        "args": [
+          "-e",
+          "process.exit(0);"
+        ],
+        "deadlineMilliseconds": 10000,
+        "program": "node"
+      },
+      "name": "reports status zero and empty streams",
+      "outcome": {
+        "problem": null,
+        "status": 0,
+        "stderr": "",
+        "stdout": "",
+        "timedOut": false
+      }
+    },
+    {
+      "input": {
+        "args": [
+          "-e",
+          "process.kill(process.pid, \"SIGKILL\");"
+        ],
+        "deadlineMilliseconds": 10000,
+        "program": "node"
+      },
+      "name": "reports minus one when a signal ended the client",
+      "outcome": {
+        "problem": null,
+        "status": -1,
+        "stderr": "",
+        "stdout": "",
+        "timedOut": false
+      }
+    },
+    {
+      "input": {
+        "args": [],
+        "deadlineMilliseconds": 10000,
+        "normalizeProblem": true,
+        "program": "definitely-not-a-real-program-for-scope-accounting-fixture"
+      },
+      "name": "reports why a missing program never ran",
+      "outcome": {
+        "problem": "<start-error>",
+        "status": -1,
+        "stderr": "",
+        "stdout": "",
+        "timedOut": false
+      }
+    },
+    {
+      "input": {
+        "args": [
+          "-e",
+          "setInterval(() => {}, 1000);"
+        ],
+        "deadlineMilliseconds": 100,
+        "program": "node"
+      },
+      "name": "reports the deadline stopping a client that never answers",
+      "outcome": {
+        "problem": null,
+        "status": -1,
+        "stderr": "",
+        "stdout": "",
+        "timedOut": true
+      }
+    },
+    {
+      "input": {
+        "args": [
+          "-e",
+          "process.stdout.write(process.cwd());"
+        ],
+        "deadlineMilliseconds": 10000,
+        "program": "node",
+        "workingDirectory": "<working-directory>"
+      },
+      "name": "reads the requested working directory",
+      "outcome": {
+        "problem": null,
+        "status": 0,
+        "stderr": "",
+        "stdout": "<working-directory>",
+        "timedOut": false
+      }
+    },
+    {
+      "input": {
+        "args": [
+          "-e",
+          "process.stdout.write(process.env.SCOPE_ACCOUNTING_FIXTURE_VALUE ?? \"missing\");"
+        ],
+        "deadlineMilliseconds": 10000,
+        "environment": {
+          "SCOPE_ACCOUNTING_FIXTURE_VALUE": "fixture-value"
+        },
+        "program": "node"
+      },
+      "name": "passes the explicit environment only",
+      "outcome": {
+        "problem": null,
+        "status": 0,
+        "stderr": "",
+        "stdout": "fixture-value",
+        "timedOut": false
+      }
+    }
+  ],
+  "normalizations": [
+    "The node executable path is recorded as node in the input program.",
+    "The working directory output is recorded as <working-directory> because the disposable path varies.",
+    "A refused start records <start-error> because Node and Rust phrase the operating system refusal differently.",
+    "The timeout case uses a 100 ms deadline and a child that writes no output, so no scheduled output decides its answer."
+  ],
+  "side": "host",
+  "source": [
+    "package/git-policy/cli/bin/native-check-scope-program-exit.ts",
+    "package/git-policy/cli/bin/native-check-scope-command-outcome.ts",
+    "package/git-policy/cli/bin/command-deadline.ts"
+  ],
+  "suite": "startScopeClient"
+}

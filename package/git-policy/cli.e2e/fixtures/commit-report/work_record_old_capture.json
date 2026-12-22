@@ -1,0 +1,447 @@
+{
+  "schemaVersion": 1,
+  "capture": "pre-7161 TypeScript at HEAD",
+  "pushRecordNames": [
+    {
+      "name": "default states list push records with maintenance ignored",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "pending",
+            "name": "push-aaa",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "pending",
+            "name": "maintenance-m",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "claimed",
+            "name": "push-bbb~claim",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "done",
+            "name": "push-ddd",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "failed",
+            "name": "push-eee",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "output": [
+        "push-aaa",
+        "push-bbb~claim",
+        "push-ddd",
+        "push-eee"
+      ]
+    },
+    {
+      "name": "absent state directories list nothing",
+      "setup": {
+        "branch": "main",
+        "files": []
+      },
+      "output": []
+    },
+    {
+      "name": "selected state order is preserved",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "pending",
+            "name": "push-a",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "failed",
+            "name": "push-b",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "states": [
+        "failed",
+        "pending"
+      ],
+      "output": [
+        "push-b",
+        "push-a"
+      ]
+    }
+  ],
+  "waitForPushRecord": [
+    {
+      "name": "record present returns record",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "pending",
+            "name": "push-aaa",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "settled": false,
+      "output": "record"
+    },
+    {
+      "name": "no record and settled returns settled",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "pending",
+            "name": "maintenance-m",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "settled": true,
+      "output": "settled"
+    },
+    {
+      "name": "record present wins over settled",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "pending",
+            "name": "push-aaa",
+            "content": "{\"tries\":0}\n"
+          }
+        ]
+      },
+      "settled": true,
+      "output": "record"
+    },
+    {
+      "name": "absent directories and settled returns settled",
+      "setup": {
+        "branch": "main",
+        "files": []
+      },
+      "settled": true,
+      "output": "settled"
+    }
+  ],
+  "waitForBranchMove": [
+    {
+      "name": "different tip returns moved even when settled",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "path": "refs/heads/main",
+            "content": "bbb\n"
+          }
+        ]
+      },
+      "from": "aaa",
+      "settled": true,
+      "output": "moved"
+    },
+    {
+      "name": "same tip and settled returns settled",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "path": "refs/heads/main",
+            "content": "aaa\n"
+          }
+        ]
+      },
+      "from": "aaa",
+      "settled": true,
+      "output": "settled"
+    }
+  ],
+  "readBranchTip": [
+    {
+      "name": "trims surrounding whitespace",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "path": "refs/heads/main",
+            "content": "  abc123  \n"
+          }
+        ]
+      },
+      "output": "abc123"
+    },
+    {
+      "name": "missing loose reference is rejected",
+      "setup": {
+        "branch": "missing",
+        "files": []
+      },
+      "error": {
+        "name": "Error",
+        "code": "ENOENT",
+        "message": "ENOENT: no such file or directory, open '<root>/common/refs/heads/missing'"
+      }
+    }
+  ],
+  "workRecordPlacements": [
+    {
+      "name": "permitted torn claimed and absent rows across states",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "pending",
+            "name": "push-aaa",
+            "content": "{\"tries\":1}\n"
+          },
+          {
+            "state": "pending",
+            "name": "maintenance-aaa",
+            "content": "{\"tries\":9}\n"
+          },
+          {
+            "state": "pending",
+            "name": "push-aaa2",
+            "content": "{\"tries\":9}\n"
+          },
+          {
+            "state": "claimed",
+            "name": "push-aaa~claim",
+            "content": "{\"tries\":0}\n"
+          },
+          {
+            "state": "done",
+            "name": "push-aaa",
+            "content": "{\"tries\":2,\"note\":\"done\"}\n"
+          },
+          {
+            "state": "failed",
+            "name": "push-aaa",
+            "content": "{\"tries\":"
+          },
+          {
+            "state": "failed",
+            "name": "push-other",
+            "content": "{\"tries\":7}\n"
+          }
+        ]
+      },
+      "id": "push-aaa",
+      "output": [
+        {
+          "state": "pending",
+          "name": "push-aaa",
+          "tries": 1
+        },
+        {
+          "state": "claimed",
+          "name": "push-aaa~claim",
+          "tries": 0
+        },
+        {
+          "state": "done",
+          "name": "push-aaa",
+          "tries": 2
+        },
+        {
+          "state": "failed",
+          "name": "push-aaa"
+        }
+      ]
+    },
+    {
+      "name": "absent state directories",
+      "setup": {
+        "branch": "main",
+        "files": []
+      },
+      "id": "push-missing",
+      "output": []
+    },
+    {
+      "name": "no matching files in existing states",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-other",
+            "content": "{\"tries\":1}\n"
+          }
+        ]
+      },
+      "id": "push-aaa",
+      "output": []
+    },
+    {
+      "name": "torn not JSON",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-aaa",
+            "content": "not json\n"
+          }
+        ]
+      },
+      "id": "push-aaa",
+      "output": [
+        {
+          "state": "done",
+          "name": "push-aaa"
+        }
+      ]
+    },
+    {
+      "name": "valid JSON array has no tries",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-aaa",
+            "content": "[1,2]\n"
+          }
+        ]
+      },
+      "id": "push-aaa",
+      "output": [
+        {
+          "state": "done",
+          "name": "push-aaa"
+        }
+      ]
+    },
+    {
+      "name": "non-numeric tries string",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-aaa",
+            "content": "{\"tries\":\"1\"}\n"
+          }
+        ]
+      },
+      "id": "push-aaa",
+      "output": [
+        {
+          "state": "done",
+          "name": "push-aaa"
+        }
+      ]
+    },
+    {
+      "name": "non-numeric tries null",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-aaa",
+            "content": "{\"tries\":null}\n"
+          }
+        ]
+      },
+      "id": "push-aaa",
+      "output": [
+        {
+          "state": "done",
+          "name": "push-aaa"
+        }
+      ]
+    },
+    {
+      "name": "fractional tries",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-aaa",
+            "content": "{\"tries\":3.5}\n"
+          }
+        ]
+      },
+      "id": "push-aaa",
+      "output": [
+        {
+          "state": "done",
+          "name": "push-aaa",
+          "tries": 3.5
+        }
+      ]
+    },
+    {
+      "name": "negative tries",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-aaa",
+            "content": "{\"tries\":-2}\n"
+          }
+        ]
+      },
+      "id": "push-aaa",
+      "output": [
+        {
+          "state": "done",
+          "name": "push-aaa",
+          "tries": -2
+        }
+      ]
+    },
+    {
+      "name": "missing tries property",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-aaa",
+            "content": "{\"other\":1}\n"
+          }
+        ]
+      },
+      "id": "push-aaa",
+      "output": [
+        {
+          "state": "done",
+          "name": "push-aaa"
+        }
+      ]
+    },
+    {
+      "name": "torn trailing text",
+      "setup": {
+        "branch": "main",
+        "files": [
+          {
+            "state": "done",
+            "name": "push-aaa",
+            "content": "{\"tries\":1} x\n"
+          }
+        ]
+      },
+      "id": "push-aaa",
+      "output": [
+        {
+          "state": "done",
+          "name": "push-aaa"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "parent_folder/nested_folder/child_module.rs": {
+    "crate": "cli",
+    "file": "child_module",
+    "folder": "nested_target",
+    "why": "The fixture keeps one nested row."
+  }
+}

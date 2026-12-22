@@ -1,0 +1,285 @@
+{
+  "about": "Reboot request and boot-id lines, boot-id shape reading and same-boot refusals.",
+  "captureRevision": "a7c5042df5536aaa9debc6f8c26679c8d3376b61",
+  "sources": [
+    "package/git-policy/cli/bin/mvm-guest-bounds.ts",
+    "package/git-policy/cli/bin/mvm-guest-options.ts",
+    "package/git-policy/cli/bin/mvm-guest-listing.ts",
+    "package/git-policy/cli/bin/mvm-guest-backend.ts",
+    "package/git-policy/cli/bin/mvm-guest-command-line.ts",
+    "package/git-policy/cli/bin/mvm-guest-recipe-step.ts",
+    "package/git-policy/cli/bin/mvm-guest-guest-facts.ts",
+    "package/git-policy/cli/bin/mvm-guest-reboot-request.ts",
+    "package/git-policy/cli/bin/mvm-guest-error.ts"
+  ],
+  "rebootRequestLines": [
+    {
+      "kind": "libvirt",
+      "input": {
+        "name": "cl-guest-a",
+        "kind": "libvirt"
+      },
+      "expected": "test \"$(hostname)\" = cl-guest-a && timeout 60 sh -ec 'systemctl reboot'"
+    },
+    {
+      "kind": "beam",
+      "input": {
+        "name": "cl-guest-a",
+        "kind": "beam"
+      },
+      "expected": "test \"$(hostname)\" = mvm-cl-guest-a && timeout 60 sh -ec 'systemctl reboot'"
+    },
+    {
+      "kind": "ovh",
+      "input": {
+        "name": "cl-guest-a",
+        "kind": "ovh"
+      },
+      "expected": "test \"$(hostname)\" = mvm-cl-guest-a && sudo --non-interactive -- timeout 60 sh -ec 'systemctl reboot'"
+    },
+    {
+      "kind": "gcloud",
+      "input": {
+        "name": "cl-guest-a",
+        "kind": "gcloud"
+      },
+      "expected": "test \"$(hostname)\" = mvm-cl-guest-a && sudo --non-interactive -- timeout 60 sh -ec 'systemctl reboot'"
+    },
+    {
+      "kind": "local-beam-gcloud",
+      "input": {
+        "name": "cl-guest-a",
+        "kind": "local-beam-gcloud"
+      },
+      "expected": "test \"$(hostname)\" = mvm-cl-guest-a && sudo --non-interactive -- timeout 60 sh -ec 'systemctl reboot'"
+    }
+  ],
+  "bootIdReadLines": [
+    {
+      "kind": "libvirt",
+      "input": {
+        "name": "cl-guest-a",
+        "kind": "libvirt"
+      },
+      "expected": "test \"$(hostname)\" = cl-guest-a && timeout 0 sh -ec 'cat /proc/sys/kernel/random/boot_id'"
+    },
+    {
+      "kind": "beam",
+      "input": {
+        "name": "cl-guest-a",
+        "kind": "beam"
+      },
+      "expected": "test \"$(hostname)\" = mvm-cl-guest-a && timeout 0 sh -ec 'cat /proc/sys/kernel/random/boot_id'"
+    },
+    {
+      "kind": "ovh",
+      "input": {
+        "name": "cl-guest-a",
+        "kind": "ovh"
+      },
+      "expected": "test \"$(hostname)\" = mvm-cl-guest-a && sudo --non-interactive -- timeout 0 sh -ec 'cat /proc/sys/kernel/random/boot_id'"
+    },
+    {
+      "kind": "gcloud",
+      "input": {
+        "name": "cl-guest-a",
+        "kind": "gcloud"
+      },
+      "expected": "test \"$(hostname)\" = mvm-cl-guest-a && sudo --non-interactive -- timeout 0 sh -ec 'cat /proc/sys/kernel/random/boot_id'"
+    },
+    {
+      "kind": "local-beam-gcloud",
+      "input": {
+        "name": "cl-guest-a",
+        "kind": "local-beam-gcloud"
+      },
+      "expected": "test \"$(hostname)\" = mvm-cl-guest-a && sudo --non-interactive -- timeout 0 sh -ec 'cat /proc/sys/kernel/random/boot_id'"
+    }
+  ],
+  "bootIdInCases": [
+    {
+      "name": "plain-boot-id",
+      "input": {
+        "answer": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b"
+      }
+    },
+    {
+      "name": "header-and-whitespace",
+      "input": {
+        "answer": "Welcome to the guest\n  0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b  \n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b"
+      }
+    },
+    {
+      "name": "no-boot-id",
+      "input": {
+        "answer": "no such file\n"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the guest's answer holds no boot id: \"no such file\\n\""
+        }
+      }
+    },
+    {
+      "name": "empty-answer",
+      "input": {
+        "answer": ""
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the guest's answer holds no boot id: \"\""
+        }
+      }
+    },
+    {
+      "name": "uppercase-hex",
+      "input": {
+        "answer": "0F1E2D3C-4B5A-6978-8A9B-0C1D2E3F4A5B\n"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the guest's answer holds no boot id: \"0F1E2D3C-4B5A-6978-8A9B-0C1D2E3F4A5B\\n\""
+        }
+      }
+    },
+    {
+      "name": "wrong-length",
+      "input": {
+        "answer": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5bx\n"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the guest's answer holds no boot id: \"0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5bx\\n\""
+        }
+      }
+    },
+    {
+      "name": "extra-text-in-line",
+      "input": {
+        "answer": "boot 0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b\n"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the guest's answer holds no boot id: \"boot 0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b\\n\""
+        }
+      }
+    },
+    {
+      "name": "first-of-two-valid",
+      "input": {
+        "answer": "a1b2c3d4-5e6f-4708-8192-a3b4c5d6e7f8\n0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "a1b2c3d4-5e6f-4708-8192-a3b4c5d6e7f8"
+      }
+    },
+    {
+      "name": "carriage-return-trimmed",
+      "input": {
+        "answer": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b\r\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b"
+      }
+    },
+    {
+      "name": "json-escaped-answer",
+      "input": {
+        "answer": "bad \"quote\"\nline\n"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the guest's answer holds no boot id: \"bad \\\"quote\\\"\\nline\\n\""
+        }
+      }
+    }
+  ],
+  "shownBootIdCases": [
+    {
+      "name": "shown-boot-id-1",
+      "input": {
+        "bootId": "a1b2c3d4-5e6f-4708-8192-a3b4c5d6e7f8"
+      },
+      "expected": "a1b2c3d4"
+    },
+    {
+      "name": "shown-boot-id-2",
+      "input": {
+        "bootId": "0f1e2d3c"
+      },
+      "expected": "0f1e2d3c"
+    },
+    {
+      "name": "shown-boot-id-3",
+      "input": {
+        "bootId": "0f1e"
+      },
+      "expected": "0f1e"
+    },
+    {
+      "name": "shown-boot-id-4",
+      "input": {
+        "bootId": ""
+      },
+      "expected": ""
+    }
+  ],
+  "bootIdChangedCases": [
+    {
+      "input": {
+        "before": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
+        "after": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b"
+      },
+      "expected": false
+    },
+    {
+      "input": {
+        "before": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
+        "after": "a1b2c3d4-5e6f-4708-8192-a3b4c5d6e7f8"
+      },
+      "expected": true
+    }
+  ],
+  "sameBootRefusals": [
+    {
+      "name": "same-boot-before-and-after",
+      "input": {
+        "name": "cl-guest-a",
+        "before": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
+        "after": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b"
+      },
+      "expected": "guest 'cl-guest-a' answered on boot 0f1e2d3c after the reboot was asked for in boot 0f1e2d3c, so the machine did not reboot: every reading after it would read the boot before it"
+    },
+    {
+      "name": "different-boot-shown-values",
+      "input": {
+        "name": "cl-guest-a",
+        "before": "0f1e2d3c-4b5a-6978-8a9b-0c1d2e3f4a5b",
+        "after": "a1b2c3d4-5e6f-4708-8192-a3b4c5d6e7f8"
+      },
+      "expected": "guest 'cl-guest-a' answered on boot a1b2c3d4 after the reboot was asked for in boot 0f1e2d3c, so the machine did not reboot: every reading after it would read the boot before it"
+    }
+  ]
+}

@@ -1,0 +1,694 @@
+{
+  "suite": "foreign owner process scan and NSpid parsing",
+  "source": "package/mutation-test/cli-cargo-mutants/src/foreign-process-scan.ts",
+  "capturedAtRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "cases": [
+    {
+      "id": "inner-pid-two-ids",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "Name:\tcase\nNSpid:\t4242\t77\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "inner-pid-one-id",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t4242\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": 4242
+      }
+    },
+    {
+      "id": "inner-pid-no-line",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "Name:\tcase\nPid:\t4242\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noInnerPid"
+        }
+      }
+    },
+    {
+      "id": "inner-pid-multiple-lines-first",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t1\t2\nNSpid:\t3\t4\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": 2
+      }
+    },
+    {
+      "id": "inner-pid-empty-value",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noInnerPid"
+        }
+      }
+    },
+    {
+      "id": "inner-pid-trailing-tab",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t77\t\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "inner-pid-malformed-last",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t1\tfoo\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noInnerPid"
+        }
+      }
+    },
+    {
+      "id": "inner-pid-zero",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t0\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noInnerPid"
+        }
+      }
+    },
+    {
+      "id": "inner-pid-negative",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t-5\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noInnerPid"
+        }
+      }
+    },
+    {
+      "id": "inner-pid-leading-zero",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t007\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": 7
+      }
+    },
+    {
+      "id": "inner-pid-plus",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t+7\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": 7
+      }
+    },
+    {
+      "id": "inner-pid-decimal",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t7.0\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": 7
+      }
+    },
+    {
+      "id": "inner-pid-hex",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t0x10\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": 16
+      }
+    },
+    {
+      "id": "inner-pid-spaces-around-value",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid: 77"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "inner-pid-unsafe",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t9007199254740992\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noInnerPid"
+        }
+      }
+    },
+    {
+      "id": "inner-pid-internal-space",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t1 2\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noInnerPid"
+        }
+      }
+    },
+    {
+      "id": "inner-pid-unicode-digit",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t٧\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noInnerPid"
+        }
+      }
+    },
+    {
+      "id": "inner-pid-crlf",
+      "operation": "innerPidFromStatus",
+      "input": {
+        "status": "NSpid:\t77\r\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "scan-alive-same-id-start",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n"
+        },
+        "symlinks": {
+          "fake-proc/4242/ns/pid": "pid:[4026539999]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "alive"
+      }
+    },
+    {
+      "id": "scan-alive-unreadable-link",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n",
+          "fake-proc/4242/ns/pid": ""
+        },
+        "symlinks": {}
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "alive"
+      }
+    },
+    {
+      "id": "scan-alive-record-nameless",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n"
+        },
+        "symlinks": {
+          "fake-proc/4242/ns/pid": "pid:[other]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "alive"
+      }
+    },
+    {
+      "id": "scan-gone-reused-start",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 999 0\n"
+        },
+        "symlinks": {
+          "fake-proc/4242/ns/pid": "pid:[4026539999]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "gone"
+      }
+    },
+    {
+      "id": "scan-gone-complete-namespace-seen",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t78\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n"
+        },
+        "symlinks": {
+          "fake-proc/4242/ns/pid": "pid:[4026539999]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "gone"
+      }
+    },
+    {
+      "id": "scan-unknown-incomplete-unreadable",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t78\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n",
+          "fake-proc/4243/status": "Name:\tcase\n"
+        },
+        "symlinks": {
+          "fake-proc/4242/ns/pid": "pid:[4026539999]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "unknown"
+      }
+    },
+    {
+      "id": "scan-unknown-namespace-not-seen",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t78\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n"
+        },
+        "symlinks": {
+          "fake-proc/4242/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "unknown"
+      }
+    },
+    {
+      "id": "scan-unknown-empty-proc",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {},
+        "symlinks": {}
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "unknown"
+      }
+    },
+    {
+      "id": "scan-unknown-reused-unreadable-link",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 999 0\n",
+          "fake-proc/4242/ns/pid": ""
+        },
+        "symlinks": {}
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "unknown"
+      }
+    },
+    {
+      "id": "scan-unknown-malformed-birth-skips-read",
+      "operation": "scanForOwner",
+      "setup": {},
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "not-a-birth",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/missing"
+      },
+      "expected": {
+        "ok": true,
+        "value": "unknown"
+      }
+    },
+    {
+      "id": "scan-missing-proc-root",
+      "operation": "scanForOwner",
+      "setup": {},
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/missing"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        }
+      }
+    },
+    {
+      "id": "scan-unknown-vanished-entry",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t78\n"
+        },
+        "symlinks": {}
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "unknown"
+      }
+    },
+    {
+      "id": "scan-alive-with-malformed-other-entry",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n",
+          "fake-proc/4243/status": "Name:\tcase\nNSpid:\t4243\t79\n"
+        },
+        "symlinks": {
+          "fake-proc/4242/ns/pid": "pid:[4026539999]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "alive"
+      }
+    },
+    {
+      "id": "scan-unknown-malformed-stat-of-owner",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4321 node S 1\n",
+          "fake-proc/4243/status": "Name:\tcase\nNSpid:\t4243\t78\n",
+          "fake-proc/4243/stat": "4243 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 123456 20\n"
+        },
+        "symlinks": {
+          "fake-proc/4242/ns/pid": "pid:[4026539999]",
+          "fake-proc/4243/ns/pid": "pid:[4026539999]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "unknown"
+      }
+    },
+    {
+      "id": "scan-gone-owner-zombie-complete-exact",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4242 (case) Z 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 123456 20\n"
+        },
+        "symlinks": {
+          "fake-proc/4242/ns/pid": "pid:[4026539999]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "gone"
+      }
+    },
+    {
+      "id": "scan-alive-ignores-non-pid-entries",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc",
+          "fake-proc/self",
+          "fake-proc/0042"
+        ],
+        "files": {
+          "fake-proc/self/status": "Name:\tignored\n",
+          "fake-proc/0042/status": "Name:\tignored\n",
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 123456 20\n"
+        },
+        "symlinks": {
+          "fake-proc/4242/ns/pid": "pid:[4026539999]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "alive"
+      }
+    },
+    {
+      "id": "scan-alive-different-namespace-same-start-unknown",
+      "operation": "scanForOwner",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n"
+        },
+        "symlinks": {
+          "fake-proc/4242/ns/pid": "pid:[other]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "unknown"
+      }
+    }
+  ]
+}

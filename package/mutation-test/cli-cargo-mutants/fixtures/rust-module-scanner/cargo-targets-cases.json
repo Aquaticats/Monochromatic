@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "captureCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "module": "package/mutation-test/cli-cargo-mutants/src/rust-crate-modules.ts",
+  "normalizedFields": [
+    "absolute fixture crate directories are replaced by <crate>; OS error text after the module-scan read prefix becomes <io error>"
+  ],
+  "cases": [
+    {
+      "name": "reads the library name and root and the declared test targets, with their default paths",
+      "input": {
+        "manifest": "[package]\nname = \"fixture-crate\"\nversion = \"0.1.0\"\n\n[lib]\nname = \"fixture_lib\"\npath = \"src/native/lib.rs\"\n\n[[test]]\nname = \"slow_binary\"\npath = \"src/native/slow_binary_tests.rs\"\n\n[[test]]\nname = \"consumer\"\npath = \"src/native/consumer_tests.rs\"\n\n[[test]]\nname = \"defaulted\"\n",
+        "directory": "/crate"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "libraryName": "fixture_lib",
+          "libraryRoot": "/crate/src/native/lib.rs",
+          "testTargets": [
+            {
+              "name": "slow_binary",
+              "root": "/crate/src/native/slow_binary_tests.rs"
+            },
+            {
+              "name": "consumer",
+              "root": "/crate/src/native/consumer_tests.rs"
+            },
+            {
+              "name": "defaulted",
+              "root": "/crate/tests/defaulted.rs"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "names the library after the package, with underscores, when the manifest has no lib table",
+      "input": {
+        "manifest": "[package]\nname = \"some-crate\"\n",
+        "directory": "/crate"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "libraryName": "some_crate",
+          "libraryRoot": "/crate/src/lib.rs",
+          "testTargets": []
+        }
+      }
+    },
+    {
+      "name": "refuses a manifest without a package name",
+      "input": {
+        "manifest": "[lib]\nname = \"x\"\n",
+        "directory": "/crate"
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Cargo.toml has no [package] name, so the crate's targets cannot be read."
+        }
+      }
+    },
+    {
+      "name": "refuses a package table whose name uses single quotes",
+      "input": {
+        "manifest": "[package]\nname = 'single'\n",
+        "directory": "/crate"
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Cargo.toml has no [package] name, so the crate's targets cannot be read."
+        }
+      }
+    },
+    {
+      "name": "refuses a package table whose quoted name is unterminated",
+      "input": {
+        "manifest": "[package]\nname = \"unterminated\n",
+        "directory": "/crate"
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Cargo.toml has no [package] name, so the crate's targets cannot be read."
+        }
+      }
+    },
+    {
+      "name": "removes all brackets from section headers and reads custom paths and default test paths",
+      "input": {
+        "manifest": "[package]\nname = \"a-b\"\nversion = \"0.1.0\"\n[lib]\npath = \"custom/lib.rs\"\n[[test]]\nname = \"x\"\n[[test]]\nname = \"y\"\npath = \"custom/y.rs\"\n",
+        "directory": "/crate"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "libraryName": "a_b",
+          "libraryRoot": "/crate/custom/lib.rs",
+          "testTargets": [
+            {
+              "name": "x",
+              "root": "/crate/tests/x.rs"
+            },
+            {
+              "name": "y",
+              "root": "/crate/custom/y.rs"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "finds the first package and lib sections in file order",
+      "input": {
+        "manifest": "[lib]\nname = \"first_lib\"\n[package]\nname = \"first-pkg\"\n[package]\nname = \"second-pkg\"\n[lib]\nname = \"second_lib\"\n",
+        "directory": "/crate"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "libraryName": "first_lib",
+          "libraryRoot": "/crate/src/lib.rs",
+          "testTargets": []
+        }
+      }
+    },
+    {
+      "name": "trims surrounding blanks around keys and values",
+      "input": {
+        "manifest": "  [package]  \n  name  =  \"trimmed-crate\"  \n",
+        "directory": "/crate"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "libraryName": "trimmed_crate",
+          "libraryRoot": "/crate/src/lib.rs",
+          "testTargets": []
+        }
+      }
+    },
+    {
+      "name": "keeps spaces inside quoted paths",
+      "input": {
+        "manifest": "[package]\nname = \"space-crate\"\n[lib]\npath = \"src/my lib.rs\"\n",
+        "directory": "/crate"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "libraryName": "space_crate",
+          "libraryRoot": "/crate/src/my lib.rs",
+          "testTargets": []
+        }
+      }
+    },
+    {
+      "name": "ignores lines without an equals sign and other keys",
+      "input": {
+        "manifest": "[package]\nnot a pair\nname = \"kept\"\nversion = \"9\"\n[lib]\nname = \"kept_lib\"\n",
+        "directory": "/crate"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "libraryName": "kept_lib",
+          "libraryRoot": "/crate/src/lib.rs",
+          "testTargets": []
+        }
+      }
+    },
+    {
+      "name": "resolves an absolute lib path as itself and a relative directory base",
+      "input": {
+        "manifest": "[package]\nname = \"abs-crate\"\n[lib]\npath = \"/absolute/lib.rs\"\n",
+        "directory": "/crate"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "libraryName": "abs_crate",
+          "libraryRoot": "/absolute/lib.rs",
+          "testTargets": []
+        }
+      }
+    },
+    {
+      "name": "normalizes dot segments and duplicate separators in the crate directory",
+      "input": {
+        "manifest": "[package]\nname = \"rel-crate\"\n[[test]]\nname = \"t\"\n",
+        "directory": "/crate/sub/../other//"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "libraryName": "rel_crate",
+          "libraryRoot": "/crate/other/src/lib.rs",
+          "testTargets": [
+            {
+              "name": "t",
+              "root": "/crate/other/tests/t.rs"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "resolves a relative lib path against a nested absolute directory",
+      "input": {
+        "manifest": "[package]\nname = \"nested-crate\"\n[lib]\npath = \"../lib/root.rs\"\n[[test]]\nname = \"t\"\npath = \"./custom/../t.rs\"\n",
+        "directory": "/crate/inner"
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "libraryName": "nested_crate",
+          "libraryRoot": "/crate/lib/root.rs",
+          "testTargets": [
+            {
+              "name": "t",
+              "root": "/crate/inner/t.rs"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "refuses a manifest whose package table has no name before a later named package",
+      "input": {
+        "manifest": "[package]\n[package]\nname = \"late\"\n",
+        "directory": "/crate"
+      },
+      "outcome": {
+        "rejected": true,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Cargo.toml has no [package] name, so the crate's targets cannot be read."
+        }
+      }
+    }
+  ]
+}

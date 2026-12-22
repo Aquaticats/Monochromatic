@@ -1,0 +1,48 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 0,
+          "lines": 5,
+          "reexportedNames": [],
+          "targetFolder": "the_folder",
+          "text": "//! Holds what the_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod a_file;\n"
+        }
+      ],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "//! What:\n//!  The fixture folder whose only list is its child folder list.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `a_child_folder/`",
+      "reportedTargetFolders": [],
+      "unsplit": []
+    }
+  },
+  "name": "split-folder-entry",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "folder-entry",
+      "placements": {
+        "a_child_folder": {
+          "aFolderOfItsOwn": true,
+          "targetFolder": "the_folder",
+          "targetModule": "a_child_folder"
+        },
+        "a_file": {
+          "targetFolder": "the_folder",
+          "targetModule": "a_file"
+        }
+      },
+      "preambles": {
+        "the_folder": [
+          "//! Holds what the_folder holds."
+        ]
+      },
+      "text": "//! What:\n//!  The fixture folder whose only list is its child folder list.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `a_child_folder/`\n\npub mod a_file;\n\npub mod a_child_folder;\n"
+    },
+    "sourceFolder": "native"
+  }
+}

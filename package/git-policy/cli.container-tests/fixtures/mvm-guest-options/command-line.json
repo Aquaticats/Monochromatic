@@ -1,0 +1,891 @@
+{
+  "about": "Shell quoting, timeouts, guest command lines, detached script text and status parsing.",
+  "captureRevision": "a7c5042df5536aaa9debc6f8c26679c8d3376b61",
+  "sources": [
+    "package/git-policy/cli/bin/mvm-guest-bounds.ts",
+    "package/git-policy/cli/bin/mvm-guest-options.ts",
+    "package/git-policy/cli/bin/mvm-guest-listing.ts",
+    "package/git-policy/cli/bin/mvm-guest-backend.ts",
+    "package/git-policy/cli/bin/mvm-guest-command-line.ts",
+    "package/git-policy/cli/bin/mvm-guest-recipe-step.ts",
+    "package/git-policy/cli/bin/mvm-guest-guest-facts.ts",
+    "package/git-policy/cli/bin/mvm-guest-reboot-request.ts",
+    "package/git-policy/cli/bin/mvm-guest-error.ts"
+  ],
+  "secondsCases": [
+    {
+      "input": {
+        "milliseconds": 2400000
+      },
+      "expected": 2400
+    },
+    {
+      "input": {
+        "milliseconds": 1500
+      },
+      "expected": 1
+    },
+    {
+      "input": {
+        "milliseconds": 999
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "milliseconds": 0
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "milliseconds": 60000
+      },
+      "expected": 60
+    },
+    {
+      "input": {
+        "milliseconds": -1
+      },
+      "expected": -1
+    },
+    {
+      "input": {
+        "milliseconds": -999
+      },
+      "expected": -1
+    },
+    {
+      "input": {
+        "milliseconds": 1
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "milliseconds": 1234567
+      },
+      "expected": 1234
+    }
+  ],
+  "quoteCases": [
+    {
+      "name": "quote-case-1",
+      "input": {
+        "script": "zpool list"
+      },
+      "expected": "'zpool list'"
+    },
+    {
+      "name": "quote-case-2",
+      "input": {
+        "script": "echo 'hi'"
+      },
+      "expected": "'echo '\\''hi'\\'''"
+    },
+    {
+      "name": "quote-case-3",
+      "input": {
+        "script": ""
+      },
+      "expected": "''"
+    },
+    {
+      "name": "quote-case-4",
+      "input": {
+        "script": "echo $HOME `id` a\\b"
+      },
+      "expected": "'echo $HOME `id` a\\b'"
+    },
+    {
+      "name": "quote-case-5",
+      "input": {
+        "script": "set -eu\ntrue"
+      },
+      "expected": "'set -eu\ntrue'"
+    },
+    {
+      "name": "quote-case-6",
+      "input": {
+        "script": "grep --quiet --fixed-strings 'ARM done' /root/arm.log"
+      },
+      "expected": "'grep --quiet --fixed-strings '\\''ARM done'\\'' /root/arm.log'"
+    },
+    {
+      "name": "quote-case-7",
+      "input": {
+        "script": "'''"
+      },
+      "expected": "''\\'''\\'''\\'''"
+    },
+    {
+      "name": "quote-case-8",
+      "input": {
+        "script": "a\tb"
+      },
+      "expected": "'a\tb'"
+    },
+    {
+      "name": "quote-case-9",
+      "input": {
+        "script": "line\r\nline"
+      },
+      "expected": "'line\r\nline'"
+    },
+    {
+      "name": "quote-case-10",
+      "input": {
+        "script": "é"
+      },
+      "expected": "'é'"
+    },
+    {
+      "name": "quote-case-11",
+      "input": {
+        "script": "two words"
+      },
+      "expected": "'two words'"
+    },
+    {
+      "name": "quote-case-12",
+      "input": {
+        "script": "'"
+      },
+      "expected": "''\\'''"
+    }
+  ],
+  "guestSecondsCases": [
+    {
+      "input": {
+        "timeoutMilliseconds": 3600000
+      },
+      "expected": 3540
+    },
+    {
+      "input": {
+        "timeoutMilliseconds": 120900
+      },
+      "expected": 60
+    },
+    {
+      "input": {
+        "timeoutMilliseconds": 60000
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "timeoutMilliseconds": 30000
+      },
+      "expected": -30
+    },
+    {
+      "input": {
+        "timeoutMilliseconds": 900999
+      },
+      "expected": 840
+    },
+    {
+      "input": {
+        "timeoutMilliseconds": 0
+      },
+      "expected": -60
+    },
+    {
+      "input": {
+        "timeoutMilliseconds": 60001
+      },
+      "expected": 0
+    }
+  ],
+  "guestCommandLineCases": [
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "name": "issue-6612-guest",
+        "kind": "libvirt",
+        "timeoutMilliseconds": 1800000,
+        "script": "zpool list"
+      },
+      "expected": "test \"$(hostname)\" = issue-6612-guest && timeout 1740 sh -ec 'zpool list'"
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "name": "issue-6612-guest",
+        "kind": "libvirt",
+        "timeoutMilliseconds": 120000,
+        "script": "echo 'a b'"
+      },
+      "expected": "test \"$(hostname)\" = issue-6612-guest && timeout 60 sh -ec 'echo '\\''a b'\\'''"
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "name": "issue-6612-guest",
+        "kind": "libvirt",
+        "timeoutMilliseconds": 900000,
+        "script": "true"
+      },
+      "expected": "test \"$(hostname)\" = issue-6612-guest && timeout 840 sh -ec 'true'"
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "name": "issue-6612-guest",
+        "kind": "libvirt",
+        "timeoutMilliseconds": 900999,
+        "script": "true"
+      },
+      "expected": "test \"$(hostname)\" = issue-6612-guest && timeout 840 sh -ec 'true'"
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "name": "issue-6612-guest",
+        "kind": "libvirt",
+        "timeoutMilliseconds": 30000,
+        "script": "true"
+      },
+      "expected": "test \"$(hostname)\" = issue-6612-guest && timeout -30 sh -ec 'true'"
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "name": "issue-6612-guest",
+        "kind": "ovh",
+        "timeoutMilliseconds": 1800000,
+        "script": "zpool list"
+      },
+      "expected": "test \"$(hostname)\" = mvm-issue-6612-guest && sudo --non-interactive -- timeout 1740 sh -ec 'zpool list'"
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "name": "issue-6612-guest",
+        "kind": "beam",
+        "timeoutMilliseconds": 1800000,
+        "script": "zpool list"
+      },
+      "expected": "test \"$(hostname)\" = mvm-issue-6612-guest && timeout 1740 sh -ec 'zpool list'"
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "name": "issue-6612-guest",
+        "kind": "gcloud",
+        "timeoutMilliseconds": 1800000,
+        "script": "zpool list"
+      },
+      "expected": "test \"$(hostname)\" = mvm-issue-6612-guest && sudo --non-interactive -- timeout 1740 sh -ec 'zpool list'"
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "name": "issue-6612-guest",
+        "kind": "local-beam-gcloud",
+        "timeoutMilliseconds": 1800000,
+        "script": "zpool list"
+      },
+      "expected": "test \"$(hostname)\" = mvm-issue-6612-guest && sudo --non-interactive -- timeout 1740 sh -ec 'zpool list'"
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "name": "issue-6612-guest",
+        "kind": "libvirt",
+        "timeoutMilliseconds": 120000,
+        "script": "set -eu\ntrue"
+      },
+      "expected": "test \"$(hostname)\" = issue-6612-guest && timeout 60 sh -ec 'set -eu\ntrue'"
+    }
+  ],
+  "stepStartRecordCases": [
+    {
+      "input": {
+        "log": "build.log",
+        "kind": "libvirt"
+      },
+      "expected": "/mnt/shared/build.log.started"
+    },
+    {
+      "input": {
+        "log": "build.log",
+        "kind": "beam"
+      },
+      "expected": "/mnt/shared/build.log.started"
+    },
+    {
+      "input": {
+        "log": "build.log",
+        "kind": "ovh"
+      },
+      "expected": "/mnt/shared/build.log.started"
+    },
+    {
+      "input": {
+        "log": "build.log",
+        "kind": "gcloud"
+      },
+      "expected": "/mnt/shared/build.log.started"
+    },
+    {
+      "input": {
+        "log": "build.log",
+        "kind": "local-beam-gcloud"
+      },
+      "expected": "/mnt/shared/build.log.started"
+    }
+  ],
+  "detachedScriptCases": [
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "libvirt",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\ntimeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "test \"$(hostname)\" = issue-6612-guest || exit 1\nrm --force /mnt/shared/arm.log.started\nsetsid nohup sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "libvirt",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\ntest \"$(hostname)\" = issue-6612-guest || { echo \"DONE=1\" >> /mnt/shared/arm.log; exit 1; }\ntimeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "libvirt",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "none"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\ntimeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "beam",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\ntimeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "test \"$(hostname)\" = mvm-issue-6612-guest || exit 1\nrm --force /mnt/shared/arm.log.started\nsetsid nohup sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "beam",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\ntest \"$(hostname)\" = mvm-issue-6612-guest || { echo \"DONE=1\" >> /mnt/shared/arm.log; exit 1; }\ntimeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "beam",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "none"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\ntimeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "ovh",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\nsudo --non-interactive -- timeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "test \"$(hostname)\" = mvm-issue-6612-guest || exit 1\nrm --force /mnt/shared/arm.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "ovh",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\ntest \"$(hostname)\" = mvm-issue-6612-guest || { echo \"DONE=1\" >> /mnt/shared/arm.log; exit 1; }\nsudo --non-interactive -- timeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "ovh",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "none"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\nsudo --non-interactive -- timeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "gcloud",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\nsudo --non-interactive -- timeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "test \"$(hostname)\" = mvm-issue-6612-guest || exit 1\nrm --force /mnt/shared/arm.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "gcloud",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\ntest \"$(hostname)\" = mvm-issue-6612-guest || { echo \"DONE=1\" >> /mnt/shared/arm.log; exit 1; }\nsudo --non-interactive -- timeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "gcloud",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "none"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\nsudo --non-interactive -- timeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "local-beam-gcloud",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\nsudo --non-interactive -- timeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "test \"$(hostname)\" = mvm-issue-6612-guest || exit 1\nrm --force /mnt/shared/arm.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "local-beam-gcloud",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "step"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\ntest \"$(hostname)\" = mvm-issue-6612-guest || { echo \"DONE=1\" >> /mnt/shared/arm.log; exit 1; }\nsudo --non-interactive -- timeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "local-beam-gcloud",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "none"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\nsudo --non-interactive -- timeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "beam",
+        "customActionWords": [
+          "runuser",
+          "--user",
+          "ubuntu",
+          "--"
+        ],
+        "name": "issue-6612-guest",
+        "script": "echo one",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\nrunuser --user ubuntu -- timeout 840 sh -ec 'echo one' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "test \"$(hostname)\" = mvm-issue-6612-guest || exit 1\nrm --force /mnt/shared/arm.log.started\nsetsid nohup sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "libvirt",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "true",
+        "log": "build.log",
+        "timeoutMilliseconds": 70000,
+        "nameCheck": "step"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/build.log.started\ntest \"$(hostname)\" = issue-6612-guest || { echo \"DONE=1\" >> /mnt/shared/build.log; exit 1; }\ntimeout 10 sh -ec 'true' > /mnt/shared/build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/build.log\n",
+        "launch": "rm --force /mnt/shared/build.log.started\nsetsid nohup sh /mnt/shared/build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/build.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "libvirt",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "grep --quiet --fixed-strings 'ARM done' /root/arm.log",
+        "log": "arm.log",
+        "timeoutMilliseconds": 900000,
+        "nameCheck": "launcher"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\ntimeout 840 sh -ec 'grep --quiet --fixed-strings '\\''ARM done'\\'' /root/arm.log' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "test \"$(hostname)\" = issue-6612-guest || exit 1\nrm --force /mnt/shared/arm.log.started\nsetsid nohup sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    },
+    {
+      "name": "issue-6612-guest",
+      "input": {
+        "kind": "ovh",
+        "customActionWords": null,
+        "name": "issue-6612-guest",
+        "script": "echo 'a b'\ntrue",
+        "log": "arm.log",
+        "timeoutMilliseconds": 120000,
+        "nameCheck": "step"
+      },
+      "expected": {
+        "step": "echo \"$$\" > /mnt/shared/arm.log.started\ntest \"$(hostname)\" = mvm-issue-6612-guest || { echo \"DONE=1\" >> /mnt/shared/arm.log; exit 1; }\nsudo --non-interactive -- timeout 60 sh -ec 'echo '\\''a b'\\''\ntrue' > /mnt/shared/arm.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/arm.log\n",
+        "launch": "rm --force /mnt/shared/arm.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/arm.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/arm.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/arm.log.started ] || exit 3\nexit 0\n"
+      }
+    }
+  ],
+  "endedLineCases": [
+    {
+      "input": "DONE=0\n",
+      "expected": true
+    },
+    {
+      "input": "DONE=1\n",
+      "expected": true
+    },
+    {
+      "input": "Compiling zbus\n",
+      "expected": false
+    },
+    {
+      "input": "",
+      "expected": false
+    },
+    {
+      "input": "  DONE=0\n",
+      "expected": true
+    },
+    {
+      "input": "DONEx",
+      "expected": false
+    },
+    {
+      "input": "DONE=",
+      "expected": true
+    }
+  ],
+  "doneStatusCases": [
+    {
+      "name": "first-status-line",
+      "input": {
+        "text": "building\nDONE=1\nmore\n"
+      },
+      "expected": {
+        "found": true,
+        "status": "1"
+      }
+    },
+    {
+      "name": "first-of-two-status-lines",
+      "input": {
+        "text": "DONE=0\nDONE=1\n"
+      },
+      "expected": {
+        "found": true,
+        "status": "0"
+      }
+    },
+    {
+      "name": "multi-digit",
+      "input": {
+        "text": "DONE=17\n"
+      },
+      "expected": {
+        "found": true,
+        "status": "17"
+      }
+    },
+    {
+      "name": "no-status-line",
+      "input": {
+        "text": "building\n"
+      },
+      "expected": {
+        "found": false
+      }
+    },
+    {
+      "name": "empty-log",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "found": false
+      }
+    },
+    {
+      "name": "non-digit-status",
+      "input": {
+        "text": "DONE=x\n"
+      },
+      "expected": {
+        "found": false
+      }
+    },
+    {
+      "name": "trailing-non-digit",
+      "input": {
+        "text": "DONE=1x\n"
+      },
+      "expected": {
+        "found": false
+      }
+    },
+    {
+      "name": "leading-non-digit-mark",
+      "input": {
+        "text": "xDONE=1\n"
+      },
+      "expected": {
+        "found": false
+      }
+    },
+    {
+      "name": "empty-status",
+      "input": {
+        "text": "DONE=\n"
+      },
+      "expected": {
+        "found": false
+      }
+    },
+    {
+      "name": "first-whole-number-after-bad",
+      "input": {
+        "text": "DONE=0x1\nDONE=2\n"
+      },
+      "expected": {
+        "found": true,
+        "status": "2"
+      }
+    },
+    {
+      "name": "only-mentions-status",
+      "input": {
+        "text": "the script wrote DONE=0\n"
+      },
+      "expected": {
+        "found": false
+      }
+    },
+    {
+      "name": "leading-space-not-mark",
+      "input": {
+        "text": " DONE=1\n"
+      },
+      "expected": {
+        "found": false
+      }
+    },
+    {
+      "name": "leading-zero-status",
+      "input": {
+        "text": "DONE=00\n"
+      },
+      "expected": {
+        "found": true,
+        "status": "00"
+      }
+    },
+    {
+      "name": "carriage-return-status",
+      "input": {
+        "text": "DONE=1\r\n"
+      },
+      "expected": {
+        "found": false
+      }
+    },
+    {
+      "name": "trailing-without-newline",
+      "input": {
+        "text": "DONE=3"
+      },
+      "expected": {
+        "found": true,
+        "status": "3"
+      }
+    },
+    {
+      "name": "non-ascii-digit",
+      "input": {
+        "text": "DONE=٣\n"
+      },
+      "expected": {
+        "found": false
+      }
+    },
+    {
+      "name": "status-with-space",
+      "input": {
+        "text": "DONE= 1\n"
+      },
+      "expected": {
+        "found": false
+      }
+    },
+    {
+      "name": "bad-then-good-lines",
+      "input": {
+        "text": "DONE=1\nDONE=x\nDONE=2\n"
+      },
+      "expected": {
+        "found": true,
+        "status": "1"
+      }
+    }
+  ],
+  "shellCases": {
+    "quotedScriptRoundTrip": {
+      "input": {
+        "script": "printf '%s' \"'\"\nprintf '%s' '$HOME `id`'\nprintf '%s' 'two words'"
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "'$HOME `id`two words"
+      }
+    },
+    "stepFileOnAnotherMachine": {
+      "input": {
+        "name": "issue-6612-guest",
+        "machineName": "another-machine",
+        "script": "echo the script itself ran",
+        "log": "arm.log",
+        "timeoutMilliseconds": 70000,
+        "nameCheck": "step"
+      },
+      "expected": {
+        "status": 1,
+        "log": "DONE=1\n"
+      }
+    },
+    "stepFileOnItsGuest": {
+      "input": {
+        "name": "issue-6612-guest",
+        "machineName": "issue-6612-guest",
+        "script": "echo the script itself ran",
+        "log": "arm.log",
+        "timeoutMilliseconds": 70000,
+        "nameCheck": "step"
+      },
+      "expected": {
+        "status": 0,
+        "log": "the script itself ran\nDONE=0\n"
+      }
+    }
+  }
+}

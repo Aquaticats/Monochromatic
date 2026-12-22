@@ -1,0 +1,45 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 1,
+          "lines": 10,
+          "reexportedNames": [],
+          "targetFolder": "the_target",
+          "text": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first.rs`:\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // the_target/index.ts: one `export * from './file'` per module below.\n//! ```\npub mod first;\n"
+        }
+      ],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.",
+      "reportedTargetFolders": [
+        {
+          "because": "no preamble",
+          "message": "The target folder 'the_target' of 'no-sentence' receives material and the caller handed it no sentence for its top doc, so its index opens with the marker",
+          "targetFolder": "the_target"
+        }
+      ],
+      "unsplit": []
+    }
+  },
+  "name": "split-no-preamble-report",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "no-sentence",
+      "placements": {
+        "first": {
+          "targetFolder": "the_target",
+          "targetModule": "first"
+        }
+      },
+      "preambles": {},
+      "text": "//! What:\n//!  The fixture's own words about the folder.\n//! Why:\n//!  The fixture has more than one target folder to reach.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first.rs`:\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // no-sentence/index.ts: one `export * from './file'` per module below.\n//! ```\n\npub mod first;\n"
+    },
+    "sourceFolder": "native"
+  }
+}

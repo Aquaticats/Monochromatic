@@ -18,27 +18,13 @@ pub mod container_image_base_image;
 /// Naming rules for resolved base image references and fuzz Containerfiles.
 pub mod container_image_base_image_names;
 
-/// Shared constants and result types for the disk-weight helpers.
-pub mod container_image_disk_weight_types;
+/// Replay the Git container captures on the shared engine's argument and CPU limits.
+#[cfg(test)]
+mod container_image_limits_tests;
 
-/// Read-only control-group file probes for disk-weight support.
-pub mod container_image_cgroup_files;
-
-/// Rootful and rootless cgroup hierarchy support checks for `io.weight`.
-pub mod container_image_cgroup_support;
-
-/// Lowest disk-weight Podman arguments and control-group support dispatch.
-pub mod container_image_disk_weight;
-
-/// Container limits.
-/// Memory and CPU arithmetic and validation.
-pub mod container_image_limits;
-
-/// Podman argument arrays built from container limits.
-pub mod container_image_limit_arguments;
-
-/// Parsing of container-limit options from task arguments.
-pub mod container_image_limit_options;
+/// Check the shared filesystem probes against the Git test fixtures.
+#[cfg(test)]
+mod container_image_disk_weight_tests;
 
 /// Release-gate container limits and complete argument arrays.
 pub mod container_image_gate_limits;
@@ -104,3 +90,937 @@ pub mod gate_verdict_check_lines;
 
 /// Asking systemd whether one user unit still runs.
 pub mod gate_verdict_unit_running;
+
+/// Bounds and file modes every guest driver shares.
+/// What:
+///     The module holds the host-command timeout,
+/// guest timeout margin,
+///     poll interval,
+/// swap size,
+/// recipe step bound and private modes
+///     (sibling modules build command text and backend records).
+/// Why:
+///     One bounds module lets the eventual Rust guest runner share the same
+///     values as the old drivers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as bounds from './mvm-guest-bounds.ts';
+/// ```
+pub mod guest_options_bounds;
+
+/// The one typed refusal of a guest driver's steps.
+/// What:
+///     The module holds `GuestDriverError`,
+/// its refusal constructor and
+///     `CaughtGuestValue` wrapping (sibling modules build reboot refusals
+///     and backend refusals).
+/// Why:
+///     Every guest step reports a sentence about one throwaway guest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as error from './mvm-guest-error.ts';
+/// ```
+pub mod guest_options_error;
+
+/// The host-side facts one guest run names.
+/// What:
+///     The module holds `GuestLogFolder` and `GuestFacts` (sibling modules
+///     carry driver options and recipe requests).
+/// Why:
+///     A command that needs only the guest name or log folder can take the
+///     smaller typed record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as guestFacts from './mvm-guest-guest-facts.ts';
+/// ```
+pub mod guest_options_guest_facts;
+
+/// The command line every guest driver reads.
+/// What:
+///     The module holds `RunArguments`,
+/// `GuestDriverOptions`,
+/// the flag scan
+///     and shared flag lookup (sibling modules build other guest text).
+/// Why:
+///     Every driver's step word and shared flags use one first-occurrence
+///     rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as options from './mvm-guest-options.ts';
+/// ```
+pub mod guest_options_options;
+
+/// Reading a machine name and a round's machine names from `mvm list`.
+/// What:
+///     The module holds `holds_guest_name` and
+///     `names_of_the_prefix_in_a_listing` (sibling modules build guest
+///     commands and backend records).
+/// Why:
+///     A driver refuses a guest name another run holds and finds its own
+///     round's machines by prefix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as listing from './mvm-guest-listing.ts';
+/// ```
+pub mod guest_options_listing;
+
+/// The backend kinds,
+/// their records,
+/// hostnames and provider records.
+/// What:
+///     The module holds backend kind records,
+/// hostname rules,
+/// push destinations and virtual provider record reads (sibling module
+///     resolves the run's backend word and refuses an unsupported one).
+/// Why:
+///     Every guest step needs one backend's `mvm` words,
+/// root words and
+///     shared folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as backend from './mvm-guest-backend.ts';
+/// ```
+pub mod guest_options_backend;
+
+/// Resolving the run's backend word and environment to a typed backend.
+/// What:
+///     The module holds `resolve_guest_backend`,
+/// `guest_backend_word_of` and the typed backend choice refusal (sibling module owns the
+///     backend records).
+/// Why:
+///     A guest starts only when its backend is named by the run's word or
+///     the environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveGuestBackend, guestBackendWordOf } from './mvm-guest-backend.ts';
+/// ```
+pub mod guest_options_backend_resolution;
+
+/// Guest command lines,
+/// detached script files and status lines.
+/// What:
+///     The module holds timeout arithmetic,
+/// shell quoting,
+/// guest command lines,
+/// detached script builders and `DONE=` status parsing (sibling
+///     module builds reboot lines from guest command lines).
+/// Why:
+///     Every piece of text a guest driver hands a shell or reads back out of
+///     a log lives where tests can hold it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as commandLine from './mvm-guest-command-line.ts';
+/// ```
+pub mod guest_options_command_line;
+
+/// Reboot and boot-id guest lines and their checks.
+/// What:
+///     The module holds reboot and boot-id command lines,
+/// boot-id shape reading,
+/// shown boot prefixes and same-boot refusals (sibling module
+///     builds ordinary guest command lines).
+/// Why:
+///     The words a reboot is asked with and the boot id that proves it
+///     stay testable without a machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as reboot from './mvm-guest-reboot-request.ts';
+/// ```
+pub mod guest_options_reboot_request;
+
+/// The ZFS binding's guest recipe path and step argument words.
+/// What:
+///     The module holds the recipe driver path,
+/// the typed step request and
+///     the argument words and failure sentence (sibling modules supply
+///     backend records and guest facts).
+/// Why:
+///     A driver's recipe steps need the guest name,
+/// log folder and backend
+///     words in one exact order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as recipeStep from './mvm-guest-recipe-step.ts';
+/// ```
+pub mod guest_options_recipe_step;
+
+/// The eventual runner's typed command line parsed with `clap`.
+/// What:
+///     The module holds the `GuestDriverCommand` parser and conversion to
+///     the shared driver options (sibling module holds the legacy word
+///     scan used by captured fixtures).
+/// Why:
+///     A Rust runner gets typed flags and clap's own help and errors for
+///     mistyped words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as clapCommand from './guest-options-clap.ts';
+/// ```
+pub mod guest_options_clap;
+
+/// What:
+///  The one error a refused gate command line carries.
+/// Why:
+///  Every option refusal throws this class name and sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { RentedMachineError } from './native-rented-machine-error.ts';
+/// ```
+pub mod rented_options_rented_machine_error;
+
+/// What:
+///  ECMAScript whitespace,
+///  number parsing and number text helpers used by the gate readers.
+/// Why:
+///  Captured TypeScript output follows JavaScript text and number rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // text.trim(); Number(word); Number.isSafeInteger(value); String(number);
+/// ```
+pub(crate) mod rented_options_javascript_text;
+
+/// What:
+///  The gate end mark shared by the timeline and summary readers.
+/// Why:
+///  Both readers locate the gate's own end line by this prefix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { GATE_END_MARK } from './native-rented-gate-script.ts';
+/// ```
+pub mod rented_options_shared_constants;
+
+/// What:
+///  The five backend kinds the sizing and image functions branch on.
+/// Why:
+///  Their behavior depends on the kind and on nothing else of a guest backend record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import type { GuestBackendKind } from './mvm-guest-backend.ts';
+/// ```
+pub mod rented_options_guest_backend_kind;
+
+/// What:
+///  The hundredth-second rounding shared by the timeline and summary.
+/// Why:
+///  Printed stage lengths follow JavaScript rounding of millisecond spans.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { secondsRounded } from './native-rented-gate-step.ts';
+/// ```
+pub mod rented_options_step_seconds;
+
+/// What:
+///  The readers for timestamped gate log lines and machine samples.
+/// Why:
+///  Timeline and summary consumers work on these parsed records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { timedLinesOf, machineSamplesOf } from './native-rented-gate-log-lines.ts';
+/// ```
+pub mod rented_options_log_lines;
+
+/// What:
+///  The gate's image-build,
+///  compile,
+///  suite and Clippy spans and highest memory reading.
+/// Why:
+///  The summary prints each stage or says it is not shown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { gateStagesOf, highestMemoryMibOf } from './native-rented-gate-timeline.ts';
+/// ```
+pub mod rented_options_timeline;
+
+/// What:
+///  The machine size,
+///  flavor verdict and size line of a rented gate call.
+/// Why:
+///  Sizing floors and backend flavor refusals are pure configuration decisions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { gateMachineVcpusOf, gateMachineSizeWords, ovhFlavorInEffect, gateFlavorVerdict, gateMachineSizeLineOf } from './native-rented-gate-machine-size.ts';
+/// ```
+pub mod rented_options_machine_size;
+
+/// What:
+///  The catalogue image and kernel lines of a rented gate machine.
+/// Why:
+///  Image choice and printed reason depend only on the backend kind and machine name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { gateMachineCreateWords, gateMachineImageLineOf, gateMachineKernelLineOf } from './native-rented-gate-machine-image.ts';
+/// ```
+pub mod rented_options_machine_image;
+
+/// What:
+///  The rented gate option parser,
+///  prefix validation and machine name verdict.
+/// Why:
+///  Every refusal is decided before a provider or machine is reached.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { rentedGateOptionsOf, gatePrefixVerdict, gateNameVerdict } from './native-rented-gate-options.ts';
+/// ```
+pub mod rented_options_command_line;
+
+/// What:
+///  The reader for controls a gate log names as not run.
+/// Why:
+///  The summary reports them without counting any as passed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // notRunControlLinesFromLinesOf and notRunControlLinesOf in './native-rented-gate-summary.ts';
+/// ```
+pub mod rented_options_not_run_controls;
+
+/// What:
+///  The gate report lines for stages,
+///  wall time,
+///  status,
+///  controls and log tail.
+/// Why:
+///  A reader compares these lines across runs and fixtures record their exact text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { gateStatusLineOf, stageLinesOf, pidNamespaceControlLinesOf, pidNamespaceControlsRan, notRunControlLinesFromLinesOf, notRunControlLinesOf, gateTailOf } from './native-rented-gate-summary.ts';
+/// ```
+pub mod rented_options_summary;
+
+/// What:
+///  Unit controls for JavaScript text rules,
+///  extra option branches and memory filtering.
+/// Why:
+///  These branches are exercised directly where the recorded corpus has no case.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // direct assertions over the pure rented gate helpers
+/// ```
+#[cfg(test)]
+#[path = "rented_options_tests.rs"]
+mod rented_options_tests;
+
+/// The two refusal classes and the stable TypeScript error names.
+pub mod release_smoke_error;
+
+/// Lexical absolute-path resolution shared by the release smoke modules.
+pub mod release_smoke_paths;
+
+/// Route outcomes,
+/// their answer summary and bounded one-shot command starts.
+pub mod release_smoke_running_a_command;
+
+/// Option parsing for the release smoke command line.
+pub mod release_smoke_arguments;
+
+/// The three wrapper routes,
+/// their checks and their verdicts.
+pub mod release_smoke_checks;
+
+/// Real tar archive extraction and executable discovery for release archives.
+pub mod release_smoke_archive;
+
+/// What:
+///  Path resolution and path text helpers shared by the fuzz plan modules.
+/// Why:
+///  Executable discovery and symlink copying must spell paths as Node does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { resolve } from 'node:path';
+/// ```
+mod fuzz_options_paths;
+
+/// What:
+///  The ECMAScript string-to-number conversion for the per-target seconds option.
+/// Why:
+///  The TypeScript parser accepts hexadecimal,
+///  exponent and whitespace spellings through `Number`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(text);
+/// ```
+mod fuzz_options_javascript_number;
+
+/// What:
+///  The registered fuzz target names and dictionaries in campaign order.
+/// Why:
+///  Option parsing filters this table without duplicating target names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const targets: readonly FuzzTarget[] = [ ... ];
+/// ```
+pub mod fuzz_options_targets;
+
+/// What:
+///  Recursive file,
+///  directory and verbatim-symlink copying for the fuzz build context.
+/// Why:
+///  The input copy preserves relative links and file modes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { cp } from 'node:fs/promises';
+/// ```
+mod fuzz_options_copy_entry;
+
+/// What:
+///  PATH executable discovery and package input copying for the fuzz build context.
+/// Why:
+///  The frontend copies only package inputs and the PATH-selected tools.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { copyInputs, executable } from './fuzz-inputs.ts';
+/// ```
+pub mod fuzz_options_inputs;
+
+/// What:
+///  The wrapper crate and entry list every container snapshot copies.
+/// Why:
+///  Input copying and image snapshots share one crate source table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { wrapperSnapshotEntries } from './native-wrapper-snapshot.ts';
+/// ```
+pub mod fuzz_options_snapshot;
+
+/// What:
+///  Fuzz campaign option parsing with clap and typed rejections.
+/// Why:
+///  The frontend validates every option before any container starts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { parseOptions } from './fuzz-options.ts';
+/// ```
+pub mod fuzz_options;
+
+/// What:
+///  Fuzz image names and container bound argument rendering.
+/// Why:
+///  Build and run phases share image selection and container limits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { buildImage, runImage, limits, buildLimits } from './fuzz-images.ts';
+/// ```
+pub mod fuzz_options_images;
+
+/// What:
+///  Module file discovery by a module's own file name.
+/// Why:
+///  Planted controls find a source file without naming its folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { sourceFileOfModule } from './source-file-of-module.ts';
+/// ```
+pub mod fuzz_options_source_file;
+
+/// Shared records and refusal errors of the sidecar lock check.
+pub mod sidecar_locks_types;
+
+/// Locale and code-unit string comparisons used by package and version sorting.
+pub mod sidecar_locks_collation;
+
+/// Cargo metadata package reading,
+/// tree label reading and stale comparison.
+pub mod sidecar_locks_packages;
+
+/// Cargo query arguments,
+/// refusal line selection and resolution reading.
+pub mod sidecar_locks_cargo;
+
+/// Lexical path resolution,
+/// sibling sidecar discovery and manifest checks.
+pub mod sidecar_locks_traversal;
+
+/// Sidecar problem discovery,
+/// repair task naming and diagnostic report lines.
+pub mod sidecar_locks_problems;
+
+/// Operating-system error codes for absent,
+/// removed and wrong-shaped control-group paths.
+pub mod scope_accounting_file_error_codes;
+
+/// Which figures and counters one control-group reading answered and whether a new reading answers them all.
+pub mod scope_accounting_whole_readings;
+
+/// Where one check scope's control group lives in the hierarchy.
+pub mod scope_accounting_cgroup_path;
+
+/// One check scope's figures,
+/// bounds and counters read from its control group.
+pub mod scope_accounting_cgroup_reader;
+
+/// Sentences naming a scope's task,
+/// memory or CPU bound when it failed a check.
+pub mod scope_accounting_bound_lines;
+
+/// Labels one process by its argument array,
+/// naming nextest's exact test name.
+pub mod scope_accounting_process_labels;
+
+/// Leftover processes in a check scope,
+/// their names and the wait for them to end.
+pub mod scope_accounting_leftover_processes;
+
+/// Background accounting watch that keeps the last whole reading of a scope.
+pub mod scope_accounting_watch;
+
+/// What one scoped command answered and what its client printed.
+pub mod scope_accounting_command_outcome;
+
+/// Bounded start and wait of one scoped command's client.
+pub mod scope_accounting_program_exit;
+
+/// What:
+///  The refusal type installation helpers return for a person-actionable failure.
+/// Why:
+///  Captured install rejections name the same `NativeGateError` class.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeGateError } from './native-gate-error.ts';
+/// ```
+pub mod installation_gate_error;
+
+/// What:
+///  ECMAScript-compatible whitespace trimming for installation text.
+/// Why:
+///  Captured timing and lock checks trim code points differently from Rust's `str::trim`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.trim();
+/// ```
+pub mod installation_javascript_text;
+
+/// What:
+///  Release metadata,
+///  version lines and semantic release precedence.
+/// Why:
+///  An install names releases and decides root-mode answers from this metadata.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { compareReleases, rootModesFirstRelease } from './native-install-steps-the-release-version.ts';
+/// ```
+pub mod installation_release_version;
+
+/// What:
+///  Install step planning,
+///  summary filtering and timing text.
+/// Why:
+///  The captured install steps and report lines are decided without running an installer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { installSteps, summaryLinesOf } from './native-install-steps.ts';
+/// ```
+pub mod installation_steps;
+
+/// What:
+///  UTC second-precision formatting for `journalctl --since`.
+/// Why:
+///  The captured install report formats its sample-commit journal start in UTC.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { journalSince } from './native-install-steps.ts';
+/// ```
+pub mod installation_journal_since;
+
+/// What:
+///  Machine-global toolchain lock paths,
+///  row reading and repair planning.
+/// Why:
+///  An install moves an older wrapper lock row through this planned command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { globalLockPath, globalLockVersion, machineGlobalLockRepair } from './native-install-global-lock.ts';
+/// ```
+pub mod installation_global_lock;
+
+/// What:
+///  Bounded Git query for one checkout's common Git directory.
+/// Why:
+///  The install finds the shared timing record beside the repository's common Git directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gitCommonDirectory } from './native-install-steps.ts';
+/// ```
+pub mod installation_git_common_directory;
+
+/// Pure group record types consumed by placement path rules.
+pub mod source_placement_group_record;
+
+/// Line and word scanners shared by placement readers.
+pub mod source_placement_text_lines;
+
+/// JSON object shape guard for planning data.
+pub mod source_placement_reading_a_json_object;
+
+/// Module name,
+/// sidecar and folder index predicates for a file name.
+pub mod source_placement_the_names_of_a_file;
+
+/// Comment and literal blanking for Rust source text.
+pub mod source_placement_code_regions;
+
+/// Test target root paths read from the crate manifest.
+pub mod source_placement_reading_the_crates_manifest;
+
+/// Group record file read into shelves,
+/// libraries and rows.
+pub mod source_placement_reading_the_group_record;
+
+/// Old index marker,
+/// reason and record shapes.
+pub mod source_placement_old_index_parts;
+
+/// Old index line,
+/// identifier and declaration readers.
+pub mod source_placement_old_index_lines;
+
+/// Old index body items and findings reader.
+pub mod source_placement_old_index_body;
+
+/// Old index top doc,
+/// list and body parser.
+pub mod source_placement_old_index_parse;
+
+/// Re-exported names of an old index use item.
+pub mod source_placement_old_index_reexports;
+
+/// Renaming carried old-index lines.
+pub mod source_placement_old_index_renaming;
+
+/// Use-path readers and absolute path rewrites for carried items.
+pub mod source_placement_old_index_use_paths;
+
+/// Carrying old-index mod lines and use items.
+pub mod source_placement_old_index_carrying_body;
+
+/// Writing refused old-index findings as sentences.
+pub mod source_placement_old_index_findings;
+
+/// Carrying old-index list entries.
+pub mod source_placement_old_index_carrying_list;
+
+/// Writing one new index per target folder.
+pub mod source_placement_old_index_writing;
+
+/// Index `mod` lines declared beside the index or inside a body.
+pub mod source_placement_reading_the_mod_lines_of_an_index;
+
+/// Shared records,
+/// refusals and public surface of source-folder placement.
+pub mod source_placement;
+
+/// Planning data rows,
+/// folder targets and single-item targets.
+pub mod source_placement_reading_the_planning_data;
+
+/// Decided placement rows read from the decided folder.
+pub mod source_placement_reading_the_decided_rows;
+
+/// Source folder files,
+/// path declarations and manifest roots.
+pub mod source_placement_reading_the_source_tree;
+
+/// Data path level and standing path key spelling.
+pub mod source_placement_data_path_level;
+
+/// Placed file target path,
+/// shelf and module path.
+pub mod source_placement_the_path_a_placed_file_takes;
+
+/// A file's standing folder,
+/// targets and decided row.
+pub mod source_placement_reading_where_a_file_stands;
+
+/// Targets the rows of an index's files name.
+pub mod source_placement_the_rows_an_index_reads;
+
+/// Target folders one folder's own index goes into.
+pub mod source_placement_the_target_folders_of_an_index;
+
+/// The row rules of one file's own module.
+pub mod source_placement_the_row_of_a_files_own_module;
+
+/// The row of a sidecar whose subject is a sidecar.
+pub mod source_placement_the_row_of_a_subject_sidecar;
+
+/// Placement of every line an old index declares.
+pub mod source_placement_the_modules_an_old_index_declares;
+
+/// The subject one sidecar follows.
+pub mod source_placement_reading_the_subject_of_a_sidecar;
+
+/// The row one sidecar takes from its subject.
+pub mod source_placement_the_row_of_a_sidecar;
+
+/// Placement of one file as a row,
+/// split,
+/// refusal or own rules.
+pub mod source_placement_one_files_placement;
+
+/// Placing or splitting one folder's own index.
+pub mod source_placement_splitting_a_folders_index;
+
+/// Placing every file of one source folder.
+pub mod source_placement_placing_a_folders_files;
+
+/// Marker constants,
+/// reasons and typed records of splitting one folder index.
+pub mod module_index_parts;
+
+/// Working records of the body,
+/// list and written-index answers.
+pub mod module_index_reading_parts;
+
+/// Refusal sentences and line ordering for unsplit old index lines.
+pub mod module_index_refusal_sentences;
+
+/// UTF-16 code unit positions and slices matching JavaScript string indexing.
+pub mod module_index_text_units;
+
+/// Line predicates,
+/// identifier scans and UTF-16 positions for old index lines.
+pub mod module_index_line_text;
+
+/// Renaming one carried declaration,
+/// path attribute,
+/// `use` item,
+/// list entry or fence.
+pub mod module_index_renaming;
+
+/// `mod` declarations,
+/// `use` items,
+/// brace counts and `#[path]` values read from old index lines.
+pub mod module_index_line_declarations;
+
+/// One old index body read into carried items and refused-line findings.
+pub mod module_index_body_reading;
+
+/// Path and use scanning helpers for carrying old body lines to target folders.
+pub mod module_index_item_carrying;
+
+/// One old index read into top-doc paragraphs,
+/// fence,
+/// list entries,
+/// items and findings.
+pub mod module_index_old_index_reading;
+
+/// Re-exported names of `use` items and of every re-exporting old index item.
+pub mod module_index_reexports;
+
+/// Carrying one old body's `mod` lines and `use` items to target folders.
+pub mod module_index_carried_items;
+
+/// Carrying one old list's entries to target folders and mapping files to modules.
+pub mod module_index_entry_carrying;
+
+/// Building one new index per target folder and reporting target folders.
+pub mod module_index_index_writing;
+
+/// Splitting one old folder index into one index per target folder.
+pub mod module_index_one_index_per_target_folder;
+
+/// Order-preserving JSON tree for the crate-loop fixture readers.
+pub mod crate_loop_json_order;
+
+/// Characters,
+/// comments,
+/// names and path chains of one Rust source text.
+pub mod crate_loop_source_characters;
+
+/// String,
+/// raw string,
+/// byte string and character literal readers.
+pub mod crate_loop_source_literals;
+
+/// Use-tree entries,
+/// aliases and globs.
+pub mod crate_loop_use_declaration;
+
+/// One-file scan of declared names,
+/// use paths and crate-rooted paths.
+pub mod crate_loop_file_scan;
+
+/// Rust `mod` declarations,
+/// path attributes and test gates.
+pub mod crate_loop_module_declarations;
+
+/// Compiler-style file lookup for one module declaration.
+pub mod crate_loop_module_file_location;
+
+/// Crate roots and library name from a Cargo manifest.
+pub mod crate_loop_crate_manifest;
+
+/// The crate module tree from manifest roots and declarations.
+pub mod crate_loop_module_tree;
+
+/// Directed graphs and their strongly connected sets.
+pub mod crate_loop_graph_sets;
+
+/// Graph loops,
+/// loop membership and mutual pairs.
+pub mod crate_loop_graphs;
+
+/// Use and unfollowed-use records.
+pub mod crate_loop_use_shapes;
+
+/// Written crate path resolution against the module tree.
+pub mod crate_loop_path_resolution;
+
+/// Defining files through re-exports and macros.
+pub mod crate_loop_defining_file;
+
+/// All uses one tree's release files write.
+pub mod crate_loop_uses;
+
+/// Folder ids,
+/// group data parsing and uses between folders.
+pub mod crate_loop_folders;
+
+/// Least-move cut of a mutual folder pair.
+pub mod crate_loop_folders_cut;
+
+/// Reading record shapes for loops,
+/// pairs and counts.
+pub mod crate_loop_reading_shapes;
+
+/// Placement,
+/// counting and graph steps of one reading.
+pub mod crate_loop_reading_steps;
+
+/// Placement data,
+/// group shelf and decided-row reading.
+pub mod crate_loop_placement_data;
+
+/// Path,
+/// key and shelf helpers of the placement row reader.
+pub(crate) mod crate_loop_placement_rows_helpers;
+
+/// Mutual folder pairs and what ends each.
+pub mod crate_loop_folder_pairs;
+
+/// Printed lines of the loops command.
+pub mod crate_loop_printed;
+
+/// One file's placement in the plan's order.
+pub mod crate_loop_placement_rows;
+
+/// The whole crate-loop reading of one tree.
+pub mod crate_loop_reading;
+
+/// The `split:loops` command arguments and output.
+pub mod crate_loop_command;
+
+/// Rented machine commit refusal type.
+pub mod rented_commit_error;
+
+/// Bounded promptless host Git queries and their test seam.
+pub mod rented_commit_git_query;
+
+/// URL parsing subset used by anonymous remote address derivation.
+pub mod rented_commit_url;
+
+/// Full commit hash recognition and anonymous remote URL derivation.
+pub mod rented_commit_address;
+
+/// Single-quote shell word spelling used by checkout scripts.
+pub mod rented_commit_shell_quote;
+
+/// Whether a worktree commit is already published at its remote.
+pub mod rented_commit_published;
+
+/// Remote name lookup,
+/// branch holding lookup and the plain push command.
+pub mod rented_commit_remote;
+
+/// Checkout lines,
+/// fetch script text and anonymous Git environment lines.
+pub mod rented_commit_checkout;
+
+/// Fetch-or-archive commit source planning before a machine is made.
+pub mod rented_commit_source;
+
+/// Typed guest script refusals with their TypeScript error class names.
+pub mod guest_script_refusal;
+
+/// Backend words and folders the guest script helpers pass to `mvm`.
+pub mod guest_script_backend_words;
+
+/// The chosen guest name and host log folder one run uses.
+pub mod guest_script_chosen_run;
+
+/// Node POSIX path joining and base-name lookup for host logs.
+pub mod guest_script_host_paths;
+
+/// Time bounds,
+/// poll spacing and status constants of the guest script helpers.
+pub mod guest_script_time_bounds;
+
+/// Quoting,
+/// guest command lines and detached script file text.
+pub mod guest_script_script_text;
+
+/// Pulled guest arm log line,
+/// marker and text questions.
+pub mod guest_script_arm_log;
+
+/// Guest shared-folder preparation,
+/// once per guest name and process.
+pub mod guest_script_shared_folder;
+
+/// Step command text,
+/// kept failed logs and failure refusals.
+pub mod guest_script_step_ending;
+
+/// One guest script command through `mvm exec`.
+pub mod guest_script_single_command;
+
+/// Detached guest log arguments,
+/// last line,
+/// pull,
+/// probe and discard.
+pub mod guest_script_detached_log_files;
+
+/// Writing,
+/// pushing and starting a detached guest script.
+pub mod guest_script_detached_start;
+
+/// Waiting for a detached guest script and judging its pulled log.
+pub mod guest_script_detached_await;

@@ -1,0 +1,60 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "child_module",
+          "modulePath": "nested_target",
+          "rule": "the one target of its source folder parent_folder/nested_folder",
+          "source": "parent_folder/nested_folder/child_module.rs",
+          "target": "nested_target/child_module.rs",
+          "targetFolder": "nested_target",
+          "targetModule": "child_module"
+        },
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "nested_target",
+          "rule": "its source folder's one target parent_folder/nested_folder",
+          "source": "parent_folder/nested_folder/mod.rs",
+          "target": "nested_target/mod.rs",
+          "targetFolder": "nested_target",
+          "targetModule": "mod"
+        }
+      ],
+      "refused": [
+        {
+          "message": "'parent_folder/mod.rs' is the index of a folder the data gives several targets (cli/alpha_target, cli/beta_target), so the tool cannot tell which target folder's index it becomes",
+          "source": "parent_folder/mod.rs"
+        },
+        {
+          "message": "'parent_folder/module_alpha.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/",
+          "source": "parent_folder/module_alpha.rs"
+        },
+        {
+          "message": "'parent_folder/module_beta.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/",
+          "source": "parent_folder/module_beta.rs"
+        }
+      ],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "nested_target"
+      ]
+    }
+  },
+  "name": "parent-index-reads-no-nested-row",
+  "request": {
+    "base": "nested-one",
+    "decidedFolder": "parent_folder/nested_folder",
+    "decidedMode": "folder",
+    "folder": "parent_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": ""
+  }
+}

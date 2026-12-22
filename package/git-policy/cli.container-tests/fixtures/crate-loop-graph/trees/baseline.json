@@ -1,0 +1,165 @@
+{
+  "manifest": "[package]\nname = \"monochromatic-git-policy-cli\"\nversion = \"0.0.0\"\n\n[lib]\nname = \"git_policy_cli\"\npath = \"src/native/lib.rs\"\n",
+  "lifted": "{\n  \"lifted, in the order of the lifts\": [],\n  \"folded into the program\": [],\n  \"decided\": \"the fixture holds one crate only\"\n}\n",
+  "placements": {
+    "a": [
+      "cli",
+      "the_definitions",
+      "a"
+    ],
+    "b": [
+      "cli",
+      "one_re_export",
+      "b"
+    ],
+    "c": [
+      "cli",
+      "a_chain_of_two",
+      "c"
+    ],
+    "d": [
+      "cli",
+      "the_uses",
+      "d"
+    ],
+    "e": [
+      "cli",
+      "another_definition",
+      "e"
+    ],
+    "m": [
+      "cli",
+      "the_super_folder",
+      "m"
+    ],
+    "em_one": [
+      "cli",
+      "the_super_folder",
+      "em_one"
+    ],
+    "em_two": [
+      "cli",
+      "the_super_folder",
+      "em_two"
+    ],
+    "x": [
+      "cli",
+      "ex",
+      "x"
+    ],
+    "ex_one": [
+      "cli",
+      "ex",
+      "ex_one"
+    ],
+    "y": [
+      "cli",
+      "why",
+      "y"
+    ],
+    "why_two": [
+      "cli",
+      "why",
+      "why_two"
+    ],
+    "p": [
+      "cli",
+      "pee",
+      "p"
+    ],
+    "pee_one": [
+      "cli",
+      "pee",
+      "pee_one"
+    ],
+    "pee_three": [
+      "cli",
+      "pee",
+      "pee_three"
+    ],
+    "q": [
+      "cli",
+      "queue",
+      "q"
+    ],
+    "queue_two": [
+      "cli",
+      "queue",
+      "queue_two"
+    ]
+  },
+  "sources": [
+    {
+      "path": "native/lib.rs",
+      "text": "//! The fixture's crate root.\n\npub mod a;\npub mod b;\npub mod c;\npub mod d;\npub mod e;\npub mod m;\npub mod p;\npub mod q;\npub mod x;\npub mod y;\n"
+    },
+    {
+      "path": "native/a.rs",
+      "text": "//! The fixture's definitions.\n\npub fn item() {}\n\npub fn other() {}\n\npub const SPARE: u8 = 1;\n"
+    },
+    {
+      "path": "native/b.rs",
+      "text": "//! One re-export of an item another file defines.\n\npub use crate::a::item;\n"
+    },
+    {
+      "path": "native/c.rs",
+      "text": "//! A second re-export, which reaches the item through the first.\n\npub use crate::b::item;\n"
+    },
+    {
+      "path": "native/d.rs",
+      "text": "//! The fixture's uses: one re-export, a chain of two, and a brace list.\n\nuse crate::b::item;\nuse crate::c::item;\nuse crate::a::{other, SPARE};\n\n/// A function that names the item a re-export carries.\npub fn through_the_re_exports() {\n    item();\n}\n"
+    },
+    {
+      "path": "native/e.rs",
+      "text": "//! One more definition, which a brace-list entry of `d` names.\n\npub const THING: u8 = 2;\n"
+    },
+    {
+      "path": "native/m/mod.rs",
+      "text": "//! The folder whose files reach each other through `super::`.\n\npub mod em_one;\npub mod em_two;\n"
+    },
+    {
+      "path": "native/m/em_one.rs",
+      "text": "//! A file that reaches its sibling through `super::`.\n\nuse super::em_two::thing;\n\n/// A call the sibling defines.\npub fn reaches_the_sibling() {\n    thing();\n}\n"
+    },
+    {
+      "path": "native/m/em_two.rs",
+      "text": "//! The sibling a `super::` path names.\n\npub fn thing() {}\n"
+    },
+    {
+      "path": "native/x/mod.rs",
+      "text": "//! The first folder of the pair a change of code ends.\n\npub mod ex_one;\n"
+    },
+    {
+      "path": "native/x/ex_one.rs",
+      "text": "//! A file that names the other folder's file, which names this one back.\n\n/// The number this file defines.\npub const ONE: u8 = 1;\n\n/// A call of the other folder's file, which closes the loop between the two files.\npub fn reads_the_other_folder() -> u8 {\n    return crate::y::why_two::TWO;\n}\n"
+    },
+    {
+      "path": "native/y/mod.rs",
+      "text": "//! The second folder of the pair a change of code ends.\n\npub mod why_two;\n"
+    },
+    {
+      "path": "native/y/why_two.rs",
+      "text": "//! A file that names the first folder's file, which names this name back.\n\n/// The number this file defines.\npub const TWO: u8 = 2;\n\n/// A call of the other folder's file, which closes the loop between the two files.\npub fn reads_the_other_folder() -> u8 {\n    return crate::x::ex_one::ONE;\n}\n"
+    },
+    {
+      "path": "native/p/mod.rs",
+      "text": "//! The first folder of the pair a row ends.\n\npub mod pee_one;\npub mod pee_three;\n"
+    },
+    {
+      "path": "native/p/pee_one.rs",
+      "text": "//! A file that names the second folder's file.\n\n/// The number this file defines.\npub const ONE: u8 = 1;\n\n/// A call of the other folder's file.\npub fn reads_the_other_folder() -> u8 {\n    return crate::q::queue_two::TWO;\n}\n"
+    },
+    {
+      "path": "native/p/pee_three.rs",
+      "text": "//! The file a placement row moves, which shares no loop with the other folder's file.\n\n/// The number this file defines, which the other folder's file names back.\npub const THREE: u8 = 3;\n"
+    },
+    {
+      "path": "native/q/mod.rs",
+      "text": "//! The second folder of the pair a row ends.\n\npub mod queue_two;\n"
+    },
+    {
+      "path": "native/q/queue_two.rs",
+      "text": "//! A file that names the first folder's third file, which names this one back.\n\n/// The number this file defines.\npub const TWO: u8 = 2;\n\n/// A call of the first folder's third file, which makes the pair mutual without a loop between files.\npub fn reads_the_other_folder() -> u8 {\n    return crate::p::pee_three::THREE;\n}\n"
+    }
+  ]
+}

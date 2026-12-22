@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "captureCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "module": "package/mutation-test/cli-cargo-mutants/src/excluded-mutants.ts",
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "is exactly the two kinds accepted on 2026-10-05, spelled as the five scripts spelled them",
+      "input": {
+        "call": "excludedMutantKinds"
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "replace \\+= with \\*=",
+          "replace -= with /="
+        ]
+      }
+    },
+    {
+      "name": "gives one pair per repository-wide kind when a product adds none",
+      "input": {
+        "call": "exclusionArguments",
+        "arguments": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--exclude-re",
+          "replace \\+= with \\*=",
+          "--exclude-re",
+          "replace -= with /="
+        ]
+      }
+    },
+    {
+      "name": "puts the product patterns after the repository-wide kinds and drops none of them",
+      "input": {
+        "call": "exclusionArguments",
+        "arguments": [
+          "a",
+          "b c"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--exclude-re",
+          "replace \\+= with \\*=",
+          "--exclude-re",
+          "replace -= with /=",
+          "--exclude-re",
+          "a",
+          "--exclude-re",
+          "b c"
+        ]
+      }
+    },
+    {
+      "name": "keeps an empty product pattern as its own exclusion pair",
+      "input": {
+        "call": "exclusionArguments",
+        "arguments": [
+          ""
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--exclude-re",
+          "replace \\+= with \\*=",
+          "--exclude-re",
+          "replace -= with /=",
+          "--exclude-re",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "keeps duplicate product patterns in order",
+      "input": {
+        "call": "exclusionArguments",
+        "arguments": [
+          "replace x with y",
+          "replace x with y"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--exclude-re",
+          "replace \\+= with \\*=",
+          "--exclude-re",
+          "replace -= with /=",
+          "--exclude-re",
+          "replace x with y",
+          "--exclude-re",
+          "replace x with y"
+        ]
+      }
+    }
+  ]
+}

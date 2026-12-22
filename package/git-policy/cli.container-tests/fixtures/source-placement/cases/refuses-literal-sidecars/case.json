@@ -1,0 +1,40 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [],
+      "refused": [
+        {
+          "message": "'native/index_literal_folder/a_multiline_literal_tests.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/",
+          "source": "native/index_literal_folder/a_multiline_literal_tests.rs"
+        },
+        {
+          "message": "'native/index_literal_folder/a_one_line_literal_tests.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/",
+          "source": "native/index_literal_folder/a_one_line_literal_tests.rs"
+        },
+        {
+          "message": "'native/index_literal_folder/a_raw_literal_tests.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/",
+          "source": "native/index_literal_folder/a_raw_literal_tests.rs"
+        },
+        {
+          "message": "'native/index_literal_folder/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder's index it becomes",
+          "source": "native/index_literal_folder/mod.rs"
+        }
+      ],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": []
+    }
+  },
+  "name": "refuses-literal-sidecars",
+  "request": {
+    "base": "main",
+    "decidedMode": "none",
+    "folder": "native/index_literal_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

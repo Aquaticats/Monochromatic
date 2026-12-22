@@ -1,0 +1,327 @@
+{
+  "sourceCommit": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "module": "src/task-arguments.ts",
+  "cases": [
+    {
+      "id": "{\"scopeFlag\":\"--file\",\"scope\":\"src/native/a.rs\",\"timeoutSeconds\":900}",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "src/native/a.rs",
+        "timeoutSeconds": 900
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a.rs"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--file\",\"scope\":\"s\",\"timeoutSeconds\":900,\"memory\":\"4g\"}",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "s",
+        "timeoutSeconds": 900,
+        "memory": "4g"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "900",
+          "--file",
+          "s",
+          "--memory",
+          "4g"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--file\",\"scope\":\"s\",\"timeoutSeconds\":900,\"cpus\":\"3\"}",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "s",
+        "timeoutSeconds": 900,
+        "cpus": "3"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "900",
+          "--file",
+          "s",
+          "--cpus",
+          "3"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--file\",\"scope\":\"s\",\"timeoutSeconds\":900,\"memory\":\"4g\",\"cpus\":\"2.5\"}",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "s",
+        "timeoutSeconds": 900,
+        "memory": "4g",
+        "cpus": "2.5"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "900",
+          "--file",
+          "s",
+          "--memory",
+          "4g",
+          "--cpus",
+          "2.5"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--file\",\"scope\":\"src/native/a b.rs\",\"timeoutSeconds\":900,\"memory\":\"1 g; rm -rf 'x'\",\"cpus\":\"$(id)\\n2\"}",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "src/native/a b.rs",
+        "timeoutSeconds": 900,
+        "memory": "1 g; rm -rf 'x'",
+        "cpus": "$(id)\n2"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "900",
+          "--file",
+          "src/native/a b.rs",
+          "--memory",
+          "1 g; rm -rf 'x'",
+          "--cpus",
+          "$(id)\n2"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--file\",\"scope\":\"s\",\"timeoutSeconds\":7,\"buildTimeoutSeconds\":11}",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "s",
+        "timeoutSeconds": 7,
+        "buildTimeoutSeconds": 11
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--build-timeout",
+          "11",
+          "--file",
+          "s"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--file\",\"scope\":\"s\",\"timeoutSeconds\":7,\"examine\":[\"replace foo|bar::baz\",\"read_.*file\"]}",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "s",
+        "timeoutSeconds": 7,
+        "examine": [
+          "replace foo|bar::baz",
+          "read_.*file"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--examine",
+          "replace foo|bar::baz",
+          "--examine",
+          "read_.*file",
+          "--file",
+          "s"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--file\",\"scope\":\"s\",\"timeoutSeconds\":7,\"examine\":[\"replace foo|bar::baz\",\"replace foo|bar::baz\"]}",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "s",
+        "timeoutSeconds": 7,
+        "examine": [
+          "replace foo|bar::baz",
+          "replace foo|bar::baz"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--examine",
+          "replace foo|bar::baz",
+          "--examine",
+          "replace foo|bar::baz",
+          "--file",
+          "s"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--file\",\"scope\":\"s\",\"timeoutSeconds\":7,\"examine\":[\"replace foo|bar::baz\",\"read_.*file\"],\"memory\":\"4g\",\"cpus\":\"3\"}",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "s",
+        "timeoutSeconds": 7,
+        "examine": [
+          "replace foo|bar::baz",
+          "read_.*file"
+        ],
+        "memory": "4g",
+        "cpus": "3"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--examine",
+          "replace foo|bar::baz",
+          "--examine",
+          "read_.*file",
+          "--file",
+          "s",
+          "--memory",
+          "4g",
+          "--cpus",
+          "3"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--file\",\"scope\":\"s\",\"timeoutSeconds\":7,\"memory\":\"4g\",\"cpus\":\"3\",\"passes\":2}",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "s",
+        "timeoutSeconds": 7,
+        "memory": "4g",
+        "cpus": "3",
+        "passes": 2
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--file",
+          "s",
+          "--memory",
+          "4g",
+          "--cpus",
+          "3",
+          "--passes",
+          "2"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--file\",\"scope\":\"s\",\"timeoutSeconds\":7,\"passes\":1}",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "s",
+        "timeoutSeconds": 7,
+        "passes": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "7",
+          "--file",
+          "s",
+          "--passes",
+          "1"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--only\",\"scope\":\"x\",\"timeoutSeconds\":5}",
+      "input": {
+        "scopeFlag": "--only",
+        "scope": "x",
+        "timeoutSeconds": 5
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "5",
+          "--only",
+          "x"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--only\",\"scope\":\"src/native/a.rs\",\"timeoutSeconds\":21,\"buildTimeoutSeconds\":34,\"examine\":[\"replace foo|bar::baz\",\"read_.*file\"],\"memory\":\"4g\",\"cpus\":\"3\",\"passes\":2}",
+      "input": {
+        "scopeFlag": "--only",
+        "scope": "src/native/a.rs",
+        "timeoutSeconds": 21,
+        "buildTimeoutSeconds": 34,
+        "examine": [
+          "replace foo|bar::baz",
+          "read_.*file"
+        ],
+        "memory": "4g",
+        "cpus": "3",
+        "passes": 2
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "21",
+          "--build-timeout",
+          "34",
+          "--examine",
+          "replace foo|bar::baz",
+          "--examine",
+          "read_.*file",
+          "--only",
+          "src/native/a.rs",
+          "--memory",
+          "4g",
+          "--cpus",
+          "3",
+          "--passes",
+          "2"
+        ]
+      }
+    },
+    {
+      "id": "{\"scopeFlag\":\"--file\",\"scope\":\"s\",\"timeoutSeconds\":9999999999}",
+      "input": {
+        "scopeFlag": "--file",
+        "scope": "s",
+        "timeoutSeconds": 9999999999
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "--timeout",
+          "9999999999",
+          "--file",
+          "s"
+        ]
+      }
+    }
+  ]
+}

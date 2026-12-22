@@ -654,10 +654,13 @@ dependencies = [
  "clap",
  "monochromatic-git-policy-cli",
  "monochromatic-starting-and-watching-programs",
+ "rustix",
  "serde",
  "serde_json",
  "tempfile",
+ "tokio",
  "toml",
+ "tracing",
 ]
 
 [[package]]

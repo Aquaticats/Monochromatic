@@ -1,0 +1,20 @@
+[workspace]
+[workspace.dependencies]
+shared = { path = "../shared" }
+builder = { path = "../builder" }
+aliased_alias = { package = "aliased-target", path = "../aliased-target" }
+
+[package]
+name = "cli"
+version = "0.1.0"
+edition = "2024"
+[lib]
+path = "lib.rs"
+[dependencies]
+shared = { workspace = true }
+aliased_alias = { workspace = true }
+[build-dependencies]
+builder = { workspace = true }
+[dev-dependencies]
+shared = { workspace = true, features = ["checks"] }
+helper = { path = "../helper" }

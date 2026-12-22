@@ -653,10 +653,15 @@ version = "0.0.0"
 dependencies = [
  "clap",
  "monochromatic-git-policy-cli",
+ "monochromatic-mutation-test-cli-cargo-mutants",
  "monochromatic-starting-and-watching-programs",
+ "rustix",
  "serde",
  "serde_json",
+ "tempfile",
+ "tokio",
  "toml",
+ "tracing",
 ]
 
 [[package]]
@@ -666,10 +671,14 @@ dependencies = [
  "clap",
  "git-policy-cli-container-tests",
  "monochromatic-mutation-test-cli-cargo-mutants",
+ "monochromatic-starting-and-watching-programs",
+ "rustix",
  "serde",
  "serde_json",
  "tempfile",
+ "tokio",
  "toml",
+ "tracing",
 ]
 
 [[package]]
@@ -1514,9 +1523,15 @@ name = "monochromatic-mutation-test-cli-cargo-mutants"
 version = "0.0.0"
 dependencies = [
  "clap",
+ "monochromatic-starting-and-watching-programs",
+ "rustix",
  "serde",
  "serde_json",
+ "sha2",
+ "tempfile",
+ "tokio",
  "toml",
+ "tracing",
 ]
 
 [[package]]

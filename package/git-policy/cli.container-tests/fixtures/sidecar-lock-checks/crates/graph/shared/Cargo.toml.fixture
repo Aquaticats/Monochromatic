@@ -1,0 +1,13 @@
+[workspace]
+[package]
+name = "shared"
+version = "0.1.0"
+edition = "2024"
+[lib]
+path = "lib.rs"
+
+[features]
+checks = ["dep:helper"]
+
+[dependencies]
+helper = { path = "../helper", optional = true }

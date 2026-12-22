@@ -1,0 +1,295 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-sidecar-lock-check.ts",
+    "package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts",
+    "package/git-policy/cli/bin/native-sidecar-locks.ts"
+  ],
+  "capturedAtRevision": "3af15d15c180d57222bb899de1a05b70365f0930",
+  "nodeVersion": "v26.15.1",
+  "cargoVersion": "cargo 1.103.0-nightly (27b02cce6 2026-12-18)",
+  "normalizedFields": [
+    "The disposable fixture root path is replaced by <fixture> in directories, refusal lines, error messages and diagnostics."
+  ],
+  "fixtureFileNames": "Committed manifests, locks and library sources carry the .fixture suffix; materializers copy them to Cargo.toml, Cargo.lock and lib.rs.",
+  "cases": [
+    {
+      "id": "graph-subject-as-dependency-excludes-dev-feature-helper",
+      "tree": "graph",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/crates/graph/cli",
+        "asDependency": true
+      },
+      "expected": {
+        "value": {
+          "packages": [
+            {
+              "name": "aliased-target",
+              "version": "0.1.0"
+            },
+            {
+              "name": "builder",
+              "version": "0.1.0"
+            },
+            {
+              "name": "cli",
+              "version": "0.1.0"
+            },
+            {
+              "name": "shared",
+              "version": "0.1.0"
+            }
+          ],
+          "refusal": ""
+        }
+      }
+    },
+    {
+      "id": "graph-subject-metadata-includes-locked-packages",
+      "tree": "graph",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/crates/graph/cli",
+        "asDependency": false
+      },
+      "expected": {
+        "value": {
+          "packages": [
+            {
+              "name": "aliased-target",
+              "version": "0.1.0"
+            },
+            {
+              "name": "builder",
+              "version": "0.1.0"
+            },
+            {
+              "name": "cli",
+              "version": "0.1.0"
+            },
+            {
+              "name": "helper",
+              "version": "0.1.0"
+            },
+            {
+              "name": "shared",
+              "version": "0.1.0"
+            }
+          ],
+          "refusal": ""
+        }
+      }
+    },
+    {
+      "id": "graph-sidecar-fuzz-metadata-resolves-alias-name",
+      "tree": "graph",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/crates/graph/cli.fuzz",
+        "asDependency": false
+      },
+      "expected": {
+        "value": {
+          "packages": [
+            {
+              "name": "aliased-target",
+              "version": "0.1.0"
+            },
+            {
+              "name": "builder",
+              "version": "0.1.0"
+            },
+            {
+              "name": "cli",
+              "version": "0.1.0"
+            },
+            {
+              "name": "cli-fuzz",
+              "version": "0.1.0"
+            },
+            {
+              "name": "shared",
+              "version": "0.1.0"
+            }
+          ],
+          "refusal": ""
+        }
+      }
+    },
+    {
+      "id": "graph-sidecar-bench-metadata-locks-older-shared",
+      "tree": "graph",
+      "operation": "readResolution",
+      "input": {
+        "directory": "<fixture>/crates/graph/cli.bench",
+        "asDependency": false
+      },
+      "expected": {
+        "value": {
+          "packages": [
+            {
+              "name": "cli-bench",
+              "version": "0.1.0"
+            },
+            {
+              "name": "shared",
+              "version": "0.0.0"
+            }
+          ],
+          "refusal": ""
+        }
+      }
+    },
+    {
+      "id": "graph-sidecar-lock-problems-reports-older-shared-and-missing-packages",
+      "tree": "graph",
+      "operation": "sidecarLockProblems",
+      "input": {
+        "packageDirectory": "<fixture>/crates/graph/cli"
+      },
+      "expected": {
+        "value": [
+          {
+            "sidecar": "cli.bench",
+            "directory": "<fixture>/crates/graph/cli.bench",
+            "refusal": "",
+            "stale": [
+              {
+                "name": "aliased-target",
+                "expected": "0.1.0"
+              },
+              {
+                "name": "builder",
+                "expected": "0.1.0"
+              },
+              {
+                "name": "cli",
+                "expected": "0.1.0"
+              },
+              {
+                "name": "shared",
+                "expected": "0.1.0",
+                "found": [
+                  "0.0.0"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "graph-cli-report-prints-problem-and-exits-one",
+      "tree": "graph",
+      "operation": "sidecarLocksCli",
+      "input": {
+        "packageDirectory": "<fixture>/crates/graph/cli"
+      },
+      "expected": {
+        "value": {
+          "value": {
+            "diagnostics": [
+              "cli.bench: its Cargo.lock no longer agrees with cli/Cargo.lock\n  aliased-target: cli locks 0.1.0, which it does not lock\n  builder: cli locks 0.1.0, which it does not lock\n  cli: cli locks 0.1.0, which it does not lock\n  shared: cli locks 0.1.0, where it locks 0.0.0\nRun `pants --no-pantsd export-codegen //package/<fixture>/crates/graph/cli.bench:lock.members` to record these versions, then commit its Cargo.lock."
+            ],
+            "exitCode": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "malformed-lock-sidecar-lock-problems-captures-refusal",
+      "tree": "malformed-lock",
+      "operation": "sidecarLockProblems",
+      "input": {
+        "packageDirectory": "<fixture>/crates/malformed-lock/cli"
+      },
+      "expected": {
+        "value": [
+          {
+            "sidecar": "cli.fuzz",
+            "directory": "<fixture>/crates/malformed-lock/cli.fuzz",
+            "refusal": "error: failed to parse lock file at: <fixture>/crates/malformed-lock/cli.fuzz/Cargo.lock",
+            "stale": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "malformed-lock-cli-report-prints-refusal",
+      "tree": "malformed-lock",
+      "operation": "sidecarLocksCli",
+      "input": {
+        "packageDirectory": "<fixture>/crates/malformed-lock/cli"
+      },
+      "expected": {
+        "value": {
+          "value": {
+            "diagnostics": [
+              "cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock\n  cargo refused the lock: error: failed to parse lock file at: <fixture>/crates/malformed-lock/cli.fuzz/Cargo.lock\nRun `pants --no-pantsd export-codegen //package/<fixture>/crates/malformed-lock/cli.fuzz:lock.members` to record these versions, then commit its Cargo.lock."
+            ],
+            "exitCode": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "stale-lock-sidecar-lock-problems-captures-locked-refusal",
+      "tree": "stale-lock",
+      "operation": "sidecarLockProblems",
+      "input": {
+        "packageDirectory": "<fixture>/crates/stale-lock/cli"
+      },
+      "expected": {
+        "value": [
+          {
+            "sidecar": "cli.fuzz",
+            "directory": "<fixture>/crates/stale-lock/cli.fuzz",
+            "refusal": "error: cannot update the lock file <fixture>/crates/stale-lock/cli.fuzz/Cargo.lock because --locked was passed to prevent this",
+            "stale": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "malformed-subject-rejects-through-sidecar-lock-problems",
+      "tree": "malformed-subject",
+      "operation": "sidecarLockProblems",
+      "input": {
+        "packageDirectory": "<fixture>/crates/malformed-subject/cli"
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "cargo refused this package's own lock, so no sidecar can be compared with it: error: failed to parse lock file at: <fixture>/crates/malformed-subject/cli/Cargo.lock"
+        }
+      }
+    },
+    {
+      "id": "no-sidecars-returns-no-problems-without-reading-subject",
+      "tree": "no-sidecars",
+      "operation": "sidecarLockProblems",
+      "input": {
+        "packageDirectory": "<fixture>/crates/no-sidecars/cli"
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "id": "no-sidecars-cli-report-exits-zero-without-lines",
+      "tree": "no-sidecars",
+      "operation": "sidecarLocksCli",
+      "input": {
+        "packageDirectory": "<fixture>/crates/no-sidecars/cli"
+      },
+      "expected": {
+        "value": {
+          "value": {
+            "diagnostics": [],
+            "exitCode": 0
+          }
+        }
+      }
+    }
+  ]
+}

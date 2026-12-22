@@ -1,0 +1,938 @@
+{
+  "about": "Awaiting a detached guest script log: pull order, refusals and polling",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/mvm-guest-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command-the-step-ending.ts",
+    "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
+    "package/git-policy/cli/bin/mvm-guest-shared-folder.ts"
+  ],
+  "cases": [
+    {
+      "name": "done-returns-pulled-text",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "DONE=0\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "DONE=0\n"
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "done-empty-pulled-text",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": ""
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "the pulled log build.log holds no text at all; the guest wrote nothing to it, so no step of this run has anything to report and a slow step is not the explanation"
+          }
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "done-pulled-without-status",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "no done line\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "build.log: the guest script ended without a status; see build.log"
+          }
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "done-pulled-nonzero",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "DONE=1\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "build.log: the guest script ended 1; see build.log"
+          }
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "done-pulled-first-valid-status",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "DONE=0\nDONE=2\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "DONE=0\nDONE=2\n"
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "done-pulled-padded-status",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "DONE=00\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "build.log: the guest script ended 00; see build.log"
+          }
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "done-pulled-crlf-status",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "DONE=0\r\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "build.log: the guest script ended without a status; see build.log"
+          }
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "done-pulled-indented-status",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "  DONE=0\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "build.log: the guest script ended without a status; see build.log"
+          }
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "done-pulled-blank-then-status",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "\nDONE=0\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "\nDONE=0\n"
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "done-pulled-status-no-newline",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "DONE=0"
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "done-pulled-empty-status",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "DONE=\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "build.log: the guest script ended without a status; see build.log"
+          }
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "timeout-zero-nonempty",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 0,
+        "lastLineAnswers": [],
+        "pullAnswers": [
+          {
+            "value": "some\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "build.log: the guest script did not finish inside 0 ms; see build.log"
+          }
+        },
+        "lastLineCalls": [],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "timeout-negative",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": -1,
+        "lastLineAnswers": [],
+        "pullAnswers": [
+          {
+            "value": "some\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "build.log: the guest script did not finish inside -1 ms; see build.log"
+          }
+        },
+        "lastLineCalls": [],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "timeout-zero-empty-pulled",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 0,
+        "lastLineAnswers": [],
+        "pullAnswers": [
+          {
+            "value": ""
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "the pulled log build.log holds no text at all; the guest wrote nothing to it, so no step of this run has anything to report and a slow step is not the explanation"
+          }
+        },
+        "lastLineCalls": [],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "timeout-zero-pulled-done-status",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 0,
+        "lastLineAnswers": [],
+        "pullAnswers": [
+          {
+            "value": "DONE=0\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "build.log: the guest script did not finish inside 0 ms; see build.log"
+          }
+        },
+        "lastLineCalls": [],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "last-line-whitespace-trimmed",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": " \n\tDONE=0 \n"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "DONE=0\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "DONE=0\n"
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "poll-second-look-finishes",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": ""
+          },
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "DONE=0\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "DONE=0\n"
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          },
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "last-line-error-propagates",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "error": "last-line failed"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "value": "DONE=0\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "last-line failed"
+          }
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": []
+      }
+    },
+    {
+      "name": "pull-error-propagates",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "build.log",
+        "finishTimeoutMilliseconds": 60000,
+        "lastLineAnswers": [
+          {
+            "value": "DONE=0"
+          }
+        ],
+        "pullAnswers": [
+          {
+            "error": "pull failed"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "Error",
+            "message": "pull failed"
+          }
+        },
+        "lastLineCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log"
+          }
+        ],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "build.log",
+            "log": "host-pull-build.log"
+          }
+        ]
+      }
+    },
+    {
+      "name": "log-name-boundary",
+      "operation": "awaitDetachedGuestScript",
+      "input": {
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "log": "a b'c.log",
+        "finishTimeoutMilliseconds": 0,
+        "lastLineAnswers": [],
+        "pullAnswers": [
+          {
+            "value": "some\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "a b'c.log: the guest script did not finish inside 0 ms; see a b'c.log"
+          }
+        },
+        "lastLineCalls": [],
+        "pullCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "file": "a b'c.log",
+            "log": "host-pull-a b'c.log"
+          }
+        ]
+      }
+    }
+  ]
+}

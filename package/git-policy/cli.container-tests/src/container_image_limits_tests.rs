@@ -1,15 +1,10 @@
 //! Sidecar tests for the captured container-limit fixtures.
 
-use super::*;
-use crate::container_image_disk_weight::DiskWeightOptions;
-use crate::container_image_limit_arguments::{
-    build_limit_arguments,
-    container_limit_arguments,
-    disk_weight_arguments,
-    memory_arguments,
-    run_limit_arguments,
-};
-use crate::container_image_limit_options::{
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::*;
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::CargoMutantsToolingError;
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::*;
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::{DiskWeightOptions, disk_weight_arguments};
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limit_options::{
     ParseContainerLimitOptionsInput,
     ParsedContainerLimitOptions,
     parse_container_limit_options,
@@ -82,7 +77,7 @@ fn disk_options_from_json<'options>(
         return field.as_bool().expect("rootful is a boolean");
     });
     return DiskWeightOptions {
-        environment,
+        environment: Some(environment),
         control_group_root,
         user_id,
         rootful,
@@ -213,8 +208,8 @@ fn container_limit_constants_and_arguments_match_the_fixture() {
         .as_array()
         .expect("operations are a list");
     let wrapper_environment: BTreeMap<String, String> = BTreeMap::from([(
-        String::from(crate::container_image_disk_weight::DISK_WEIGHT_SWITCH),
-        String::from(crate::container_image_disk_weight::DISK_WEIGHT_OFF),
+        String::from(monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::DISK_WEIGHT_SWITCH),
+        String::from(monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::DISK_WEIGHT_OFF),
     )]);
     for operation in operations {
         let name: &str = operation["name"]
@@ -286,7 +281,7 @@ fn container_limit_constants_and_arguments_match_the_fixture() {
             }
             "diskWeightArguments" => {
                 let mut options: DiskWeightOptions<'_> = DiskWeightOptions {
-                    environment: &wrapper_environment,
+                    environment: Some(&wrapper_environment),
                     control_group_root: Some(Path::new(MISSING_CGROUP_ROOT)),
                     user_id: Some(1000),
                     rootful: None,
@@ -304,7 +299,7 @@ fn container_limit_constants_and_arguments_match_the_fixture() {
                     .as_bool()
                     .expect("withPidsLimit is a boolean");
                 let mut options: DiskWeightOptions<'_> = DiskWeightOptions {
-                    environment: &wrapper_environment,
+                    environment: Some(&wrapper_environment),
                     control_group_root: Some(Path::new(MISSING_CGROUP_ROOT)),
                     user_id: Some(1000),
                     rootful: None,

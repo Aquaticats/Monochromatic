@@ -1,0 +1,971 @@
+{
+  "hookProgram": {
+    "cases": [
+      {
+        "name": "records-pre-commit",
+        "args": [
+          "pre-commit"
+        ],
+        "env": {
+          "GIT_INDEX_FILE": ".git/index",
+          "GIT_WORK_TREE": "/work/tree"
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.pre-commit": ""
+        },
+        "hookLog": [
+          "{\"event\":\"pre-commit\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\".git/index\",\"workTree\":\"/work/tree\",\"cwd\":\"<root>/hook-cases/records-pre-commit/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ]
+      },
+      {
+        "name": "records-prepare-commit-msg",
+        "args": [
+          "prepare-commit-msg"
+        ],
+        "env": {
+          "GIT_INDEX_FILE": ".git/index",
+          "GIT_WORK_TREE": "/work/tree"
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.prepare-commit-msg": ""
+        },
+        "hookLog": [
+          "{\"event\":\"prepare-commit-msg\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\".git/index\",\"workTree\":\"/work/tree\",\"cwd\":\"<root>/hook-cases/records-prepare-commit-msg/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ]
+      },
+      {
+        "name": "records-commit-msg",
+        "args": [
+          "commit-msg",
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "GIT_INDEX_FILE": ".git/index",
+          "GIT_WORK_TREE": "/work/tree"
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.commit-msg": ""
+        },
+        "hookLog": [
+          "{\"event\":\"commit-msg\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\".git/index\",\"workTree\":\"/work/tree\",\"cwd\":\"<root>/hook-cases/records-commit-msg/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ],
+        "commitMessage": "subject line\n\nE2E-Hook-Checked: yes\n"
+      },
+      {
+        "name": "records-post-commit",
+        "args": [
+          "post-commit"
+        ],
+        "env": {
+          "GIT_INDEX_FILE": ".git/index",
+          "GIT_WORK_TREE": "/work/tree"
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.post-commit": ""
+        },
+        "hookLog": [
+          "{\"event\":\"post-commit\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\".git/index\",\"workTree\":\"/work/tree\",\"cwd\":\"<root>/hook-cases/records-post-commit/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ]
+      },
+      {
+        "name": "defaults-unknown-event-and-token",
+        "args": [],
+        "env": {
+          "E2E_TOKEN": null
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "untokened.unknown": ""
+        },
+        "hookLog": [
+          "{\"event\":\"unknown\",\"token\":\"untokened\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/hook-cases/defaults-unknown-event-and-token/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ]
+      },
+      {
+        "name": "empty-token-falls-back",
+        "args": [
+          "pre-commit"
+        ],
+        "env": {
+          "E2E_TOKEN": ""
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "untokened.pre-commit": ""
+        },
+        "hookLog": [
+          "{\"event\":\"pre-commit\",\"token\":\"untokened\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/hook-cases/empty-token-falls-back/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ]
+      },
+      {
+        "name": "special-token-json-escaping",
+        "args": [
+          "pre-commit"
+        ],
+        "env": {
+          "E2E_TOKEN": "q\"u\\o-ü"
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "q\"u\\o-ü.pre-commit": ""
+        },
+        "hookLog": [
+          "{\"event\":\"pre-commit\",\"token\":\"q\\\"u\\\\o-ü\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/hook-cases/special-token-json-escaping/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ]
+      },
+      {
+        "name": "commit-msg-extra-arguments-ignored",
+        "args": [
+          "commit-msg",
+          "COMMIT_EDITMSG",
+          "extra"
+        ],
+        "env": {},
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.commit-msg": ""
+        },
+        "hookLog": [
+          "{\"event\":\"commit-msg\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/hook-cases/commit-msg-extra-arguments-ignored/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ],
+        "commitMessage": "first\n\nE2E-Hook-Checked: yes\n"
+      },
+      {
+        "name": "hold-with-release-already-present",
+        "args": [
+          "pre-commit"
+        ],
+        "env": {},
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.pre-commit": "",
+          "tok.pre-commit.hold": "",
+          "tok.pre-commit.release": ""
+        },
+        "hookLog": [
+          "{\"event\":\"pre-commit\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/hook-cases/hold-with-release-already-present/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ]
+      },
+      {
+        "name": "hold-barrier-timeout",
+        "args": [
+          "pre-commit"
+        ],
+        "env": {},
+        "result": {
+          "exitCode": 1,
+          "stdout": "",
+          "stderr": "e2e hook barrier timed out\n"
+        },
+        "markers": {
+          "tok.pre-commit": "",
+          "tok.pre-commit.hold": ""
+        },
+        "hookLog": [
+          "{\"event\":\"pre-commit\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/hook-cases/hold-barrier-timeout/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ],
+        "observedAfterTimeout": "message not changed"
+      },
+      {
+        "name": "missing-log-directory-env",
+        "args": [
+          "pre-commit"
+        ],
+        "env": {
+          "E2E_LOG_DIR": null
+        },
+        "result": {
+          "exitCode": 1,
+          "stdout": "",
+          "stderr": {
+            "name": "TypeError",
+            "message": "The \"path\" argument must be of type string. Received undefined"
+          }
+        },
+        "markers": {},
+        "hookLog": [],
+        "logFiles": []
+      },
+      {
+        "name": "missing-marker-directory-env",
+        "args": [
+          "pre-commit"
+        ],
+        "env": {
+          "E2E_MARKER_DIR": null
+        },
+        "result": {
+          "exitCode": 1,
+          "stdout": "",
+          "stderr": {
+            "name": "TypeError",
+            "message": "The \"path\" argument must be of type string. Received undefined"
+          }
+        },
+        "markers": {},
+        "hookLog": [
+          "{\"event\":\"pre-commit\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/hook-cases/missing-marker-directory-env/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ]
+      },
+      {
+        "name": "commit-msg-missing-path-argument",
+        "args": [
+          "commit-msg"
+        ],
+        "env": {},
+        "result": {
+          "exitCode": 1,
+          "stdout": "",
+          "stderr": {
+            "name": "TypeError",
+            "message": "The \"path\" argument must be of type string or an instance of Buffer or URL. Received undefined"
+          }
+        },
+        "markers": {
+          "tok.commit-msg": ""
+        },
+        "hookLog": [
+          "{\"event\":\"commit-msg\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/hook-cases/commit-msg-missing-path-argument/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ]
+      },
+      {
+        "name": "commit-msg-creates-nonexistent-message-file",
+        "args": [
+          "commit-msg",
+          "MISSING_MESSAGE"
+        ],
+        "env": {},
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.commit-msg": ""
+        },
+        "hookLog": [
+          "{\"event\":\"commit-msg\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/hook-cases/commit-msg-creates-nonexistent-message-file/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ],
+        "commitMessage": "\nE2E-Hook-Checked: yes\n"
+      },
+      {
+        "name": "hold-waits-until-release",
+        "args": [
+          "pre-commit"
+        ],
+        "env": {},
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.pre-commit": "",
+          "tok.pre-commit.hold": "",
+          "tok.pre-commit.release": ""
+        },
+        "hookLog": [
+          "{\"event\":\"pre-commit\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/hook-cases/hold-waits-until-release/work\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ],
+        "stillRunningBeforeRelease": true,
+        "releasePresent": false
+      }
+    ],
+    "lintStagedCases": [
+      {
+        "name": "no-changes",
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "markers": {
+          "tok.pre-commit": ""
+        },
+        "hookLog": [
+          "{\"event\":\"pre-commit\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/lint-staged/no-changes/repo\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ],
+        "worktree": "base\n",
+        "stagedDiff": "",
+        "unstagedDiff": "",
+        "stashList": "",
+        "patch": null
+      },
+      {
+        "name": "staged-change-only",
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "markers": {
+          "tok.pre-commit": ""
+        },
+        "hookLog": [
+          "{\"event\":\"pre-commit\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/lint-staged/staged-change-only/repo\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ],
+        "worktree": "staged\n",
+        "stagedDiff": "diff --git a/file.txt b/file.txt\nindex df967b9..19d9cc8 100644\n--- a/file.txt\n+++ b/file.txt\n@@ -1 +1 @@\n-base\n+staged\n",
+        "unstagedDiff": "",
+        "stashList": "",
+        "patch": null
+      },
+      {
+        "name": "partial-staging-reapplies-unstaged-diff",
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "Checking patch file.txt...\nApplied patch file.txt cleanly.\n",
+        "markers": {
+          "tok.pre-commit": ""
+        },
+        "hookLog": [
+          "{\"event\":\"pre-commit\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/lint-staged/partial-staging-reapplies-unstaged-diff/repo\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl",
+          "lint-staged-<pid>.patch"
+        ],
+        "worktree": "unstaged\n",
+        "stagedDiff": "diff --git a/file.txt b/file.txt\nindex df967b9..19d9cc8 100644\n--- a/file.txt\n+++ b/file.txt\n@@ -1 +1 @@\n-base\n+staged\n",
+        "unstagedDiff": "diff --git a/file.txt b/file.txt\nindex 19d9cc8..b8d041e 100644\n--- a/file.txt\n+++ b/file.txt\n@@ -1 +1 @@\n-staged\n+unstaged\n",
+        "stashList": "",
+        "patch": "diff --git a/file.txt b/file.txt\nindex 19d9cc8..b8d041e 100644\n--- a/file.txt\n+++ b/file.txt\n@@ -1 +1 @@\n-staged\n+unstaged\n"
+      },
+      {
+        "name": "git-start-failure",
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": {
+          "name": "Error",
+          "message": "spawnSync git ENOENT"
+        },
+        "markers": {
+          "tok.pre-commit": ""
+        },
+        "hookLog": [
+          "{\"event\":\"pre-commit\",\"token\":\"tok\",\"pid\":\"<pid>\",\"indexFile\":\"\",\"workTree\":\"\",\"cwd\":\"<root>/lint-staged/git-start-failure/repo\"}"
+        ],
+        "logFiles": [
+          "hooks.jsonl"
+        ],
+        "worktree": "base\n",
+        "stagedDiff": "",
+        "unstagedDiff": "",
+        "stashList": "",
+        "patch": null
+      }
+    ]
+  },
+  "holdingEditorProgram": {
+    "cases": [
+      {
+        "name": "release-present-writes-message",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_EDITOR_MAX_MS": "60000"
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor": "",
+          "tok.editor.release": ""
+        },
+        "commitMessage": "e2e editor commit [tok]\n"
+      },
+      {
+        "name": "zero-deadline-writes-message-immediately",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {},
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor": ""
+        },
+        "commitMessage": "e2e editor commit [tok]\n"
+      },
+      {
+        "name": "default-token-is-untokened",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_TOKEN": null
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "untokened.editor": ""
+        },
+        "commitMessage": "e2e editor commit [untokened]\n"
+      },
+      {
+        "name": "invalid-deadline-spelling-writes-message",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_EDITOR_MAX_MS": "abc"
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor": ""
+        },
+        "commitMessage": "e2e editor commit [tok]\n"
+      },
+      {
+        "name": "negative-deadline-writes-message",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_EDITOR_MAX_MS": "-1"
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor": ""
+        },
+        "commitMessage": "e2e editor commit [tok]\n"
+      },
+      {
+        "name": "injected-clock-deadline-still-writes-message",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_EDITOR_MAX_MS": "60000"
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor": ""
+        },
+        "commitMessage": "e2e editor commit [tok]\n"
+      },
+      {
+        "name": "missing-message-file-argument",
+        "args": [],
+        "env": {
+          "E2E_EDITOR_MAX_MS": "0"
+        },
+        "result": {
+          "exitCode": 1,
+          "stdout": "",
+          "stderr": {
+            "name": "TypeError",
+            "message": "The \"path\" argument must be of type string or an instance of Buffer or URL. Received undefined"
+          }
+        },
+        "markers": {
+          "tok.editor": ""
+        },
+        "commitMessage": null
+      },
+      {
+        "name": "missing-marker-directory-env",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_MARKER_DIR": null
+        },
+        "result": {
+          "exitCode": 1,
+          "stdout": "",
+          "stderr": {
+            "name": "TypeError",
+            "message": "The \"path\" argument must be of type string. Received undefined"
+          }
+        },
+        "markers": {},
+        "commitMessage": "old message\n"
+      },
+      {
+        "name": "nonexistent-message-file-is-created",
+        "args": [
+          "MISSING_MESSAGE"
+        ],
+        "env": {},
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor": ""
+        },
+        "commitMessage": "e2e editor commit [tok]\n"
+      },
+      {
+        "name": "waits-until-release",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_EDITOR_MAX_MS": "60000"
+        },
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor": "",
+          "tok.editor.release": ""
+        },
+        "commitMessage": "e2e editor commit [tok]\n",
+        "stillRunningBeforeRelease": true,
+        "commitMessageWhileHeld": "old message\n"
+      }
+    ]
+  },
+  "scriptedEditorProgram": {
+    "cases": [
+      {
+        "name": "rewrites-message-trims-ends",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {},
+        "initialMessage": "subject\n\nbody\n",
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-written": ""
+        },
+        "commitMessage": "subject\n\nbody\n"
+      },
+      {
+        "name": "removes-comment-lines-keeps-crlf",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {},
+        "initialMessage": "# comment\nsubject\r\n\r\n# mid\nbody  \r\n",
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-written": ""
+        },
+        "commitMessage": "subject\r\n\r\nbody\n"
+      },
+      {
+        "name": "trims-unicode-whitespace",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {},
+        "initialMessage": "﻿ subject body　\n",
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-written": ""
+        },
+        "commitMessage": "subject body\n"
+      },
+      {
+        "name": "keeps-indented-hash-line",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {},
+        "initialMessage": "  # kept\nsubject\n",
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-written": ""
+        },
+        "commitMessage": "# kept\nsubject\n"
+      },
+      {
+        "name": "only-comments-produces-empty-message",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {},
+        "initialMessage": "# a\n# b\n",
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-written": ""
+        },
+        "commitMessage": "\n"
+      },
+      {
+        "name": "trailer-enabled",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_EDITOR_TRAILER": "1"
+        },
+        "initialMessage": "subject\n\nbody\n",
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-written": ""
+        },
+        "commitMessage": "subject\n\nbody\n\nE2E-Editor-Checked: yes\n"
+      },
+      {
+        "name": "trailer-true-spelling-is-not-enabled",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_EDITOR_TRAILER": "true"
+        },
+        "initialMessage": "subject\n\nbody\n",
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-written": ""
+        },
+        "commitMessage": "subject\n\nbody\n"
+      },
+      {
+        "name": "trailer-zero-is-not-enabled",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_EDITOR_TRAILER": "0"
+        },
+        "initialMessage": "subject\n\nbody\n",
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-written": ""
+        },
+        "commitMessage": "subject\n\nbody\n"
+      },
+      {
+        "name": "trailer-empty-is-not-enabled",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_EDITOR_TRAILER": ""
+        },
+        "initialMessage": "subject\n\nbody\n",
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-written": ""
+        },
+        "commitMessage": "subject\n\nbody\n"
+      },
+      {
+        "name": "default-token-is-untokened",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_TOKEN": null
+        },
+        "initialMessage": "subject\n\nbody\n",
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "untokened.editor-open": "",
+          "untokened.editor-written": ""
+        },
+        "commitMessage": "subject\n\nbody\n"
+      },
+      {
+        "name": "missing-message-file-argument",
+        "args": [],
+        "env": {},
+        "initialMessage": null,
+        "result": {
+          "exitCode": 1,
+          "stdout": "",
+          "stderr": {
+            "name": "TypeError",
+            "message": "The \"path\" argument must be of type string or an instance of Buffer or URL. Received undefined"
+          }
+        },
+        "markers": {
+          "tok.editor-open": ""
+        },
+        "commitMessage": null
+      },
+      {
+        "name": "missing-marker-directory-env",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {
+          "E2E_MARKER_DIR": null
+        },
+        "initialMessage": "subject\n\nbody\n",
+        "result": {
+          "exitCode": 1,
+          "stdout": "",
+          "stderr": {
+            "name": "TypeError",
+            "message": "The \"path\" argument must be of type string. Received undefined"
+          }
+        },
+        "markers": {},
+        "commitMessage": "subject\n\nbody\n"
+      },
+      {
+        "name": "nonexistent-message-file",
+        "args": [
+          "MISSING_MESSAGE"
+        ],
+        "env": {},
+        "initialMessage": null,
+        "result": {
+          "exitCode": 1,
+          "stdout": "",
+          "stderr": {
+            "name": "Error",
+            "message": "ENOENT: no such file or directory, open 'MISSING_MESSAGE'"
+          }
+        },
+        "markers": {
+          "tok.editor-open": ""
+        },
+        "commitMessage": null
+      },
+      {
+        "name": "editor-open-barrier-timeout",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {},
+        "initialMessage": "subject\n\nbody\n",
+        "result": {
+          "exitCode": 1,
+          "stdout": "",
+          "stderr": "e2e editor barrier timed out\n"
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-open.hold": ""
+        },
+        "commitMessage": "subject\n\nbody\n"
+      },
+      {
+        "name": "editor-written-barrier-timeout",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {},
+        "initialMessage": "subject\n\nbody\n",
+        "result": {
+          "exitCode": 1,
+          "stdout": "",
+          "stderr": "e2e editor barrier timed out\n"
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-written": "",
+          "tok.editor-written.hold": ""
+        },
+        "commitMessage": "subject\n\nbody\n"
+      },
+      {
+        "name": "holds-at-editor-open",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {},
+        "initialMessage": "subject\n# note\nbody\n",
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-open.hold": "",
+          "tok.editor-open.release": "",
+          "tok.editor-written": ""
+        },
+        "commitMessage": "subject\nbody\n",
+        "stillRunningBeforeRelease": true,
+        "commitMessageWhileHeld": "subject\n# note\nbody\n",
+        "markersWhileHeld": {
+          "tok.editor-open": "",
+          "tok.editor-open.hold": ""
+        }
+      },
+      {
+        "name": "holds-at-editor-written",
+        "args": [
+          "COMMIT_EDITMSG"
+        ],
+        "env": {},
+        "initialMessage": "subject\n# note\nbody\n",
+        "result": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "markers": {
+          "tok.editor-open": "",
+          "tok.editor-written": "",
+          "tok.editor-written.hold": "",
+          "tok.editor-written.release": ""
+        },
+        "commitMessage": "subject\nbody\n",
+        "stillRunningBeforeRelease": true,
+        "commitMessageWhileHeld": "subject\nbody\n",
+        "markersWhileHeld": {
+          "tok.editor-open": "",
+          "tok.editor-written": "",
+          "tok.editor-written.hold": ""
+        }
+      }
+    ]
+  }
+}

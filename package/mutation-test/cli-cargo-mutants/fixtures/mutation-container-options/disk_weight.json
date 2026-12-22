@@ -1,0 +1,659 @@
+{
+  "suite": "disk-weight arguments and cgroup hierarchy support",
+  "sourceFiles": [
+    "package/container-limit/core/src/index.ts",
+    "package/container-limit/core/src/disk-weight-options.ts",
+    "package/container-limit/core/src/disk-weight-support.ts",
+    "package/container-limit/core/src/disk-weight-files.ts",
+    "package/mutation-test/cli-cargo-mutants/src/container-limits.ts"
+  ],
+  "normalization": "Cgroup trees are recorded as relative file maps under fixtures; cases refer to a tree name or null for a missing root. The capture materializes each tree in a disposable scratch directory. No host cgroup path appears in outcomes; note text is the producer constant.",
+  "constants": {
+    "lowestDiskWeight": 10,
+    "diskWeightSwitch": "CONTAINER_LIMIT_DISK_WEIGHT",
+    "diskWeightOff": "off",
+    "cgroupRoot": "/sys/fs/cgroup",
+    "cfsPeriodMicroseconds": 100000,
+    "note": "container-limit-core: this machine's control groups offer no io.weight disk weight, so containers start without the disk-weight limit; the memory, CPU and process limits stay"
+  },
+  "fixtures": {
+    "rootful-available": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "io.cost.model": "",
+      "system.slice/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "system.slice/io.weight": "default 100\n",
+      "system.slice/io.bfq.weight": "default 100\n"
+    },
+    "rootful-kernel-absent": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "workload.slice/cgroup.controllers": "cpuset cpu io memory pids\n"
+    },
+    "rootless-available": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "user.slice/user-1000.slice/user@1000.service/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "user.slice/user-1000.slice/user@1000.service/user.slice/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "user.slice/user-1000.slice/user@1000.service/user.slice/io.weight": "default 100\n"
+    },
+    "rootless-not-delegated": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "io.cost.model": "",
+      "system.slice/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "system.slice/io.weight": "default 100\n",
+      "user.slice/user-1000.slice/user@1000.service/cgroup.controllers": "cpu memory pids\n"
+    },
+    "rootless-kernel-no-weight": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "user.slice/user-1000.slice/user@1000.service/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "user.slice/user-1000.slice/user@1000.service/user.slice/cgroup.controllers": "cpuset cpu io memory pids\n"
+    },
+    "v1": {
+      "blkio/blkio.weight": "100\n",
+      "blkio/blkio.bfq.weight": "100\n",
+      "cpu/cgroup.procs": ""
+    },
+    "v1-rootless": {
+      "blkio/blkio.weight": "100\n"
+    },
+    "rootless-no-manager": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "io.cost.model": "",
+      "system.slice/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "system.slice/io.weight": "default 100\n"
+    },
+    "rootful-libpod-available": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "io.cost.model": "",
+      "libpod_parent/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "libpod_parent/io.weight": "default 100\n"
+    },
+    "rootful-parent-no-weight": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "io.cost.model": "",
+      "machine.slice/cgroup.controllers": "cpuset cpu io memory pids\n"
+    },
+    "rootful-no-parents-subtree": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "io.cost.model": ""
+    },
+    "rootful-no-parents-no-subtree-io": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpu memory pids\n",
+      "io.cost.model": ""
+    },
+    "rootless-manager-weight-subtree": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "io.cost.model": "",
+      "user.slice/user-1000.slice/user@1000.service/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "user.slice/user-1000.slice/user@1000.service/io.weight": "default 100\n",
+      "user.slice/user-1000.slice/user@1000.service/cgroup.subtree_control": "cpuset cpu io memory pids\n"
+    },
+    "rootless-manager-weight-no-subtree-io": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "io.cost.model": "",
+      "user.slice/user-1000.slice/user@1000.service/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "user.slice/user-1000.slice/user@1000.service/io.weight": "default 100\n",
+      "user.slice/user-1000.slice/user@1000.service/cgroup.subtree_control": "cpu memory pids\n"
+    },
+    "rootless-slice-no-io": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "io.cost.model": "",
+      "user.slice/user-1000.slice/user@1000.service/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "user.slice/user-1000.slice/user@1000.service/user.slice/cgroup.controllers": "cpu memory pids\n"
+    },
+    "rootless-slice-no-weight": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "io.cost.model": "",
+      "user.slice/user-1000.slice/user@1000.service/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "user.slice/user-1000.slice/user@1000.service/user.slice/cgroup.controllers": "cpuset cpu io memory pids\n"
+    },
+    "rootless-slice-weight-directory": {
+      "cgroup.controllers": "cpuset cpu io memory pids\n",
+      "cgroup.subtree_control": "cpuset cpu io memory pids\n",
+      "io.cost.model": "",
+      "user.slice/user-1000.slice/user@1000.service/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "user.slice/user-1000.slice/user@1000.service/user.slice/cgroup.controllers": "cpuset cpu io memory pids\n",
+      "user.slice/user-1000.slice/user@1000.service/user.slice/io.weight/placeholder": ""
+    }
+  },
+  "supportCases": [
+    {
+      "name": "rootful v2 with io.weight",
+      "options": {
+        "cgroupFixture": "rootful-available",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": "available"
+      }
+    },
+    {
+      "name": "rootful v2 kernel absent io.weight",
+      "options": {
+        "cgroupFixture": "rootful-kernel-absent",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": "absent"
+      }
+    },
+    {
+      "name": "rootless v2 with delegated io and io.weight",
+      "options": {
+        "cgroupFixture": "rootless-available",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": "available"
+      }
+    },
+    {
+      "name": "rootless v2 not delegated io",
+      "options": {
+        "cgroupFixture": "rootless-not-delegated",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": "absent"
+      }
+    },
+    {
+      "name": "rootless v2 kernel without io.weight",
+      "options": {
+        "cgroupFixture": "rootless-kernel-no-weight",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": "absent"
+      }
+    },
+    {
+      "name": "cgroup v1 rootful",
+      "options": {
+        "cgroupFixture": "v1",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": "absent"
+      }
+    },
+    {
+      "name": "cgroup v1 rootless",
+      "options": {
+        "cgroupFixture": "v1-rootless",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": "absent"
+      }
+    },
+    {
+      "name": "rootless without user manager",
+      "options": {
+        "cgroupFixture": "rootless-no-manager",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": "unclear"
+      }
+    },
+    {
+      "name": "rootful libpod_parent fallback",
+      "options": {
+        "cgroupFixture": "rootful-libpod-available",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": "available"
+      }
+    },
+    {
+      "name": "rootful parent without weight file",
+      "options": {
+        "cgroupFixture": "rootful-parent-no-weight",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": "absent"
+      }
+    },
+    {
+      "name": "rootful no parents with subtree io",
+      "options": {
+        "cgroupFixture": "rootful-no-parents-subtree",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": "available"
+      }
+    },
+    {
+      "name": "rootful no parents without subtree io",
+      "options": {
+        "cgroupFixture": "rootful-no-parents-no-subtree-io",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": "unclear"
+      }
+    },
+    {
+      "name": "rootless manager weight with subtree io",
+      "options": {
+        "cgroupFixture": "rootless-manager-weight-subtree",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": "available"
+      }
+    },
+    {
+      "name": "rootless manager weight without subtree io",
+      "options": {
+        "cgroupFixture": "rootless-manager-weight-no-subtree-io",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": "unclear"
+      }
+    },
+    {
+      "name": "rootless slice without io controller",
+      "options": {
+        "cgroupFixture": "rootless-slice-no-io",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": "absent"
+      }
+    },
+    {
+      "name": "rootless slice without weight file",
+      "options": {
+        "cgroupFixture": "rootless-slice-no-weight",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": "absent"
+      }
+    },
+    {
+      "name": "rootless slice weight path is directory",
+      "options": {
+        "cgroupFixture": "rootless-slice-weight-directory",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": "unclear"
+      }
+    },
+    {
+      "name": "missing root rootful",
+      "options": {
+        "cgroupFixture": null,
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": "unclear"
+      }
+    },
+    {
+      "name": "missing root rootless",
+      "options": {
+        "cgroupFixture": null,
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": "unclear"
+      }
+    },
+    {
+      "name": "rootful derived from user id zero",
+      "options": {
+        "cgroupFixture": "rootful-available",
+        "userId": 0
+      },
+      "outcome": {
+        "ok": true,
+        "value": "available"
+      }
+    }
+  ],
+  "argumentCases": [
+    {
+      "name": "keeps both weight arguments for rootful available",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {},
+        "cgroupFixture": "rootful-available",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      },
+      "stderr": []
+    },
+    {
+      "name": "leaves weight out when kernel lacks io.weight and writes one note",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {},
+        "cgroupFixture": "rootful-kernel-absent",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      },
+      "stderr": [
+        "container-limit-core: this machine's control groups offer no io.weight disk weight, so containers start without the disk-weight limit; the memory, CPU and process limits stay\n"
+      ]
+    },
+    {
+      "name": "keeps both weight arguments for rootless available",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {},
+        "cgroupFixture": "rootless-available",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      },
+      "stderr": []
+    },
+    {
+      "name": "leaves weight out when rootless manager lacks io",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {},
+        "cgroupFixture": "rootless-not-delegated",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      },
+      "stderr": [
+        "container-limit-core: this machine's control groups offer no io.weight disk weight, so containers start without the disk-weight limit; the memory, CPU and process limits stay\n"
+      ]
+    },
+    {
+      "name": "leaves weight out when rootless kernel has no io.weight",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {},
+        "cgroupFixture": "rootless-kernel-no-weight",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      },
+      "stderr": [
+        "container-limit-core: this machine's control groups offer no io.weight disk weight, so containers start without the disk-weight limit; the memory, CPU and process limits stay\n"
+      ]
+    },
+    {
+      "name": "leaves weight out on cgroup v1",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {},
+        "cgroupFixture": "v1",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      },
+      "stderr": [
+        "container-limit-core: this machine's control groups offer no io.weight disk weight, so containers start without the disk-weight limit; the memory, CPU and process limits stay\n"
+      ]
+    },
+    {
+      "name": "keeps weight on unclear missing root",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {},
+        "cgroupFixture": null,
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      },
+      "stderr": []
+    },
+    {
+      "name": "keeps weight when rootless manager is missing",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {},
+        "cgroupFixture": "rootless-no-manager",
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      },
+      "stderr": []
+    },
+    {
+      "name": "returns no argument silently when switch is off even where weight is absent",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {
+          "CONTAINER_LIMIT_DISK_WEIGHT": "off"
+        },
+        "cgroupFixture": "rootful-kernel-absent",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": []
+      },
+      "stderr": []
+    },
+    {
+      "name": "keeps weight for switch value \"\"",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {
+          "CONTAINER_LIMIT_DISK_WEIGHT": ""
+        },
+        "cgroupFixture": "rootful-available",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      },
+      "stderr": []
+    },
+    {
+      "name": "keeps weight for switch value \"on\"",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {
+          "CONTAINER_LIMIT_DISK_WEIGHT": "on"
+        },
+        "cgroupFixture": "rootful-available",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      },
+      "stderr": []
+    },
+    {
+      "name": "keeps weight for switch value \"OFF\"",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {
+          "CONTAINER_LIMIT_DISK_WEIGHT": "OFF"
+        },
+        "cgroupFixture": "rootful-available",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      },
+      "stderr": []
+    },
+    {
+      "name": "keeps weight for switch value \"0\"",
+      "op": "diskWeightArguments",
+      "options": {
+        "environment": {
+          "CONTAINER_LIMIT_DISK_WEIGHT": "0"
+        },
+        "cgroupFixture": "rootful-available",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      },
+      "stderr": []
+    },
+    {
+      "name": "containerLimitArguments keeps memory CPU and process limits and adds weight",
+      "op": "containerLimitArguments",
+      "options": {
+        "environment": {},
+        "cgroupFixture": "rootful-available",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--memory=512m",
+          "--cpus=1.5",
+          "--pids-limit=64",
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      },
+      "stderr": []
+    },
+    {
+      "name": "containerLimitArguments keeps memory CPU and process limits when weight absent",
+      "op": "containerLimitArguments",
+      "options": {
+        "environment": {},
+        "cgroupFixture": "rootful-kernel-absent",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--memory=512m",
+          "--cpus=1.5",
+          "--pids-limit=64"
+        ]
+      },
+      "stderr": [
+        "container-limit-core: this machine's control groups offer no io.weight disk weight, so containers start without the disk-weight limit; the memory, CPU and process limits stay\n"
+      ]
+    },
+    {
+      "name": "containerLimitArguments carries no weight with switch off",
+      "op": "containerLimitArguments",
+      "options": {
+        "environment": {
+          "CONTAINER_LIMIT_DISK_WEIGHT": "off"
+        },
+        "cgroupFixture": "rootful-available",
+        "rootful": true
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--memory=512m",
+          "--cpus=1.5",
+          "--pids-limit=64"
+        ]
+      },
+      "stderr": []
+    },
+    {
+      "name": "containerLimitArguments keeps weight when hierarchy unclear",
+      "op": "containerLimitArguments",
+      "options": {
+        "environment": {},
+        "cgroupFixture": null,
+        "userId": 1000
+      },
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--memory=512m",
+          "--cpus=1.5",
+          "--pids-limit=64",
+          "--blkio-weight=10",
+          "--cgroup-conf=io.weight=10"
+        ]
+      },
+      "stderr": []
+    }
+  ]
+}

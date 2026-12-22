@@ -1,0 +1,51 @@
+{
+  "reading": {
+    "read": {
+      "sourceFiles": 4,
+      "releaseFiles": 4,
+      "testOnlyFiles": 0,
+      "unreachedFiles": [],
+      "pathsWritten": 1,
+      "usesInsideOneFile": 0,
+      "pathsOfAnotherCrate": 0,
+      "targetFolders": 0,
+      "mutualPairs": 0,
+      "usesFollowed": 1,
+      "usesNamingAnUnplacedFile": 0,
+      "usesNamingATestOnlyFile": 0
+    },
+    "uses": [
+      {
+        "from": "native/only/only_one.rs",
+        "written": "crate::only::only_two::TWO",
+        "item": "TWO",
+        "to": "native/only/only_two.rs"
+      }
+    ],
+    "unfollowed": [],
+    "fileLoops": [],
+    "folderLoops": [],
+    "groups": {
+      "stands": false,
+      "file": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "ungroupedFolders": []
+    },
+    "groupLoops": [],
+    "pairs": [],
+    "unplaced": [
+      "native/lib.rs"
+    ],
+    "anyLoop": false
+  },
+  "lines": [
+    "split:loops: the loops between the files, the target folders and the groups of package/git-policy/cli's sources, each use followed to the file that defines the item it names",
+    "read 4 source files: 4 the build compiles and 0 only a test-gated declaration reaches",
+    "wrote 1 paths and followed 1 uses at the file that defines the item; 0 paths named only names of the file that writes them, 0 named a file no placement covers, and 0 a file only tests compile",
+    "every use was followed to the file that defines the item",
+    "loops between files: 0 of two or more, holding 0 of the 4 release files",
+    "loops between target folders: 0 of two or more, holding 0 of the 0 folders the placement data gives the release files",
+    "loops between groups: the group data does not stand at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, so this reading prints the loops between files and between target folders and no group level",
+    "pairs of target folders that use each other: 0; CODE ends 0 (0 by a loop between files and 0 because no set of files ends it without moving every file of one folder), ROW ends 0",
+    "no placement covers 1 release files: native/lib.rs"
+  ]
+}

@@ -1,0 +1,871 @@
+{
+  "about": "Guest shared-folder preparation, argument words and refusals",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/mvm-guest-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command-the-step-ending.ts",
+    "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
+    "package/git-policy/cli/bin/mvm-guest-shared-folder.ts"
+  ],
+  "cases": [
+    {
+      "name": "libvirt-runs-nothing",
+      "operation": "ensureWithInjected",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "libvirt",
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": true
+          }
+        ],
+        "runCalls": [],
+        "saidCalls": []
+      }
+    },
+    {
+      "name": "ovh-makes-folder-once",
+      "operation": "ensureWithInjected",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 0
+          },
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 0
+          },
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true
+          },
+          {
+            "ok": true
+          }
+        ],
+        "runCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "argumentWords": [
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "saidCalls": []
+      }
+    },
+    {
+      "name": "asks-again-for-another-guest",
+      "operation": "ensureWithInjected",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-b",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 0
+          },
+          {
+            "chosen": {
+              "name": "guest-c",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true
+          }
+        ],
+        "runCalls": [
+          {
+            "chosen": {
+              "name": "guest-b",
+              "logDir": "<case>/logs"
+            },
+            "argumentWords": [
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "chosen": {
+              "name": "guest-c",
+              "logDir": "<case>/logs"
+            },
+            "argumentWords": [
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "saidCalls": []
+      }
+    },
+    {
+      "name": "refuses-status-2",
+      "operation": "ensureWithInjected",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 2,
+            "said": ""
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": false,
+            "error": {
+              "name": "Error",
+              "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 2: the machine did not make /mnt/shared, so no pushed file could reach it; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+            }
+          }
+        ],
+        "runCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "argumentWords": [
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "saidCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "carries-mvm-answer",
+      "operation": "ensureWithInjected",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 1,
+            "said": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n"
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": false,
+            "error": {
+              "name": "Error",
+              "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1: the machine did not make /mnt/shared, so no pushed file could reach it; mvm said: mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+            }
+          }
+        ],
+        "runCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "argumentWords": [
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "saidCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "answer-whitespace-trimmed",
+      "operation": "ensureWithInjected",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 1,
+            "said": " \n\t "
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": false,
+            "error": {
+              "name": "Error",
+              "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1: the machine did not make /mnt/shared, so no pushed file could reach it; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+            }
+          }
+        ],
+        "runCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "argumentWords": [
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "saidCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "answer-inner-newlines-kept",
+      "operation": "ensureWithInjected",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 1,
+            "said": " line1 \n line2 \n"
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": false,
+            "error": {
+              "name": "Error",
+              "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1: the machine did not make /mnt/shared, so no pushed file could reach it; mvm said: line1 \n line2; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+            }
+          }
+        ],
+        "runCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "argumentWords": [
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "saidCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "failure-marks-prepared",
+      "operation": "ensureWithInjected",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 1,
+            "said": ""
+          },
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 0,
+            "said": ""
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": false,
+            "error": {
+              "name": "Error",
+              "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1: the machine did not make /mnt/shared, so no pushed file could reach it; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+            }
+          },
+          {
+            "ok": true
+          }
+        ],
+        "runCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "argumentWords": [
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "saidCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "forget-runs-again",
+      "operation": "ensureWithInjected",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 0
+          },
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": true
+          },
+          {
+            "ok": true
+          }
+        ],
+        "runCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "argumentWords": [
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "argumentWords": [
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "saidCalls": []
+      }
+    },
+    {
+      "name": "negative-status",
+      "operation": "ensureWithInjected",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "gcloud",
+            "status": -1,
+            "said": "x"
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": false,
+            "error": {
+              "name": "Error",
+              "message": "mvm --backend gcloud exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited -1: the machine did not make /mnt/shared, so no pushed file could reach it; mvm said: x; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+            }
+          }
+        ],
+        "runCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "argumentWords": [
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "saidCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing-default-answer-on-missing-log",
+      "operation": "ensureWithInjected",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "status": 1,
+            "useDefaultSaid": true
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": false,
+            "error": {
+              "name": "Error",
+              "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1: the machine did not make /mnt/shared, so no pushed file could reach it; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+            }
+          }
+        ],
+        "runCalls": [
+          {
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "argumentWords": [
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          }
+        ],
+        "saidCalls": []
+      }
+    },
+    {
+      "name": "ovh-success",
+      "operation": "ensureWithDefaultRun",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "answers": [
+              {
+                "status": 0
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": true
+          }
+        ],
+        "calls": [
+          [
+            "--backend",
+            "ovh",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ]
+        ],
+        "sharedLog": {
+          "path": "<case>/logs/guest-shared-folder.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    },
+    {
+      "name": "ovh-failure-carries-log",
+      "operation": "ensureWithDefaultRun",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "answers": [
+              {
+                "status": 2,
+                "stderr": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": false,
+            "error": {
+              "name": "Error",
+              "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 2: the machine did not make /mnt/shared, so no pushed file could reach it; mvm said: mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+            }
+          }
+        ],
+        "calls": [
+          [
+            "--backend",
+            "ovh",
+            "exec",
+            "guest-a",
+            "--",
+            "sudo",
+            "--non-interactive",
+            "--",
+            "install",
+            "--directory",
+            "--owner",
+            "ubuntu",
+            "--group",
+            "ubuntu",
+            "--mode",
+            "0755",
+            "/mnt/shared"
+          ]
+        ],
+        "sharedLog": {
+          "path": "<case>/logs/guest-shared-folder.log",
+          "exists": true,
+          "mode": 384,
+          "content": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n"
+        }
+      }
+    },
+    {
+      "name": "missing-log-read-as-empty",
+      "operation": "ensureWithDefaultRun",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "withInjectedRun": true,
+            "status": 1
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": false,
+            "error": {
+              "name": "Error",
+              "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1: the machine did not make /mnt/shared, so no pushed file could reach it; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+            }
+          }
+        ],
+        "calls": [],
+        "sharedLog": {
+          "path": "<case>/logs/guest-shared-folder.log",
+          "exists": false
+        }
+      }
+    },
+    {
+      "name": "directory-log-read-as-empty",
+      "operation": "ensureWithDefaultRun",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "makeLogDirectory": true,
+            "withInjectedRun": true,
+            "status": 1
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": false,
+            "error": {
+              "name": "Error",
+              "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1: the machine did not make /mnt/shared, so no pushed file could reach it; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+            }
+          }
+        ],
+        "calls": [],
+        "sharedLog": {
+          "path": "<case>/logs/guest-shared-folder.log",
+          "exists": true,
+          "directory": true
+        }
+      }
+    },
+    {
+      "name": "whitespace-log-read-as-empty",
+      "operation": "ensureWithDefaultRun",
+      "input": {
+        "script": [
+          {
+            "reset": true,
+            "chosen": {
+              "name": "guest-a",
+              "logDir": "<case>/logs"
+            },
+            "backendKind": "ovh",
+            "writeLogText": " \n \n",
+            "withInjectedRun": true,
+            "status": 1
+          }
+        ]
+      },
+      "expected": {
+        "outcomes": [
+          {
+            "ok": false,
+            "error": {
+              "name": "Error",
+              "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1: the machine did not make /mnt/shared, so no pushed file could reach it; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for"
+            }
+          }
+        ],
+        "calls": [],
+        "sharedLog": {
+          "path": "<case>/logs/guest-shared-folder.log",
+          "exists": true,
+          "mode": 384,
+          "content": " \n \n"
+        }
+      }
+    }
+  ]
+}

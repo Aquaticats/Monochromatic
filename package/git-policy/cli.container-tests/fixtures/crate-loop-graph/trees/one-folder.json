@@ -1,0 +1,39 @@
+{
+  "manifest": "[package]\nname = \"monochromatic-git-policy-cli\"\nversion = \"0.0.0\"\n\n[lib]\nname = \"git_policy_cli\"\npath = \"src/native/lib.rs\"\n",
+  "lifted": "{\n  \"lifted, in the order of the lifts\": [],\n  \"folded into the program\": [],\n  \"decided\": \"the fixture holds one crate only\"\n}\n",
+  "placements": {
+    "only": [
+      "cli",
+      "only",
+      "only"
+    ],
+    "only_one": [
+      "cli",
+      "only",
+      "only_one"
+    ],
+    "only_two": [
+      "cli",
+      "only",
+      "only_two"
+    ]
+  },
+  "sources": [
+    {
+      "path": "native/lib.rs",
+      "text": "//! The fixture's crate root.\n\npub mod only;\n"
+    },
+    {
+      "path": "native/only/mod.rs",
+      "text": "//! The one folder of the tree.\n\npub mod only_one;\npub mod only_two;\n"
+    },
+    {
+      "path": "native/only/only_one.rs",
+      "text": "//! A file that names its sibling, which names nothing back.\n\n/// A call of the sibling's definition.\npub fn reads_the_sibling() -> u8 {\n    return crate::only::only_two::TWO;\n}\n"
+    },
+    {
+      "path": "native/only/only_two.rs",
+      "text": "//! The sibling no file names a use back into.\n\n/// The number this file defines.\npub const TWO: u8 = 2;\n"
+    }
+  ]
+}

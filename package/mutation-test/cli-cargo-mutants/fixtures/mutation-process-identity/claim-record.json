@@ -1,0 +1,693 @@
+{
+  "suite": "claim record text and claim series generations",
+  "source": "package/mutation-test/cli-cargo-mutants/src/claim-record.ts",
+  "capturedAtRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "cases": [
+    {
+      "id": "encode-released",
+      "operation": "encodeClaimRecord",
+      "input": {
+        "record": {
+          "kind": "released"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": "cargo-mutants owner-claim v1\nreleased\n"
+      }
+    },
+    {
+      "id": "encode-owned-no-namespace",
+      "operation": "encodeClaimRecord",
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 12,
+          "birth": "linux:42@b"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": "cargo-mutants owner-claim v1\npid=12\nbirth=linux:42@b\nnamespace=-\n"
+      }
+    },
+    {
+      "id": "encode-owned-namespace",
+      "operation": "encodeClaimRecord",
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 13,
+          "birth": "linux:43@b",
+          "namespace": "pid:[1]"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": "cargo-mutants owner-claim v1\npid=13\nbirth=linux:43@b\nnamespace=pid:[1]\n"
+      }
+    },
+    {
+      "id": "encode-owned-dash-namespace",
+      "operation": "encodeClaimRecord",
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 13,
+          "birth": "linux:43@b",
+          "namespace": "-"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": "cargo-mutants owner-claim v1\npid=13\nbirth=linux:43@b\nnamespace=-\n"
+      }
+    },
+    {
+      "id": "decode-released",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\nreleased\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "released"
+        }
+      }
+    },
+    {
+      "id": "decode-released-extra-lines",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\nreleased\nextra\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "released"
+        }
+      }
+    },
+    {
+      "id": "decode-released-no-final-newline",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\nreleased"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "released"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-no-namespace",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=12\nbirth=linux:42@b\nnamespace=-\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "owned",
+          "pid": 12,
+          "birth": "linux:42@b"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-namespace",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=13\nbirth=linux:43@b\nnamespace=pid:[1]\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "owned",
+          "pid": 13,
+          "birth": "linux:43@b",
+          "namespace": "pid:[1]"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-empty-namespace",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=1\nbirth=x\nnamespace=\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "owned",
+          "pid": 1,
+          "birth": "x",
+          "namespace": ""
+        }
+      }
+    },
+    {
+      "id": "decode-owned-dash-inside-name",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=1\nbirth=x\nnamespace=-x\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "owned",
+          "pid": 1,
+          "birth": "x",
+          "namespace": "-x"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-extra-lines",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=13\nbirth=linux:43@b\nnamespace=pid:[1]\nextra=1\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "owned",
+          "pid": 13,
+          "birth": "linux:43@b",
+          "namespace": "pid:[1]"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-no-final-newline",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=1\nbirth=x\nnamespace=-"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "owned",
+          "pid": 1,
+          "birth": "x"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-max-safe-pid",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=9007199254740991\nbirth=x\nnamespace=-\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "owned",
+          "pid": 9007199254740991,
+          "birth": "x"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-zero-pid",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=0\nbirth=x\nnamespace=-\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-leading-zero-pid",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=012\nbirth=x\nnamespace=-\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-negative-pid",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=-1\nbirth=x\nnamespace=-\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-plus-pid",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=+1\nbirth=x\nnamespace=-\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-spaced-pid",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=1 \nbirth=x\nnamespace=-\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-unsafe-pid",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=9007199254740992\nbirth=x\nnamespace=-\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-empty-birth",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=1\nbirth=\nnamespace=-\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-owned-missing-namespace-line",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=1\nbirth=x\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-empty-text",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-header-only",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-another-version",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v2\nreleased\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-crlf-released",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\r\nreleased\r\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-header-leading-space",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": " cargo-mutants owner-claim v1\nreleased\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "notAClaim"
+        }
+      }
+    },
+    {
+      "id": "decode-birth-spaced",
+      "operation": "decodeClaimRecord",
+      "input": {
+        "text": "cargo-mutants owner-claim v1\npid=1\nbirth=linux:42@b extra\nnamespace=-\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "owned",
+          "pid": 1,
+          "birth": "linux:42@b extra"
+        }
+      }
+    },
+    {
+      "id": "claim-path-absolute",
+      "operation": "claimPath",
+      "input": {
+        "directory": "/d",
+        "prefix": "item.owner",
+        "generation": 2
+      },
+      "expected": {
+        "ok": true,
+        "value": "/d/item.owner.2"
+      }
+    },
+    {
+      "id": "claim-path-relative",
+      "operation": "claimPath",
+      "input": {
+        "directory": "relative/dir",
+        "prefix": "item.owner",
+        "generation": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": "relative/dir/item.owner.1"
+      }
+    },
+    {
+      "id": "claim-path-trailing-slash",
+      "operation": "claimPath",
+      "input": {
+        "directory": "/d/",
+        "prefix": "item.owner",
+        "generation": 3
+      },
+      "expected": {
+        "ok": true,
+        "value": "/d/item.owner.3"
+      }
+    },
+    {
+      "id": "claim-path-zero-generation",
+      "operation": "claimPath",
+      "input": {
+        "directory": "/d",
+        "prefix": "item.owner",
+        "generation": 0
+      },
+      "expected": {
+        "ok": true,
+        "value": "/d/item.owner.0"
+      }
+    },
+    {
+      "id": "claim-path-empty-prefix",
+      "operation": "claimPath",
+      "input": {
+        "directory": "/d",
+        "prefix": "",
+        "generation": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": "/d/.1"
+      }
+    },
+    {
+      "id": "claim-path-normalizes-dot-segments",
+      "operation": "claimPath",
+      "input": {
+        "directory": "/d/sub/../other",
+        "prefix": "p",
+        "generation": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": "/d/other/p.1"
+      }
+    },
+    {
+      "id": "claim-path-normalizes-double-slash",
+      "operation": "claimPath",
+      "input": {
+        "directory": "/d//sub",
+        "prefix": "p",
+        "generation": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": "/d/sub/p.1"
+      }
+    },
+    {
+      "id": "claim-path-normalizes-dot-folder",
+      "operation": "claimPath",
+      "input": {
+        "directory": "/d/./sub",
+        "prefix": "p",
+        "generation": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": "/d/sub/p.1"
+      }
+    },
+    {
+      "id": "claim-path-empty-directory",
+      "operation": "claimPath",
+      "input": {
+        "directory": "",
+        "prefix": "p",
+        "generation": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": "p.1"
+      }
+    },
+    {
+      "id": "claim-path-dot-directory",
+      "operation": "claimPath",
+      "input": {
+        "directory": ".",
+        "prefix": "p",
+        "generation": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": "p.1"
+      }
+    },
+    {
+      "id": "claim-path-relative-parent",
+      "operation": "claimPath",
+      "input": {
+        "directory": "../d",
+        "prefix": "p",
+        "generation": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": "../d/p.1"
+      }
+    },
+    {
+      "id": "claim-path-root-parent",
+      "operation": "claimPath",
+      "input": {
+        "directory": "/..",
+        "prefix": "p",
+        "generation": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": "/p.1"
+      }
+    },
+    {
+      "id": "claim-path-root-directory",
+      "operation": "claimPath",
+      "input": {
+        "directory": "/",
+        "prefix": "p",
+        "generation": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": "/p.1"
+      }
+    },
+    {
+      "id": "list-generations-sorted",
+      "operation": "listGenerations",
+      "setup": {
+        "files": {
+          "claims/item.owner.10": "",
+          "claims/item.owner.2": "",
+          "claims/item.owner.1": "",
+          "claims/item.owner.0": "",
+          "claims/item.owner.9007199254740991": ""
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          0,
+          1,
+          2,
+          10,
+          9007199254740991
+        ]
+      }
+    },
+    {
+      "id": "list-generations-filters-names",
+      "operation": "listGenerations",
+      "setup": {
+        "files": {
+          "claims/item.owner.2": "",
+          "claims/item.owner.10": "",
+          "claims/item.owner.1": "",
+          "claims/item.owner.": "",
+          "claims/item.owner.01": "",
+          "claims/item.owner.1.2": "",
+          "claims/item.owner.abc": "",
+          "claims/item.owner.9007199254740992": "",
+          "claims/item.owner.9007199254740993": "",
+          "claims/item.owner.-1": "",
+          "claims/item.owner.+1": "",
+          "claims/item.owner. 1": "",
+          "other.owner.1": "",
+          "item.ownerx.1": ""
+        },
+        "dirs": [
+          "claims/item.owner.3"
+        ],
+        "symlinks": {
+          "claims/item.owner.4": "item.owner.1"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          1,
+          2,
+          3,
+          4,
+          10
+        ]
+      }
+    },
+    {
+      "id": "list-generations-prefix-is-not-glob",
+      "operation": "listGenerations",
+      "setup": {
+        "files": {
+          "claims/item.owner.1": "",
+          "claims/item.owner.2.extra": "",
+          "claims/item.owner.extra": "",
+          "claims/item.owner.evil.5": ""
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "list-generations-empty-directory",
+      "operation": "listGenerations",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "id": "list-generations-missing-directory",
+      "operation": "listGenerations",
+      "setup": {},
+      "input": {
+        "directory": "<root>/missing",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        }
+      }
+    }
+  ]
+}

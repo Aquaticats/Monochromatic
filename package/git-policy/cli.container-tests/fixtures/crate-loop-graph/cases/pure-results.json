@@ -1,0 +1,1589 @@
+{
+  "characters": {
+    "code_at": [
+      {
+        "ok": true,
+        "value": 97
+      },
+      {
+        "ok": true,
+        "value": 99
+      },
+      {
+        "ok": true,
+        "value": 0
+      },
+      {
+        "ok": true,
+        "value": 0
+      },
+      {
+        "ok": true,
+        "value": 0
+      },
+      {
+        "ok": true,
+        "value": 233
+      },
+      {
+        "ok": true,
+        "value": 120
+      }
+    ],
+    "is_name_code": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false
+    ],
+    "starts_a_name": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ],
+    "is_blank": [
+      true,
+      true,
+      true,
+      true,
+      false,
+      false
+    ],
+    "after_line_comment": [
+      7,
+      9,
+      8
+    ],
+    "after_block_comment": [
+      17,
+      31,
+      11
+    ],
+    "after_blanks": [
+      12,
+      21,
+      7,
+      2
+    ],
+    "name_at": [
+      {
+        "name": "lock",
+        "after": 8
+      },
+      {
+        "name": "mod",
+        "after": 3
+      },
+      {
+        "after": 8
+      },
+      {
+        "name": "_a1",
+        "after": 3
+      }
+    ],
+    "starts_a_separator": [
+      true,
+      false,
+      false
+    ],
+    "chain_after": [
+      {
+        "rest": [
+          "foundation",
+          "locking"
+        ],
+        "after": 26
+      },
+      {
+        "rest": [
+          "foundation",
+          "locking"
+        ],
+        "after": 32
+      },
+      {
+        "rest": [
+          "foundation"
+        ],
+        "after": 17
+      },
+      {
+        "rest": [],
+        "after": 5
+      },
+      {
+        "rest": [],
+        "after": 5
+      },
+      {
+        "rest": [
+          "foundation"
+        ],
+        "after": 25
+      }
+    ]
+  },
+  "literals": {
+    "after_quoted": [
+      14,
+      9,
+      2,
+      6
+    ],
+    "after_raw_string": [
+      {
+        "after": 17
+      },
+      {
+        "after": 15
+      },
+      {
+        "after": 5
+      },
+      {},
+      {
+        "after": 11
+      },
+      {}
+    ],
+    "after_quote": [
+      11,
+      4,
+      2,
+      1
+    ],
+    "after_literal": [
+      {
+        "after": 7
+      },
+      {
+        "after": 4
+      },
+      {
+        "after": 8
+      },
+      {
+        "after": 15
+      },
+      {
+        "after": 8
+      },
+      {},
+      {},
+      {}
+    ]
+  },
+  "use_tree": [
+    {
+      "entries": [
+        {
+          "segments": [
+            "crate",
+            "a",
+            "b"
+          ],
+          "glob": false
+        },
+        {
+          "segments": [
+            "crate",
+            "a",
+            "inner",
+            "thing"
+          ],
+          "glob": false
+        },
+        {
+          "segments": [
+            "crate",
+            "a",
+            "e"
+          ],
+          "glob": false,
+          "alias": "f"
+        },
+        {
+          "segments": [
+            "crate",
+            "a"
+          ],
+          "glob": true
+        }
+      ],
+      "after": 38
+    },
+    {
+      "entries": [
+        {
+          "segments": [
+            "crate",
+            "a"
+          ],
+          "glob": false
+        },
+        {
+          "segments": [
+            "crate",
+            "b"
+          ],
+          "glob": false
+        },
+        {
+          "segments": [
+            "crate",
+            "c",
+            "d"
+          ],
+          "glob": false
+        },
+        {
+          "segments": [
+            "crate",
+            "c",
+            "e"
+          ],
+          "glob": false
+        },
+        {
+          "segments": [
+            "crate"
+          ],
+          "glob": true
+        }
+      ],
+      "after": 22
+    },
+    {
+      "entries": [
+        {
+          "segments": [
+            "crate",
+            "a",
+            "b"
+          ],
+          "glob": false,
+          "alias": "alias"
+        }
+      ],
+      "after": 20
+    },
+    {
+      "entries": [
+        {
+          "segments": [
+            "crate",
+            "a"
+          ],
+          "glob": true
+        }
+      ],
+      "after": 11
+    },
+    {
+      "entries": [
+        {
+          "segments": [
+            "crate",
+            "a",
+            "b"
+          ],
+          "glob": false
+        }
+      ],
+      "after": 13
+    },
+    {
+      "entries": [
+        {
+          "segments": [
+            "crate",
+            "a"
+          ],
+          "glob": false
+        }
+      ],
+      "after": 8
+    },
+    {
+      "entries": [],
+      "after": 0
+    },
+    {
+      "entries": [
+        {
+          "segments": [],
+          "glob": false
+        }
+      ],
+      "after": 8
+    },
+    {
+      "entries": [
+        {
+          "segments": [
+            "a"
+          ],
+          "glob": false,
+          "alias": "b"
+        }
+      ],
+      "after": 6
+    }
+  ],
+  "scan_of": [
+    {
+      "definitions": [
+        "item",
+        "Thing",
+        "Kind",
+        "Read",
+        "Alias",
+        "U",
+        "row",
+        "TABLE",
+        "start",
+        "read",
+        "local_macro",
+        "exported",
+        "Visible",
+        "S",
+        "C"
+      ],
+      "named": [
+        {
+          "written": "crate::a::b",
+          "segments": [
+            "crate",
+            "a",
+            "b"
+          ],
+          "glob": false,
+          "localName": "b",
+          "exported": false
+        },
+        {
+          "written": "crate::a::c",
+          "segments": [
+            "crate",
+            "a",
+            "c"
+          ],
+          "glob": false,
+          "localName": "d",
+          "exported": false
+        },
+        {
+          "written": "crate::a::*",
+          "segments": [
+            "crate",
+            "a"
+          ],
+          "glob": true,
+          "localName": "*",
+          "exported": false
+        },
+        {
+          "written": "crate::e::f",
+          "segments": [
+            "crate",
+            "e",
+            "f"
+          ],
+          "glob": false,
+          "localName": "f",
+          "exported": true
+        },
+        {
+          "written": "crate::g::h",
+          "segments": [
+            "crate",
+            "g",
+            "h"
+          ],
+          "glob": false,
+          "localName": "h",
+          "exported": true
+        },
+        {
+          "written": "self::s::T",
+          "segments": [
+            "self",
+            "s",
+            "T"
+          ],
+          "glob": false,
+          "localName": "T",
+          "exported": false
+        },
+        {
+          "written": "super::u::T",
+          "segments": [
+            "super",
+            "u",
+            "T"
+          ],
+          "glob": false,
+          "localName": "T",
+          "exported": false
+        },
+        {
+          "written": "git_policy_cli::v::T",
+          "segments": [
+            "git_policy_cli",
+            "v",
+            "T"
+          ],
+          "glob": false,
+          "localName": "T",
+          "exported": false
+        },
+        {
+          "written": "std::fmt::Debug",
+          "segments": [
+            "std",
+            "fmt",
+            "Debug"
+          ],
+          "glob": false,
+          "localName": "Debug",
+          "exported": false
+        }
+      ],
+      "paths": [
+        {
+          "written": "crate::x::Y",
+          "segments": [
+            "crate",
+            "x",
+            "Y"
+          ],
+          "glob": false
+        }
+      ],
+      "rootMacros": [
+        "exported"
+      ]
+    },
+    {
+      "definitions": [],
+      "named": [
+        {
+          "written": "super::a::B",
+          "segments": [
+            "super",
+            "a",
+            "B"
+          ],
+          "glob": false,
+          "localName": "B",
+          "exported": true
+        },
+        {
+          "written": "crate::c::D",
+          "segments": [
+            "crate",
+            "c",
+            "D"
+          ],
+          "glob": false,
+          "localName": "D",
+          "exported": true
+        }
+      ],
+      "paths": [],
+      "rootMacros": []
+    },
+    {
+      "definitions": [
+        "crate_like"
+      ],
+      "named": [
+        {
+          "written": "crate::self",
+          "segments": [
+            "crate",
+            "self"
+          ],
+          "glob": false,
+          "localName": "self",
+          "exported": false
+        },
+        {
+          "written": "crate::super::x",
+          "segments": [
+            "crate",
+            "super",
+            "x"
+          ],
+          "glob": false,
+          "localName": "x",
+          "exported": false
+        }
+      ],
+      "paths": [],
+      "rootMacros": []
+    }
+  ],
+  "test_gates": [
+    true,
+    true,
+    false,
+    false,
+    true,
+    true,
+    false,
+    true,
+    false,
+    false,
+    false,
+    false
+  ],
+  "module_names": [
+    {
+      "name": "lock"
+    },
+    {
+      "name": "lock"
+    },
+    {
+      "name": "lock"
+    },
+    {},
+    {},
+    {},
+    {},
+    {},
+    {
+      "name": "_x1"
+    }
+  ],
+  "declarations": [
+    [
+      {
+        "name": "x",
+        "testOnly": false,
+        "pathAttribute": "x.rs"
+      }
+    ],
+    [
+      {
+        "name": "gated",
+        "testOnly": true
+      },
+      {
+        "name": "release",
+        "testOnly": false
+      },
+      {
+        "name": "both",
+        "testOnly": true
+      }
+    ],
+    [],
+    [
+      {
+        "name": "on_line",
+        "testOnly": true
+      }
+    ],
+    [
+      {
+        "name": "plain",
+        "testOnly": false
+      },
+      {
+        "name": "any_release",
+        "testOnly": false
+      }
+    ],
+    [
+      {
+        "name": "y",
+        "testOnly": false,
+        "pathAttribute": "y.rs"
+      }
+    ],
+    [
+      {
+        "name": "unclosed_attr",
+        "testOnly": false
+      }
+    ],
+    [
+      {
+        "name": "after_comment",
+        "testOnly": true
+      }
+    ]
+  ],
+  "manifests": {
+    "crate_roots": [
+      [
+        {
+          "path": "native/lib.rs",
+          "testOnly": false
+        },
+        {
+          "path": "main.rs",
+          "testOnly": false
+        },
+        {
+          "path": "tests/a.rs",
+          "testOnly": true
+        },
+        {
+          "path": "benches/b.rs",
+          "testOnly": true
+        },
+        {
+          "path": "examples/c.rs",
+          "testOnly": true
+        }
+      ],
+      [
+        {
+          "path": "t.rs",
+          "testOnly": true
+        }
+      ],
+      [],
+      [
+        {
+          "path": "a.rs",
+          "testOnly": false
+        }
+      ]
+    ],
+    "library_names": [
+      {
+        "name": "git_policy_cli"
+      },
+      {},
+      {
+        "name": "first"
+      },
+      {}
+    ]
+  },
+  "join_names": [
+    "native/testing/x.rs",
+    "a/c.rs",
+    "root.rs",
+    "a/b/leading/double.rs"
+  ],
+  "under_source": [
+    "native/lib.rs",
+    "/other/file.rs",
+    "/repo/src"
+  ],
+  "locate": [
+    {
+      "input": {
+        "declaration": {
+          "name": "plain",
+          "testOnly": false,
+          "pathAttribute": "plain/mod.rs"
+        },
+        "file": "native/ns/mod.rs",
+        "ownsFolder": true
+      },
+      "outcome": {
+        "ownsFolder": false
+      }
+    },
+    {
+      "input": {
+        "declaration": {
+          "name": "pm",
+          "testOnly": false
+        },
+        "file": "native/a.rs",
+        "ownsFolder": true
+      },
+      "outcome": {
+        "path": "native/pm.rs",
+        "ownsFolder": false
+      }
+    },
+    {
+      "input": {
+        "declaration": {
+          "name": "pm",
+          "testOnly": false
+        },
+        "file": "native/a.rs",
+        "ownsFolder": false
+      },
+      "outcome": {
+        "ownsFolder": false
+      }
+    },
+    {
+      "input": {
+        "declaration": {
+          "name": "attr_target",
+          "testOnly": false,
+          "pathAttribute": "attr_target.rs"
+        },
+        "file": "native/ns/mod.rs",
+        "ownsFolder": true
+      },
+      "outcome": {
+        "ownsFolder": false
+      }
+    },
+    {
+      "input": {
+        "declaration": {
+          "name": "attr_child",
+          "testOnly": false,
+          "pathAttribute": "path_child.rs"
+        },
+        "file": "native/a.rs",
+        "ownsFolder": true
+      },
+      "outcome": {
+        "ownsFolder": false
+      }
+    },
+    {
+      "input": {
+        "declaration": {
+          "name": "amb",
+          "testOnly": false
+        },
+        "file": "native/a.rs",
+        "ownsFolder": true
+      },
+      "outcome": {
+        "ownsFolder": false
+      }
+    },
+    {
+      "input": {
+        "declaration": {
+          "name": "missing",
+          "testOnly": false
+        },
+        "file": "native/a.rs",
+        "ownsFolder": true
+      },
+      "outcome": {
+        "ownsFolder": false
+      }
+    },
+    {
+      "input": {
+        "declaration": {
+          "name": "a",
+          "testOnly": false,
+          "pathAttribute": "../a.rs"
+        },
+        "file": "native/ns/mod.rs",
+        "ownsFolder": true
+      },
+      "outcome": {
+        "path": "native/a.rs",
+        "ownsFolder": true
+      }
+    }
+  ],
+  "module_tree": {
+    "fileOfChain": [
+      [
+        "",
+        "native/t.rs"
+      ],
+      [
+        "a",
+        "native/a.rs"
+      ],
+      [
+        "ns",
+        "native/ns/mod.rs"
+      ],
+      [
+        "shared",
+        "native/shared.rs"
+      ],
+      [
+        "ns::child",
+        "native/ns/child.rs"
+      ]
+    ],
+    "positionOfFile": [
+      [
+        "native/lib.rs",
+        {
+          "chain": [],
+          "testOnly": false
+        }
+      ],
+      [
+        "native/t.rs",
+        {
+          "chain": [],
+          "testOnly": true
+        }
+      ],
+      [
+        "native/a.rs",
+        {
+          "chain": [
+            "a"
+          ],
+          "testOnly": false
+        }
+      ],
+      [
+        "native/ns/mod.rs",
+        {
+          "chain": [
+            "ns"
+          ],
+          "testOnly": false
+        }
+      ],
+      [
+        "native/shared.rs",
+        {
+          "chain": [
+            "shared"
+          ],
+          "testOnly": true
+        }
+      ],
+      [
+        "native/ns/child.rs",
+        {
+          "chain": [
+            "ns",
+            "child"
+          ],
+          "testOnly": false
+        }
+      ]
+    ],
+    "unreached": [
+      "native/orphan.rs"
+    ]
+  },
+  "graph": {
+    "scc_sets": [
+      {
+        "nodes": [
+          "a",
+          "b",
+          "c"
+        ],
+        "edges": [
+          [
+            "a",
+            [
+              "b"
+            ]
+          ],
+          [
+            "b",
+            [
+              "c"
+            ]
+          ],
+          [
+            "c",
+            [
+              "a"
+            ]
+          ]
+        ],
+        "sets": [
+          [
+            "a",
+            "b",
+            "c"
+          ]
+        ],
+        "loops": [
+          [
+            "a",
+            "b",
+            "c"
+          ]
+        ],
+        "mutual": []
+      },
+      {
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e"
+        ],
+        "edges": [
+          [
+            "a",
+            [
+              "b"
+            ]
+          ],
+          [
+            "b",
+            [
+              "a"
+            ]
+          ],
+          [
+            "c",
+            [
+              "d"
+            ]
+          ],
+          [
+            "d",
+            [
+              "c"
+            ]
+          ],
+          [
+            "e",
+            [
+              "e"
+            ]
+          ]
+        ],
+        "sets": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ],
+          [
+            "e"
+          ]
+        ],
+        "loops": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ],
+        "mutual": [
+          [
+            "a",
+            "b"
+          ],
+          [
+            "c",
+            "d"
+          ]
+        ]
+      },
+      {
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "edges": [
+          [
+            "a",
+            [
+              "b"
+            ]
+          ],
+          [
+            "b",
+            [
+              "c"
+            ]
+          ],
+          [
+            "c",
+            [
+              "d"
+            ]
+          ],
+          [
+            "d",
+            []
+          ]
+        ],
+        "sets": [
+          [
+            "d"
+          ],
+          [
+            "c"
+          ],
+          [
+            "b"
+          ],
+          [
+            "a"
+          ]
+        ],
+        "loops": [],
+        "mutual": []
+      },
+      {
+        "nodes": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "edges": [
+          [
+            "a",
+            [
+              "b"
+            ]
+          ],
+          [
+            "b",
+            [
+              "c"
+            ]
+          ],
+          [
+            "c",
+            [
+              "b",
+              "d"
+            ]
+          ],
+          [
+            "d",
+            [
+              "a"
+            ]
+          ]
+        ],
+        "sets": [
+          [
+            "a",
+            "b",
+            "c",
+            "d"
+          ]
+        ],
+        "loops": [
+          [
+            "a",
+            "b",
+            "c",
+            "d"
+          ]
+        ],
+        "mutual": [
+          [
+            "b",
+            "c"
+          ]
+        ]
+      },
+      {
+        "nodes": [],
+        "edges": [],
+        "sets": [],
+        "loops": [],
+        "mutual": []
+      },
+      {
+        "nodes": [
+          "a",
+          "z"
+        ],
+        "edges": [
+          [
+            "z",
+            [
+              "a"
+            ]
+          ],
+          [
+            "a",
+            [
+              "z"
+            ]
+          ]
+        ],
+        "sets": [
+          [
+            "a",
+            "z"
+          ]
+        ],
+        "loops": [
+          [
+            "a",
+            "z"
+          ]
+        ],
+        "mutual": [
+          [
+            "a",
+            "z"
+          ]
+        ]
+      },
+      {
+        "nodes": [
+          "b",
+          "c"
+        ],
+        "edges": [
+          [
+            "b",
+            [
+              "b",
+              "c"
+            ]
+          ],
+          [
+            "c",
+            [
+              "b"
+            ]
+          ]
+        ],
+        "sets": [
+          [
+            "b",
+            "c"
+          ]
+        ],
+        "loops": [
+          [
+            "b",
+            "c"
+          ]
+        ],
+        "mutual": [
+          [
+            "b",
+            "c"
+          ]
+        ]
+      }
+    ],
+    "loop_member": [
+      5,
+      [
+        [
+          "a",
+          [
+            "a",
+            "b"
+          ]
+        ],
+        [
+          "b",
+          [
+            "a",
+            "b"
+          ]
+        ],
+        [
+          "c",
+          [
+            "c",
+            "d",
+            "e"
+          ]
+        ],
+        [
+          "d",
+          [
+            "c",
+            "d",
+            "e"
+          ]
+        ],
+        [
+          "e",
+          [
+            "c",
+            "d",
+            "e"
+          ]
+        ]
+      ]
+    ],
+    "mutual_pairs": [
+      [
+        [
+          "a",
+          "b"
+        ]
+      ],
+      [],
+      [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "a",
+          "c"
+        ]
+      ]
+    ]
+  },
+  "fewest_direct": [
+    {
+      "moved": [],
+      "found": true
+    },
+    {
+      "moved": [
+        "b/two.rs"
+      ],
+      "found": true
+    },
+    {
+      "moved": [],
+      "found": true
+    },
+    {
+      "moved": [],
+      "found": true
+    }
+  ],
+  "folders": {
+    "folder_ids": [
+      "cli/reading_a_command",
+      "cli",
+      "safe_file_saving/a_file"
+    ],
+    "crate_names": [
+      "cli",
+      "cli",
+      "no_slash",
+      ""
+    ],
+    "groups_in": [
+      [
+        [
+          "cli/a",
+          "reading"
+        ]
+      ],
+      [
+        [
+          "cli/a",
+          "shelf"
+        ],
+        [
+          "cli/b",
+          "shelf2"
+        ]
+      ],
+      [
+        [
+          "a",
+          "one"
+        ],
+        [
+          "b",
+          "two"
+        ],
+        [
+          "c",
+          "three"
+        ],
+        [
+          "f",
+          "five"
+        ],
+        [
+          "0",
+          "x"
+        ],
+        [
+          "e",
+          "four"
+        ]
+      ],
+      [],
+      [],
+      [],
+      []
+    ],
+    "group_of": [
+      {
+        "group": "g1"
+      },
+      {
+        "group": "g2"
+      },
+      {
+        "group": "g3"
+      },
+      {},
+      {
+        "group": "root"
+      }
+    ],
+    "uses_between": [
+      {
+        "firstToSecond": [
+          {
+            "from": "a/one.rs",
+            "written": "crate::b::two",
+            "item": "two",
+            "to": "b/two.rs"
+          }
+        ],
+        "secondToFirst": [
+          {
+            "from": "b/two.rs",
+            "written": "crate::a::one",
+            "item": "one",
+            "to": "a/one.rs"
+          }
+        ]
+      }
+    ]
+  },
+  "folder_pairs": {
+    "uses_after_the_move": [
+      {
+        "firstToSecond": 0,
+        "secondToFirst": 0
+      },
+      {
+        "firstToSecond": 1,
+        "secondToFirst": 1
+      }
+    ],
+    "fewest_files_that_end": [
+      [
+        "a/two.rs"
+      ],
+      [
+        "b/one.rs"
+      ]
+    ],
+    "pairs_of": [
+      [
+        {
+          "first": "cli/a",
+          "second": "cli/b",
+          "ends": "ROW",
+          "why": "",
+          "moved": [
+            "a/two.rs"
+          ],
+          "fileLoop": [],
+          "afterTheMove": {
+            "firstToSecond": 1,
+            "secondToFirst": 0
+          },
+          "firstToSecond": [
+            {
+              "from": "a/one.rs",
+              "written": "crate::b::three",
+              "item": "three",
+              "to": "b/three.rs"
+            }
+          ],
+          "secondToFirst": [
+            {
+              "from": "b/three.rs",
+              "written": "crate::a::two",
+              "item": "two",
+              "to": "a/two.rs"
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "first": "cli/a",
+          "second": "cli/b",
+          "ends": "CODE",
+          "why": "a loop between files",
+          "moved": [],
+          "fileLoop": [
+            "a/one.rs",
+            "b/two.rs"
+          ],
+          "afterTheMove": {
+            "firstToSecond": 1,
+            "secondToFirst": 1
+          },
+          "firstToSecond": [
+            {
+              "from": "a/one.rs",
+              "written": "crate::b::two",
+              "item": "two",
+              "to": "b/two.rs"
+            }
+          ],
+          "secondToFirst": [
+            {
+              "from": "b/two.rs",
+              "written": "crate::a::one",
+              "item": "one",
+              "to": "a/one.rs"
+            }
+          ]
+        }
+      ],
+      [
+        {
+          "first": "cli/a",
+          "second": "cli/b",
+          "ends": "CODE",
+          "why": "every file of one folder",
+          "moved": [],
+          "fileLoop": [],
+          "afterTheMove": {
+            "firstToSecond": 1,
+            "secondToFirst": 1
+          },
+          "firstToSecond": [
+            {
+              "from": "a/one.rs",
+              "written": "crate::b::two",
+              "item": "two",
+              "to": "b/two.rs"
+            }
+          ],
+          "secondToFirst": [
+            {
+              "from": "b/two.rs",
+              "written": "crate::a::one",
+              "item": "one",
+              "to": "a/one.rs"
+            }
+          ]
+        }
+      ]
+    ],
+    "cuts_raw": [
+      {
+        "input": {
+          "first": [
+            "a/one.rs"
+          ],
+          "second": [
+            "b/two.rs"
+          ],
+          "uses": [
+            {
+              "from": "a/one.rs",
+              "to": "b/two.rs"
+            }
+          ]
+        },
+        "result": []
+      },
+      {
+        "input": {
+          "first": [
+            "a/one.rs",
+            "a/three.rs"
+          ],
+          "second": [
+            "b/two.rs"
+          ],
+          "uses": [
+            {
+              "from": "a/one.rs",
+              "to": "b/two.rs"
+            },
+            {
+              "from": "b/two.rs",
+              "to": "a/one.rs"
+            },
+            {
+              "from": "a/one.rs",
+              "to": "a/three.rs"
+            }
+          ]
+        },
+        "result": [
+          "b/two.rs"
+        ]
+      },
+      {
+        "input": {
+          "first": [
+            "a/one.rs"
+          ],
+          "second": [
+            "b/two.rs"
+          ],
+          "uses": [
+            {
+              "from": "a/one.rs",
+              "to": "b/two.rs"
+            },
+            {
+              "from": "b/two.rs",
+              "to": "a/one.rs"
+            }
+          ]
+        },
+        "result": [
+          "a/one.rs"
+        ]
+      },
+      {
+        "input": {
+          "first": [
+            "a/one.rs"
+          ],
+          "second": [
+            "b/two.rs"
+          ],
+          "uses": []
+        },
+        "result": []
+      },
+      {
+        "input": {
+          "first": [
+            "a/one.rs"
+          ],
+          "second": [
+            "a/one.rs",
+            "b/two.rs"
+          ],
+          "uses": [
+            {
+              "from": "a/one.rs",
+              "to": "b/two.rs"
+            }
+          ]
+        },
+        "result": [
+          "a/one.rs",
+          "a/one.rs"
+        ]
+      }
+    ]
+  }
+}

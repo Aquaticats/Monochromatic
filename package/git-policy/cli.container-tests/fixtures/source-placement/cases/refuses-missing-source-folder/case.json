@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "error": {
+      "message": "the source folder 'native/a_folder_no_round_made' is not in this crate: '<crate>/src/native/a_folder_no_round_made' holds nothing",
+      "name": "PlacementDataError"
+    },
+    "ok": false
+  },
+  "name": "refuses-missing-source-folder",
+  "request": {
+    "base": "main",
+    "folder": "native/a_folder_no_round_made",
+    "operation": "readSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

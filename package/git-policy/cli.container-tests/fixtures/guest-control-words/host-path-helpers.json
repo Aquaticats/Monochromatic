@@ -1,0 +1,268 @@
+{
+  "about": "Node POSIX path.join and path.basename vectors used by the guest script helpers",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/mvm-guest-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script.ts",
+    "package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command.ts",
+    "package/git-policy/cli/bin/mvm-guest-step-command-the-step-ending.ts",
+    "package/git-policy/cli/bin/mvm-guest-arm-log.ts",
+    "package/git-policy/cli/bin/mvm-guest-shared-folder.ts"
+  ],
+  "cases": [
+    {
+      "name": "join-[\"/logs\",\"x\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "/logs",
+          "x"
+        ]
+      },
+      "expected": "/logs/x"
+    },
+    {
+      "name": "join-[\"/logs/\",\"x\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "/logs/",
+          "x"
+        ]
+      },
+      "expected": "/logs/x"
+    },
+    {
+      "name": "join-[\"/logs\",\"../x\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "/logs",
+          "../x"
+        ]
+      },
+      "expected": "/x"
+    },
+    {
+      "name": "join-[\"/logs\",\"./x\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "/logs",
+          "./x"
+        ]
+      },
+      "expected": "/logs/x"
+    },
+    {
+      "name": "join-[\"\",\"x\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "",
+          "x"
+        ]
+      },
+      "expected": "x"
+    },
+    {
+      "name": "join-[\"/logs\",\"\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "/logs",
+          ""
+        ]
+      },
+      "expected": "/logs"
+    },
+    {
+      "name": "join-[\"a\",\"b\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "a",
+          "b"
+        ]
+      },
+      "expected": "a/b"
+    },
+    {
+      "name": "join-[\"/logs\",\"/abs\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "/logs",
+          "/abs"
+        ]
+      },
+      "expected": "/logs/abs"
+    },
+    {
+      "name": "join-[\"/logs\",\"/abs\",\"x\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "/logs",
+          "/abs",
+          "x"
+        ]
+      },
+      "expected": "/logs/abs/x"
+    },
+    {
+      "name": "join-[\"/a/b\",\"../../x\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "/a/b",
+          "../../x"
+        ]
+      },
+      "expected": "/x"
+    },
+    {
+      "name": "join-[\"a\",\"..\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "a",
+          ".."
+        ]
+      },
+      "expected": "."
+    },
+    {
+      "name": "join-[\"\",\"\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "",
+          ""
+        ]
+      },
+      "expected": "."
+    },
+    {
+      "name": "join-[\"/\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "/"
+        ]
+      },
+      "expected": "/"
+    },
+    {
+      "name": "join-[\"/logs\",\".\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "/logs",
+          "."
+        ]
+      },
+      "expected": "/logs"
+    },
+    {
+      "name": "join-[\"a//b\",\"c\"]",
+      "operation": "joinPosix",
+      "input": {
+        "parts": [
+          "a//b",
+          "c"
+        ]
+      },
+      "expected": "a/b/c"
+    },
+    {
+      "name": "basename-\"a/b\"",
+      "operation": "basenamePosix",
+      "input": {
+        "value": "a/b"
+      },
+      "expected": "b"
+    },
+    {
+      "name": "basename-\"a/b/\"",
+      "operation": "basenamePosix",
+      "input": {
+        "value": "a/b/"
+      },
+      "expected": "b"
+    },
+    {
+      "name": "basename-\"/\"",
+      "operation": "basenamePosix",
+      "input": {
+        "value": "/"
+      },
+      "expected": ""
+    },
+    {
+      "name": "basename-\"\"",
+      "operation": "basenamePosix",
+      "input": {
+        "value": ""
+      },
+      "expected": ""
+    },
+    {
+      "name": "basename-\"a//b\"",
+      "operation": "basenamePosix",
+      "input": {
+        "value": "a//b"
+      },
+      "expected": "b"
+    },
+    {
+      "name": "basename-\".\"",
+      "operation": "basenamePosix",
+      "input": {
+        "value": "."
+      },
+      "expected": "."
+    },
+    {
+      "name": "basename-\"..\"",
+      "operation": "basenamePosix",
+      "input": {
+        "value": ".."
+      },
+      "expected": ".."
+    },
+    {
+      "name": "basename-\"a/b/..\"",
+      "operation": "basenamePosix",
+      "input": {
+        "value": "a/b/.."
+      },
+      "expected": ".."
+    },
+    {
+      "name": "basename-\"a/b/.\"",
+      "operation": "basenamePosix",
+      "input": {
+        "value": "a/b/."
+      },
+      "expected": "."
+    },
+    {
+      "name": "basename-\"a\\\\b\"",
+      "operation": "basenamePosix",
+      "input": {
+        "value": "a\\b"
+      },
+      "expected": "a\\b"
+    },
+    {
+      "name": "basename-\"/a/b\"",
+      "operation": "basenamePosix",
+      "input": {
+        "value": "/a/b"
+      },
+      "expected": "b"
+    }
+  ]
+}

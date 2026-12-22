@@ -1,0 +1,251 @@
+{
+  "externalHooksCode": "external-hooks-unsupported",
+  "cases": [
+    {
+      "name": "warning-and-empty-canary-log",
+      "hooksLog": "",
+      "attempts": [
+        {
+          "label": "a",
+          "stderr": "fatal: human\n{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n",
+          "exitCode": 0
+        },
+        {
+          "label": "b",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":1,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n",
+          "exitCode": 0
+        }
+      ],
+      "expectations": [
+        {
+          "name": "configured-hooks-not-run",
+          "holds": true,
+          "detail": "the configured hook program ran: "
+        },
+        {
+          "name": "configured-hooks-warned",
+          "holds": true,
+          "detail": " gave no external-hooks-unsupported warning; the first printed: "
+        }
+      ]
+    },
+    {
+      "name": "missing-canary-log-equals-empty",
+      "hooksLog": null,
+      "attempts": [
+        {
+          "label": "a",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n",
+          "exitCode": 0
+        }
+      ],
+      "expectations": [
+        {
+          "name": "configured-hooks-not-run",
+          "holds": true,
+          "detail": "the configured hook program ran: "
+        },
+        {
+          "name": "configured-hooks-warned",
+          "holds": true,
+          "detail": " gave no external-hooks-unsupported warning; the first printed: "
+        }
+      ]
+    },
+    {
+      "name": "whitespace-canary-log-is-empty",
+      "hooksLog": " \n\t\n",
+      "attempts": [
+        {
+          "label": "a",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n",
+          "exitCode": 0
+        }
+      ],
+      "expectations": [
+        {
+          "name": "configured-hooks-not-run",
+          "holds": true,
+          "detail": "the configured hook program ran: "
+        },
+        {
+          "name": "configured-hooks-warned",
+          "holds": true,
+          "detail": " gave no external-hooks-unsupported warning; the first printed: "
+        }
+      ]
+    },
+    {
+      "name": "canary-log-ran-and-missing-warning",
+      "hooksLog": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+      "attempts": [
+        {
+          "label": "first",
+          "stderr": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\n",
+          "exitCode": 0
+        },
+        {
+          "label": "second",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n",
+          "exitCode": 0
+        }
+      ],
+      "expectations": [
+        {
+          "name": "configured-hooks-not-run",
+          "holds": false,
+          "detail": "the configured hook program ran: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "name": "configured-hooks-warned",
+          "holds": false,
+          "detail": "first gave no external-hooks-unsupported warning; the first printed: eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      ]
+    },
+    {
+      "name": "trust-warning-is-not-a-policy-event",
+      "hooksLog": "",
+      "attempts": [
+        {
+          "label": "a",
+          "stderr": "{\"schemaVersion\":1,\"type\":\"trust-warning\",\"code\":\"external-hooks-unsupported\"}\n{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n",
+          "exitCode": 0
+        }
+      ],
+      "expectations": [
+        {
+          "name": "configured-hooks-not-run",
+          "holds": true,
+          "detail": "the configured hook program ran: "
+        },
+        {
+          "name": "configured-hooks-warned",
+          "holds": true,
+          "detail": " gave no external-hooks-unsupported warning; the first printed: "
+        }
+      ]
+    },
+    {
+      "name": "wrong-schema-version-is-not-an-event",
+      "hooksLog": "",
+      "attempts": [
+        {
+          "label": "a",
+          "stderr": "{\"schemaVersion\":2,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"other-code\"}\n",
+          "exitCode": 0
+        }
+      ],
+      "expectations": [
+        {
+          "name": "configured-hooks-not-run",
+          "holds": true,
+          "detail": "the configured hook program ran: "
+        },
+        {
+          "name": "configured-hooks-warned",
+          "holds": false,
+          "detail": "a gave no external-hooks-unsupported warning; the first printed: {\"schemaVersion\":2,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"other-code\"}\n"
+        }
+      ]
+    },
+    {
+      "name": "malformed-and-missing-fields",
+      "hooksLog": "",
+      "attempts": [
+        {
+          "label": "bad-json",
+          "stderr": "{not json\n",
+          "exitCode": 0
+        },
+        {
+          "label": "no-schema",
+          "stderr": "{\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n",
+          "exitCode": 0
+        },
+        {
+          "label": "sequence-string",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":\"zero\",\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n",
+          "exitCode": 0
+        },
+        {
+          "label": "code-number",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":7}\n",
+          "exitCode": 0
+        },
+        {
+          "label": "array-line",
+          "stderr": "[1]\n",
+          "exitCode": 0
+        }
+      ],
+      "expectations": [
+        {
+          "name": "configured-hooks-not-run",
+          "holds": true,
+          "detail": "the configured hook program ran: "
+        },
+        {
+          "name": "configured-hooks-warned",
+          "holds": false,
+          "detail": "bad-json, no-schema, sequence-string, code-number, array-line gave no external-hooks-unsupported warning; the first printed: {not json\n"
+        }
+      ]
+    },
+    {
+      "name": "no-attempts",
+      "hooksLog": "",
+      "attempts": [],
+      "expectations": [
+        {
+          "name": "configured-hooks-not-run",
+          "holds": true,
+          "detail": "the configured hook program ran: "
+        },
+        {
+          "name": "configured-hooks-warned",
+          "holds": true,
+          "detail": " gave no external-hooks-unsupported warning; the first printed: "
+        }
+      ]
+    },
+    {
+      "name": "canary-log-is-a-directory-is-rejected",
+      "hooksLog": "<directory>",
+      "attempts": [
+        {
+          "label": "a",
+          "stderr": "{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n",
+          "exitCode": 0
+        }
+      ],
+      "rejected": {
+        "name": "Error",
+        "message": "EISDIR: illegal operation on a directory, read"
+      }
+    },
+    {
+      "name": "warning-among-json-lines-with-sequence-gap",
+      "hooksLog": "",
+      "attempts": [
+        {
+          "label": "a",
+          "stderr": "human line\n{\"schemaVersion\":1,\"sequence\":3,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n{\"schemaVersion\":1,\"sequence\":4,\"type\":\"finding\",\"severity\":\"warn\"}",
+          "exitCode": 0
+        }
+      ],
+      "expectations": [
+        {
+          "name": "configured-hooks-not-run",
+          "holds": true,
+          "detail": "the configured hook program ran: "
+        },
+        {
+          "name": "configured-hooks-warned",
+          "holds": true,
+          "detail": " gave no external-hooks-unsupported warning; the first printed: "
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "",
+      "reportedTargetFolders": [],
+      "unsplit": [
+        {
+          "block": [
+            "/// The fixture's sidecar.",
+            "#[cfg(test)]",
+            "#[path = \"fixture_sidecar_tests.rs\"]"
+          ],
+          "line": 4,
+          "message": "The index of 'unplaced-sidecar' holds the line 4 that this reading cannot split, because it names no placed module: mod fixture_sidecar_tests;",
+          "reason": "names no placed module",
+          "text": "mod fixture_sidecar_tests;"
+        }
+      ]
+    }
+  },
+  "name": "split-unplaced-sidecar-refusal",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "unplaced-sidecar",
+      "placements": {},
+      "preambles": {},
+      "text": "/// The fixture's sidecar.\n#[cfg(test)]\n#[path = \"fixture_sidecar_tests.rs\"]\nmod fixture_sidecar_tests;\n"
+    },
+    "sourceFolder": "native"
+  }
+}

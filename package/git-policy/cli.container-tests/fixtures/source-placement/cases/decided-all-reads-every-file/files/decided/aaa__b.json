@@ -1,0 +1,8 @@
+{
+  "a/b/x.rs": {
+    "crate": "cli",
+    "file": "x",
+    "folder": "x",
+    "why": "w"
+  }
+}

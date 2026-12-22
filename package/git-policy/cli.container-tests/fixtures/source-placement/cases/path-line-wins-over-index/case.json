@@ -1,0 +1,57 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "a_declaring_module",
+          "modulePath": "decided_target",
+          "rule": "the decided row in layout-placement/decided/native__both_declared_folder.json",
+          "source": "native/both_declared_folder/a_declaring_module.rs",
+          "target": "native/decided_target/a_declaring_module.rs",
+          "targetFolder": "decided_target",
+          "targetModule": "a_declaring_module"
+        },
+        {
+          "crate": "cli",
+          "module": "both_declared_tests",
+          "modulePath": "decided_target",
+          "rule": "the sidecar rule, which follows a_declaring_module (its `#[path]` line in native/both_declared_folder/a_declaring_module.rs)",
+          "source": "native/both_declared_folder/both_declared_tests.rs",
+          "target": "native/decided_target/both_declared_tests.rs",
+          "targetFolder": "decided_target",
+          "targetModule": "both_declared_tests"
+        },
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "decided_target",
+          "rule": "the one target folder its own rows name",
+          "source": "native/both_declared_folder/mod.rs",
+          "target": "native/decided_target/mod.rs",
+          "targetFolder": "decided_target",
+          "targetModule": "mod"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "decided_target"
+      ]
+    }
+  },
+  "name": "path-line-wins-over-index",
+  "request": {
+    "base": "main",
+    "decidedFolder": "native/both_declared_folder",
+    "decidedMode": "folder",
+    "folder": "native/both_declared_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}
