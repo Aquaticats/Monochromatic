@@ -1,9 +1,11 @@
 //! What:
-//!  One bounded program run for the gate commands, its outcome record and its refusals.
+//!  One bounded program run for the gate commands,
+//!  its outcome record and its refusals.
 //! Why:
 //!  Gate commands start `systemd-run` and other programs without a shell,
 //!  give each a deadline and quote only the last lines a failed step printed.
-//!  Captured from `runGateCommand`, `runGateCommandOrThrow` and `stepNameOf`
+//!  Captured from `runGateCommand`,
+//!  `runGateCommandOrThrow` and `stepNameOf`
 //!  in `package/git-policy/cli/bin/native-gate-run.ts`.
 //!  Program control comes from `monochromatic-starting-and-watching-programs`.
 //!
@@ -208,7 +210,8 @@ impl GateCommandLayer for DefaultGateCommandLayer {
     }
 }
 
-/// How a refusal names one command: its program and first argument.
+/// How a refusal names one command:
+/// its program and first argument.
 ///
 /// What:
 ///  appends the first argument after one space when arguments exist,

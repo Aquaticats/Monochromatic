@@ -1,4 +1,5 @@
-//! Sidecar controls for the test base layers, context lifetime and path layout.
+//! Sidecar controls for the test base layers,
+//! context lifetime and path layout.
 
 use std::path::PathBuf;
 

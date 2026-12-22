@@ -1,5 +1,6 @@
 //! What:
-//!  The injected execution layer, build context and path layout of the test base image helpers.
+//!  The injected execution layer,
+//!  build context and path layout of the test base image helpers.
 //! Why:
 //!  Building a base image reads repository files,
 //!  creates an empty build context and starts Podman or the image resolver,

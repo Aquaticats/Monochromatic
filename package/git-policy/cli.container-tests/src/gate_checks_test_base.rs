@@ -45,7 +45,8 @@ use crate::gate_checks_test_base_image::{
     ensure_derived_image,
     pull_cachyos_latest,
 };
-/// Import the injected layers, error type and path layout.
+/// Import the injected layers,
+/// error type and path layout.
 use crate::gate_checks_test_base_layers::{
     TestBaseError,
     TestBaseLayers,

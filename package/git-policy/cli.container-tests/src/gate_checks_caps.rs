@@ -48,10 +48,12 @@ const MAXIMUM_UNIT_IO_WEIGHT: f64 = 10.0;
 /// What:
 ///  `ScopeCaps` owns the two systemd value texts and the two numeric bounds;
 ///  the numeric fields are `f64` because captured TypeScript rejects a fractional
-///  task or weight bound with its printed value, where `u32` could not hold it.
+///  task or weight bound with its printed value,
+///  where `u32` could not hold it.
 ///  Its sibling `String` for every field would turn whole bounds into text before validation.
 /// Why:
-///  validation, argument construction and recorded fixtures all name these four fields.
+///  validation,
+///  argument construction and recorded fixtures all name these four fields.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,7 +105,8 @@ pub fn default_checks_unit_caps() -> ScopeCaps {
 ///
 /// What:
 ///  Rust's `Display` for `f64` prints whole values without a `.0` and finite
-///  fractions in shortest decimal form, matching `String(number)` for these bounds.
+///  fractions in shortest decimal form,
+///  matching `String(number)` for these bounds.
 /// Why:
 ///  refusal sentences and unit properties quote the number the caller gave.
 ///

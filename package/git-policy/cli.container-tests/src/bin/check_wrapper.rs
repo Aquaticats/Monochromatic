@@ -34,7 +34,8 @@ use std::collections::BTreeMap;
 /// ```
 use std::process::ExitCode;
 
-/// Import the parser, dispatcher and unbound layer from the library.
+/// Import the parser,
+/// dispatcher and unbound layer from the library.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

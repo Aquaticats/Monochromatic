@@ -1,5 +1,7 @@
 //! What:
-//!  The release gate's two checks, Clippy and the whole suite, started together and judged together.
+//!  The release gate's two checks,
+//!  Clippy and the whole suite,
+//!  started together and judged together.
 //! Why:
 //!  The two checks read and write nothing of each other,
 //!  so starting both beside each other lets the shorter finish inside the longer one,

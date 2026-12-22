@@ -1,5 +1,8 @@
 //! What:
-//!  Derived test base image tags, pull, inspect, build and reuse decisions.
+//!  Derived test base image tags,
+//!  pull,
+//!  inspect,
+//!  build and reuse decisions.
 //! Why:
 //!  Each run pulls the newest CachyOS latest tag once,
 //!  names a derived base after that ID,
@@ -38,7 +41,8 @@ use crate::container_image_base_image_constants::{
 };
 /// Import the verification refusal type.
 use crate::gate_checks_error::NativeVerificationError;
-/// Import the layers, request type and path layout.
+/// Import the layers,
+/// request type and path layout.
 use crate::gate_checks_test_base_layers::{
     BuildContext,
     TestBaseCommandOutcome,

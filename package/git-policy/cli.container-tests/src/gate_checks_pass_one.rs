@@ -61,7 +61,8 @@ use serde::Serialize;
 ///  holding only the slow binary-level suite;
 ///  its sibling a fixed-length array would need a hand-counted length.
 /// Why:
-///  the binary suite is slow and exercises everything, so pass two runs it.
+///  the binary suite is slow and exercises everything,
+///  so pass two runs it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
