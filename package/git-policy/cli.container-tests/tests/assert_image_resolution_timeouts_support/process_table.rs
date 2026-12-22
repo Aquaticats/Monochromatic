@@ -3,7 +3,8 @@
 //! Why:
 //!  A deadline stop must reach the stand-in and the child process it started,
 //!  and a test failure must leave neither running.
-//!  Only `/proc/<pid>/cmdline` is read; no process environment is read.
+//!  Only `/proc/<pid>/cmdline` is read;
+//!  no process environment is read.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -23,13 +24,17 @@ use std::thread;
 use std::time::Duration;
 use std::time::Instant;
 
-/// Linux errno 3, `ESRCH`, for a process that ended between the listing and the command line read.
+/// Linux errno 3,
+/// `ESRCH`,
+/// for a process that ended between the listing and the command line read.
 const ESRCH_RAW_OS_ERROR: i32 = 3;
 
-/// Milliseconds between two process table looks, short enough to catch a child soon after it starts.
+/// Milliseconds between two process table looks,
+/// short enough to catch a child soon after it starts.
 const PROCESS_LOOK_PAUSE_MILLISECONDS: u64 = 10;
 
-/// The test's own cleanup bound, twice the stop grace the bounded runner owes a stopped command.
+/// The test's own cleanup bound,
+/// twice the stop grace the bounded runner owes a stopped command.
 pub const CLEANUP_PATIENCE: Duration = STOP_GRACE.saturating_mul(2);
 
 /// Pauses between two process table looks.
@@ -161,7 +166,8 @@ pub fn process_numbers_naming(text: &str) -> Vec<i32> {
     return holding;
 }
 
-/// Waits until one process names the fixture directory, or returns false at the bound.
+/// Waits until one process names the fixture directory,
+/// or returns false at the bound.
 pub fn wait_for_process_naming(
     text: &str,
     bound: Duration,
@@ -238,7 +244,8 @@ pub fn end_processes_naming(text: &str) {
     }
 }
 
-/// Waits until no process names the fixture directory, killing survivors at the bound and failing.
+/// Waits until no process names the fixture directory,
+/// killing survivors at the bound and failing.
 pub fn assert_no_process_naming(
     text: &str,
     bound: Duration,

@@ -35,7 +35,9 @@ const STANDIN_LOG_FILE: &str = "calls.jsonl";
 
 /// One disposable inert Podman stand-in fixture.
 pub struct StandinFixture {
-    /// Disposable root holding the stand-in, its configuration, its log and its child folders.
+    /// Disposable root holding the stand-in,
+    /// its configuration,
+    /// its log and its child folders.
     pub root: TempDir,
     /// Configuration file path the stand-in reads.
     pub config_path: PathBuf,
@@ -201,7 +203,8 @@ impl StandinFixture {
         return self.root.path().to_string_lossy().into_owned();
     }
 
-    /// Reads the calls recorded so far, keeping their arguments unnormalized.
+    /// Reads the calls recorded so far,
+    /// keeping their arguments unnormalized.
     pub fn read_raw_calls(&self) -> Vec<Vec<String>> {
         // What: reads the call log or treats a missing log as no calls.
         // Why:  A case whose resolver refused before pulling still recorded none.

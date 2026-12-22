@@ -53,7 +53,8 @@ pub const HELD_DEADLINE: Duration = Duration::from_millis(HELD_DEADLINE_MILLISEC
 pub struct HeldCaseRun {
     /// Fixture case this run replays.
     pub case: Value,
-    /// Resolver answer, either the base image or its refusal.
+    /// Resolver answer,
+    /// either the base image or its refusal.
     pub result: Result<FuzzBaseImage, BaseImageCommandError>,
     /// Standard output bytes as text.
     pub stdout: String,
@@ -69,7 +70,8 @@ pub struct HeldCaseRun {
     pub normalized_stderr: String,
     /// Calls normalized to the fixture placeholders.
     pub normalized_calls: Vec<Vec<String>>,
-    /// Time the resolver call took, including its deadline stop.
+    /// Time the resolver call took,
+    /// including its deadline stop.
     pub elapsed: Duration,
     /// Whether the stand-in's child process was seen while the call was held.
     pub child_seen: bool,
@@ -358,7 +360,8 @@ pub fn run_held_case(name: &str) -> HeldCaseRun {
     };
 }
 
-/// Asserts one replayed case matches its captured result, streams and calls.
+/// Asserts one replayed case matches its captured result,
+/// streams and calls.
 fn assert_replay_matches_fixture(run: &HeldCaseRun) {
     // What: `name` names the fixture case in assertion messages.
     // Why:  A wrong output names which captured case disagreed.
@@ -388,7 +391,8 @@ fn assert_replay_matches_fixture(run: &HeldCaseRun) {
     );
 }
 
-/// Returns the image reference a recorded pull asked for, or empty text when none was recorded.
+/// Returns the image reference a recorded pull asked for,
+/// or empty text when none was recorded.
 fn pulled_image_of(calls: &[Vec<String>]) -> &str {
     // What: scans recorded calls for a pull verb.
     // Why:  The refusal sentences must name the image the pull was asked for.

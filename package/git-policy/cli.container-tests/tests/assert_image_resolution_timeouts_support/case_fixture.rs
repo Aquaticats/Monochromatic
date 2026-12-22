@@ -1,7 +1,8 @@
 //! What:
 //!  Loads the held image resolution timeout fixture cases and normalizes observed text.
 //! Why:
-//!  The fixture records host-independent image, resolver reason and path placeholders,
+//!  The fixture records host-independent image,
+//!  resolver reason and path placeholders,
 //!  while the Rust control resolves a fixed CachyOS v4 image and uses a disposable directory.
 //!
 //! In TS you'd write (pseudocode):
@@ -24,7 +25,8 @@ pub const FIXTURE_DIRECTORY: &str = "fixtures/assert-image-resolution-timeouts";
 /// Fixture file holding the three held TypeScript cases.
 pub const CASES_FILE: &str = "cases.json";
 
-/// Reason the injected v4 resolver returns, recorded as a placeholder in the fixture.
+/// Reason the injected v4 resolver returns,
+/// recorded as a placeholder in the fixture.
 pub const RESOLVER_REASON: &str = "the loader reports x86-64-v4 (supported, searched)";
 
 /// Placeholder for the host-resolved CachyOS image in fixture records.
@@ -128,7 +130,8 @@ pub fn image_is_one_of_the_resolvers(image: &str) -> bool {
     return CACHYOS_IMAGES.contains(&image);
 }
 
-/// Normalizes one text replacing the fixture directory, CachyOS images and resolver reason.
+/// Normalizes one text replacing the fixture directory,
+/// CachyOS images and resolver reason.
 pub fn normalize_text(
     text: &str,
     case_root: &Path,

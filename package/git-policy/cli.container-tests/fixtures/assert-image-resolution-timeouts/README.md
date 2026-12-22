@@ -31,7 +31,8 @@ The captured cases are:
 
 The capture ran the real TypeScript module through
 `node --input-type=module-typescript`
-with a closed, inert `PATH` holding only a disposable stand-in `podman`.
+with a closed,
+inert `PATH` holding only a disposable stand-in `podman`.
 The stand-in wrote real calls to a fixture log,
 spawned a sleeping child process when it held a call,
 and answered inspect with a real captured image ID.
