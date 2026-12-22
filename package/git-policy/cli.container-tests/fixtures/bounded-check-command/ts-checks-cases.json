@@ -73,7 +73,7 @@
               "export-codegen",
               "//package/a:b"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           },
           {
             "args": [
@@ -81,7 +81,7 @@
               "export-codegen",
               "//package/c:d"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [],
@@ -154,7 +154,7 @@
               "export-codegen",
               "//package/a:b"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           },
           {
             "args": [
@@ -162,7 +162,7 @@
               "export-codegen",
               "//package/c:d"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [],
@@ -219,7 +219,7 @@
               "export-codegen",
               "//package/hangs"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [],
@@ -411,7 +411,7 @@
               "export-codegen",
               "//package/a:b"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [
@@ -479,7 +479,7 @@
               "export-codegen",
               "//package/a:b"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [
@@ -544,7 +544,7 @@
               "export-codegen",
               "//package/a:b"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [
@@ -609,7 +609,7 @@
               "export-codegen",
               "//package/a:b"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [],
@@ -669,7 +669,7 @@
               "export-codegen",
               "//package/a:test.unit"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [],
@@ -729,7 +729,7 @@
               "export-codegen",
               "//package/a:test.unit"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [],
@@ -788,7 +788,7 @@
               "export-codegen",
               "//package/a:test.unit"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [],
@@ -843,7 +843,7 @@
               "export-codegen",
               "//package/a:lint.types"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [],
@@ -914,7 +914,7 @@
               "export-codegen",
               "//package/a:b"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           },
           {
             "args": [
@@ -922,7 +922,7 @@
               "export-codegen",
               "//package/a:c"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [],
@@ -1024,7 +1024,7 @@
               "export-codegen",
               "//package/a:b"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           },
           {
             "args": [
@@ -1032,7 +1032,7 @@
               "export-codegen",
               "//package/a:c"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [],
@@ -1121,7 +1121,7 @@
               "export-codegen",
               "//package/a:b"
             ],
-            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+            "cwd": "<worktree>"
           }
         ],
         "gitCalls": [],
