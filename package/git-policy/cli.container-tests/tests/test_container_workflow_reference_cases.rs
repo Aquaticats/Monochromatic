@@ -26,6 +26,9 @@ mod test_container_workflow_normalize;
 /// Import the replay and expected-value builders.
 #[path = "test_container_workflow_support/test_container_workflow_replay.rs"]
 mod test_container_workflow_replay;
+/// Import the workflow's protocol controls.
+#[path = "test_container_workflow_support/test_container_workflow_controls.rs"]
+mod test_container_workflow_controls;
 
 /// Import the helpers used by these tests.
 use test_container_workflow_fixtures::{
