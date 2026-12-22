@@ -17,13 +17,28 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
+ Command showing the plan's `bins` line.
+ */
+const SHOW_PLAN_BINS = String.raw`grep '"bins"' chromapm.plan.jsonc`;
+
+/**
+ Command showing the lock's `bins` array.
+ */
+const SHOW_LOCK_BINS = String.raw`sed -n '/"bins": \[/,/\]/p' chromapm.lock.json`;
+
+/**
+ Command that adds a second bin name to the invented plan.
+ */
+const EDIT_PLAN_BINS = String.raw`sed -i 's/"trimly"\]/"trimly", "trimly-fmt"]/' chromapm.plan.jsonc`;
+
+/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
   name: 'check-and-update-the-lock',
   title: 'chromapm checks a plan and lock and rewrites declaration fields offline',
   columns: 100,
-  rows: 25,
+  rows: 13,
   sampleFiles: [
     {
       path: 'chromapm.plan.jsonc',
@@ -42,35 +57,35 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat chromapm.plan.jsonc',
+      text: SHOW_PLAN_BINS,
     },
     {
       kind: 'waitFor',
-      text: 'github:invented/trimly@1.4.0',
-      label: 'invented plan entry',
-    },
-    {
-      kind: 'waitFor',
-      text: PROMPT,
-      label: 'prompt after the plan',
-    },
-    {
-      kind: 'type',
-      text: 'cat chromapm.lock.json',
-    },
-    {
-      kind: 'waitFor',
-      text: 'https://127.0.0.1:8443/downloads/trimly-1.4.0-linux-x64',
-      label: 'lock download URL',
+      text: '"bins": ["trimly"],',
+      label: 'plan bins line',
     },
     {
       kind: 'waitFor',
       text: PROMPT,
-      label: 'prompt after the lock',
+      label: 'prompt after the plan bins',
     },
     {
       kind: 'type',
-      text: String.raw`sed -i 's/"trimly"\]/"trimly", "trimly-fmt"]/' chromapm.plan.jsonc`,
+      text: SHOW_LOCK_BINS,
+    },
+    {
+      kind: 'waitFor',
+      text: '"trimly"',
+      label: 'lock bins line',
+    },
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'prompt after the lock bins',
+    },
+    {
+      kind: 'type',
+      text: EDIT_PLAN_BINS,
     },
     {
       kind: 'waitFor',
@@ -79,7 +94,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'grep \'"bins"\' chromapm.plan.jsonc',
+      text: SHOW_PLAN_BINS,
     },
     {
       kind: 'waitFor',

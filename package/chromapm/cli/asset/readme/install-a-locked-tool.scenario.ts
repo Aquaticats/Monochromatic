@@ -43,14 +43,15 @@ const STANDIN_SETUP = [
   'until curl --insecure --silent --output /dev/null --max-time 2 https://127.0.0.1:8443/downloads/trimly-1.4.0-linux-x64; do sleep 0.05; done',
   '',
 ].join('\n',);
+
 /**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
   name: 'install-a-locked-tool',
   title: 'chromapm installs a locked tool and links its program',
-  columns: 145,
-  rows: 26,
+  columns: 100,
+  rows: 16,
   sampleFiles: [
     {
       path: '.bashrc',

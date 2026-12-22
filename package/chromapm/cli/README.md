@@ -51,7 +51,7 @@ link their programs and run one:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-still-light.svg">
-<img src="asset/readme/install-a-locked-tool-animated-light.svg" width="1474" height="596" alt="Terminal recording: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+<img src="asset/readme/install-a-locked-tool-animated-light.svg" width="1024" height="376" alt="Terminal recording: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
 </picture>
 </a>
 
@@ -65,7 +65,7 @@ Keep a plan and its lock in agreement and update declaration fields without the 
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-still-light.svg">
-<img src="asset/readme/check-and-update-the-lock-animated-light.svg" width="1024" height="574" alt="Terminal recording: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+<img src="asset/readme/check-and-update-the-lock-animated-light.svg" width="1024" height="310" alt="Terminal recording: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
 </picture>
 </a>
 
@@ -80,7 +80,7 @@ Check a downloaded file against the lock before running it:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-still-light.svg">
-<img src="asset/readme/verify-a-downloaded-archive-animated-light.svg" width="1724" height="508" alt="Terminal recording: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+<img src="asset/readme/verify-a-downloaded-archive-animated-light.svg" width="1024" height="266" alt="Terminal recording: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
 </picture>
 </a>
 
@@ -2204,7 +2204,15 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   so a Go tool with no binaries is absent there too.
 - `archive` tools are downloaded,
   checked against the lock's SHA-256,
-  and only then unpacked with `tar` or `unzip`.
+  and only then unpacked with `tar` or `unzip` when the URL ends in one of these suffixes:
+  `.tar.gz`,
+  `.tgz`,
+  `.tar.xz`,
+  `.tar.bz2`,
+  `.tar` or `.zip`;
+  any other URL is one program,
+  gunzipped when it ends in `.gz` and otherwise copied,
+  saved under the tool's first `bins` name.
   A file that does not match is deleted and nothing is installed from it.
   Every `archive` tool,
   not only the ones this repository publishes,

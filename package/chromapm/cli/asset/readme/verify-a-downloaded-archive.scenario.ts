@@ -26,13 +26,18 @@ const STANDIN_DOWNLOAD = [
 ].join('\n',);
 
 /**
+ Command showing the lock's `sha256` line.
+ */
+const SHOW_LOCK_SHA256 = String.raw`grep '"sha256"' chromapm.lock.json`;
+
+/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
   name: 'verify-a-downloaded-archive',
   title: 'chromapm checks a downloaded file against the lock',
-  columns: 170,
-  rows: 22,
+  columns: 100,
+  rows: 11,
   sampleFiles: [
     {
       path: 'chromapm.plan.jsonc',
@@ -55,31 +60,17 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat chromapm.plan.jsonc',
+      text: SHOW_LOCK_SHA256,
     },
     {
       kind: 'waitFor',
-      text: 'github:invented/trimly@1.4.0',
-      label: 'invented plan entry',
-    },
-    {
-      kind: 'waitFor',
-      text: PROMPT,
-      label: 'prompt after the plan',
-    },
-    {
-      kind: 'type',
-      text: 'cat chromapm.lock.json',
-    },
-    {
-      kind: 'waitFor',
-      text: 'https://127.0.0.1:8443/downloads/trimly-1.4.0-linux-x64',
-      label: 'lock download URL',
+      text: '"sha256": "e86f9460bd6fe0341d3953b9c8659147128c42571049a6f685be165248e1a07e"',
+      label: 'lock sha256 line',
     },
     {
       kind: 'waitFor',
       text: PROMPT,
-      label: 'prompt after the lock',
+      label: 'prompt after the lock sha256 line',
     },
     {
       kind: 'type',
