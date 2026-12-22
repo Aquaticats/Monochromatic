@@ -2,7 +2,8 @@
 //!  The unit cases for release host command filter parsing.
 //! Why:
 //!  Every captured separator position and hyphen-leading word must reach the
-//!  shared gate as a filter, and every literal separator must be dropped.
+//!  shared gate as a filter,
+//!  and every literal separator must be dropped.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

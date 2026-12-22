@@ -3,7 +3,8 @@
 //!  shared host control gate forwards.
 //! Why:
 //!  The TypeScript command passes every argument except a literal `--` to the
-//!  gate as a test filter, so a filter that starts with a hyphen is still a
+//!  gate as a test filter,
+//!  so a filter that starts with a hyphen is still a
 //!  filter and every `--` is dropped.
 //!
 //! In TS you'd write (pseudocode):
@@ -43,7 +44,8 @@ const PROGRAM_NAME: &str = "run-release-host-controls";
 ///  `&'static str` lets comparisons borrow the word without allocating;
 ///  the sibling `char` would not match a two-hyphen word.
 /// Why:
-///  A caller may pass `--` before filters, between them or at the edge.
+///  A caller may pass `--` before filters,
+///  between them or at the edge.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

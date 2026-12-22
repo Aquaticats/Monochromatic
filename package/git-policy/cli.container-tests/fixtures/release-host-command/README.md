@@ -55,7 +55,8 @@ The requirements readers are held by
 Every case records:
 
 - the command arguments after the script name;
-- the disposable `pants` stand-in response, when one is present;
+- the disposable `pants` stand-in response,
+  when one is present;
 - the exit status;
 - standard output and standard error;
 - the stand-in invocation arguments and selected nextest environment values.
