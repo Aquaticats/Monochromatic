@@ -1475,3 +1475,38 @@ mod scenario_kept_evidence_git_tests;
 /// ```
 #[cfg(test)]
 mod scenario_kept_evidence_source_guard_tests;
+
+/// What:
+///  Independent hunk preparations for two agents editing one shared file.
+/// Why:
+///  The shared-file scenarios need the base lines,
+///  each agent's hunk and the combined text both hunks produce.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './shared-file-hunk-fixture.ts'
+/// ```
+pub mod scenario_file_hunks;
+
+/// What:
+///  Expectations of the shared-file hunk scenario pair.
+/// Why:
+///  Far-apart hunks must both land while overlapping hunks leave the first landing and report a conflict.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './shared-file-hunk-expectations-fixture.ts'
+/// ```
+pub mod scenario_file_hunks_expectations;
+
+/// What:
+///  Test-only fixture readers and recording barrier stand-in for the shared-file hunk tests.
+/// Why:
+///  Both hunk and expectation tests read the captured TypeScript corpus through the same typed records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-only fixture helpers for fixtures/scenario-file-hunks
+/// ```
+#[cfg(test)]
+pub(crate) mod scenario_file_hunks_test_support;
