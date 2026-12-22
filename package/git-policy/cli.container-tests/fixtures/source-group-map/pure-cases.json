@@ -1,0 +1,6334 @@
+{
+  "about": "Deterministic reference corpus for the source-group-map TypeScript modules captured before the Rust port.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "normalization": [
+    "Disposable fixture roots are recorded as <root> in messages.",
+    "Operating system error detail is recorded as <os-error>.",
+    "JSON parse error detail is recorded as <json-parse-error>.",
+    "Array order is preserved; object keys are sorted by JSON serialization."
+  ],
+  "cases": [
+    {
+      "name": "sentence-is-one-sentence-one-sentence",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "The row says one thing."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-no-full-stop",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "The row says one thing"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-empty",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-leading-space",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": " The row says one thing."
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-trailing-space",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "The row says one thing. "
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-newline",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "line\nbreak."
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-carriage-return",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "line\rbreak."
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-exclamation-end",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "Ends!"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-question-before-stop",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "Ends?."
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-exclamation-in-body",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "Body!."
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-two-sentences",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "One. Two."
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-two-sentences-tab",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "One.\tTwo."
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-dotted-name",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "index.lock is a name."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-several-dots",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "one.two.three."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-double-dot-end",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "ends with period.."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-one-letter",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "a."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-only-dot",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-nonbreaking-space-after-dot",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "one. two."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-is-one-sentence-accented",
+      "operation": "group.isOneSentence",
+      "input": {
+        "text": "café."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-begins-placeholder-plain",
+      "operation": "group.beginsAsAPlaceholder",
+      "input": {
+        "sentence": "To be named: the files that leave this folder, 9 of them."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-begins-placeholder-lowercase",
+      "operation": "group.beginsAsAPlaceholder",
+      "input": {
+        "sentence": "to be named"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-begins-placeholder-with-stop",
+      "operation": "group.beginsAsAPlaceholder",
+      "input": {
+        "sentence": "To be named."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-begins-placeholder-extra-word",
+      "operation": "group.beginsAsAPlaceholder",
+      "input": {
+        "sentence": "To be named later."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-begins-placeholder-wrong-third",
+      "operation": "group.beginsAsAPlaceholder",
+      "input": {
+        "sentence": "To be name."
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-begins-placeholder-short",
+      "operation": "group.beginsAsAPlaceholder",
+      "input": {
+        "sentence": "To be."
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-begins-placeholder-reordered",
+      "operation": "group.beginsAsAPlaceholder",
+      "input": {
+        "sentence": "Named to be."
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-begins-placeholder-uppercase",
+      "operation": "group.beginsAsAPlaceholder",
+      "input": {
+        "sentence": "TO BE NAMED: x."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-begins-placeholder-leading-space",
+      "operation": "group.beginsAsAPlaceholder",
+      "input": {
+        "sentence": "  to be named."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-begins-placeholder-empty",
+      "operation": "group.beginsAsAPlaceholder",
+      "input": {
+        "sentence": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-begins-placeholder-joined-word",
+      "operation": "group.beginsAsAPlaceholder",
+      "input": {
+        "sentence": "tobe named"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-begins-placeholder-punctuation-split",
+      "operation": "group.beginsAsAPlaceholder",
+      "input": {
+        "sentence": "to-be-named."
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-plain",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "The second folder.",
+        "folder": "the_second_folder"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-plural",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "Second folders.",
+        "folder": "the_second_folder"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-unrelated-verb",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "Second folder moves.",
+        "folder": "the_second_folder"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-moving",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "Moving folders.",
+        "folder": "the_second_folder"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-moved",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "Moved second folder.",
+        "folder": "the_second_folder"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-stop-word-a",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "A second folder.",
+        "folder": "the_second_folder"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-extra-part",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "The second folder and its parts.",
+        "folder": "the_second_folder"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-stem-moves",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "Moves folder.",
+        "folder": "moves"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-stem-moving",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "Moving folder.",
+        "folder": "moves"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-all-stop-words",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "The.",
+        "folder": "the"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-unrelated-tool",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "The second tool.",
+        "folder": "the_second_folder"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-underscore-split",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "The second_folder.",
+        "folder": "the_second_folder"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-different-folder",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "Second folder.",
+        "folder": "second"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "sentence-repeats-folder-single-stop-letter",
+      "operation": "group.onlyRepeatsTheFolderName",
+      "input": {
+        "sentence": "A.",
+        "folder": "a"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "group-constants",
+      "operation": "group.constants",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": {
+          "THE_GROUP_FILE": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+          "THE_LIFTED_LIBRARIES": "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+          "THE_PLACEMENT_DATA": "doc/planning/cli-git-source-layout-groups.json",
+          "THE_DECIDED_ROWS": "package/git-policy/cli/layout-placement/decided"
+        }
+      }
+    },
+    {
+      "name": "group-is-record-object",
+      "operation": "group.isARecord",
+      "input": {
+        "valueJson": "{\"a\":1}"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "group-is-record-array",
+      "operation": "group.isARecord",
+      "input": {
+        "valueJson": "[]"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "group-is-record-null",
+      "operation": "group.isARecord",
+      "input": {
+        "valueJson": "null"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "group-is-record-string",
+      "operation": "group.isARecord",
+      "input": {
+        "valueJson": "\"x\""
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "group-libraries-of-valid",
+      "operation": "group.librariesOf",
+      "input": {
+        "parsedJson": "{\"folded into the program\":[\"a\",\"b\"],\"lifted, in the order of the lifts\":[\"c\",\"d\"]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "folded": [
+            "a",
+            "b"
+          ],
+          "lifted": [
+            "c",
+            "d"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-libraries-of-missing-folded",
+      "operation": "group.librariesOf",
+      "input": {
+        "parsedJson": "{\"lifted, in the order of the lifts\":[\"c\"]}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json holds no list of folded or of lifted crate names",
+          "findings": [
+            "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json holds no list of folded or of lifted crate names"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-libraries-of-missing-lifted",
+      "operation": "group.librariesOf",
+      "input": {
+        "parsedJson": "{\"folded into the program\":[\"a\"]}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json holds no list of folded or of lifted crate names",
+          "findings": [
+            "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json holds no list of folded or of lifted crate names"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-libraries-of-empty-folded",
+      "operation": "group.librariesOf",
+      "input": {
+        "parsedJson": "{\"folded into the program\":[],\"lifted, in the order of the lifts\":[\"c\"]}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json holds no list of folded or of lifted crate names",
+          "findings": [
+            "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json holds no list of folded or of lifted crate names"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-libraries-of-empty-lifted",
+      "operation": "group.librariesOf",
+      "input": {
+        "parsedJson": "{\"folded into the program\":[\"a\"],\"lifted, in the order of the lifts\":[]}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json holds no list of folded or of lifted crate names",
+          "findings": [
+            "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json holds no list of folded or of lifted crate names"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-libraries-of-not-arrays",
+      "operation": "group.librariesOf",
+      "input": {
+        "parsedJson": "{\"folded into the program\":\"a\",\"lifted, in the order of the lifts\":[\"c\"]}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json holds no list of folded or of lifted crate names",
+          "findings": [
+            "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json holds no list of folded or of lifted crate names"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-libraries-of-mixed-values",
+      "operation": "group.librariesOf",
+      "input": {
+        "parsedJson": "{\"folded into the program\":[\"a\",1,true,null,\"b\"],\"lifted, in the order of the lifts\":[\"c\",2,\"d\"]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "folded": [
+            "a",
+            "b"
+          ],
+          "lifted": [
+            "c",
+            "d"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-libraries-of-duplicates",
+      "operation": "group.librariesOf",
+      "input": {
+        "parsedJson": "{\"folded into the program\":[\"a\",\"a\"],\"lifted, in the order of the lifts\":[\"c\",\"c\"]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "folded": [
+            "a"
+          ],
+          "lifted": [
+            "c",
+            "c"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-libraries-of-extra-keys",
+      "operation": "group.librariesOf",
+      "input": {
+        "parsedJson": "{\"folded into the program\":[\"a\"],\"lifted, in the order of the lifts\":[\"c\"],\"other\":[\"x\"]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "folded": [
+            "a"
+          ],
+          "lifted": [
+            "c"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-the-group-of-record-valid",
+      "operation": "group.theGroupOfRecord",
+      "input": {
+        "recordJson": "{\"shelves\":{\"the_group\":{\"kind\":\"group\",\"purpose\":\"Two folders that do one job.\",\"children\":[\"the_first\",\"the_second\",7,null]},\"the_entry\":{\"kind\":\"entry\",\"purpose\":\"One folder of its own.\",\"children\":[\"the_entry\"]}},\"libraries\":{\"a-lifted\":{\"spelled_as\":\"a_lifted\",\"stands\":\"lifted\",\"holds_target_folders\":true,\"why\":\"extra field\"},\"a-folded\":{\"spelled_as\":\"a_folded\",\"stands\":\"folded into the program\",\"holds_target_folders\":true},\"bad_library\":\"not an object\",\"missing_field\":{\"spelled_as\":\"missing_field\",\"stands\":\"lifted\"},\"wrong_holds\":{\"spelled_as\":\"wrong_holds\",\"stands\":\"lifted\",\"holds_target_folders\":\"yes\"}},\"target_folders\":{\"cli/the_first\":{\"crate\":\"cli\",\"folder\":\"the_first\",\"stands_under\":\"the_group\",\"why\":\"Because.\",\"what_it_holds\":\"One module.\"},\"cli/the_second\":{\"crate\":\"cli\",\"folder\":\"the_second\",\"stands_under\":\"the_group\",\"why\":\"Because.\",\"what_it_holds\":null}}}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "shelves": [
+            [
+              "the_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders that do one job.",
+                "children": [
+                  "the_first",
+                  "the_second"
+                ]
+              }
+            ],
+            [
+              "the_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder of its own.",
+                "children": [
+                  "the_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "a-lifted",
+              {
+                "spelled_as": "a_lifted",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "a-folded",
+              {
+                "spelled_as": "a_folded",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/the_first",
+              {
+                "crate": "cli",
+                "folder": "the_first",
+                "stands_under": "the_group",
+                "why": "Because.",
+                "what_it_holds": "One module."
+              }
+            ],
+            [
+              "cli/the_second",
+              {
+                "crate": "cli",
+                "folder": "the_second",
+                "stands_under": "the_group",
+                "why": "Because."
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-the-group-of-record-empty-object",
+      "operation": "group.theGroupOfRecord",
+      "input": {
+        "recordJson": "{}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "shelves": [],
+          "libraries": [],
+          "rows": []
+        }
+      }
+    },
+    {
+      "name": "group-the-group-of-record-non-object-sections",
+      "operation": "group.theGroupOfRecord",
+      "input": {
+        "recordJson": "{\"shelves\":\"x\",\"libraries\":[],\"target_folders\":7}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "shelves": [],
+          "libraries": [],
+          "rows": []
+        }
+      }
+    },
+    {
+      "name": "group-the-group-of-record-shelf-not-object",
+      "operation": "group.theGroupOfRecord",
+      "input": {
+        "recordJson": "{\"shelves\":{\"bad\":\"x\"}}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the shelf bad is no object",
+          "findings": [
+            "the shelf bad is no object"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-the-group-of-record-shelf-wrong-kind",
+      "operation": "group.theGroupOfRecord",
+      "input": {
+        "recordJson": "{\"shelves\":{\"bad\":{\"kind\":\"shelf\",\"purpose\":\"Why.\"}}}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the shelf bad is neither a group nor an entry",
+          "findings": [
+            "the shelf bad is neither a group nor an entry"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-the-group-of-record-shelf-nonstring-kind",
+      "operation": "group.theGroupOfRecord",
+      "input": {
+        "recordJson": "{\"shelves\":{\"bad\":{\"kind\":2,\"purpose\":\"Why.\"}}}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the shelf bad is neither a group nor an entry",
+          "findings": [
+            "the shelf bad is neither a group nor an entry"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-the-group-of-record-shelf-missing-purpose",
+      "operation": "group.theGroupOfRecord",
+      "input": {
+        "recordJson": "{\"shelves\":{\"bad\":{\"kind\":\"entry\",\"children\":[]}}}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the shelf bad has no purpose sentence",
+          "findings": [
+            "the shelf bad has no purpose sentence"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-the-group-of-record-shelf-empty-purpose",
+      "operation": "group.theGroupOfRecord",
+      "input": {
+        "recordJson": "{\"shelves\":{\"bad\":{\"kind\":\"entry\",\"purpose\":\"\",\"children\":[]}}}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the shelf bad has no purpose sentence",
+          "findings": [
+            "the shelf bad has no purpose sentence"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-the-group-of-record-shelf-nonstring-purpose",
+      "operation": "group.theGroupOfRecord",
+      "input": {
+        "recordJson": "{\"shelves\":{\"bad\":{\"kind\":\"entry\",\"purpose\":5,\"children\":[]}}}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the shelf bad has no purpose sentence",
+          "findings": [
+            "the shelf bad has no purpose sentence"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-the-group-of-record-row-not-object",
+      "operation": "group.theGroupOfRecord",
+      "input": {
+        "recordJson": "{\"target_folders\":{\"cli/x\":\"x\"}}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/x is no object",
+          "findings": [
+            "the row cli/x is no object"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-the-group-of-record-row-missing-folder",
+      "operation": "group.theGroupOfRecord",
+      "input": {
+        "recordJson": "{\"target_folders\":{\"cli/x\":{\"crate\":\"cli\",\"stands_under\":\"s\",\"why\":\"w\"}}}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/x does not hold four strings",
+          "findings": [
+            "the row cli/x does not hold four strings"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-the-group-of-record-row-nonstring-crate",
+      "operation": "group.theGroupOfRecord",
+      "input": {
+        "recordJson": "{\"target_folders\":{\"cli/x\":{\"crate\":1,\"folder\":\"x\",\"stands_under\":\"s\",\"why\":\"w\"}}}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "TheGroupOfEachTargetFolderError",
+          "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/x does not hold four strings",
+          "findings": [
+            "the row cli/x does not hold four strings"
+          ]
+        }
+      }
+    },
+    {
+      "name": "group-target-folders-empty-object",
+      "operation": "group.targetFoldersOf",
+      "input": {
+        "afterTheReformatJson": "{}"
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "group-target-folders-placements",
+      "operation": "group.targetFoldersOf",
+      "input": {
+        "afterTheReformatJson": "{\"placements\":{\"m1\":[\"cli\",\"one\",\"f\"],\"m2\":[\"cli\",\"\",\"f\"],\"m3\":[\"cli\"],\"m4\":\"notarray\",\"m5\":[\"cli\",2,\"f\"],\"m6\":[\"cli\",\"two\",\"f\"]}}"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "cli/one",
+          "cli/two"
+        ]
+      }
+    },
+    {
+      "name": "group-target-folders-folder-placement",
+      "operation": "group.targetFoldersOf",
+      "input": {
+        "afterTheReformatJson": "{\"folder_placement\":{\"f1\":[{\"target\":\"cli/a\",\"files\":1},{\"target\":2},{\"no\":\"target\"},{\"target\":\"cli/a\"},\"bad\",null],\"f2\":\"notarray\",\"f3\":[{\"target\":\"x/y\"}]}}"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "cli/a",
+          "x/y"
+        ]
+      }
+    },
+    {
+      "name": "group-target-folders-new-target-folders",
+      "operation": "group.targetFoldersOf",
+      "input": {
+        "afterTheReformatJson": "{\"new_target_folders\":{\"c/d\":{},\"a/b\":1,\"e/f\":null}}"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "c/d",
+          "a/b",
+          "e/f"
+        ]
+      }
+    },
+    {
+      "name": "group-target-folders-all-sources",
+      "operation": "group.targetFoldersOf",
+      "input": {
+        "afterTheReformatJson": "{\"placements\":{\"m1\":[\"cli\",\"one\",\"f\"],\"m2\":[\"cli\",\"two\",\"f\"]},\"folder_placement\":{\"f\":[{\"target\":\"cli/two\"},{\"target\":\"cli/three\"}]},\"new_target_folders\":{\"cli/four\":{},\"cli/one\":{}}}"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "cli/one",
+          "cli/two",
+          "cli/three",
+          "cli/four"
+        ]
+      }
+    },
+    {
+      "name": "group-target-folders-array-after",
+      "operation": "group.targetFoldersOf",
+      "input": {
+        "afterTheReformatJson": "[]"
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "group-target-folders-null-sections",
+      "operation": "group.targetFoldersOf",
+      "input": {
+        "afterTheReformatJson": "{\"placements\":null,\"folder_placement\":null,\"new_target_folders\":null}"
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "group-decided-target-folders-empty",
+      "operation": "group.decidedTargetFoldersOf",
+      "input": {
+        "rows": []
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "group-decided-target-folders-valid-and-empty",
+      "operation": "group.decidedTargetFoldersOf",
+      "input": {
+        "rows": [
+          {
+            "key": "a",
+            "crate": "cli",
+            "folder": "one"
+          },
+          {
+            "key": "b",
+            "crate": "cli",
+            "folder": ""
+          },
+          {
+            "key": "c",
+            "crate": "",
+            "folder": "two"
+          },
+          {
+            "key": "d",
+            "crate": "lib",
+            "folder": "three"
+          },
+          {
+            "key": "e",
+            "crate": "cli",
+            "folder": "one"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "cli/one",
+          "lib/three"
+        ]
+      }
+    },
+    {
+      "name": "group-findings-baseline",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the second folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [],
+          "checkError": null
+        }
+      }
+    },
+    {
+      "name": "group-findings-folder-under-two-shelves",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ],
+            [
+              "another_group",
+              {
+                "kind": "group",
+                "purpose": "Two more folders.",
+                "children": [
+                  "first",
+                  "another_folder"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the second folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the folder first stands under two shelves: a_group and another_group",
+            "the row cli/first says a_group and the shelf that names it says another_group"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the folder first stands under two shelves: a_group and another_group\n  the row cli/first says a_group and the shelf that names it says another_group",
+            "findings": [
+              "the folder first stands under two shelves: a_group and another_group",
+              "the row cli/first says a_group and the shelf that names it says another_group"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-target-without-row",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the target folder cli/second has no row"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the target folder cli/second has no row",
+            "findings": [
+              "the target folder cli/second has no row"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-target-stands-under-no-shelf",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the second folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ],
+            [
+              "cli/unheld",
+              {
+                "crate": "cli",
+                "folder": "unheld",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of an unheld target."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder",
+            "cli/unheld"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row cli/unheld says a_group and the shelf that names it says undefined",
+            "the target folder cli/unheld stands under no shelf"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/unheld says a_group and the shelf that names it says undefined\n  the target folder cli/unheld stands under no shelf",
+            "findings": [
+              "the row cli/unheld says a_group and the shelf that names it says undefined",
+              "the target folder cli/unheld stands under no shelf"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-row-without-sentence",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder",
+                  "third"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the second folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ],
+            [
+              "cli/third",
+              {
+                "crate": "cli",
+                "folder": "third",
+                "stands_under": "a_group",
+                "why": "Why."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder",
+            "cli/third"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row cli/third holds no sentence saying what it holds"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/third holds no sentence saying what it holds",
+            "findings": [
+              "the row cli/third holds no sentence saying what it holds"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-empty-sentence",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": ""
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row cli/second holds no sentence saying what it holds"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/second holds no sentence saying what it holds",
+            "findings": [
+              "the row cli/second holds no sentence saying what it holds"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-whitespace-sentence",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "   "
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row cli/second holds no sentence saying what it holds"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/second holds no sentence saying what it holds",
+            "findings": [
+              "the row cli/second holds no sentence saying what it holds"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-untrimmed-sentence",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": " One module. "
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row cli/second says what it holds in more than one sentence"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/second says what it holds in more than one sentence",
+            "findings": [
+              "the row cli/second says what it holds in more than one sentence"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-two-sentences",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module. Another one."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row cli/second says what it holds in more than one sentence"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/second says what it holds in more than one sentence",
+            "findings": [
+              "the row cli/second says what it holds in more than one sentence"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-placeholder-sentence",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "To be named: the files that leave the second folder for a folder of their own above it, 9 of them."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row cli/second says what it holds in a placeholder sentence beginning \"to be named\""
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/second says what it holds in a placeholder sentence beginning \"to be named\"",
+            "findings": [
+              "the row cli/second says what it holds in a placeholder sentence beginning \"to be named\""
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-repeats-name",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "The second."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row cli/second says what it holds in words that only repeat the folder's name"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/second says what it holds in words that only repeat the folder's name",
+            "findings": [
+              "the row cli/second says what it holds in words that only repeat the folder's name"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-lifted-row-under-group-shelf",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the second folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row lifted-crate/a_lifted_folder stands under a_group and the lifted library lifted-crate stands under lifted_crate",
+            "the library folder lifted-crate/a_lifted_folder does not stand under lifted_crate"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row lifted-crate/a_lifted_folder stands under a_group and the lifted library lifted-crate stands under lifted_crate\n  the library folder lifted-crate/a_lifted_folder does not stand under lifted_crate",
+            "findings": [
+              "the row lifted-crate/a_lifted_folder stands under a_group and the lifted library lifted-crate stands under lifted_crate",
+              "the library folder lifted-crate/a_lifted_folder does not stand under lifted_crate"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-row-under-unknown-shelf",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "no_such_shelf",
+                "why": "Why.",
+                "what_it_holds": "One module of the second folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row cli/second stands under no_such_shelf, which is no shelf of this file"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/second stands under no_such_shelf, which is no shelf of this file",
+            "findings": [
+              "the row cli/second stands under no_such_shelf, which is no shelf of this file"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-row-shelf-mismatch",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the second folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row cli/second says an_entry and the shelf that names it says a_group"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/second says an_entry and the shelf that names it says a_group",
+            "findings": [
+              "the row cli/second says an_entry and the shelf that names it says a_group"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-group-holds-one-folder",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "lonely",
+              {
+                "kind": "group",
+                "purpose": "One folder.",
+                "children": [
+                  "lonely_folder"
+                ]
+              }
+            ],
+            [
+              "other_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "other_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [],
+          "rows": [
+            [
+              "cli/lonely_folder",
+              {
+                "crate": "cli",
+                "folder": "lonely_folder",
+                "stands_under": "lonely",
+                "why": "Why.",
+                "what_it_holds": "One module here."
+              }
+            ],
+            [
+              "cli/other_entry",
+              {
+                "crate": "cli",
+                "folder": "other_entry",
+                "stands_under": "other_entry",
+                "why": "Why.",
+                "what_it_holds": "One module there."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/lonely_folder",
+            "cli/other_entry"
+          ],
+          "folded": [],
+          "lifted": []
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the group lonely holds one folder only, and a group holds two or more"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the group lonely holds one folder only, and a group holds two or more",
+            "findings": [
+              "the group lonely holds one folder only, and a group holds two or more"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-group-child-keeps-name",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "same_folder",
+              {
+                "kind": "group",
+                "purpose": "Named after its child.",
+                "children": [
+                  "same_folder",
+                  "other_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [],
+          "rows": [
+            [
+              "cli/same_folder",
+              {
+                "crate": "cli",
+                "folder": "same_folder",
+                "stands_under": "same_folder",
+                "why": "Why.",
+                "what_it_holds": "One module here."
+              }
+            ],
+            [
+              "cli/other_folder",
+              {
+                "crate": "cli",
+                "folder": "other_folder",
+                "stands_under": "same_folder",
+                "why": "Why.",
+                "what_it_holds": "One module there."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module elsewhere."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/same_folder",
+            "cli/other_folder",
+            "cli/an_entry"
+          ],
+          "folded": [],
+          "lifted": []
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the group same_folder holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the group same_folder holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+            "findings": [
+              "the group same_folder holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-entry-wrong-name",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "entry_name",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "another_name"
+                ]
+              }
+            ]
+          ],
+          "libraries": [],
+          "rows": [
+            [
+              "cli/entry_name",
+              {
+                "crate": "cli",
+                "folder": "entry_name",
+                "stands_under": "entry_name",
+                "why": "Why.",
+                "what_it_holds": "One module here."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/entry_name"
+          ],
+          "folded": [],
+          "lifted": []
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row cli/entry_name says entry_name and the shelf that names it says undefined",
+            "the target folder cli/entry_name stands under no shelf",
+            "the entry entry_name is no entry of one folder named for itself"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/entry_name says entry_name and the shelf that names it says undefined\n  the target folder cli/entry_name stands under no shelf\n  the entry entry_name is no entry of one folder named for itself",
+            "findings": [
+              "the row cli/entry_name says entry_name and the shelf that names it says undefined",
+              "the target folder cli/entry_name stands under no shelf",
+              "the entry entry_name is no entry of one folder named for itself"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-entry-two-children",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "entry_name",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "entry_name",
+                  "other_name"
+                ]
+              }
+            ]
+          ],
+          "libraries": [],
+          "rows": [
+            [
+              "cli/entry_name",
+              {
+                "crate": "cli",
+                "folder": "entry_name",
+                "stands_under": "entry_name",
+                "why": "Why.",
+                "what_it_holds": "One module here."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/entry_name"
+          ],
+          "folded": [],
+          "lifted": []
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the entry entry_name is no entry of one folder named for itself"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the entry entry_name is no entry of one folder named for itself",
+            "findings": [
+              "the entry entry_name is no entry of one folder named for itself"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-entry-no-children",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "entry_name",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": []
+              }
+            ]
+          ],
+          "libraries": [],
+          "rows": [
+            [
+              "cli/entry_name",
+              {
+                "crate": "cli",
+                "folder": "entry_name",
+                "stands_under": "entry_name",
+                "why": "Why.",
+                "what_it_holds": "One module here."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/entry_name"
+          ],
+          "folded": [],
+          "lifted": []
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row cli/entry_name says entry_name and the shelf that names it says undefined",
+            "the target folder cli/entry_name stands under no shelf",
+            "the entry entry_name is no entry of one folder named for itself"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/entry_name says entry_name and the shelf that names it says undefined\n  the target folder cli/entry_name stands under no shelf\n  the entry entry_name is no entry of one folder named for itself",
+            "findings": [
+              "the row cli/entry_name says entry_name and the shelf that names it says undefined",
+              "the target folder cli/entry_name stands under no shelf",
+              "the entry entry_name is no entry of one folder named for itself"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-uppercase-name",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "BadName",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "BadName",
+                  "child_one"
+                ]
+              }
+            ]
+          ],
+          "libraries": [],
+          "rows": [
+            [
+              "cli/BadName",
+              {
+                "crate": "cli",
+                "folder": "BadName",
+                "stands_under": "BadName",
+                "why": "Why.",
+                "what_it_holds": "One module here."
+              }
+            ],
+            [
+              "cli/child_one",
+              {
+                "crate": "cli",
+                "folder": "child_one",
+                "stands_under": "BadName",
+                "why": "Why.",
+                "what_it_holds": "One module there."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/BadName",
+            "cli/child_one"
+          ],
+          "folded": [],
+          "lifted": []
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the group BadName holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+            "BadName is no Rust module name",
+            "BadName is no Rust module name"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the group BadName holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own\n  BadName is no Rust module name\n  BadName is no Rust module name",
+            "findings": [
+              "the group BadName holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+              "BadName is no Rust module name",
+              "BadName is no Rust module name"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-hyphen-name",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "bad-name",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "bad-name",
+                  "child_one"
+                ]
+              }
+            ]
+          ],
+          "libraries": [],
+          "rows": [
+            [
+              "cli/bad-name",
+              {
+                "crate": "cli",
+                "folder": "bad-name",
+                "stands_under": "bad-name",
+                "why": "Why.",
+                "what_it_holds": "One module here."
+              }
+            ],
+            [
+              "cli/child_one",
+              {
+                "crate": "cli",
+                "folder": "child_one",
+                "stands_under": "bad-name",
+                "why": "Why.",
+                "what_it_holds": "One module there."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/bad-name",
+            "cli/child_one"
+          ],
+          "folded": [],
+          "lifted": []
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the group bad-name holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+            "bad-name is no Rust module name",
+            "bad-name is no Rust module name"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the group bad-name holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own\n  bad-name is no Rust module name\n  bad-name is no Rust module name",
+            "findings": [
+              "the group bad-name holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+              "bad-name is no Rust module name",
+              "bad-name is no Rust module name"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-keyword-name",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "match",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "match",
+                  "child_one"
+                ]
+              }
+            ]
+          ],
+          "libraries": [],
+          "rows": [
+            [
+              "cli/match",
+              {
+                "crate": "cli",
+                "folder": "match",
+                "stands_under": "match",
+                "why": "Why.",
+                "what_it_holds": "One module here."
+              }
+            ],
+            [
+              "cli/child_one",
+              {
+                "crate": "cli",
+                "folder": "child_one",
+                "stands_under": "match",
+                "why": "Why.",
+                "what_it_holds": "One module there."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/match",
+            "cli/child_one"
+          ],
+          "folded": [],
+          "lifted": []
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the group match holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+            "match is no Rust module name",
+            "match is no Rust module name"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the group match holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own\n  match is no Rust module name\n  match is no Rust module name",
+            "findings": [
+              "the group match holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+              "match is no Rust module name",
+              "match is no Rust module name"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-keyword-child",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "a_group",
+                  "match"
+                ]
+              }
+            ]
+          ],
+          "libraries": [],
+          "rows": [
+            [
+              "cli/a_group",
+              {
+                "crate": "cli",
+                "folder": "a_group",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module here."
+              }
+            ],
+            [
+              "cli/match",
+              {
+                "crate": "cli",
+                "folder": "match",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module there."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/a_group",
+            "cli/match"
+          ],
+          "folded": [],
+          "lifted": []
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the group a_group holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+            "match is no Rust module name"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the group a_group holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own\n  match is no Rust module name",
+            "findings": [
+              "the group a_group holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+              "match is no Rust module name"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-digit-first-child",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "a_group",
+                  "1child"
+                ]
+              }
+            ]
+          ],
+          "libraries": [],
+          "rows": [
+            [
+              "cli/a_group",
+              {
+                "crate": "cli",
+                "folder": "a_group",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module here."
+              }
+            ],
+            [
+              "cli/1child",
+              {
+                "crate": "cli",
+                "folder": "1child",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module there."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/a_group",
+            "cli/1child"
+          ],
+          "folded": [],
+          "lifted": []
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the group a_group holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+            "1child is no Rust module name"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the group a_group holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own\n  1child is no Rust module name",
+            "findings": [
+              "the group a_group holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+              "1child is no Rust module name"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-underscore-child-ok",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "a_group",
+                  "child_one"
+                ]
+              }
+            ]
+          ],
+          "libraries": [],
+          "rows": [
+            [
+              "cli/a_group",
+              {
+                "crate": "cli",
+                "folder": "a_group",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module here."
+              }
+            ],
+            [
+              "cli/child_one",
+              {
+                "crate": "cli",
+                "folder": "child_one",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module there."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/a_group",
+            "cli/child_one"
+          ],
+          "folded": [],
+          "lifted": []
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the group a_group holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the group a_group holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own",
+            "findings": [
+              "the group a_group holds a folder named for the group itself, which the mover and the split's reader place at different paths: give the folder that keeps the old contents a name of its own"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-library-spelling-mismatch",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_wrongly",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the second folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row lifted-crate/a_lifted_folder stands under lifted_crate and the lifted library lifted-crate stands under lifted_wrongly",
+            "the crate lifted-crate is spelled lifted_wrongly",
+            "the library folder lifted-crate/a_lifted_folder does not stand under lifted_wrongly"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row lifted-crate/a_lifted_folder stands under lifted_crate and the lifted library lifted-crate stands under lifted_wrongly\n  the crate lifted-crate is spelled lifted_wrongly\n  the library folder lifted-crate/a_lifted_folder does not stand under lifted_wrongly",
+            "findings": [
+              "the row lifted-crate/a_lifted_folder stands under lifted_crate and the lifted library lifted-crate stands under lifted_wrongly",
+              "the crate lifted-crate is spelled lifted_wrongly",
+              "the library folder lifted-crate/a_lifted_folder does not stand under lifted_wrongly"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-library-holds-mismatch-present",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": false
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the second folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the library folded-crate says it holds no target folders and the data holds 1"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the library folded-crate says it holds no target folders and the data holds 1",
+            "findings": [
+              "the library folded-crate says it holds no target folders and the data holds 1"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-library-holds-mismatch-absent",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ],
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the second folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row lifted-crate/a_lifted_folder names a target folder no row source holds",
+            "the library lifted-crate says it holds target folders and the data holds 0"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row lifted-crate/a_lifted_folder names a target folder no row source holds\n  the library lifted-crate says it holds target folders and the data holds 0",
+            "findings": [
+              "the row lifted-crate/a_lifted_folder names a target folder no row source holds",
+              "the library lifted-crate says it holds target folders and the data holds 0"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-folded-crate-no-library-row",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "lifted-crate",
+              {
+                "spelled_as": "lifted_crate",
+                "stands": "lifted",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the second folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the crate folded-crate has no library row in the record"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the crate folded-crate has no library row in the record",
+            "findings": [
+              "the crate folded-crate has no library row in the record"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "group-findings-lifted-crate-no-library-row",
+      "operation": "group.findingsAndCheck",
+      "input": {
+        "theGroup": {
+          "shelves": [
+            [
+              "a_group",
+              {
+                "kind": "group",
+                "purpose": "Two folders.",
+                "children": [
+                  "first",
+                  "second",
+                  "a_folded_folder"
+                ]
+              }
+            ],
+            [
+              "an_entry",
+              {
+                "kind": "entry",
+                "purpose": "One folder.",
+                "children": [
+                  "an_entry"
+                ]
+              }
+            ]
+          ],
+          "libraries": [
+            [
+              "folded-crate",
+              {
+                "spelled_as": "folded_crate",
+                "stands": "folded into the program",
+                "holds_target_folders": true
+              }
+            ]
+          ],
+          "rows": [
+            [
+              "cli/first",
+              {
+                "crate": "cli",
+                "folder": "first",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the first folder."
+              }
+            ],
+            [
+              "cli/second",
+              {
+                "crate": "cli",
+                "folder": "second",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module of the second folder."
+              }
+            ],
+            [
+              "cli/an_entry",
+              {
+                "crate": "cli",
+                "folder": "an_entry",
+                "stands_under": "an_entry",
+                "why": "Why.",
+                "what_it_holds": "One module of the entry folder."
+              }
+            ],
+            [
+              "lifted-crate/a_lifted_folder",
+              {
+                "crate": "lifted-crate",
+                "folder": "a_lifted_folder",
+                "stands_under": "lifted_crate",
+                "why": "Why.",
+                "what_it_holds": "One module lifted into a library."
+              }
+            ],
+            [
+              "folded-crate/a_folded_folder",
+              {
+                "crate": "folded-crate",
+                "folder": "a_folded_folder",
+                "stands_under": "a_group",
+                "why": "Why.",
+                "what_it_holds": "One module folded into the program."
+              }
+            ]
+          ]
+        },
+        "placement": {
+          "targets": [
+            "cli/first",
+            "cli/second",
+            "cli/an_entry",
+            "lifted-crate/a_lifted_folder",
+            "folded-crate/a_folded_folder"
+          ],
+          "folded": [
+            "folded-crate"
+          ],
+          "lifted": [
+            "lifted-crate"
+          ]
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "findings": [
+            "the row lifted-crate/a_lifted_folder stands under lifted_crate, which is no shelf of this file",
+            "the target folder lifted-crate/a_lifted_folder stands under no shelf",
+            "the crate lifted-crate has no library row in the record"
+          ],
+          "checkError": {
+            "name": "TheGroupOfEachTargetFolderError",
+            "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row lifted-crate/a_lifted_folder stands under lifted_crate, which is no shelf of this file\n  the target folder lifted-crate/a_lifted_folder stands under no shelf\n  the crate lifted-crate has no library row in the record",
+            "findings": [
+              "the row lifted-crate/a_lifted_folder stands under lifted_crate, which is no shelf of this file",
+              "the target folder lifted-crate/a_lifted_folder stands under no shelf",
+              "the crate lifted-crate has no library row in the record"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "layout-block-constants",
+      "operation": "layout.constants",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": {
+          "LAYOUT_BLOCK_PREFIX": "layout-",
+          "CORE_RUST_FOLDER": "core-rust",
+          "RUST_SOURCE_ENDING": ".rs",
+          "FOLDER_RULE": "rust/folder-uses-links",
+          "FILE_RULE": "rust/file-order-in-folder",
+          "ERROR_SEVERITY": "error",
+          "ALLOW_LIST_FOLDER": "layout-allow-list",
+          "FOLDER_RULE_LIST_FILE": "folder-rule.txt",
+          "FILE_RULE_LIST_FILE": "file-rule.txt"
+        }
+      }
+    },
+    {
+      "name": "layout-reading-constants",
+      "operation": "layout.constants",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": {
+          "COVERED_PACKAGES": [
+            "dependent-version-bump-check",
+            "disposable-test-folders",
+            "fix-packages-after-copying-a-folder",
+            "parallel-work-within-a-budget",
+            "starting-and-watching-programs"
+          ],
+          "CONFIGURATION_FILE": "monochromatic-lint.config.jsonc"
+        }
+      }
+    },
+    {
+      "name": "layout-configuration-blocks-comments-and-trailing-commas",
+      "operation": "layout.configurationBlocksOf",
+      "input": {
+        "text": "// a comment\n[ // inside\n  { \"name\": \"a\", \"files\": [\"x//y\", \"a/*b*/c\"], },\n  /* block */\n]\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "name": "a",
+            "files": [
+              "x//y",
+              "a/*b*/c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "layout-configuration-blocks-empty-array",
+      "operation": "layout.configurationBlocksOf",
+      "input": {
+        "text": "[]"
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "layout-configuration-blocks-plain-json",
+      "operation": "layout.configurationBlocksOf",
+      "input": {
+        "text": "[{\"a\":1}]"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "a": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "layout-configuration-blocks-line-comment-at-end",
+      "operation": "layout.configurationBlocksOf",
+      "input": {
+        "text": "[{\"a\":1}] // comment"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "a": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "layout-configuration-blocks-unterminated-block-comment",
+      "operation": "layout.configurationBlocksOf",
+      "input": {
+        "text": "[{}] /* unterminated"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {}
+        ]
+      }
+    },
+    {
+      "name": "layout-configuration-blocks-crlf-comment",
+      "operation": "layout.configurationBlocksOf",
+      "input": {
+        "text": "// x\r\n[1]"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "layout-configuration-blocks-escaped-quote",
+      "operation": "layout.configurationBlocksOf",
+      "input": {
+        "text": "[\"a\\\"//b\"]"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "a\"//b"
+        ]
+      }
+    },
+    {
+      "name": "layout-configuration-blocks-block-comment-in-string",
+      "operation": "layout.configurationBlocksOf",
+      "input": {
+        "text": "[\"a/*b*/c\"]"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "a/*b*/c"
+        ]
+      }
+    },
+    {
+      "name": "layout-configuration-blocks-not-an-array",
+      "operation": "layout.configurationBlocksOf",
+      "input": {
+        "text": "{}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "UnreadableConfigurationError",
+          "message": "The configuration cannot be read as JSON with comments: the configuration is not an array of blocks"
+        }
+      }
+    },
+    {
+      "name": "layout-configuration-blocks-invalid-json",
+      "operation": "layout.configurationBlocksOf",
+      "input": {
+        "text": "not a configuration\n"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "UnreadableConfigurationError",
+          "message": "The configuration cannot be read as JSON with comments: <json-parse-error>"
+        }
+      }
+    },
+    {
+      "name": "layout-configuration-blocks-escaped-backslash",
+      "operation": "layout.configurationBlocksOf",
+      "input": {
+        "text": "[\"a\\\\\"]"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "a\\"
+        ]
+      }
+    },
+    {
+      "name": "layout-configuration-blocks-only-comments",
+      "operation": "layout.configurationBlocksOf",
+      "input": {
+        "text": "// x\n/* y */"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "UnreadableConfigurationError",
+          "message": "The configuration cannot be read as JSON with comments: <json-parse-error>"
+        }
+      }
+    },
+    {
+      "name": "layout-block-of-null",
+      "operation": "layout.blockOf",
+      "input": {
+        "valueJson": "null"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "name": "",
+          "files": [],
+          "rules": {}
+        }
+      }
+    },
+    {
+      "name": "layout-block-of-array",
+      "operation": "layout.blockOf",
+      "input": {
+        "valueJson": "[]"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "name": "",
+          "files": [],
+          "rules": {}
+        }
+      }
+    },
+    {
+      "name": "layout-block-of-string",
+      "operation": "layout.blockOf",
+      "input": {
+        "valueJson": "\"text\""
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "name": "",
+          "files": [],
+          "rules": {}
+        }
+      }
+    },
+    {
+      "name": "layout-block-of-object-defaults",
+      "operation": "layout.blockOf",
+      "input": {
+        "valueJson": "{\"files\":\"x\"}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "name": "",
+          "files": [],
+          "rules": {}
+        }
+      }
+    },
+    {
+      "name": "layout-block-of-object-values",
+      "operation": "layout.blockOf",
+      "input": {
+        "valueJson": "{\"name\":\"layout-a\",\"files\":[\"one\",2,null,\"two\"],\"rules\":{\"a\":{\"severity\":\"error\"}}}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "name": "layout-a",
+          "files": [
+            "one",
+            "two"
+          ],
+          "rules": {
+            "a": {
+              "severity": "error"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "layout-block-of-rules-array",
+      "operation": "layout.blockOf",
+      "input": {
+        "valueJson": "{\"name\":\"layout-a\",\"files\":[],\"rules\":[]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "name": "layout-a",
+          "files": [],
+          "rules": {}
+        }
+      }
+    },
+    {
+      "name": "layout-block-of-name-number",
+      "operation": "layout.blockOf",
+      "input": {
+        "valueJson": "{\"name\":5,\"files\":[],\"rules\":{}}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "name": "",
+          "files": [],
+          "rules": {}
+        }
+      }
+    },
+    {
+      "name": "layout-rule-of-present",
+      "operation": "layout.ruleOf",
+      "input": {
+        "rulesJson": "{\"rust/folder-uses-links\":{\"severity\":\"error\",\"allow\":\"a.txt\"}}",
+        "code": "rust/folder-uses-links"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "severity": "error",
+          "allow": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "layout-rule-of-missing-code",
+      "operation": "layout.ruleOf",
+      "input": {
+        "rulesJson": "{}",
+        "code": "rust/folder-uses-links"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "severity": "",
+          "allow": ""
+        }
+      }
+    },
+    {
+      "name": "layout-rule-of-not-object",
+      "operation": "layout.ruleOf",
+      "input": {
+        "rulesJson": "{\"rust/folder-uses-links\":\"warn\"}",
+        "code": "rust/folder-uses-links"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "severity": "",
+          "allow": ""
+        }
+      }
+    },
+    {
+      "name": "layout-rule-of-missing-fields",
+      "operation": "layout.ruleOf",
+      "input": {
+        "rulesJson": "{\"rust/folder-uses-links\":{}}",
+        "code": "rust/folder-uses-links"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "severity": "",
+          "allow": ""
+        }
+      }
+    },
+    {
+      "name": "layout-rule-of-nonstring-fields",
+      "operation": "layout.ruleOf",
+      "input": {
+        "rulesJson": "{\"rust/folder-uses-links\":{\"severity\":2,\"allow\":[\"a\"]}}",
+        "code": "rust/folder-uses-links"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "severity": "",
+          "allow": ""
+        }
+      }
+    },
+    {
+      "name": "layout-rule-of-array-settings",
+      "operation": "layout.ruleOf",
+      "input": {
+        "rulesJson": "{\"rust/folder-uses-links\":[]}",
+        "code": "rust/folder-uses-links"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "severity": "",
+          "allow": ""
+        }
+      }
+    },
+    {
+      "name": "layout-packages-of-empty",
+      "operation": "layout.packagesOf",
+      "input": {
+        "files": []
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "layout-packages-of-two-packages",
+      "operation": "layout.packagesOf",
+      "input": {
+        "files": [
+          "package/a/core-rust/**/*.rs",
+          "package/b/core-rust/x"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "layout-packages-of-duplicates",
+      "operation": "layout.packagesOf",
+      "input": {
+        "files": [
+          "package/a/core-rust/**/*.rs",
+          "package/a/core-rust/other"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "layout-packages-of-ignored-paths",
+      "operation": "layout.packagesOf",
+      "input": {
+        "files": [
+          "pkg/a/core-rust/x",
+          "package//core-rust/x",
+          "package/a/other/x",
+          "package/a/core-rust",
+          "package/a/core-rustx/y",
+          ""
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "a"
+        ]
+      }
+    },
+    {
+      "name": "layout-crate-glob-a",
+      "operation": "layout.crateGlobOf",
+      "input": {
+        "job": "a"
+      },
+      "expected": {
+        "ok": true,
+        "value": "package/a/core-rust/**/*.rs"
+      }
+    },
+    {
+      "name": "layout-allow-list-glob-a",
+      "operation": "layout.allowListOf",
+      "input": {
+        "job": "a",
+        "file": "folder-rule.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": "package/a/core-rust/layout-allow-list/folder-rule.txt"
+      }
+    },
+    {
+      "name": "layout-crate-glob-a-b",
+      "operation": "layout.crateGlobOf",
+      "input": {
+        "job": "a-b"
+      },
+      "expected": {
+        "ok": true,
+        "value": "package/a-b/core-rust/**/*.rs"
+      }
+    },
+    {
+      "name": "layout-allow-list-glob-a-b",
+      "operation": "layout.allowListOf",
+      "input": {
+        "job": "a-b",
+        "file": "folder-rule.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": "package/a-b/core-rust/layout-allow-list/folder-rule.txt"
+      }
+    },
+    {
+      "name": "layout-crate-glob-empty",
+      "operation": "layout.crateGlobOf",
+      "input": {
+        "job": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": "package//core-rust/**/*.rs"
+      }
+    },
+    {
+      "name": "layout-allow-list-glob-empty",
+      "operation": "layout.allowListOf",
+      "input": {
+        "job": "",
+        "file": "folder-rule.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": "package//core-rust/layout-allow-list/folder-rule.txt"
+      }
+    },
+    {
+      "name": "layout-allow-list-file-rule",
+      "operation": "layout.allowListOf",
+      "input": {
+        "job": "a",
+        "file": "file-rule.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": "package/a/core-rust/layout-allow-list/file-rule.txt"
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-empty",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "",
+        "path": "folder-rule.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "uses": [],
+          "owed": [],
+          "entriesRead": 0
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-comments-and-blank",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "# a comment\n\n  # indented comment\n",
+        "path": "folder-rule.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "uses": [],
+          "owed": [],
+          "entriesRead": 0
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-all-shapes",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "# head\n\nuses src/a -> src/b\nmissing-link src/c -> src/d\nsummary-missing src/g src/e\n",
+        "path": "layout-allow-list/folder-rule.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "uses": [
+            {
+              "line": 3,
+              "from": "src/a",
+              "to": "src/b"
+            }
+          ],
+          "owed": [
+            {
+              "line": 4,
+              "text": "missing-link src/c -> src/d",
+              "from": "src/c",
+              "to": "src/d",
+              "summary": false
+            },
+            {
+              "line": 5,
+              "text": "summary-missing src/g src/e",
+              "from": "src/g",
+              "to": "src/e",
+              "summary": true
+            }
+          ],
+          "entriesRead": 3
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-unknown-lines",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "group-file src/a a.rs\nnames-group src/a\nnotes here\nuses src/a -> src/b\n",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "uses": [
+            {
+              "line": 4,
+              "from": "src/a",
+              "to": "src/b"
+            }
+          ],
+          "owed": [],
+          "entriesRead": 4
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-line-numbers",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "\n# comment\nuses src/a -> src/b\n\nmissing-link src/a -> src/c\n",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "uses": [
+            {
+              "line": 3,
+              "from": "src/a",
+              "to": "src/b"
+            }
+          ],
+          "owed": [
+            {
+              "line": 5,
+              "text": "missing-link src/a -> src/c",
+              "from": "src/a",
+              "to": "src/c",
+              "summary": false
+            }
+          ],
+          "entriesRead": 2
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-crlf",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "uses a -> b\r\nmissing-link c -> d\r\nsummary-missing g e\r\n",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "uses": [
+            {
+              "line": 1,
+              "from": "a",
+              "to": "b"
+            }
+          ],
+          "owed": [
+            {
+              "line": 2,
+              "text": "missing-link c -> d",
+              "from": "c",
+              "to": "d",
+              "summary": false
+            },
+            {
+              "line": 3,
+              "text": "summary-missing g e",
+              "from": "g",
+              "to": "e",
+              "summary": true
+            }
+          ],
+          "entriesRead": 3
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-double-space-uses",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "uses  a -> b",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "FolderRuleListError",
+          "message": "list.txt line 1 holds `uses  a -> b`, which is not the shape a line of this list takes: uses <folder> -> <folder>, with the words separated by one space."
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-uses-three-words",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "uses a ->",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "FolderRuleListError",
+          "message": "list.txt line 1 holds `uses a ->`, which is not the shape a line of this list takes: uses <folder> -> <folder>, with the words separated by one space."
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-uses-wrong-arrow",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "uses a => b",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "FolderRuleListError",
+          "message": "list.txt line 1 holds `uses a => b`, which is not the shape a line of this list takes: uses <folder> -> <folder>, with the words separated by one space."
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-uses-extra-word",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "uses a -> b c",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "FolderRuleListError",
+          "message": "list.txt line 1 holds `uses a -> b c`, which is not the shape a line of this list takes: uses <folder> -> <folder>, with the words separated by one space."
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-uses-empty-from",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "uses  -> b",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "FolderRuleListError",
+          "message": "list.txt line 1 holds `uses  -> b`, which is not the shape a line of this list takes: uses <folder> -> <folder>, with the words separated by one space."
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-missing-link-short",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "missing-link a",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "FolderRuleListError",
+          "message": "list.txt line 1 holds `missing-link a`, which is not the shape a line of this list takes: missing-link <folder> -> <target>, with the words separated by one space."
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-missing-link-wrong-arrow",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "missing-link a => b",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "FolderRuleListError",
+          "message": "list.txt line 1 holds `missing-link a => b`, which is not the shape a line of this list takes: missing-link <folder> -> <target>, with the words separated by one space."
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-missing-link-extra-word",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "missing-link a -> b c",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "FolderRuleListError",
+          "message": "list.txt line 1 holds `missing-link a -> b c`, which is not the shape a line of this list takes: missing-link <folder> -> <target>, with the words separated by one space."
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-summary-short",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "summary-missing a",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "FolderRuleListError",
+          "message": "list.txt line 1 holds `summary-missing a`, which is not the shape a line of this list takes: summary-missing <group> <entry>, with the words separated by one space."
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-summary-extra-word",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "summary-missing a b c",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "FolderRuleListError",
+          "message": "list.txt line 1 holds `summary-missing a b c`, which is not the shape a line of this list takes: summary-missing <group> <entry>, with the words separated by one space."
+        }
+      }
+    },
+    {
+      "name": "folder-rule-read-the-list-summary-empty-from",
+      "operation": "folderRule.readTheList",
+      "input": {
+        "text": "summary-missing  a",
+        "path": "list.txt"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "FolderRuleListError",
+          "message": "list.txt line 1 holds `summary-missing  a`, which is not the shape a line of this list takes: summary-missing <group> <entry>, with the words separated by one space."
+        }
+      }
+    },
+    {
+      "name": "folder-rule-use-of-the-pair-found-first",
+      "operation": "folderRule.useOfThePair",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 2,
+            "from": "src/b",
+            "to": "src/a"
+          },
+          {
+            "line": 3,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 4,
+            "from": "src/c",
+            "to": "src/b"
+          }
+        ],
+        "from": "src/a",
+        "to": "src/b"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "found",
+          "use": {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          }
+        }
+      }
+    },
+    {
+      "name": "folder-rule-use-of-the-pair-found-reverse",
+      "operation": "folderRule.useOfThePair",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 2,
+            "from": "src/b",
+            "to": "src/a"
+          },
+          {
+            "line": 3,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 4,
+            "from": "src/c",
+            "to": "src/b"
+          }
+        ],
+        "from": "src/b",
+        "to": "src/a"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "found",
+          "use": {
+            "line": 2,
+            "from": "src/b",
+            "to": "src/a"
+          }
+        }
+      }
+    },
+    {
+      "name": "folder-rule-use-of-the-pair-absent",
+      "operation": "folderRule.useOfThePair",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 2,
+            "from": "src/b",
+            "to": "src/a"
+          },
+          {
+            "line": 3,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 4,
+            "from": "src/c",
+            "to": "src/b"
+          }
+        ],
+        "from": "src/a",
+        "to": "src/c"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "absent"
+        }
+      }
+    },
+    {
+      "name": "folder-rule-use-of-the-pair-empty",
+      "operation": "folderRule.useOfThePair",
+      "input": {
+        "uses": [],
+        "from": "a",
+        "to": "b"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "absent"
+        }
+      }
+    },
+    {
+      "name": "folder-rule-use-naming-found-from",
+      "operation": "folderRule.useNamingTheFolder",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 2,
+            "from": "src/b",
+            "to": "src/a"
+          },
+          {
+            "line": 3,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 4,
+            "from": "src/c",
+            "to": "src/b"
+          }
+        ],
+        "folder": "src/a"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "found",
+          "use": {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          }
+        }
+      }
+    },
+    {
+      "name": "folder-rule-use-naming-found-to",
+      "operation": "folderRule.useNamingTheFolder",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 2,
+            "from": "src/b",
+            "to": "src/a"
+          },
+          {
+            "line": 3,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 4,
+            "from": "src/c",
+            "to": "src/b"
+          }
+        ],
+        "folder": "src/b"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "found",
+          "use": {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          }
+        }
+      }
+    },
+    {
+      "name": "folder-rule-use-naming-found-both",
+      "operation": "folderRule.useNamingTheFolder",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 2,
+            "from": "src/b",
+            "to": "src/a"
+          },
+          {
+            "line": 3,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 4,
+            "from": "src/c",
+            "to": "src/b"
+          }
+        ],
+        "folder": "src/c"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "found",
+          "use": {
+            "line": 4,
+            "from": "src/c",
+            "to": "src/b"
+          }
+        }
+      }
+    },
+    {
+      "name": "folder-rule-use-naming-absent",
+      "operation": "folderRule.useNamingTheFolder",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 2,
+            "from": "src/b",
+            "to": "src/a"
+          },
+          {
+            "line": 3,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 4,
+            "from": "src/c",
+            "to": "src/b"
+          }
+        ],
+        "folder": "src/d"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "absent"
+        }
+      }
+    },
+    {
+      "name": "folder-rule-is-ancestor-true",
+      "operation": "folderRule.isAncestorOf",
+      "input": {
+        "ancestor": "src",
+        "folder": "src/native/a"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "folder-rule-is-ancestor-same-false",
+      "operation": "folderRule.isAncestorOf",
+      "input": {
+        "ancestor": "src/native/a",
+        "folder": "src/native/a"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "folder-rule-is-ancestor-prefix-not-path",
+      "operation": "folderRule.isAncestorOf",
+      "input": {
+        "ancestor": "src/a",
+        "folder": "src/ab"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "folder-rule-is-ancestor-empty-ancestor",
+      "operation": "folderRule.isAncestorOf",
+      "input": {
+        "ancestor": "",
+        "folder": "/x"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "folder-rule-is-ancestor-deep",
+      "operation": "folderRule.isAncestorOf",
+      "input": {
+        "ancestor": "a/b",
+        "folder": "a/b/c"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "folder-rule-is-ancestor-empty-folder",
+      "operation": "folderRule.isAncestorOf",
+      "input": {
+        "ancestor": "a",
+        "folder": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "folder-rule-link-of-sibling",
+      "operation": "folderRule.linkOf",
+      "input": {
+        "crateRoot": "/c",
+        "from": "src/native/a",
+        "to": "src/native/b"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "entryPath": "src/native/a/uses/b",
+          "linkTarget": "../../b"
+        }
+      }
+    },
+    {
+      "name": "folder-rule-link-of-nested-target",
+      "operation": "folderRule.linkOf",
+      "input": {
+        "crateRoot": "/c",
+        "from": "src/native/visitor",
+        "to": "src/native/household/one"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "entryPath": "src/native/visitor/uses/one",
+          "linkTarget": "../../household/one"
+        }
+      }
+    },
+    {
+      "name": "folder-rule-link-of-up-tree",
+      "operation": "folderRule.linkOf",
+      "input": {
+        "crateRoot": "/c",
+        "from": "src/a/b",
+        "to": "src/c"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "entryPath": "src/a/b/uses/c",
+          "linkTarget": "../../../c"
+        }
+      }
+    },
+    {
+      "name": "folder-rule-link-of-deep-down",
+      "operation": "folderRule.linkOf",
+      "input": {
+        "crateRoot": "/c",
+        "from": "src/a",
+        "to": "src/b/c/d"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "entryPath": "src/a/uses/d",
+          "linkTarget": "../../b/c/d"
+        }
+      }
+    },
+    {
+      "name": "folder-rule-link-of-trailing-root",
+      "operation": "folderRule.linkOf",
+      "input": {
+        "crateRoot": "/c/",
+        "from": "src/a",
+        "to": "src/b"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "entryPath": "src/a/uses/b",
+          "linkTarget": "../../b"
+        }
+      }
+    },
+    {
+      "name": "folder-rule-no-group-folder-note",
+      "operation": "folderRule.noGroupFolderNote",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": "no group folder in this tree, so no summary-missing line was read (a group is a folder holding a mod.rs and a source folder directly inside it)"
+      }
+    },
+    {
+      "name": "folder-rule-loops-empty",
+      "operation": "folderRule.loopsOf",
+      "input": {
+        "uses": []
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "folder-rule-loops-no-loop",
+      "operation": "folderRule.loopsOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "line": 2,
+            "from": "c",
+            "to": "d"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "folder-rule-loops-two-cycle",
+      "operation": "folderRule.loopsOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "line": 2,
+            "from": "b",
+            "to": "a"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "a",
+            0
+          ],
+          [
+            "b",
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "folder-rule-loops-three-cycle",
+      "operation": "folderRule.loopsOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "line": 2,
+            "from": "b",
+            "to": "c"
+          },
+          {
+            "line": 3,
+            "from": "c",
+            "to": "a"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "a",
+            0
+          ],
+          [
+            "c",
+            0
+          ],
+          [
+            "b",
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "folder-rule-loops-two-cycles",
+      "operation": "folderRule.loopsOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "line": 2,
+            "from": "b",
+            "to": "a"
+          },
+          {
+            "line": 3,
+            "from": "c",
+            "to": "d"
+          },
+          {
+            "line": 4,
+            "from": "d",
+            "to": "c"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "c",
+            2
+          ],
+          [
+            "d",
+            2
+          ],
+          [
+            "a",
+            0
+          ],
+          [
+            "b",
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "folder-rule-loops-self-loop",
+      "operation": "folderRule.loopsOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "a",
+            "to": "a"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "folder-rule-loops-self-and-cycle",
+      "operation": "folderRule.loopsOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "a",
+            "to": "a"
+          },
+          {
+            "line": 2,
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "line": 3,
+            "from": "b",
+            "to": "a"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "a",
+            0
+          ],
+          [
+            "b",
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "folder-rule-loops-duplicate-edges",
+      "operation": "folderRule.loopsOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "line": 2,
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "line": 3,
+            "from": "b",
+            "to": "a"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "a",
+            0
+          ],
+          [
+            "b",
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "folder-rule-loops-utf16-order",
+      "operation": "folderRule.loopsOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "a",
+            "to": "𐀀"
+          },
+          {
+            "line": 2,
+            "from": "𐀀",
+            "to": ""
+          },
+          {
+            "line": 3,
+            "from": "",
+            "to": "𐀀"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "𐀀",
+            1
+          ],
+          [
+            "",
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "name": "folder-rule-loop-lines-empty",
+      "operation": "folderRule.loopLinesOf",
+      "input": {
+        "uses": [],
+        "loopOfEntries": []
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "folder-rule-loop-lines-inside-and-outside",
+      "operation": "folderRule.loopLinesOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "a",
+            "to": "b"
+          },
+          {
+            "line": 2,
+            "from": "b",
+            "to": "c"
+          },
+          {
+            "line": 3,
+            "from": "b",
+            "to": "a"
+          },
+          {
+            "line": 4,
+            "from": "d",
+            "to": "e"
+          },
+          {
+            "line": 5,
+            "from": "e",
+            "to": "d"
+          }
+        ],
+        "loopOfEntries": [
+          [
+            "a",
+            0
+          ],
+          [
+            "b",
+            0
+          ],
+          [
+            "d",
+            2
+          ],
+          [
+            "e",
+            2
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            0,
+            [
+              1,
+              3
+            ]
+          ],
+          [
+            2,
+            [
+              4,
+              5
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "name": "folder-rule-loop-lines-none-marked",
+      "operation": "folderRule.loopLinesOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "a",
+            "to": "b"
+          }
+        ],
+        "loopOfEntries": []
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "link-deciding-use-pair-found",
+      "operation": "folderRule.decidingUseOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 2,
+            "from": "src/b",
+            "to": "src/a"
+          },
+          {
+            "line": 3,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 4,
+            "from": "src/c",
+            "to": "src/b"
+          }
+        ],
+        "owed": {
+          "line": 5,
+          "text": "missing-link src/a -> src/b",
+          "from": "src/a",
+          "to": "src/b",
+          "summary": false
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "found",
+          "use": {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          }
+        }
+      }
+    },
+    {
+      "name": "link-deciding-use-pair-absent",
+      "operation": "folderRule.decidingUseOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 2,
+            "from": "src/b",
+            "to": "src/a"
+          },
+          {
+            "line": 3,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 4,
+            "from": "src/c",
+            "to": "src/b"
+          }
+        ],
+        "owed": {
+          "line": 5,
+          "text": "missing-link src/a -> src/b",
+          "from": "src/a",
+          "to": "src/z",
+          "summary": false
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "absent"
+        }
+      }
+    },
+    {
+      "name": "link-deciding-use-summary-found-from",
+      "operation": "folderRule.decidingUseOf",
+      "input": {
+        "uses": [
+          {
+            "line": 2,
+            "from": "src/g",
+            "to": "src/x"
+          }
+        ],
+        "owed": {
+          "line": 7,
+          "text": "summary-missing src/g src/e",
+          "from": "src/g",
+          "to": "src/e",
+          "summary": true
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "found",
+          "use": {
+            "line": 2,
+            "from": "src/g",
+            "to": "src/x"
+          }
+        }
+      }
+    },
+    {
+      "name": "link-deciding-use-summary-found-to",
+      "operation": "folderRule.decidingUseOf",
+      "input": {
+        "uses": [
+          {
+            "line": 2,
+            "from": "src/x",
+            "to": "src/g"
+          }
+        ],
+        "owed": {
+          "line": 7,
+          "text": "summary-missing src/g src/e",
+          "from": "src/g",
+          "to": "src/e",
+          "summary": true
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "found",
+          "use": {
+            "line": 2,
+            "from": "src/x",
+            "to": "src/g"
+          }
+        }
+      }
+    },
+    {
+      "name": "link-deciding-use-summary-other-side-only",
+      "operation": "folderRule.decidingUseOf",
+      "input": {
+        "uses": [
+          {
+            "line": 2,
+            "from": "src/e",
+            "to": "src/x"
+          }
+        ],
+        "owed": {
+          "line": 7,
+          "text": "summary-missing src/g src/e",
+          "from": "src/g",
+          "to": "src/e",
+          "summary": true
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "absent"
+        }
+      }
+    },
+    {
+      "name": "link-deciding-use-summary-absent",
+      "operation": "folderRule.decidingUseOf",
+      "input": {
+        "uses": [
+          {
+            "line": 1,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 2,
+            "from": "src/b",
+            "to": "src/a"
+          },
+          {
+            "line": 3,
+            "from": "src/a",
+            "to": "src/b"
+          },
+          {
+            "line": 4,
+            "from": "src/c",
+            "to": "src/b"
+          }
+        ],
+        "owed": {
+          "line": 7,
+          "text": "summary-missing src/g src/e",
+          "from": "src/g",
+          "to": "src/e",
+          "summary": true
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "absent"
+        }
+      }
+    }
+  ]
+}

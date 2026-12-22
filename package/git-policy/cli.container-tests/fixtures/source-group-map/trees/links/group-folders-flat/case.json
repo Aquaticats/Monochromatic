@@ -1,0 +1,12 @@
+{
+  "name": "group-folders-flat",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.groupFoldersOf"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": []
+  }
+}

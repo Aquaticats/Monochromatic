@@ -1,0 +1,2 @@
+# a fixture list for a dry run
+summary-missing src/native/flat src/native/other

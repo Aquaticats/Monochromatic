@@ -1,0 +1,16 @@
+{
+  "name": "standing-parent-is-file",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.standingAt",
+    "path": "src/file.rs/child"
+  },
+  "links": [],
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "FolderRuleListError",
+      "message": "the path <root>/src/file.rs/child cannot be read: <os-error>"
+    }
+  }
+}

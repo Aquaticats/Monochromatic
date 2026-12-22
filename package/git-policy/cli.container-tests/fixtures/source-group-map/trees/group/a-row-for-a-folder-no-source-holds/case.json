@@ -1,0 +1,27 @@
+{
+  "name": "a-row-for-a-folder-no-source-holds",
+  "topic": "group",
+  "request": {
+    "operation": "group.findingsAndCheckFromRoot"
+  },
+  "links": [],
+  "expected": {
+    "findings": [
+      "the row cli/a_folder_the_data_does_not_hold names a target folder no row source holds",
+      "the row cli/a_folder_the_data_does_not_hold holds no sentence saying what it holds",
+      "the row cli/a_folder_the_data_does_not_hold says a_group_of_two_folders and the shelf that names it says undefined"
+    ],
+    "check": {
+      "ok": false,
+      "error": {
+        "name": "TheGroupOfEachTargetFolderError",
+        "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the row cli/a_folder_the_data_does_not_hold names a target folder no row source holds\n  the row cli/a_folder_the_data_does_not_hold holds no sentence saying what it holds\n  the row cli/a_folder_the_data_does_not_hold says a_group_of_two_folders and the shelf that names it says undefined",
+        "findings": [
+          "the row cli/a_folder_the_data_does_not_hold names a target folder no row source holds",
+          "the row cli/a_folder_the_data_does_not_hold holds no sentence saying what it holds",
+          "the row cli/a_folder_the_data_does_not_hold says a_group_of_two_folders and the shelf that names it says undefined"
+        ]
+      }
+    }
+  }
+}

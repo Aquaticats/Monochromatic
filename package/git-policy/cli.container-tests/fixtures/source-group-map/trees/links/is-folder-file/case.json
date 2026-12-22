@@ -1,0 +1,13 @@
+{
+  "name": "is-folder-file",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.isFolderOfTheTree",
+    "path": "src/file.rs"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": false
+  }
+}

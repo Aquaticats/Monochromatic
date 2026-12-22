@@ -1,0 +1,33 @@
+{
+  "name": "answer-deciding-use-found",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.answerOf",
+    "owed": {
+      "line": 2,
+      "text": "missing-link src/a -> src/b",
+      "from": "src/a",
+      "to": "src/b",
+      "summary": false
+    },
+    "decidingUse": {
+      "kind": "found",
+      "use": {
+        "line": 1,
+        "from": "src/a",
+        "to": "src/b"
+      }
+    }
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "kind": "refused",
+      "line": 2,
+      "text": "missing-link src/a -> src/b",
+      "decidedBy": 1,
+      "reason": "the list holds uses src/a -> src/b, a use inside a loop it tolerates"
+    }
+  }
+}

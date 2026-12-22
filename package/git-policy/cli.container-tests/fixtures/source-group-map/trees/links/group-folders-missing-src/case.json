@@ -1,0 +1,15 @@
+{
+  "name": "group-folders-missing-src",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.groupFoldersOf"
+  },
+  "links": [],
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "FolderRuleListError",
+      "message": "the folder <root>/src cannot be read, so no group folder of this tree can be told: <os-error>"
+    }
+  }
+}

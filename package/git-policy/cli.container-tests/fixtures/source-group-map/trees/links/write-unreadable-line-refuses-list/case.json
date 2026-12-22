@@ -1,0 +1,17 @@
+{
+  "name": "write-unreadable-line-refuses-list",
+  "topic": "links",
+  "request": {
+    "operation": "link.writeUsesLinks",
+    "dryRun": false,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "FolderRuleListError",
+      "message": "layout-allow-list/folder-rule.txt line 1 holds `missing-link src/native/alpha`, which is not the shape a line of this list takes: missing-link <folder> -> <target>, with the words separated by one space."
+    }
+  }
+}

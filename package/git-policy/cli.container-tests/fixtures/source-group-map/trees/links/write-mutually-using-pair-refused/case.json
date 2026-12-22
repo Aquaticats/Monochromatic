@@ -1,0 +1,51 @@
+{
+  "name": "write-mutually-using-pair-refused",
+  "topic": "links",
+  "request": {
+    "operation": "link.writeUsesLinks",
+    "dryRun": false,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "report": {
+        "allowList": "layout-allow-list/folder-rule.txt",
+        "dryRun": false,
+        "entriesRead": 3,
+        "answered": [
+          {
+            "kind": "refused",
+            "line": 4,
+            "text": "missing-link src/native/alpha -> src/native/beta",
+            "decidedBy": 2,
+            "reason": "the list holds uses src/native/alpha -> src/native/beta, a use inside a loop it tolerates"
+          }
+        ],
+        "summaryLinks": 0,
+        "groupFolders": 0,
+        "exitCode": 0
+      },
+      "lines": [
+        "native-write-uses-links: write run of layout-allow-list/folder-rule.txt",
+        "line 4: REFUSED missing-link src/native/alpha -> src/native/beta, decided by line 2: the list holds uses src/native/alpha -> src/native/beta, a use inside a loop it tolerates",
+        "totals: entries read: 3, this tool's: 1, writes: 0, refusals: 1, faults: 0"
+      ],
+      "after": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# a fixture list\nuses src/native/alpha -> src/native/beta\nuses src/native/beta -> src/native/alpha\nmissing-link src/native/alpha -> src/native/beta\n"
+        },
+        "src/native/alpha/alpha.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/beta/beta.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        }
+      }
+    }
+  }
+}

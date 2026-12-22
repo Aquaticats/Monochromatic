@@ -1,0 +1,27 @@
+{
+  "name": "block-before-its-round",
+  "topic": "layout",
+  "request": {
+    "operation": "layout.layoutBlocksReadingOf",
+    "covered": [
+      "disposable-test-folders"
+    ]
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [
+        {
+          "block": "layout-disposable-test-folders",
+          "job": "disposable-test-folders"
+        },
+        {
+          "block": "layout-a-package-the-plan-has-not-lifted",
+          "job": "a-package-the-plan-has-not-lifted"
+        }
+      ],
+      "faults": []
+    }
+  }
+}

@@ -1,0 +1,1 @@
+summary-missing src/native/household src/native/neighbour

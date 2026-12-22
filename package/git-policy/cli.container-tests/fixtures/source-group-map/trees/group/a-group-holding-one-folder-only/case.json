@@ -1,0 +1,31 @@
+{
+  "name": "a-group-holding-one-folder-only",
+  "topic": "group",
+  "request": {
+    "operation": "group.findingsAndCheckFromRoot"
+  },
+  "links": [],
+  "expected": {
+    "findings": [
+      "the target folder cli/the_second_folder has no row",
+      "the target folder cli/the_second_folder stands under no shelf",
+      "the target folder a-folded-fixture/the_folded_folder has no row",
+      "the target folder a-folded-fixture/the_folded_folder stands under no shelf",
+      "the group a_group_of_two_folders holds one folder only, and a group holds two or more"
+    ],
+    "check": {
+      "ok": false,
+      "error": {
+        "name": "TheGroupOfEachTargetFolderError",
+        "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the target folder cli/the_second_folder has no row\n  the target folder cli/the_second_folder stands under no shelf\n  the target folder a-folded-fixture/the_folded_folder has no row\n  the target folder a-folded-fixture/the_folded_folder stands under no shelf\n  the group a_group_of_two_folders holds one folder only, and a group holds two or more",
+        "findings": [
+          "the target folder cli/the_second_folder has no row",
+          "the target folder cli/the_second_folder stands under no shelf",
+          "the target folder a-folded-fixture/the_folded_folder has no row",
+          "the target folder a-folded-fixture/the_folded_folder stands under no shelf",
+          "the group a_group_of_two_folders holds one folder only, and a group holds two or more"
+        ]
+      }
+    }
+  }
+}

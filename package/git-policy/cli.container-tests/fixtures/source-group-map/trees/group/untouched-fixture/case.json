@@ -1,0 +1,15 @@
+{
+  "name": "untouched-fixture",
+  "topic": "group",
+  "request": {
+    "operation": "group.findingsAndCheckFromRoot"
+  },
+  "links": [],
+  "expected": {
+    "findings": [],
+    "check": {
+      "ok": true,
+      "value": null
+    }
+  }
+}
