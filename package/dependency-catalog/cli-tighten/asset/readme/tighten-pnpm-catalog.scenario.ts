@@ -58,11 +58,11 @@ const scenario: Scenario = {
     },
     {
       path: 'node_modules/picomatch/package.json',
-      from: 'files/workspace/node_modules/picomatch/package.json',
+      from: 'files/installed-picomatch-package.json',
     },
     {
       path: 'node_modules/yaml/package.json',
-      from: 'files/workspace/node_modules/yaml/package.json',
+      from: 'files/installed-yaml-package.json',
     },
   ],
   unorderedLines: [

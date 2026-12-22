@@ -47,7 +47,7 @@ const scenario: Scenario = {
     },
     {
       path: 'node_modules/yaml/package.json',
-      from: 'files/workspace/node_modules/yaml/package.json',
+      from: 'files/installed-yaml-package.json',
     },
     {
       path: 'rust-catalog.toml',
