@@ -1510,3 +1510,15 @@ pub mod scenario_file_hunks_expectations;
 /// ```
 #[cfg(test)]
 pub(crate) mod scenario_file_hunks_test_support;
+
+/// What:
+///  Settlement waits for after-commit work and claim recovery observation.
+/// Why:
+///  Scenarios wait for service work and read what a killed service held on a run's work records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { settleServiceWork } from './service-settle-fixture.ts';
+/// import { claimsAtKill } from './scenario-claim-recovery-fixture.ts';
+/// ```
+pub mod scenario_claim_settlement;
