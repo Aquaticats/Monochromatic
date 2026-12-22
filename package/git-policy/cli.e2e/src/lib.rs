@@ -2013,3 +2013,6 @@ pub mod workload_client_death;
 /// import { CONCURRENT_PATH_SCENARIOS, MAX_JITTER_MS } from './scenario-concurrent-paths-fixture.ts';
 /// ```
 pub mod workload_standard_commits;
+
+/// Select repository setup and execution together for the live catalog.
+mod concurrent_live_workloads;
