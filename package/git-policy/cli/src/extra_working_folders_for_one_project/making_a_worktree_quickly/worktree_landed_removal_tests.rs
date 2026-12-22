@@ -11,11 +11,14 @@
 //! ```
 
 use super::{
-    Examined,
-    examine_and_remove,
-    holds_its_own_commits,
     sweep_landed_worktrees,
     sweep_landed_worktrees_for_record,
+};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::forget_kept;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::holds_its_own_commits;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
+    Examined,
+    examine_and_remove,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
     Held,
@@ -4598,7 +4601,7 @@ fn the_service_keeps_a_worktree_after_the_destination_lost_the_landing() {
         &["reset", "--soft", before.as_str()],
     );
     // A sweep can retire the shared retry while the service still has its request.
-    super::forget_kept(&landed.common, &landed.worktree);
+    forget_kept(&landed.common, &landed.worktree);
     let verdicts = let_the_service_finish(&queued, &landed);
     assert!(
         matches!(verdicts.as_slice(), [Verdict::Failed(_)]),
