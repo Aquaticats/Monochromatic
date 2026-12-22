@@ -1,0 +1,947 @@
+{
+  "source": "package/mutation-test/cli-cargo-mutants/src/campaign-report.ts",
+  "capturedAtRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "cases": [
+    {
+      "id": "overlay-empty",
+      "operation": "overlayScoredNames",
+      "setup": {},
+      "input": {
+        "earlier": {
+          "caught": [],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        },
+        "later": {
+          "caught": [],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": {
+          "caught": [],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "overlay-replaces-scored-and-keeps-rest",
+      "operation": "overlayScoredNames",
+      "setup": {},
+      "input": {
+        "earlier": {
+          "caught": [
+            "c1"
+          ],
+          "missed": [
+            "m1",
+            "m2"
+          ],
+          "timeout": [
+            "t1"
+          ],
+          "unviable": [
+            "u1"
+          ]
+        },
+        "later": {
+          "caught": [
+            "m1",
+            "t1"
+          ],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": {
+          "caught": [
+            "c1",
+            "m1",
+            "t1"
+          ],
+          "missed": [
+            "m2"
+          ],
+          "timeout": [],
+          "unviable": [
+            "u1"
+          ]
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "overlay-crosses-outcome",
+      "operation": "overlayScoredNames",
+      "setup": {},
+      "input": {
+        "earlier": {
+          "caught": [
+            "x",
+            "y"
+          ],
+          "missed": [
+            "z"
+          ],
+          "timeout": [],
+          "unviable": []
+        },
+        "later": {
+          "caught": [],
+          "missed": [
+            "x"
+          ],
+          "timeout": [],
+          "unviable": [
+            "z"
+          ]
+        }
+      },
+      "expected": {
+        "value": {
+          "caught": [
+            "y"
+          ],
+          "missed": [
+            "x"
+          ],
+          "timeout": [],
+          "unviable": [
+            "z"
+          ]
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "overlay-deduplicates-and-keeps-order",
+      "operation": "overlayScoredNames",
+      "setup": {},
+      "input": {
+        "earlier": {
+          "caught": [
+            "a",
+            "a",
+            "b"
+          ],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        },
+        "later": {
+          "caught": [
+            "b"
+          ],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": {
+          "caught": [
+            "a",
+            "b"
+          ],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "overlay-same-name-in-two-later-outcomes",
+      "operation": "overlayScoredNames",
+      "setup": {},
+      "input": {
+        "earlier": {
+          "caught": [
+            "x"
+          ],
+          "missed": [
+            "x"
+          ],
+          "timeout": [],
+          "unviable": []
+        },
+        "later": {
+          "caught": [
+            "x"
+          ],
+          "missed": [
+            "x"
+          ],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": {
+          "caught": [
+            "x"
+          ],
+          "missed": [
+            "x"
+          ],
+          "timeout": [],
+          "unviable": []
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "planned-absent-evidence",
+      "operation": "plannedMutantCount",
+      "setup": {},
+      "input": {
+        "evidence": "<root>/missing"
+      },
+      "expected": {
+        "value": [],
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "planned-absent-report",
+      "operation": "plannedMutantCount",
+      "setup": {},
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": [],
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "planned-torn-json",
+      "operation": "plannedMutantCount",
+      "setup": {
+        "files": {
+          "mutants.out/mutants.json": "["
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": [],
+        "files": {
+          "<root>/mutants.out/mutants.json": "["
+        },
+        "dirs": [
+          "<root>/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "planned-empty-list",
+      "operation": "plannedMutantCount",
+      "setup": {
+        "files": {
+          "mutants.out/mutants.json": "[]"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": [
+          0
+        ],
+        "files": {
+          "<root>/mutants.out/mutants.json": "[]"
+        },
+        "dirs": [
+          "<root>/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "planned-list-length",
+      "operation": "plannedMutantCount",
+      "setup": {
+        "files": {
+          "mutants.out/mutants.json": "[1, 2, 3]"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": [
+          3
+        ],
+        "files": {
+          "<root>/mutants.out/mutants.json": "[1, 2, 3]"
+        },
+        "dirs": [
+          "<root>/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "planned-object-not-list",
+      "operation": "plannedMutantCount",
+      "setup": {
+        "files": {
+          "mutants.out/mutants.json": "{\"length\": 5}"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": [],
+        "files": {
+          "<root>/mutants.out/mutants.json": "{\"length\": 5}"
+        },
+        "dirs": [
+          "<root>/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "planned-directory-is-swallowed",
+      "operation": "plannedMutantCount",
+      "setup": {
+        "dirs": [
+          "mutants.out/mutants.json"
+        ]
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": [],
+        "files": {},
+        "dirs": [
+          "<root>/mutants.out",
+          "<root>/mutants.out/mutants.json"
+        ]
+      }
+    },
+    {
+      "id": "status-caught-only",
+      "operation": "cumulativeStatus",
+      "setup": {},
+      "input": {
+        "attemptStatus": 0,
+        "names": {
+          "caught": [
+            "c"
+          ],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": 0,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "status-missed",
+      "operation": "cumulativeStatus",
+      "setup": {},
+      "input": {
+        "attemptStatus": 0,
+        "names": {
+          "caught": [],
+          "missed": [
+            "m"
+          ],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": 2,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "status-timeout-wins-over-missed",
+      "operation": "cumulativeStatus",
+      "setup": {},
+      "input": {
+        "attemptStatus": 0,
+        "names": {
+          "caught": [],
+          "missed": [
+            "m"
+          ],
+          "timeout": [
+            "t"
+          ],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": 3,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "status-finished-attempt-with-no-missed-becomes-zero",
+      "operation": "cumulativeStatus",
+      "setup": {},
+      "input": {
+        "attemptStatus": 2,
+        "names": {
+          "caught": [
+            "c"
+          ],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": 0,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "status-finished-timeout-stays-timeout",
+      "operation": "cumulativeStatus",
+      "setup": {},
+      "input": {
+        "attemptStatus": 3,
+        "names": {
+          "caught": [],
+          "missed": [
+            "m"
+          ],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": 2,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "status-finished-no-missed-becomes-zero",
+      "operation": "cumulativeStatus",
+      "setup": {},
+      "input": {
+        "attemptStatus": 3,
+        "names": {
+          "caught": [],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": 0,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "status-other-kept",
+      "operation": "cumulativeStatus",
+      "setup": {},
+      "input": {
+        "attemptStatus": 4,
+        "names": {
+          "caught": [],
+          "missed": [
+            "m"
+          ],
+          "timeout": [
+            "t"
+          ],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": 4,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "status-signal-kept",
+      "operation": "cumulativeStatus",
+      "setup": {},
+      "input": {
+        "attemptStatus": 137,
+        "names": {
+          "caught": [],
+          "missed": [
+            "m"
+          ],
+          "timeout": [
+            "t"
+          ],
+          "unviable": []
+        }
+      },
+      "expected": {
+        "value": 137,
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "compose-empty-campaign",
+      "operation": "composeReport",
+      "setup": {},
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "caught": [],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        },
+        "files": {
+          "<root>/mutants.out/caught.txt": "",
+          "<root>/mutants.out/missed.txt": "",
+          "<root>/mutants.out/outcomes.json": "{\n  \"outcomes\": [],\n  \"total_mutants\": 0,\n  \"missed\": 0,\n  \"caught\": 0,\n  \"timeout\": 0,\n  \"unviable\": 0,\n  \"success\": 0\n}\n",
+          "<root>/mutants.out/timeout.txt": "",
+          "<root>/mutants.out/unviable.txt": ""
+        },
+        "dirs": [
+          "<root>/mutants.out",
+          "<root>/mutants.out/diff",
+          "<root>/mutants.out/log"
+        ]
+      }
+    },
+    {
+      "id": "compose-single-attempt",
+      "operation": "composeReport",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/caught.txt": "a\nb\n",
+          "attempt-001/mutants.out/missed.txt": "m1\n",
+          "attempt-001/mutants.out/timeout.txt": "t1\n",
+          "attempt-001/mutants.out/unviable.txt": "u1\n",
+          "attempt-001/mutants.out/outcomes.json": "{\"status\":\"ok\",\"start_time\":\"start-1\",\"end_time\":\"end-1\",\"success\":2,\"total_mutants\":999,\"outcomes\":[{\"scenario\":{\"Mutant\":{\"name\":\"a\"}},\"summary\":\"Caught\"},{\"scenario\":{\"Baseline\":{}},\"summary\":\"Success\"}]}",
+          "attempt-001/mutants.out/log/run.log": "log1\n",
+          "attempt-001/mutants.out/diff/a.diff": "diff1\n",
+          "attempt-001/mutants.out/mutants.json": "[{\"name\":\"a\"}]\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "caught": [
+            "a",
+            "b"
+          ],
+          "missed": [
+            "m1"
+          ],
+          "timeout": [
+            "t1"
+          ],
+          "unviable": [
+            "u1"
+          ]
+        },
+        "files": {
+          "<root>/attempt-001/mutants.out/caught.txt": "a\nb\n",
+          "<root>/attempt-001/mutants.out/diff/a.diff": "diff1\n",
+          "<root>/attempt-001/mutants.out/log/run.log": "log1\n",
+          "<root>/attempt-001/mutants.out/missed.txt": "m1\n",
+          "<root>/attempt-001/mutants.out/mutants.json": "[{\"name\":\"a\"}]\n",
+          "<root>/attempt-001/mutants.out/outcomes.json": "{\"status\":\"ok\",\"start_time\":\"start-1\",\"end_time\":\"end-1\",\"success\":2,\"total_mutants\":999,\"outcomes\":[{\"scenario\":{\"Mutant\":{\"name\":\"a\"}},\"summary\":\"Caught\"},{\"scenario\":{\"Baseline\":{}},\"summary\":\"Success\"}]}",
+          "<root>/attempt-001/mutants.out/timeout.txt": "t1\n",
+          "<root>/attempt-001/mutants.out/unviable.txt": "u1\n",
+          "<root>/mutants.out/caught.txt": "a\nb\n",
+          "<root>/mutants.out/diff/a.diff": "diff1\n",
+          "<root>/mutants.out/log/run.log": "log1\n",
+          "<root>/mutants.out/missed.txt": "m1\n",
+          "<root>/mutants.out/mutants.json": "[{\"name\":\"a\"}]\n",
+          "<root>/mutants.out/outcomes.json": "{\n  \"status\": \"ok\",\n  \"start_time\": \"start-1\",\n  \"end_time\": \"end-1\",\n  \"success\": 2,\n  \"total_mutants\": 7,\n  \"outcomes\": [\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"a\"\n        }\n      },\n      \"summary\": \"Caught\"\n    },\n    {\n      \"scenario\": {\n        \"Baseline\": {}\n      },\n      \"summary\": \"Success\"\n    }\n  ],\n  \"missed\": 1,\n  \"caught\": 2,\n  \"timeout\": 1,\n  \"unviable\": 1\n}\n",
+          "<root>/mutants.out/timeout.txt": "t1\n",
+          "<root>/mutants.out/unviable.txt": "u1\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/attempt-001/mutants.out/diff",
+          "<root>/attempt-001/mutants.out/log",
+          "<root>/mutants.out",
+          "<root>/mutants.out/diff",
+          "<root>/mutants.out/log"
+        ]
+      }
+    },
+    {
+      "id": "compose-multiple-attempts-torn-and-stale",
+      "operation": "composeReport",
+      "setup": {
+        "files": {
+          "mutants.out/old.txt": "stale\n",
+          "attempt-001/mutants.out/caught.txt": "a\nb\n",
+          "attempt-001/mutants.out/missed.txt": "m\n",
+          "attempt-001/mutants.out/outcomes.json": "{\"outcomes\": [",
+          "attempt-001/mutants.out/log/run.log": "old\n",
+          "attempt-002/mutants.out/caught.txt": "b\nc\n",
+          "attempt-002/mutants.out/timeout.txt": "t\n",
+          "attempt-002/mutants.out/outcomes.json": "{\"start_time\":\"s2\",\"end_time\":\"e2\",\"success\":1.5,\"outcomes\":[{\"scenario\":{\"Mutant\":{\"name\":\"b\"}},\"summary\":\"Caught\"},{\"scenario\":{\"Mutant\":{\"name\":\"c\"}},\"summary\":\"Timeout\"}]}",
+          "attempt-002/mutants.out/log/run.log": "new\n",
+          "attempt-002/mutants.out/log/extra.log": "extra\n",
+          "attempt-002/mutants.out/diff/b.diff": "diff-b\n",
+          "attempt-002/mutants.out/mutants.json": "[{\"name\":\"first-present\"}]\n",
+          "attempt-003/mutants.out/unviable.txt": "u\n",
+          "attempt-003/mutants.out/outcomes.json": "[]",
+          "attempt-003/mutants.out/mutants.json": "[{\"name\":\"later\"}]\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "caught": [
+            "a",
+            "b",
+            "c"
+          ],
+          "missed": [
+            "m"
+          ],
+          "timeout": [
+            "t"
+          ],
+          "unviable": [
+            "u"
+          ]
+        },
+        "files": {
+          "<root>/attempt-001/mutants.out/caught.txt": "a\nb\n",
+          "<root>/attempt-001/mutants.out/log/run.log": "old\n",
+          "<root>/attempt-001/mutants.out/missed.txt": "m\n",
+          "<root>/attempt-001/mutants.out/outcomes.json": "{\"outcomes\": [",
+          "<root>/attempt-002/mutants.out/caught.txt": "b\nc\n",
+          "<root>/attempt-002/mutants.out/diff/b.diff": "diff-b\n",
+          "<root>/attempt-002/mutants.out/log/extra.log": "extra\n",
+          "<root>/attempt-002/mutants.out/log/run.log": "new\n",
+          "<root>/attempt-002/mutants.out/mutants.json": "[{\"name\":\"first-present\"}]\n",
+          "<root>/attempt-002/mutants.out/outcomes.json": "{\"start_time\":\"s2\",\"end_time\":\"e2\",\"success\":1.5,\"outcomes\":[{\"scenario\":{\"Mutant\":{\"name\":\"b\"}},\"summary\":\"Caught\"},{\"scenario\":{\"Mutant\":{\"name\":\"c\"}},\"summary\":\"Timeout\"}]}",
+          "<root>/attempt-002/mutants.out/timeout.txt": "t\n",
+          "<root>/attempt-003/mutants.out/mutants.json": "[{\"name\":\"later\"}]\n",
+          "<root>/attempt-003/mutants.out/outcomes.json": "[]",
+          "<root>/attempt-003/mutants.out/unviable.txt": "u\n",
+          "<root>/mutants.out/caught.txt": "a\nb\nc\n",
+          "<root>/mutants.out/diff/b.diff": "diff-b\n",
+          "<root>/mutants.out/log/extra.log": "extra\n",
+          "<root>/mutants.out/log/run.log": "new\n",
+          "<root>/mutants.out/missed.txt": "m\n",
+          "<root>/mutants.out/mutants.json": "[{\"name\":\"first-present\"}]\n",
+          "<root>/mutants.out/old.txt": "stale\n",
+          "<root>/mutants.out/outcomes.json": "{\n  \"start_time\": \"s2\",\n  \"end_time\": \"e2\",\n  \"success\": 1.5,\n  \"outcomes\": [\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"b\"\n        }\n      },\n      \"summary\": \"Caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"c\"\n        }\n      },\n      \"summary\": \"Timeout\"\n    }\n  ],\n  \"total_mutants\": 7.5,\n  \"missed\": 1,\n  \"caught\": 3,\n  \"timeout\": 1,\n  \"unviable\": 1\n}\n",
+          "<root>/mutants.out/timeout.txt": "t\n",
+          "<root>/mutants.out/unviable.txt": "u\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/attempt-001/mutants.out/log",
+          "<root>/attempt-002",
+          "<root>/attempt-002/mutants.out",
+          "<root>/attempt-002/mutants.out/diff",
+          "<root>/attempt-002/mutants.out/log",
+          "<root>/attempt-003",
+          "<root>/attempt-003/mutants.out",
+          "<root>/mutants.out",
+          "<root>/mutants.out/diff",
+          "<root>/mutants.out/log"
+        ]
+      }
+    },
+    {
+      "id": "compose-earlier-pass-two-pass",
+      "operation": "composeReport",
+      "setup": {
+        "files": {
+          "pass-1/campaign.json": "{\"passes\":2}\n",
+          "pass-1/attempt-001/mutants.out/caught.txt": "c1\n",
+          "pass-1/attempt-001/mutants.out/missed.txt": "m1\n",
+          "pass-1/attempt-001/mutants.out/timeout.txt": "t1\n",
+          "pass-1/attempt-001/mutants.out/unviable.txt": "u1\n",
+          "pass-1/attempt-001/mutants.out/outcomes.json": "{\"start_time\":\"earlier-start\",\"end_time\":\"earlier-end\",\"success\":1,\"outcomes\":[{\"scenario\":{\"Mutant\":{\"name\":\"c1\"}},\"summary\":\"Caught\"},{\"scenario\":{\"Baseline\":{}},\"summary\":\"Success\"},{\"scenario\":{\"Mutant\":{\"name\":\"m1\"}},\"summary\":\"Missed\"}]}",
+          "pass-1/attempt-001/mutants.out/log/pass.log": "old\n",
+          "pass-1/attempt-001/mutants.out/diff/p.diff": "old-diff\n",
+          "pass-1/attempt-001/mutants.out/mutants.json": "[{\"name\":\"earlier\"}]\n",
+          "attempt-001/mutants.out/caught.txt": "m1\n",
+          "attempt-001/mutants.out/missed.txt": "m2\n",
+          "attempt-001/mutants.out/outcomes.json": "{\"start_time\":\"own-start\",\"end_time\":\"own-end\",\"success\":2,\"outcomes\":[{\"scenario\":{\"Mutant\":{\"name\":\"m1\"}},\"summary\":\"Caught\"},{\"scenario\":{\"Mutant\":{\"name\":\"m2\"}},\"summary\":\"Missed\"}]}",
+          "attempt-001/mutants.out/log/pass.log": "new\n",
+          "attempt-001/mutants.out/diff/p.diff": "new-diff\n",
+          "attempt-001/mutants.out/log/extra.log": "extra\n",
+          "attempt-001/mutants.out/mutants.json": "[{\"name\":\"own\"}]\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>",
+        "earlier": "<root>/pass-1"
+      },
+      "expected": {
+        "value": {
+          "caught": [
+            "c1",
+            "m1"
+          ],
+          "missed": [
+            "m2"
+          ],
+          "timeout": [
+            "t1"
+          ],
+          "unviable": [
+            "u1"
+          ]
+        },
+        "files": {
+          "<root>/attempt-001/mutants.out/caught.txt": "m1\n",
+          "<root>/attempt-001/mutants.out/diff/p.diff": "new-diff\n",
+          "<root>/attempt-001/mutants.out/log/extra.log": "extra\n",
+          "<root>/attempt-001/mutants.out/log/pass.log": "new\n",
+          "<root>/attempt-001/mutants.out/missed.txt": "m2\n",
+          "<root>/attempt-001/mutants.out/mutants.json": "[{\"name\":\"own\"}]\n",
+          "<root>/attempt-001/mutants.out/outcomes.json": "{\"start_time\":\"own-start\",\"end_time\":\"own-end\",\"success\":2,\"outcomes\":[{\"scenario\":{\"Mutant\":{\"name\":\"m1\"}},\"summary\":\"Caught\"},{\"scenario\":{\"Mutant\":{\"name\":\"m2\"}},\"summary\":\"Missed\"}]}",
+          "<root>/mutants.out/caught.txt": "c1\nm1\n",
+          "<root>/mutants.out/diff/p.diff": "new-diff\n",
+          "<root>/mutants.out/log/extra.log": "extra\n",
+          "<root>/mutants.out/log/pass.log": "new\n",
+          "<root>/mutants.out/missed.txt": "m2\n",
+          "<root>/mutants.out/mutants.json": "[{\"name\":\"earlier\"}]\n",
+          "<root>/mutants.out/outcomes.json": "{\n  \"start_time\": \"earlier-start\",\n  \"end_time\": \"own-end\",\n  \"success\": 3,\n  \"outcomes\": [\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"c1\"\n        }\n      },\n      \"summary\": \"Caught\"\n    },\n    {\n      \"scenario\": {\n        \"Baseline\": {}\n      },\n      \"summary\": \"Success\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"m1\"\n        }\n      },\n      \"summary\": \"Caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"m2\"\n        }\n      },\n      \"summary\": \"Missed\"\n    }\n  ],\n  \"total_mutants\": 8,\n  \"missed\": 1,\n  \"caught\": 2,\n  \"timeout\": 1,\n  \"unviable\": 1\n}\n",
+          "<root>/mutants.out/timeout.txt": "t1\n",
+          "<root>/mutants.out/unviable.txt": "u1\n",
+          "<root>/pass-1/attempt-001/mutants.out/caught.txt": "c1\n",
+          "<root>/pass-1/attempt-001/mutants.out/diff/p.diff": "old-diff\n",
+          "<root>/pass-1/attempt-001/mutants.out/log/pass.log": "old\n",
+          "<root>/pass-1/attempt-001/mutants.out/missed.txt": "m1\n",
+          "<root>/pass-1/attempt-001/mutants.out/mutants.json": "[{\"name\":\"earlier\"}]\n",
+          "<root>/pass-1/attempt-001/mutants.out/outcomes.json": "{\"start_time\":\"earlier-start\",\"end_time\":\"earlier-end\",\"success\":1,\"outcomes\":[{\"scenario\":{\"Mutant\":{\"name\":\"c1\"}},\"summary\":\"Caught\"},{\"scenario\":{\"Baseline\":{}},\"summary\":\"Success\"},{\"scenario\":{\"Mutant\":{\"name\":\"m1\"}},\"summary\":\"Missed\"}]}",
+          "<root>/pass-1/attempt-001/mutants.out/timeout.txt": "t1\n",
+          "<root>/pass-1/attempt-001/mutants.out/unviable.txt": "u1\n",
+          "<root>/pass-1/campaign.json": "{\"passes\":2}\n"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/attempt-001/mutants.out/diff",
+          "<root>/attempt-001/mutants.out/log",
+          "<root>/mutants.out",
+          "<root>/mutants.out/diff",
+          "<root>/mutants.out/log",
+          "<root>/pass-1",
+          "<root>/pass-1/attempt-001",
+          "<root>/pass-1/attempt-001/mutants.out",
+          "<root>/pass-1/attempt-001/mutants.out/diff",
+          "<root>/pass-1/attempt-001/mutants.out/log"
+        ]
+      }
+    },
+    {
+      "id": "compose-keeps-last-object-key-order-and-overrides",
+      "operation": "composeReport",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/caught.txt": "a\n",
+          "attempt-001/mutants.out/outcomes.json": "{\"z\":1,\"outcomes\":\"old\",\"caught\":42,\"total_mutants\":7,\"end_time\":\"end-x\",\"start_time\":\"start-x\",\"a\":2}"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "caught": [
+            "a"
+          ],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        },
+        "files": {
+          "<root>/attempt-001/mutants.out/caught.txt": "a\n",
+          "<root>/attempt-001/mutants.out/outcomes.json": "{\"z\":1,\"outcomes\":\"old\",\"caught\":42,\"total_mutants\":7,\"end_time\":\"end-x\",\"start_time\":\"start-x\",\"a\":2}",
+          "<root>/mutants.out/caught.txt": "a\n",
+          "<root>/mutants.out/missed.txt": "",
+          "<root>/mutants.out/outcomes.json": "{\n  \"z\": 1,\n  \"outcomes\": [],\n  \"caught\": 1,\n  \"total_mutants\": 1,\n  \"end_time\": \"end-x\",\n  \"start_time\": \"start-x\",\n  \"a\": 2,\n  \"missed\": 0,\n  \"timeout\": 0,\n  \"unviable\": 0,\n  \"success\": 0\n}\n",
+          "<root>/mutants.out/timeout.txt": "",
+          "<root>/mutants.out/unviable.txt": ""
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/mutants.out",
+          "<root>/mutants.out/diff",
+          "<root>/mutants.out/log"
+        ]
+      }
+    },
+    {
+      "id": "compose-omits-undefined-times",
+      "operation": "composeReport",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/outcomes.json": "{\"start_time\":\"only-start\",\"end_time\":\"first-end\",\"success\":1}",
+          "attempt-002/mutants.out/outcomes.json": "{\"success\":2}"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "caught": [],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        },
+        "files": {
+          "<root>/attempt-001/mutants.out/outcomes.json": "{\"start_time\":\"only-start\",\"end_time\":\"first-end\",\"success\":1}",
+          "<root>/attempt-002/mutants.out/outcomes.json": "{\"success\":2}",
+          "<root>/mutants.out/caught.txt": "",
+          "<root>/mutants.out/missed.txt": "",
+          "<root>/mutants.out/outcomes.json": "{\n  \"success\": 3,\n  \"outcomes\": [],\n  \"total_mutants\": 3,\n  \"missed\": 0,\n  \"caught\": 0,\n  \"timeout\": 0,\n  \"unviable\": 0,\n  \"start_time\": \"only-start\"\n}\n",
+          "<root>/mutants.out/timeout.txt": "",
+          "<root>/mutants.out/unviable.txt": ""
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/attempt-002",
+          "<root>/attempt-002/mutants.out",
+          "<root>/mutants.out",
+          "<root>/mutants.out/diff",
+          "<root>/mutants.out/log"
+        ]
+      }
+    },
+    {
+      "id": "compose-filters-earlier-entries-by-rescored-name",
+      "operation": "composeReport",
+      "setup": {
+        "files": {
+          "pass-1/attempt-001/mutants.out/caught.txt": "c1\n",
+          "pass-1/attempt-001/mutants.out/missed.txt": "m1\n",
+          "pass-1/attempt-001/mutants.out/outcomes.json": "{\"outcomes\":[null,\"text\",{\"scenario\":{\"Baseline\":{}},\"summary\":\"Success\"},{\"scenario\":{\"Mutant\":{}},\"summary\":\"Malformed\"},{\"scenario\":{\"Mutant\":{\"name\":\"c1\"}},\"summary\":\"Caught\"},{\"scenario\":{\"Mutant\":{\"name\":\"m1\"}},\"summary\":\"Missed\"}]}",
+          "attempt-001/mutants.out/caught.txt": "m1\n",
+          "attempt-001/mutants.out/missed.txt": "m2\n",
+          "attempt-001/mutants.out/outcomes.json": "{\"outcomes\":[{\"scenario\":{\"Mutant\":{\"name\":\"m1\"}},\"summary\":\"Caught\"},{\"scenario\":{\"Mutant\":{\"name\":\"m2\"}},\"summary\":\"Missed\"}]}"
+        }
+      },
+      "input": {
+        "evidence": "<root>",
+        "earlier": "<root>/pass-1"
+      },
+      "expected": {
+        "value": {
+          "caught": [
+            "c1",
+            "m1"
+          ],
+          "missed": [
+            "m2"
+          ],
+          "timeout": [],
+          "unviable": []
+        },
+        "files": {
+          "<root>/attempt-001/mutants.out/caught.txt": "m1\n",
+          "<root>/attempt-001/mutants.out/missed.txt": "m2\n",
+          "<root>/attempt-001/mutants.out/outcomes.json": "{\"outcomes\":[{\"scenario\":{\"Mutant\":{\"name\":\"m1\"}},\"summary\":\"Caught\"},{\"scenario\":{\"Mutant\":{\"name\":\"m2\"}},\"summary\":\"Missed\"}]}",
+          "<root>/mutants.out/caught.txt": "c1\nm1\n",
+          "<root>/mutants.out/missed.txt": "m2\n",
+          "<root>/mutants.out/outcomes.json": "{\n  \"outcomes\": [\n    null,\n    \"text\",\n    {\n      \"scenario\": {\n        \"Baseline\": {}\n      },\n      \"summary\": \"Success\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {}\n      },\n      \"summary\": \"Malformed\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"c1\"\n        }\n      },\n      \"summary\": \"Caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"m1\"\n        }\n      },\n      \"summary\": \"Caught\"\n    },\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"m2\"\n        }\n      },\n      \"summary\": \"Missed\"\n    }\n  ],\n  \"total_mutants\": 3,\n  \"missed\": 1,\n  \"caught\": 2,\n  \"timeout\": 0,\n  \"unviable\": 0,\n  \"success\": 0\n}\n",
+          "<root>/mutants.out/timeout.txt": "",
+          "<root>/mutants.out/unviable.txt": "",
+          "<root>/pass-1/attempt-001/mutants.out/caught.txt": "c1\n",
+          "<root>/pass-1/attempt-001/mutants.out/missed.txt": "m1\n",
+          "<root>/pass-1/attempt-001/mutants.out/outcomes.json": "{\"outcomes\":[null,\"text\",{\"scenario\":{\"Baseline\":{}},\"summary\":\"Success\"},{\"scenario\":{\"Mutant\":{}},\"summary\":\"Malformed\"},{\"scenario\":{\"Mutant\":{\"name\":\"c1\"}},\"summary\":\"Caught\"},{\"scenario\":{\"Mutant\":{\"name\":\"m1\"}},\"summary\":\"Missed\"}]}"
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/mutants.out",
+          "<root>/mutants.out/diff",
+          "<root>/mutants.out/log",
+          "<root>/pass-1",
+          "<root>/pass-1/attempt-001",
+          "<root>/pass-1/attempt-001/mutants.out"
+        ]
+      }
+    },
+    {
+      "id": "compose-rejects-absent-earlier",
+      "operation": "composeReport",
+      "setup": {},
+      "input": {
+        "evidence": "<root>",
+        "earlier": "<root>/missing"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        },
+        "files": {},
+        "dirs": []
+      }
+    },
+    {
+      "id": "compose-rejects-stale-attempt-file",
+      "operation": "composeReport",
+      "setup": {
+        "files": {
+          "attempt-001": "stale\n"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOTDIR",
+          "message": "<system error message>"
+        },
+        "files": {
+          "<root>/attempt-001": "stale\n"
+        },
+        "dirs": []
+      }
+    }
+  ]
+}
