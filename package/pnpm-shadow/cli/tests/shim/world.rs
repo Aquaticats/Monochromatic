@@ -575,3 +575,89 @@ pub(crate) fn expected_version_line(world: &World) -> String {
         world.fake_directory.join("pnpm").display()
     );
 }
+
+/// What:
+/// `const LIMITED_RUN_SECONDS: &str = "10";` is how long one timed run of the built shadow may take before
+/// `timeout` stops it.
+/// Why:
+/// The defect under test made the shadow wait forever on a named pipe,
+/// so the test needs a bound of its own to turn the hang into a failure.
+const LIMITED_RUN_SECONDS: &str = "10";
+
+/// What:
+/// `const TIMEOUT_PROGRAM: &str = "/usr/bin/timeout";` is the absolute path of the program that bounds a run.
+/// Why:
+/// The child receives a `PATH` holding only the fixture's folders,
+/// so a bare name could not find `timeout` even when it is installed.
+const TIMEOUT_PROGRAM: &str = "/usr/bin/timeout";
+
+/// What:
+/// `fn write_a_named_pipe(path: &Path)` makes a named pipe at `path` with the system's `mkfifo`.
+/// Why:
+/// A named pipe is the special file whose open for reading waits for a writer,
+/// which is the state the advisory read must not wait on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writeANamedPipe = (path: string): void => { spawnSync('mkfifo', [path]); };
+/// ```
+pub(crate) fn write_a_named_pipe(path: &Path) {
+    // What: `Command::new("mkfifo")` starts the system tool, `.arg(path)` names the entry it makes, and `.status()`
+    //       waits for it to finish.
+    // Why: The fixture needs a real named pipe, and no standard-library call creates one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = spawnSync('mkfifo', [path]).status;
+    // ```
+    let status: std::process::ExitStatus = Command::new("mkfifo")
+        .arg(path)
+        .status()
+        .expect("run mkfifo");
+    assert!(status.success(), "mkfifo refused the path");
+}
+
+/// What:
+/// `fn run_shadow_limited` starts the built shadow under `timeout` with the world's own environment and status.
+/// Why:
+/// The same run that normally passes through `run_shadow` would hang the test process when the scan blocks on a
+/// named pipe, so this arm bounds the start and hands back what it wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runShadowLimited = (world: World, path: string, args: string[], fakeExit: number): Output =>
+///   spawnSync('/usr/bin/timeout', ['--kill-after=2s', '10', join(world.shadowDirectory, 'pnpm'), ...args], { cwd: world.workspace, env: { PATH: path, HOME: world.home, XDG_RUNTIME_DIR: world.runtime, FAKE_PNPM_EXIT: String(fakeExit) } });
+/// ```
+pub(crate) fn run_shadow_limited(
+    world: &World,
+    path: &str,
+    arguments: &[&str],
+    fake_exit: i32,
+) -> Output {
+    // What: `Command::new(TIMEOUT_PROGRAM)` builds a start of `timeout`, which bounds the shadow's whole life.
+    // Why: A blocked advisory read would otherwise hold the test suite forever.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = spawn('/usr/bin/timeout', ['--kill-after=2s', '10', join(world.shadowDirectory, 'pnpm'), ...arguments]);
+    // ```
+    let mut command: Command = Command::new(TIMEOUT_PROGRAM);
+    command.arg("--kill-after=2s");
+    command.arg(LIMITED_RUN_SECONDS);
+    command.arg(world.shadow_directory.join("pnpm"));
+    command.args(arguments);
+    command.current_dir(&world.workspace);
+    command.env_clear();
+    command.env("PATH", path);
+    command.env("HOME", &world.home);
+    command.env("XDG_RUNTIME_DIR", &world.runtime);
+    command.env(EXIT_VARIABLE, fake_exit.to_string());
+    // What: `.output()` starts the bounded command and collects its streams and status.
+    // Why: The caller reads whether pnpm ran and what the shadow printed before it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return command.output();
+    // ```
+    return command.output().expect("start the shadow under timeout");
+}
