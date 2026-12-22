@@ -129,8 +129,13 @@ async function hasPackageManifest(directory: string,): Promise<boolean> {
  @returns nearest package folder
 
  @throws RecordingEnvironmentError when no package manifest is found
+
+ @example
+ ```ts
+ const packageDirectory = await packageDirectoryOf('package/demo/cli/dist/final/node/cli.mjs');
+ ```
  */
-async function packageDirectoryOf(cliExecutablePath: string,): Promise<string> {
+export async function packageDirectoryOf(cliExecutablePath: string,): Promise<string> {
   /**
    Folder being searched, starting beside the built entry.
    */
@@ -331,14 +336,14 @@ async function installedPackageOrSkip(entry: {
 
  @param cliExecutablePath - host path of the built CLI entry
 
- @param binDirectory - staged input bin folder beside the command
+ @param entryDirectory - staged folder that holds the entry
  */
 async function stageSiblingModules({
   cliExecutablePath,
-  binDirectory,
+  entryDirectory,
 }: {
   readonly cliExecutablePath: string;
-  readonly binDirectory: string;
+  readonly entryDirectory: string;
 },): Promise<void> {
   /**
    Folder holding the built entry and its split chunks.
@@ -373,7 +378,7 @@ async function stageSiblingModules({
         fileName,
       ),
       join(
-        binDirectory,
+        entryDirectory,
         fileName,
       ),
     );
@@ -387,7 +392,10 @@ async function stageSiblingModules({
 
  @param cliExecutablePath - host path of the built CLI entry
 
- @param binDirectory - staged input bin folder that receives sibling modules and node_modules
+ @param binDirectory - staged folder that receives node_modules
+
+ @param entryDirectory - staged folder of the entry, which receives its sibling
+   modules; the bin folder unless the entry lies deeper
 
  @throws RecordingEnvironmentError when an imported package is missing or a
    package name resolves to two different installed folders
@@ -400,13 +408,15 @@ async function stageSiblingModules({
 export async function stageCliDependencies({
   cliExecutablePath,
   binDirectory,
+  entryDirectory = binDirectory,
 }: {
   readonly cliExecutablePath: string;
   readonly binDirectory: string;
+  readonly entryDirectory?: string;
 },): Promise<void> {
   await stageSiblingModules({
     cliExecutablePath,
-    binDirectory,
+    entryDirectory,
   },);
   /**
    Folder of the built CLI's own package manifest.

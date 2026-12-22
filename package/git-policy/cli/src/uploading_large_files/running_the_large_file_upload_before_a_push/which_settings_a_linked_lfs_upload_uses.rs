@@ -6,6 +6,8 @@
 //!  in that order.
 //!  A branch switch in the main checkout can change all of those between children.
 //!  Give every child the same private file or keep the original checkout.
+//!  A security profile can let this program read the private file and refuse it to Git,
+//!  so Git reads it once before any upload depends on it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -100,6 +102,33 @@ fn pin(mut git: PushGit, bytes: &[u8]) -> Option<UploadCheckout> {
     return Some(UploadCheckout { git, _directory: directory, _claim: claim });
 }
 
+/// Ask for the private file the way Git LFS does.
+/// Git LFS goes on without the settings when this read fails,
+/// and then uploads to an address it made up from the remote's name.
+/// The answers this program gives without starting Git leave out `--file`,
+/// so a real Git child always does the reading.
+/// Only the names come back,
+/// because a value can hold a password.
+fn private_file_query(checkout: &UploadCheckout) -> Vec<OsString> {
+    let mut query: Vec<OsString> =
+        ["config", "--includes", "--name-only", "--null", "--list", "--file"].into_iter().map(OsString::from).collect();
+    query.push(checkout._directory.path().join(SETTINGS).into_os_string());
+    return query;
+}
+
+/// Settings may be empty,
+/// so only the exit code says whether Git read them.
+fn git_read_it(answer: &QueryOutput) -> bool {
+    return answer.code == Some(0);
+}
+
+/// Dropping a refused copy removes its folder,
+/// and the upload stays in the linked checkout.
+fn keep_if_git_reads_it(checkout: UploadCheckout) -> Option<UploadCheckout> {
+    let answer = run_query(&checkout.git, &private_file_query(&checkout)).ok()?;
+    return git_read_it(&answer).then_some(checkout);
+}
+
 /// Prepare a checkout only when a child will run and the Git transport can already move.
 pub(super) fn pin_upload(
     linked: &PushGit,
@@ -108,14 +137,14 @@ pub(super) fn pin_upload(
 ) -> Option<UploadCheckout> {
     let stable = candidate?;
     match working_file(location?)? {
-        WorkingFile::Present(bytes) => return pin(stable.clone(), &bytes),
+        WorkingFile::Present(bytes) => return keep_if_git_reads_it(pin(stable.clone(), &bytes)?),
         WorkingFile::Missing => {
             if !absent(&run_query(linked, &index_query()).ok()?)
                 || !absent(&run_query(linked, &head_query()).ok()?)
             {
                 return None;
             }
-            return pin(stable.clone(), &[]);
+            return keep_if_git_reads_it(pin(stable.clone(), &[])?);
         }
     }
 }
@@ -143,5 +172,19 @@ pub(super) async fn pin_upload_awaiting(
             Vec::new()
         }
     };
-    return run_blocking_job_within_the_budget(move || return pin(stable, &bytes)).await.ok()?;
+    let checkout = run_blocking_job_within_the_budget(move || return pin(stable, &bytes)).await.ok()??;
+    let query = private_file_query(&checkout);
+    if run_query_awaiting(&checkout.git, &query).await.is_ok_and(|answer| return git_read_it(&answer)) {
+        return Some(checkout);
+    }
+    // Removing the refused copy touches the disk,
+    // so it leaves the runtime's threads too.
+    // A failed removal is left to the sweep of abandoned scratch folders.
+    run_blocking_job_within_the_budget(move || drop(checkout)).await.ok()?;
+    return None;
 }
+
+/// Verify both the ordinary and asynchronous upload choices through Git.
+#[cfg(test)]
+#[path = "which_settings_a_linked_lfs_upload_uses_tests.rs"]
+mod tests;

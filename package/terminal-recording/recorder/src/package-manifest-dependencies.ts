@@ -93,21 +93,16 @@ const RUNTIME_DEPENDENCY_TABLES = [
 ] as const;
 
 /**
- Reads runtime dependencies of an installed package, keeping track of which
- table each came from so an absent optional dependency does not fail staging.
+ Reads an installed package's manifest object.
 
  @param packageDirectory - installed package folder
 
- @returns dependencies from `dependencies` and `optionalDependencies`
+ @returns parsed manifest object
 
- @example
- ```ts
- const dependencies = await runtimeDependencies(packageDirectory);
- ```
+ @throws RecordingEnvironmentError when the manifest cannot be read, is not
+   JSON or is not an object
  */
-export async function runtimeDependencies(
-  packageDirectory: string,
-): Promise<readonly RuntimeDependency[]> {
+async function packageManifestOf(packageDirectory: string,): Promise<Record<string, unknown>> {
   /**
    Manifest text of the installed package.
    */
@@ -124,6 +119,60 @@ export async function runtimeDependencies(
       `package.json of ${packageDirectory} is not an object`,
     );
   }
+  return manifest;
+}
+
+/**
+ Reads an installed package's name from its manifest.
+
+ @param packageDirectory - installed package folder
+
+ @returns package name from the manifest
+
+ @throws RecordingEnvironmentError when the manifest has no non-empty name
+
+ @example
+ ```ts
+ const name = await packageNameOf(packageDirectory);
+ ```
+ */
+export async function packageNameOf(packageDirectory: string,): Promise<string> {
+  /**
+   Parsed manifest of the installed package.
+   */
+  const manifest = await packageManifestOf(packageDirectory,);
+  /**
+   Raw package name field from the manifest.
+   */
+  const { name, } = manifest;
+  if (((typeof name) !== 'string') || (name.length === 0)) {
+    throw new RecordingEnvironmentError(
+      `package.json of ${packageDirectory} has no package name`,
+    );
+  }
+  return name;
+}
+
+/**
+ Reads runtime dependencies of an installed package, keeping track of which
+ table each came from so an absent optional dependency does not fail staging.
+
+ @param packageDirectory - installed package folder
+
+ @returns dependencies from `dependencies` and `optionalDependencies`
+
+ @example
+ ```ts
+ const dependencies = await runtimeDependencies(packageDirectory);
+ ```
+ */
+export async function runtimeDependencies(
+  packageDirectory: string,
+): Promise<readonly RuntimeDependency[]> {
+  /**
+   Parsed manifest object before checking fields.
+   */
+  const manifest = await packageManifestOf(packageDirectory,);
   /**
    Dependencies collected from both tables, each name once in first-seen order.
    */
