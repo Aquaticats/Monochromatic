@@ -1,0 +1,6 @@
+//! The controls of the file beside this one, whose module this sidecar reaches inside.
+
+/// What the module inside the subject holds.
+pub fn reaches() -> u8 {
+    return super::inside::THING;
+}

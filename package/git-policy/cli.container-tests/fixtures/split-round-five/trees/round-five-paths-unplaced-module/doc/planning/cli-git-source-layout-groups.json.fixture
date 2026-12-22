@@ -1,0 +1,22 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "first_module": [
+        "first-library",
+        "reading_a_library",
+        "first_module"
+      ],
+      "leaning": [
+        "first-library",
+        "reading_a_library",
+        "leaning"
+      ],
+      "reaching_unplaced": [
+        "first-library",
+        "reading_a_library",
+        "reaching_unplaced"
+      ]
+    },
+    "folder_placement": {}
+  }
+}

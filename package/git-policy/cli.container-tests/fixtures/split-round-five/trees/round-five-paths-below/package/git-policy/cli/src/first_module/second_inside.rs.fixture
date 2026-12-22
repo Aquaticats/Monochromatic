@@ -1,0 +1,4 @@
+//! A module the plan places in the second library.
+
+/// A name the first library must not reach.
+pub const THING: u8 = 1;

@@ -1,0 +1,8 @@
+{
+  "native/lock/holder_scan_evidence.rs": {
+    "crate": "a-lifted-library",
+    "folder": "which_programs_are_running",
+    "file": "holder_scan_evidence",
+    "why": "The fixture decides this row, and no case reads the sentence."
+  }
+}

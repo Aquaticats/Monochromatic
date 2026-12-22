@@ -1,0 +1,8 @@
+{
+  "native/policy/old_name.rs": {
+    "crate": "cli",
+    "folder": "the_built_in",
+    "file": "new_name",
+    "why": "The fixture decides this row, and no case reads the sentence."
+  }
+}

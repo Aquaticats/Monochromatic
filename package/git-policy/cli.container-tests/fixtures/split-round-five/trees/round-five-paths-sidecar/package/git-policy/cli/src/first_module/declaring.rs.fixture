@@ -1,0 +1,6 @@
+//! A file of the first library that declares a module inside it and the controls beside it.
+
+pub mod inside;
+
+#[path = "controls_of_declaring_tests.rs"]
+mod tests;

@@ -1,0 +1,21 @@
+{
+  "name": "round-three-program-and-package-loops",
+  "request": {
+    "operation": "roundThree",
+    "base": "layout-two-packages",
+    "hasOverlay": true
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 3,
+      "round": "split-loop-breaks",
+      "done": false,
+      "read": {
+        "count": 2,
+        "noun": "file"
+      },
+      "reason": "1 file loops are still tolerated in package/git-policy/cli/layout-allow-list/file-rule.txt, of its 1 entries; the file-loop allow lists of 1 lifted packages were read too: package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt, holding 4 entries, 4 of them file loops: disposable-test-folders: file-uses src/one_module shared -> one_module, disposable-test-folders: file-uses src/two_module shared -> two_module, disposable-test-folders: file-uses src/three_module shared -> three_module, ...; no file-loop allow list stands for parallel-work-within-a-budget at package/parallel-work-within-a-budget/core-rust/layout-allow-list/file-rule.txt; it does not read the index-item entries of the same lists, which no step of the plan names"
+    }
+  }
+}

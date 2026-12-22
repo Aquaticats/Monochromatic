@@ -1,0 +1,4 @@
+//! A module of the program that stands inside a module of a library.
+
+/// A name the library file above it must not reach.
+pub const ITEM: u8 = 1;

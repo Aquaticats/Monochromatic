@@ -1,0 +1,6 @@
+//! A file of the first library whose one statement names two items of the program from the crate root.
+
+use crate::one_module::{
+    ONE,
+    TWO,
+};

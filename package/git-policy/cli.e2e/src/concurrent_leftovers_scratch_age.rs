@@ -414,7 +414,7 @@ pub async fn age_abandoned_scratch_trees_at(
 /// const found = await Promise.all(scratchRootsIn(commonDir).map(namesInScratchRoot));
 /// return found.flat().filter(isCommitScratchTree);
 /// ```
-fn scratch_trees_in(common_dir: &Path) -> Result<Vec<String>, String> {
+pub(crate) fn scratch_trees_in(common_dir: &Path) -> Result<Vec<String>, String> {
     // What: Collect entry names from both roots in reference order.
     // Why: The returned surviving names follow the same root order as TypeScript.
     //

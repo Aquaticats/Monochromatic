@@ -33,9 +33,10 @@
 //! export const start = (path: string) => { void (async () => { ... })(); };
 //! ```
 
-/// One step of blocking work,
-/// off the runtime's threads.
-use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::run_blocking_job;
+/// Queue a released tree before starting its blocking job.
+/// Otherwise a batch that fills the removal threads leaves the rest to a later sweep.
+/// The slow-work lane keeps a place for commands when the budget permits.
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_a_slow_job_within_the_budget;
 /// The service's own runtime,
 /// which runs the removal beside the landing loop.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::spawn_on_runtime;
@@ -105,7 +106,7 @@ pub fn start(path: PathBuf) {
 async fn remove(path: PathBuf) {
     let named: String = path.display().to_string();
     let outcome: Result<Removal, monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError> =
-        run_blocking_job(move || {
+        run_a_slow_job_within_the_budget(move || {
             return remove_within(path.as_path(), SCRATCH_REMOVAL_CEILING);
         })
         .await;

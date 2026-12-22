@@ -1,0 +1,18 @@
+{
+  "name": "round-five-manifest-shared-spans-lines",
+  "operation": "roundFive",
+  "sourceTest": "package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-reads-a-lifted-librarys-manifest.unit.test.ts::round 5 does not read done when the shared entry a `workspace = true` key points at is spread over several lines",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 5,
+      "round": "split-libraries-stand-alone",
+      "done": false,
+      "read": {
+        "count": 1,
+        "noun": "library files"
+      },
+      "reason": "0 paths in library files (crate::0, super::0, self::0, a crate name::0), of which 0 are entries of a brace list: 0 name the program (crate::0, super::0, self::0, a crate name::0), 0 name a library the order puts below their own (crate::0, super::0, self::0, a crate name::0), and 1 cannot be placed (crate::0, super::0, self::0, a crate name::0, a manifest entry::1); 0 name a library the order puts above their own, which the plan lets a library use (crate::0, super::0, self::0, a crate name::0), and 0 name the file's own crate, which is not counted (crate::0, super::0, self::0, a crate name::0); the reading looked in package/git-policy/cli/src or in a lifted library's package under package/<job>/core-rust/src; first: package/first-library/core-rust/Cargo.toml: [dependencies] program; it does not read whether a lifted package builds without the program"
+    }
+  }
+}

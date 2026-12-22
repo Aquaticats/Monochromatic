@@ -1,0 +1,20 @@
+{
+  "name": "round-three-no-package",
+  "request": {
+    "operation": "roundThree",
+    "base": "layout-lists"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 3,
+      "round": "split-loop-breaks",
+      "done": true,
+      "read": {
+        "count": 1,
+        "noun": "file"
+      },
+      "reason": "package/git-policy/cli/layout-allow-list/file-rule.txt was read and holds 1 entries, none of them a file loop; it does not read the index-item entries of the same lists, which no step of the plan names"
+    }
+  }
+}

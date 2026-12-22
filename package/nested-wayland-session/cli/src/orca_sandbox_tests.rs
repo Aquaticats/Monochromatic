@@ -55,6 +55,11 @@ fn the_sandbox_isolates_orca_and_binds_only_session_paths() {
     let text = argument_text(&arguments);
     assert!(
         text.iter()
+            .any(|value| return value == "--unshare-user"),
+        "{text:?}"
+    );
+    assert!(
+        text.iter()
             .any(|value| return value == "--unshare-pid"),
         "{text:?}"
     );
@@ -134,6 +139,12 @@ fn the_sandbox_isolates_orca_and_binds_only_session_paths() {
             .windows(2)
             .any(|pair| return pair[0] == "--proc" && pair[1] == "/proc"),
         "the fallback must not mount a private /proc: {without_proc_text:?}"
+    );
+    assert!(
+        without_proc_text
+            .iter()
+            .any(|value| return value == "--unshare-user"),
+        "the fallback keeps the user namespace: {without_proc_text:?}"
     );
     assert!(
         without_proc_text

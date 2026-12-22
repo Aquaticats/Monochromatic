@@ -167,6 +167,49 @@ pub(crate) fn acquire_a_listed_cleanup_record(
     reading: &Result<FileIdentity, CleanupRefusal>,
 ) -> Result<ListedRecordRead, CleanupRefusal> {
     let listed: FileIdentity = reading.clone()?;
+    return acquire_a_cleanup_record(common_dir, name, Some(listed));
+}
+
+/// What:
+///  The record currently named by `name`,
+///  opened for one writer that has no earlier listing.
+/// Why:
+///  A removal's own origin attempt reads the record after its clone and head are gone,
+///  so it acquires whatever file stands under its own snapshot's name before it claims it.
+///
+/// # Throws
+/// The folder,
+/// file,
+/// grammar,
+/// or name disagreement that refused the read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const read = acquireTheCurrentCleanupRecord(commonDir, name);
+/// ```
+pub(crate) fn acquire_the_current_cleanup_record(
+    common_dir: &Path,
+    name: &str,
+) -> Result<ListedRecordRead, CleanupRefusal> {
+    return acquire_a_cleanup_record(common_dir, name, None);
+}
+
+/// What:
+///  One record read from its open file,
+///  optionally only when it is the listed file.
+/// Why:
+///  The look matches a listed inode and the removal accepts the current one,
+///  and both read the record bytes only from the opened handle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const read = acquireACleanupRecord(commonDir, name, listedIdentity);
+/// ```
+fn acquire_a_cleanup_record(
+    common_dir: &Path,
+    name: &str,
+    listed: Option<FileIdentity>,
+) -> Result<ListedRecordRead, CleanupRefusal> {
     if !is_a_record_name(name) {
         return Err(CleanupRefusal::at(
             CleanupRefusalCause::NotCanonical,
@@ -187,14 +230,18 @@ pub(crate) fn acquire_a_listed_cleanup_record(
         Err(error) => return Err(the_file_could_not_be_read(error)),
         Ok(found) => found,
     };
-    if file_identity_of(&named) != listed {
+    if let Some(expected) = listed
+        && file_identity_of(&named) != expected
+    {
         return Ok(ListedRecordRead::Replaced);
     }
     let Some((file, metadata)) = open_a_private_record(path.as_path(), owner)? else {
         return Ok(ListedRecordRead::Retired);
     };
     let identity: FileIdentity = file_identity_of(&metadata);
-    if identity != listed {
+    if let Some(expected) = listed
+        && identity != expected
+    {
         return Ok(ListedRecordRead::Replaced);
     }
     let mut bytes: Vec<u8> = Vec::new();
@@ -215,4 +262,48 @@ pub(crate) fn acquire_a_listed_cleanup_record(
         identity,
         file,
     });
+}
+
+/// What:
+///  Reserve one record inode and confirm its name still holds the same file.
+/// Why:
+///  Two cleanup writers must not update the same record at once,
+///  a competing writer skips the busy record immediately rather than waiting,
+///  and a replacement or retirement leaves ownership unclear so the writer keeps it.
+///
+/// # Throws
+/// The lock or name lookup error other than a busy lock or a missing name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const claimed = claimACleanupRecord(path, file, identity);
+/// ```
+pub(crate) fn claim_a_cleanup_record(
+    path: &Path,
+    file: &std::fs::File,
+    identity: FileIdentity,
+) -> Result<bool, CleanupRefusal> {
+    match file.try_lock() {
+        Ok(()) => {}
+        Err(std::fs::TryLockError::WouldBlock) => return Ok(false),
+        Err(std::fs::TryLockError::Error(error)) => {
+            return Err(CleanupRefusal::at(
+                CleanupRefusalCause::Unreadable,
+                "file",
+                error.to_string(),
+            ));
+        }
+    }
+    match std::fs::symlink_metadata(path) {
+        Ok(current) if file_identity_of(&current) != identity => return Ok(false),
+        Ok(_) => return Ok(true),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) => {
+            return Err(CleanupRefusal::at(
+                CleanupRefusalCause::Unreadable,
+                "file",
+                error.to_string(),
+            ));
+        }
+    }
 }

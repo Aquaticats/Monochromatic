@@ -1,0 +1,100 @@
+// A small Slint picker fixture adapted from
+// package/browser-selector/desktop-app/ui/picker.slint: the Browser Selector window title,
+// two labeled button rows, and a status line.
+// Each row wraps a FocusScope under its accessible button so Slint's Tab focus moves between
+// rows and AccessKit reports the focused button to Orca.
+import { Palette } from "std-widgets.slint";
+
+export component Picker inherits Window {
+    title: "Browser Selector";
+    preferred-width: 400px;
+    preferred-height: 300px;
+    private property <int> selected: 0;
+    callback chosen(string);
+    forward-focus: first-row-focus;
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 8px;
+
+        first-row := Rectangle {
+            height: 48px;
+            accessible-role: button;
+            accessible-label: "Firefox";
+            accessible-action-default => { root.chosen("Firefox"); }
+            background: root.selected == 0 ? Palette.alternate-background : Palette.background;
+            border-width: root.selected == 0 ? 1px : 0px;
+            border-color: Palette.foreground;
+
+            first-row-focus := FocusScope {
+                width: 0px;
+                height: 0px;
+                focus-gained(reason) => { root.selected = 0; }
+                key-pressed(event) => {
+                    if (event.text == Key.Return || event.text == Key.Space) {
+                        root.chosen("Firefox");
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+
+            Text {
+                text: "Firefox";
+                color: Palette.foreground;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+
+            TouchArea {
+                clicked => {
+                    first-row-focus.focus();
+                    root.chosen("Firefox");
+                }
+            }
+        }
+
+        second-row := Rectangle {
+            height: 48px;
+            accessible-role: button;
+            accessible-label: "Chromium";
+            accessible-action-default => { root.chosen("Chromium"); }
+            background: root.selected == 1 ? Palette.alternate-background : Palette.background;
+            border-width: root.selected == 1 ? 1px : 0px;
+            border-color: Palette.foreground;
+
+            second-row-focus := FocusScope {
+                width: 0px;
+                height: 0px;
+                focus-gained(reason) => { root.selected = 1; }
+                key-pressed(event) => {
+                    if (event.text == Key.Return || event.text == Key.Space) {
+                        root.chosen("Chromium");
+                        return accept;
+                    }
+                    return reject;
+                }
+            }
+
+            Text {
+                text: "Chromium";
+                color: Palette.foreground;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+
+            TouchArea {
+                clicked => {
+                    second-row-focus.focus();
+                    root.chosen("Chromium");
+                }
+            }
+        }
+
+        Text {
+            text: "Choose a browser";
+            color: Palette.foreground;
+            accessible-role: text;
+        }
+    }
+}

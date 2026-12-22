@@ -1,0 +1,20 @@
+{
+  "name": "round-eleven-no-row",
+  "request": {
+    "operation": "roundEleven",
+    "base": "lifted-no-row"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 11,
+      "round": "split-lift-<library>",
+      "done": false,
+      "read": {
+        "count": 1,
+        "noun": "entries"
+      },
+      "reason": "1 of 1 libraries do not read lifted: a-library-the-plan-gives-no-file (no row of doc/planning/cli-git-source-layout-groups.json names it, so the plan gives it no file); files the placing gives each library: a-library-the-plan-gives-no-file: places 0, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+    }
+  }
+}

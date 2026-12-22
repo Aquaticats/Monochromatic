@@ -1,0 +1,17 @@
+{
+  "name": "round-five-extra-manifest-only-no-source",
+  "operation": "roundFive",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 5,
+      "round": "split-libraries-stand-alone",
+      "done": false,
+      "read": {
+        "count": 0,
+        "noun": "library files"
+      },
+      "reason": "no library file stands in package/git-policy/cli/src or in a lifted library's package under package/<job>/core-rust/src, so no use of a library file was counted; first: package/first-library/core-rust/Cargo.toml: [dependencies] monochromatic-git-policy-cli; it does not read whether a lifted package builds without the program"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "policy_events": [
+        "cli",
+        "running_policies",
+        "events_of_a_policy_pass"
+      ],
+      "holder_scan": [
+        "cli",
+        "finding_who_holds_a_zfs_clone_folder",
+        "holder_scan"
+      ],
+      "a_placed_module": [
+        "cli",
+        "the_same_folder",
+        "a_placed_module"
+      ],
+      "a_module_of_a_library": [
+        "a-lifted-library",
+        "watching_a_program",
+        "a_module_of_a_library"
+      ],
+      "a_module_no_file_holds": [
+        "cli",
+        "a_folder_no_file_stands_in",
+        "a_module_no_file_holds"
+      ],
+      "first_row_to_one_place": [
+        "cli",
+        "the_shared_place",
+        "the_file_both_names"
+      ],
+      "second_row_to_one_place": [
+        "cli",
+        "the_shared_place",
+        "the_file_both_names"
+      ]
+    },
+    "folder_placement": {}
+  }
+}

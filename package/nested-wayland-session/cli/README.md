@@ -63,6 +63,8 @@ A plain-language overview is in
    and can ask a window to close.
 - Reports the cursor shape the app shows,
    and the accessibility tree it publishes.
+- Starts a real Orca screen reader in an isolated session when `--screen-reader orca` is given,
+   and records what it speaks for tests to assert on.
 - Moves the pointer without pressing anything,
    so the app sees real hover (enter,
    motion,
@@ -104,6 +106,9 @@ A plain-language overview is in
   The nested window stays the default;
   see [Headless mode](#headless-mode) and [Choosing the GPU](#choosing-the-gpu).
 - Answers every control command with a plain machine-readable `ok`/`err` line.
+- Drives the session's Orca with real key presses and Orca D-Bus commands,
+  and reads what Orca says without sound;
+  see [Screen reader (Orca)](#screen-reader-orca).
 
 ## Requirements
 
@@ -236,6 +241,9 @@ monochromatic-nested-wayland-session --list-gpus
   Orca gets an empty temporary home,
   default settings with sound and braille off,
   and Orca's debug log is kept for diagnosis.
+  The session serves `org.freedesktop.a11y.KeyboardMonitor` on the private session bus
+  so Orca shortcuts pressed through `key` reach Orca and grabbed keys do not reach the hosted app,
+  and the `orca` control command runs Orca commands through Orca's D-Bus interface.
   The `speech` control command reads what Orca spoke;
   see [Screen reader (Orca)](#screen-reader-orca).
 - `--screen-reader-settings PATH` loads an Orca GSettings keyfile into the per-session settings file,
@@ -1450,6 +1458,14 @@ A "double Shift with repeats" sequence cannot occur there,
 so it is not a gap of this tool,
 and an app's double-Shift detector is covered by a unit test of the detector.
 
+In a `--screen-reader orca` session,
+keys pass through the session's `org.freedesktop.a11y.KeyboardMonitor` before reaching the hosted app.
+Keys grabbed by the session's Orca reach Orca and are not forwarded to the app,
+and every other key still reaches the app.
+So `key insert+v` presses an Orca shortcut,
+while `key Tab` still moves focus in the hosted app.
+Sessions without `--screen-reader` keep the old behavior and serve no keyboard monitor.
+
 ### Typing text
 
 `type TEXT` types the rest of the line.
@@ -1662,6 +1678,9 @@ Without `--accessibility` it answers `err no accessibility service (start with -
 
 The tree is the toolkit's own,
 so the labels a screen reader would speak are what `a11y` shows.
+It reads each object's `Name` with `org.freedesktop.DBus.Properties.Get` rather than `GetAll`,
+because Qt 6 does not answer `GetAll` for `org.a11y.atspi.Accessible` and returns an error for it,
+while Slint and GTK 4 answer both.
 Against the desktop music player on its first page,
 `a11y` returned 65 objects:
 the window frame,
@@ -2204,10 +2223,12 @@ and why.
   and change events:
   `a11y` reads the tree only.
 - Screen reader features not built yet:
-  `--screen-reader orca` captures Orca's speech and keeps its debug log,
+  `--screen-reader orca` captures Orca's speech,
+  serves `org.freedesktop.a11y.KeyboardMonitor`,
+  exposes the `orca` command verb,
+  and keeps Orca's debug log,
   but produces no audible voice,
-  does not serve `org.freedesktop.a11y.KeyboardMonitor` (so `key` cannot yet press Orca shortcuts),
-  does not expose an Orca command control verb,
+  covers other toolkits and AT Driver in later tasks,
   and leaves braille and pointer tracking out.
   Only `--screen-reader orca` is supported,
   with the per-session GSettings keyfile and `--screen-reader-settings PATH`.
@@ -2263,6 +2284,54 @@ including Orca or `bubblewrap`,
 fails startup or the running session with an error naming the broken part,
 and every helper is stopped when the session ends,
 including a `SIGKILL` of the session process.
+
+The session serves `org.freedesktop.a11y.KeyboardMonitor` on its private session bus
+under the name `org.freedesktop.a11y.Manager` at `/org/freedesktop/a11y/Manager`,
+with methods `WatchKeyboard`,
+`UnwatchKeyboard`,
+`GrabKeyboard`,
+`UngrabKeyboard`,
+and `SetKeyGrabs`,
+and the `KeyEvent` signal with signature `buuuq`
+(`released`,
+`state`,
+`keysym`,
+`unichar`,
+`keycode`).
+Only the Orca this session started may call it:
+the caller must own `org.gnome.Orca.KeyboardMonitor` on that bus
+and be a process of the session's Orca sandbox;
+every other caller receives `org.freedesktop.DBus.Error.AccessDenied`.
+A grabbed key,
+a key pressed while a grabbed modifier such as Insert is down,
+a matching `SetKeyGrabs` keystroke,
+and every key under `GrabKeyboard`
+are delivered to Orca as `KeyEvent` and are not forwarded to the hosted app.
+Watched keys are delivered and still forwarded;
+every key not grabbed reaches the hosted app.
+`SetKeyGrabs` replaces the previous grabs for that caller.
+A session without `--screen-reader orca` serves none of this
+and keeps its old input behavior.
+
+The `orca` control command calls the installed Orca 51 D-Bus interface:
+
+- `orca speak MESSAGE` calls `org.gnome.Orca1.Service.SpeakMessage`.
+- `orca present MESSAGE` calls `org.gnome.Orca1.Service.PresentMessage`.
+- `orca version` and `orca atspi-version` call `GetVersion` and `GetAtspiVersion`.
+- `orca quit` calls `Quit`,
+  which stops Orca.
+- `orca command MODULE COMMAND [notify-user=true|false]` calls the method `COMMAND`
+  on `org.gnome.Orca1.MODULE` at `/org/gnome/Orca1/Service/MODULE`,
+  with Orca's `notify_user` boolean argument (default `true`).
+  For example,
+  `orca command SpeechPresenter ToggleVerbosity` toggles Orca's speech verbosity and announces it.
+
+A command that cannot reach Orca is never a silent success.
+Without `--screen-reader orca` the verb answers
+`err no screen reader (start with --screen-reader orca)`;
+before Orca is ready or after Orca exited it answers `err` naming Orca and its debug log;
+a failed D-Bus call answers `err` naming the call and its D-Bus error;
+and a method that answers `false` answers `err` naming the Orca command.
 
 Use the `speech` control command to read what Orca spoke:
 
@@ -2335,15 +2404,48 @@ At run time the task needs `orca` 51 (with its GSettings schema),
 `dbus-daemon`,
 `at-spi2-core`,
 and `speech-dispatcher`.
+The `test` task runs a real Orca with a `zenity` GTK 4 dialog and asserts that its title and focused
+button are spoken,
+that a pressed Orca shortcut and an Orca D-Bus command each change what Orca says,
+that an ordinary key still reaches the dialog,
+and that the dialog has a focused widget.
+
+The real-Orca tests cover GTK 4,
+Slint,
+and Qt 6 apps:
+
+- `zenity --question` supplies the GTK 4 dialog.
+- `slint-viewer` runs `tests/fixtures/slint_browser_picker.slint`,
+  a small picker fixture built from the browser selector's `package/browser-selector/desktop-app/ui/picker.slint`.
+  Its controls are Slint `FocusScope`s under accessible buttons,
+  so `Tab` moves Slint's focus and the focused button is exposed to Orca.
+- `qml6` runs `tests/fixtures/qt_browser_picker.qml`,
+  a Qt Quick Controls window with two buttons,
+  built from the minimal QML shape of `package/file-manager/variant-qt/qml/main.qml`.
+  It needs `qml6` from `qt6-declarative` and the Wayland platform plugin from `qt6-wayland`.
+  Its buttons take no startup focus,
+  so the first `Tab` focuses the first button;
+  the Slint fixture opens with its first button focused.
+
+The `Containerfile` installs `qt6-declarative`,
+`qt6-wayland`,
+and the pinned `slint-viewer` binary for these tests.
+Each toolkit test asserts that Orca speaks the window title and the focused control,
+that the accessibility tree has a focused widget,
+and that `Tab` keys pressed through the session's `key` command make Orca speak the next control
+and then the first control again.
+
 The browser tests additionally need `chromium`,
 `firefox`,
 and `electron44`.
-The `test` task runs a real Orca with a `zenity` GTK 4 dialog,
-a local Chromium page,
-a local Firefox page,
-and a small Electron window,
-and asserts that the title and focused control are spoken;
-when a browser program is missing the corresponding test reports a skip.
+They host a local Chromium page,
+a local Firefox page and a small Electron window,
+and assert that the title and focused control are spoken;
+a missing browser program fails its test.
+The Chromium test is ignored by a plain test run,
+which reports it as skipped,
+and runs in `verify.container`,
+whose image installs Chromium.
 
 ## Changes in 0.6.2
 

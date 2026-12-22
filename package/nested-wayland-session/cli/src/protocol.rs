@@ -82,9 +82,17 @@ mod accent;
 #[path = "protocol_speech.rs"]
 mod speech;
 
+/// The `orca` command runs commands through Orca's D-Bus interface.
+#[path = "protocol_orca.rs"]
+mod orca;
+
 /// Speech read requests are matched by the executor,
 ///  so their type is part of the protocol's interface.
 pub use speech::SpeechRequest;
+
+/// Orca command requests are matched by the executor,
+///  so their type is part of the protocol's interface.
+pub use orca::OrcaCommand;
 
 /// Job verbs are matched by the executor,
 ///  so their type is part of the protocol's interface.

@@ -1,0 +1,10 @@
+//! The module of the fixture tree that declares two children.
+
+/// The item a child names with a bare path to the module above it.
+pub const ITEM: u8 = 2;
+
+#[path = "a_declaring_module_a_sibling.rs"]
+mod a_sibling;
+
+#[path = "a_declaring_module_a_reader.rs"]
+mod a_reader;

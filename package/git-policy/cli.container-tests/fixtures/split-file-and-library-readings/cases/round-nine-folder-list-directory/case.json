@@ -1,0 +1,21 @@
+{
+  "name": "round-nine-folder-list-directory",
+  "request": {
+    "operation": "roundNine",
+    "base": "layout-lists",
+    "remove": [
+      "package/git-policy/cli/layout-allow-list/folder-rule.txt"
+    ],
+    "directories": [
+      "package/git-policy/cli/layout-allow-list/folder-rule.txt"
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "EISDIR"
+    }
+  }
+}

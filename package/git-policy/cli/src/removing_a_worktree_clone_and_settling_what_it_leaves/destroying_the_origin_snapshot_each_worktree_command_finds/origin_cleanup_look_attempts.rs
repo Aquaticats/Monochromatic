@@ -26,11 +26,11 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_acquisition::{
     ListedRecordRead,
     acquire_a_listed_cleanup_record,
+    claim_a_cleanup_record,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::{
     CleanupListing,
     FileIdentity,
-    file_identity_of,
     origin_cleanups_folder,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
@@ -226,23 +226,10 @@ fn attempt_one(
     // Only this origin may change between the pool check and its resulting unlink or rewrite.
     // Reserve the opened inode for that operation. A competing look continues to the next
     // name immediately. Doctor and the preceding Git command never hold this lock.
-    match file.try_lock() {
-        Ok(()) => {}
-        Err(std::fs::TryLockError::WouldBlock) => return,
-        Err(std::fs::TryLockError::Error(error)) => {
-            let refusal = CleanupRefusal::at(CleanupRefusalCause::Unreadable, "file", error.to_string());
-            answer.refused += 1;
-            answer.lines.push(line_of_a_refusal(name, &refusal, &path));
-            return;
-        }
-    }
-    // Another process could have finished between our read and this successful reservation.
-    match path.symlink_metadata() {
-        Ok(current) if file_identity_of(&current) != identity => return,
-        Ok(_) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return,
-        Err(error) => {
-            let refusal = CleanupRefusal::at(CleanupRefusalCause::Unreadable, "file", error.to_string());
+    match claim_a_cleanup_record(path.as_path(), &file, identity) {
+        Ok(true) => {}
+        Ok(false) => return,
+        Err(refusal) => {
             answer.refused += 1;
             answer.lines.push(line_of_a_refusal(name, &refusal, &path));
             return;

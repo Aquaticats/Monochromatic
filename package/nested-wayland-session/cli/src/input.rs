@@ -38,7 +38,6 @@ use smithay::{
     },
     input::{
         keyboard::{
-            FilterResult,
             Keycode,
             KeysymHandle,
             ModifiersState,
@@ -260,8 +259,22 @@ fn protocol_id_of(surface: &WlSurface) -> u32 {
 /// What:
 ///      `pub fn send_key(state: &mut Compositor, evdev: u32, key_state: KeyState)`.
 /// Why:
-///       Both `key` and `type_text` funnel through one place that does the 8-offset
-///           and the seat call.
+///       Both `key` and `type_text` funnel through one place that does the 8-offset,
+///  asks the Orca keyboard monitor whether the key is grabbed,
+///  and forwards only keys the hosted app may see.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sendKey(state, evdev, keyState) {
+///   const keyboard = state.seat.getKeyboard();
+///   const keycode = evdev + 8;
+///   const serial = nextSerial();
+///   const [captured, modsChanged] = keyboard.inputIntercept(state, keycode, keyState, captureKeyEvent);
+///   const event = { ...captured, released: keyState === "released" };
+///   if (orcaKeyboardMonitor.interceptKey(state, event)) return;
+///   keyboard.inputForward(state, keycode, keyState, serial, time, modsChanged);
+/// }
+/// ```
 pub fn send_key(
     state: &mut Compositor,
     evdev: u32,
@@ -283,40 +296,78 @@ pub fn send_key(
     // Why:      Smithay's keyboard state is keyed by xkb keycodes, not raw evdev codes.
     let keycode: Keycode = (evdev + 8).into();
 
-    // What:     `keyboard.input::<(), _>(state, keycode, key_state,
-    //           SERIAL_COUNTER.next_serial(), time, forward_every_key);`. Feed
-    //           the event. The turbofish `::<(), _>` sets the filter's return payload type
-    //           to `()` and infers the callable type. The filter `forward_every_key`
-    //           always forwards the key to the focused client (no
-    //           compositor shortcut handling).
-    // Why:      Deliver the synthetic key to the hosted app.
-    keyboard.input::<(), _>(
+    // What:     `let serial = SERIAL_COUNTER.next_serial();`. Reserve the event's serial once.
+    // Why:      Intercepting and forwarding are the two halves of the same Wayland key event.
+    let serial = SERIAL_COUNTER.next_serial();
+
+    // What:     `keyboard.input_intercept(state, keycode, key_state, capture_key_event)`.
+    //           Updates xkb and returns the captured event data and whether modifiers changed,
+    //           without forwarding to the client yet.
+    // Why:      The Orca keyboard monitor must decide between intercepting and forwarding after
+    //           seeing the same translated keysym and modifier state a client would see.
+    let (mut event, mods_changed) = keyboard.input_intercept(
         state,
         keycode,
         key_state,
-        SERIAL_COUNTER.next_serial(),
-        time,
-        forward_every_key,
+        capture_key_event,
     );
+    event.released = matches!(key_state, KeyState::Released);
+
+    // What:     `if intercept_key(state, event) { return; }`. Ask the screen reader's keyboard
+    //           monitor; a grabbed key must not reach the hosted app.
+    // Why:      Orca shortcuts are consumed by Orca, while ordinary keys continue to the client.
+    if crate::orca_keyboard_monitor::intercept_key(state, event) {
+        return;
+    }
+
+    // What:     `keyboard.input_forward(state, keycode, key_state, serial, time, mods_changed)`.
+    //           Sends any modifier update and the key event to the focused client.
+    // Why:      Keys Orca did not grab reach the hosted app exactly as before.
+    keyboard.input_forward(state, keycode, key_state, serial, time, mods_changed);
 }
 
-/// The keyboard filter that forwards every key to the focused client.
+/// Captures the translated key data a `wl_keyboard` event would carry.
 ///
 /// What:
-///      `fn forward_every_key(_state: &mut Compositor, _modifiers: &ModifiersState, _handle: KeysymHandle<'_>) -> FilterResult<()>`.
-///  Always `FilterResult::Forward`.
+///      `fn capture_key_event(_state, modifiers, handle) -> KeyEventData`.
+///  Reads the effective xkb modifier mask,
+///  keysym,
+///  Unicode character,
+///  and keycode,
+///  leaving `released` for the caller that knows the key state.
 /// Why:
-///       There is no compositor shortcut handling;
-///  a named function replaces the closure that ignored its three arguments.
+///       `input_intercept` hands the closure transient keysym and modifier state;
+///  copying it into `KeyEventData` lets the monitor outlive that borrow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const forwardEveryKey = (_state, _modifiers, _handle): FilterResult => "forward";
+/// function captureKeyEvent(_state, modifiers, handle): KeyEventData {
+///   const sym = handle.modifiedSym();
+///   return {
+///     released: false,
+///     state: modifiers.serialized.depressed | modifiers.serialized.latched | modifiers.serialized.locked,
+///     keysym: sym.raw,
+///     unichar: sym.keyChar?.codePointAt(0) ?? 0,
+///     keycode: handle.rawCode,
+///   };
+/// }
 /// ```
-fn forward_every_key(
+fn capture_key_event(
     _state: &mut Compositor,
-    _modifiers: &ModifiersState,
-    _handle: KeysymHandle<'_>,
-) -> FilterResult<()> {
-    return FilterResult::Forward;
+    modifiers: &ModifiersState,
+    handle: KeysymHandle<'_>,
+) -> crate::orca_keyboard_monitor::KeyEventData {
+    let state_mask = modifiers.serialized.depressed
+        | modifiers.serialized.latched
+        | modifiers.serialized.locked;
+    let keysym = handle.modified_sym();
+    let unichar = keysym.key_char().map(u32::from).unwrap_or(0);
+    let keycode = u16::try_from(handle.raw_code().raw()).unwrap_or(u16::MAX);
+    return crate::orca_keyboard_monitor::KeyEventData {
+        released: false,
+        state: state_mask,
+        keysym: keysym.raw(),
+        unichar,
+        keycode,
+    };
 }
