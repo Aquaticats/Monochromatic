@@ -1,0 +1,9 @@
+{
+  "target_folders": {
+    "cli/folder_one": {
+      "stands_under": "the_group"
+    },
+    "cli/no_shelf": {}
+  },
+  "libraries": {}
+}

@@ -1,0 +1,16 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      "native/one_tests.rs",
+      "nested/two_tests.rs",
+      "spaced_tests.rs"
+    ]
+  },
+  "name": "test-targets-manifest",
+  "request": {
+    "base": "empty",
+    "childRequest": {},
+    "operation": "testTargetsOf"
+  }
+}

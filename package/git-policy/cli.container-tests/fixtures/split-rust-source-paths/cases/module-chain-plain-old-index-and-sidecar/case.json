@@ -1,0 +1,62 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        "native",
+        "folder",
+        "plain"
+      ],
+      [
+        "native",
+        "folder"
+      ],
+      [
+        "native",
+        "folder",
+        "subject"
+      ],
+      [
+        "native",
+        "folder",
+        "subject",
+        "subject_tests"
+      ],
+      [
+        "native",
+        "folder",
+        "mod",
+        "mod_tests"
+      ]
+    ]
+  },
+  "name": "module-chain-plain-old-index-and-sidecar",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "cases": [
+        {
+          "pathUnderSource": "native/folder/plain.rs",
+          "subjects": []
+        },
+        {
+          "pathUnderSource": "native/folder/mod.rs",
+          "subjects": []
+        },
+        {
+          "pathUnderSource": "native/folder/subject.rs",
+          "subjects": []
+        },
+        {
+          "pathUnderSource": "native/folder/subject_tests.rs",
+          "subjects": []
+        },
+        {
+          "pathUnderSource": "native/folder/mod_tests.rs",
+          "subjects": []
+        }
+      ]
+    },
+    "operation": "moduleChainOf"
+  }
+}

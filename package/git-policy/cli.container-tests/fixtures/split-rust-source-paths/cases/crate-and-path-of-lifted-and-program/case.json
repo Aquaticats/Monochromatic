@@ -1,0 +1,55 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "crate": "parallel-work-within-a-budget",
+        "path": "running_jobs/shared.rs"
+      },
+      {
+        "crate": "cli",
+        "path": "native/reading_a_command.rs"
+      },
+      {
+        "crate": "cli",
+        "path": "root_file.rs"
+      }
+    ]
+  },
+  "name": "crate-and-path-of-lifted-and-program",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "cases": [
+        {
+          "crateOfSpelledFolder": [
+            [
+              "parallel_work_within_a_budget",
+              "parallel-work-within-a-budget"
+            ]
+          ],
+          "pathUnderSource": "parallel_work_within_a_budget/running_jobs/shared.rs"
+        },
+        {
+          "crateOfSpelledFolder": [
+            [
+              "parallel_work_within_a_budget",
+              "parallel-work-within-a-budget"
+            ]
+          ],
+          "pathUnderSource": "native/reading_a_command.rs"
+        },
+        {
+          "crateOfSpelledFolder": [
+            [
+              "native",
+              "a-crate-named-native"
+            ]
+          ],
+          "pathUnderSource": "root_file.rs"
+        }
+      ]
+    },
+    "operation": "crateAndPathOf"
+  }
+}

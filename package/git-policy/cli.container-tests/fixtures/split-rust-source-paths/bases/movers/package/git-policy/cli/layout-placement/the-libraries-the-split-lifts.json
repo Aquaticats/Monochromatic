@@ -1,0 +1,8 @@
+{
+  "lifted, in the order of the lifts": [
+    "a-lifted-library"
+  ],
+  "folded into the program": [
+    "a-folded-crate"
+  ]
+}

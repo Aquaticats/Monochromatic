@@ -1,0 +1,14 @@
+{
+  "expected": {
+    "ok": false,
+    "problem": "the library 'a-library' of package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json holds no spelled_as or no stands text"
+  },
+  "name": "where-each-target-folder-library-without-fields",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "rows": []
+    },
+    "operation": "whereEachTargetFolderStandsOf"
+  }
+}

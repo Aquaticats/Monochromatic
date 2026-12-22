@@ -1,0 +1,8 @@
+{
+  "target_folders": {
+    "cli/folder_one": {
+      "stands_under": 7
+    }
+  },
+  "libraries": {}
+}
