@@ -30488,7 +30488,7 @@ Before release readiness:
   (issue 6435);
 - the btrfs controls pass on this host,
   which a release that is not an alpha waits for before it dispatches
-  (`pants --no-pantsd export-codegen //package/git-policy/cli:native.release.host-controls`):
+  (`pants --no-pantsd run //package/git-policy/cli:native.release.host-controls`):
   the container gate's fixtures live on a tmpfs the container makes
   (`bin/native-gate-fixture-root.ts`),
   so no fixture root there is a btrfs filesystem,

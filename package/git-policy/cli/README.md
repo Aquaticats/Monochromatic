@@ -10140,7 +10140,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.clippy -- <machine>
 pants --no-pantsd run //package/git-policy/cli:native.rented.test -- <machine> <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- <machine> <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- <machine>
-pants --no-pantsd export-codegen //package/git-policy/cli:native.release.host-controls
+pants --no-pantsd run //package/git-policy/cli:native.release.host-controls
 pants --no-pantsd run //package/git-policy/cli:native.test.container
 pants --no-pantsd run //package/git-policy/cli:native.test.container -- --test-filter <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.ts-checks
@@ -10405,8 +10405,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
 - A wrapper release waits for that run,
   unless the version is an alpha:
   `native:release` dispatches nothing until `native:release:host-controls`
-  (`bin/native-release-host-controls.ts`) reports that every control passed on this host,
-  and that task is what the crate's entry in `package/crate-release/cli/releasable-crates.json` names as its
+  (`run_release_host_controls` of `package/git-policy/cli.container-tests`) reports that every control passed on this host,
+  and that program is what the crate's entry in `package/crate-release/cli/releasable-crates.json` names as its
   `dispatchGate`,
   so the dispatch runs it after every refusal that costs nothing and before it starts the workflow
   (`package/crate-release/cli/README.md`).
