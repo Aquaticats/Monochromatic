@@ -1154,3 +1154,7 @@ pub(crate) mod concurrent_git_read_test_repository;
 /// ```
 #[cfg(test)]
 pub(crate) mod concurrent_git_read_test_repository_recipe;
+
+/// Use the concurrent process tracker for repository setup and attach the scenario's workers and service.
+/// The service, process, repository and worker modules define the interfaces used here.
+pub mod concurrent_live_repository;

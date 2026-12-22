@@ -84,6 +84,8 @@ use concurrent_service_support::{
 /// ```ts
 /// await using service = await startScenarioService({ root });
 /// ```
+/// Exercise the service bind used by live checkout creation.
+use git_policy_cli_e2e::concurrent_repository_model::ScenarioServiceBinding;
 use git_policy_cli_e2e::concurrent_service::{
     ScenarioService,
     start_scenario_service,
@@ -181,8 +183,7 @@ async fn startup_failure_matches_captured_reference() {
         None,
         ScenarioServiceTiming::default(),
     ));
-    let bind_error: String = service
-        .bind(Path::new("/usr/bin"))
+    let bind_error: String = ScenarioServiceBinding::bind(&service, Path::new("/usr/bin"))
         .await
         .expect_err("the refusing helper fails the bind");
     let pid: u32 = service.pid().expect("the refusing process keeps its pid");
@@ -224,7 +225,9 @@ async fn initial_fault_matches_captured_reference() {
         Some("after-intent"),
         ScenarioServiceTiming::default(),
     ));
-    service.bind(Path::new("/usr/bin")).await.expect("bind succeeds");
+    ScenarioServiceBinding::bind(&service, Path::new("/usr/bin"))
+        .await
+        .expect("bind succeeds");
     let (pid, token): (u32, String) = pid_token(&service, &mut normalize);
     wait_for_listening(&short, pid).await;
     let instance: String = instance_of(Path::new("/usr/bin"));
@@ -273,8 +276,7 @@ async fn start_deadline_rejects_a_live_non_listener() {
         None,
         timing,
     ));
-    let error: String = service
-        .bind(Path::new("/usr/bin"))
+    let error: String = ScenarioServiceBinding::bind(&service, Path::new("/usr/bin"))
         .await
         .expect_err("a live non-listener reaches the deadline");
     assert!(
