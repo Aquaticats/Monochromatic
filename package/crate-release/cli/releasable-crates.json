@@ -14,6 +14,8 @@
       "package/git-policy/cli",
       "package/git-policy/cli.bench",
       "package/git-policy/cli.e2e",
+      "package/git-policy/cli.container-tests",
+      "package/git-policy/cli.mutation",
       "package/git-policy/cli.fuzz"
     ]
   },
@@ -31,12 +33,15 @@
     "pinFiles": [
       "package/git-policy/cli.bench/Cargo.toml",
       "package/git-policy/cli.e2e/Cargo.toml",
+      "package/git-policy/cli.container-tests/Cargo.toml",
       "package/git-policy/cli.fuzz/Cargo.toml"
     ],
     "checkBins": ["monochromatic-git-policy-cli"],
     "lockDirs": [
       "package/git-policy/cli.bench",
       "package/git-policy/cli.e2e",
+      "package/git-policy/cli.container-tests",
+      "package/git-policy/cli.mutation",
       "package/git-policy/cli.fuzz"
     ]
   },
@@ -73,6 +78,8 @@
       "package/git-policy/cli",
       "package/git-policy/cli.bench",
       "package/git-policy/cli.e2e",
+      "package/git-policy/cli.container-tests",
+      "package/git-policy/cli.mutation",
       "package/git-policy/cli.fuzz",
       "package/jsonc-edit/core-rust.fuzz",
       "package/jsonc-edit/core-rust.bench",
@@ -148,6 +155,8 @@
       "package/git-policy/cli",
       "package/git-policy/cli.bench",
       "package/git-policy/cli.e2e",
+      "package/git-policy/cli.container-tests",
+      "package/git-policy/cli.mutation",
       "package/git-policy/cli.fuzz"
     ]
   },
@@ -163,6 +172,8 @@
       "package/git-policy/cli",
       "package/git-policy/cli.bench",
       "package/git-policy/cli.e2e",
+      "package/git-policy/cli.container-tests",
+      "package/git-policy/cli.mutation",
       "package/git-policy/cli.fuzz",
       "package/pnpm-shadow/cli"
     ]
@@ -187,6 +198,8 @@
       "package/git-policy/cli",
       "package/git-policy/cli.bench",
       "package/git-policy/cli.e2e",
+      "package/git-policy/cli.container-tests",
+      "package/git-policy/cli.mutation",
       "package/git-policy/cli.fuzz",
       "package/linter/monochromatic-lint.fuzz"
     ]
@@ -215,6 +228,8 @@
       "package/git-policy/cli",
       "package/git-policy/cli.bench",
       "package/git-policy/cli.e2e",
+      "package/git-policy/cli.container-tests",
+      "package/git-policy/cli.mutation",
       "package/git-policy/cli.fuzz"
     ]
   },

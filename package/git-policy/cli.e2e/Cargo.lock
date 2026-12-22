@@ -652,6 +652,7 @@ name = "git-policy-cli-container-tests"
 version = "0.0.0"
 dependencies = [
  "clap",
+ "monochromatic-git-policy-cli",
  "monochromatic-starting-and-watching-programs",
  "serde",
  "serde_json",

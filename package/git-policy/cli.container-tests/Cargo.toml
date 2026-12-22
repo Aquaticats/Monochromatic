@@ -14,6 +14,8 @@ clap = { workspace = true, features = ["derive"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 toml = { workspace = true }
+# The release guard reads the deployed command word from the wrapper itself.
+monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.129" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 [dev-dependencies]
@@ -28,6 +30,14 @@ needless_return = "allow"
 shadow_reuse = "deny"
 shadow_same = "deny"
 shadow_unrelated = "deny"
+
+# Respect the wrapper scanner's build script settings in this standalone root.
+# See package/forbidden-strings/cli/Cargo.toml for the measured compilation cost.
+[profile.dev.build-override]
+opt-level = 3
+
+[profile.release.build-override]
+opt-level = 3
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
 # Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
