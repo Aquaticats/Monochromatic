@@ -2020,3 +2020,90 @@ mod concurrent_live_workloads;
 
 /// Run the catalog with a real per-scenario service, repository and observations.
 pub mod concurrent_live_catalog;
+
+/// What:
+///  Step 21 guest driver names,
+///  bounds,
+///  marker list and default folders.
+/// Why:
+///  The scripts and tests share one typed set of constants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fixture from './step-21-arms/step-21-fixture.ts';
+/// ```
+pub mod check_guest_zfs_step_21_constants;
+
+/// What:
+///  The child environment the step 21 guest driver gives each command.
+/// Why:
+///  `CHECK_HOME` selects a disposable home tree and the session places are removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// environmentAGuestDriversChildIsGiven();
+/// ```
+pub mod check_guest_zfs_step_21_environment;
+
+/// What:
+///  The shell scripts of the step 21 guest arms.
+/// Why:
+///  The tool install,
+///  build,
+///  pool and arm scripts must match the captured TypeScript text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// installTheTools({ chosen });
+/// ```
+pub mod check_guest_zfs_step_21_arms;
+
+/// What:
+///  The concrete command binding over the shared guest helpers.
+/// Why:
+///  The driver starts detached scripts,
+///  pulls logs,
+///  writes stamps and hashes the archive through one runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await startDetachedGuestScript(...); await pullGuestLog(...);
+/// ```
+pub mod check_guest_zfs_step_21_commands;
+
+/// What:
+///  The detached tool,
+///  build,
+///  pool and arms steps of the step 21 guest driver.
+/// Why:
+///  They start detached scripts and judge their status or pulled arm log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await startDetachedGuestScript({ chosen, script, log });
+/// ```
+pub mod check_guest_zfs_step_21_arm_steps;
+
+/// What:
+///  The step 21 driver's seven step implementations and lifecycle.
+/// Why:
+///  The binary and fixture tests share one dispatch over the shared runner seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const steps = new Map([['create', create], ...]);
+/// ```
+pub mod check_guest_zfs_step_21_steps;
+
+/// What:
+///  The step 21 driver's clap command selection and backend resolution.
+/// Why:
+///  The flags,
+///  defaults and backend Error sentences stay shared with the captured cases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = options({ argumentsRead: runArguments({ argv }) });
+/// guestBackend();
+/// ```
+pub mod check_guest_zfs_step_21_cli;
