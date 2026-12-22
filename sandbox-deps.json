@@ -2848,6 +2848,16 @@
         "version": "3.0.0"
       }
     },
+    "package/fy/cli-rust": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/garage-file-sync/linux-client": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
