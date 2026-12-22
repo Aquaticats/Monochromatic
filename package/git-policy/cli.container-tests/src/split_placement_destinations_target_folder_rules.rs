@@ -17,7 +17,8 @@ use crate::crate_loop_placement_data::TargetStands;
 /// Import the placement row record.
 use crate::crate_loop_reading_steps::PlacementRow;
 
-/// Re-export the shared folder name, standing key and whole-folder helpers.
+/// Re-export the shared folder name,
+/// standing key and whole-folder helpers.
 pub use crate::crate_loop_placement_rows_helpers::{
     folder_name_of,
     standing_key,

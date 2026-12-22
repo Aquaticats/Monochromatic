@@ -23,7 +23,8 @@ use std::path::Path;
 /// The program crate's own name in the placement data.
 pub const PROGRAM_CRATE: &str = "cli";
 
-/// Where one row puts a file: the folder inside its crate and the file name.
+/// Where one row puts a file:
+/// the folder inside its crate and the file name.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TargetPath {
     /// The folder's path inside its crate,

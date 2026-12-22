@@ -1,4 +1,5 @@
-//! Captured split placement destination lookup, reporting and fault cases replayed against the Rust port.
+//! Captured split placement destination lookup,
+//! reporting and fault cases replayed against the Rust port.
 
 mod split_placement_destinations_support;
 

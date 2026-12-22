@@ -14,7 +14,8 @@
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-placement-rules.ts
 //! ```
 
-/// Re-export the target folder key, standing and path rules.
+/// Re-export the target folder key,
+/// standing and path rules.
 pub use crate::split_placement_destinations_target_folder_rules::{
     TargetFolderStanding,
     folder_name_of,
@@ -25,7 +26,8 @@ pub use crate::split_placement_destinations_target_folder_rules::{
     whole_folder_at_of,
 };
 
-/// Re-export the placement index, split rule and one-target lookup.
+/// Re-export the placement index,
+/// split rule and one-target lookup.
 pub use crate::split_placement_destinations_placement_index::{
     PlacementIndex,
     SplitFrom,
@@ -34,7 +36,8 @@ pub use crate::split_placement_destinations_placement_index::{
     split_from,
 };
 
-/// Re-export the file place, row rule and placement order lookup.
+/// Re-export the file place,
+/// row rule and placement order lookup.
 pub use crate::split_placement_destinations_row_lookup::{
     FilePlace,
     FileRowPlacement,

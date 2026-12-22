@@ -42,7 +42,8 @@ Those belong to the pending placement inputs and placement tree groups.
   `spelledFolderOf`,
   `targetFolderUnderSource`,
   `wholeFolderAtOf`;
-- placement index, split and one-target rules:
+- placement index,
+  split and one-target rules:
   `placementIndexIn`,
   `splitFrom`,
   `oneTargetOf`;

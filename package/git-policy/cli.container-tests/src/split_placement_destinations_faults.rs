@@ -94,7 +94,8 @@ struct PlacementEnds {
     places: BTreeSet<String>,
 }
 
-/// Collect the module, path and place ends the tree holds.
+/// Collect the module,
+/// path and place ends the tree holds.
 fn ends_in(paths_under_source: &[String]) -> PlacementEnds {
     let mut modules: BTreeSet<String> = BTreeSet::new();
     let mut paths: BTreeSet<String> = BTreeSet::new();
