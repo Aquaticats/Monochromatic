@@ -166,6 +166,12 @@ async function launchPiSession(childDepth: number,): Promise<void> {
   const identity = await findCallingSession();
 
   if (identity === SESSION_NOT_FOUND) {
+    // The caller can itself be a spawned agent. An unlinked session owns
+    // no result and must never claim an ancestor's pending record.
+    Reflect.deleteProperty(
+      childEnvironment,
+      SPAWN_ID_ENV,
+    );
     console.error(SESSION_NOT_FOUND_WARNING,);
 
     /**
