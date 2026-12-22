@@ -21,9 +21,20 @@ import {
 } from '../dist/final/node/index.mjs';
 
 /**
+ Hexadecimal characters in a SHA-256 digest.
+ */
+const SHA256_HEX_LENGTH = 64;
+
+/**
+ Recording image reference with a digest placeholder in the default test cast.
+ */
+const DEFAULT_IMAGE_REFERENCE =
+  `localhost/monochromatic/terminal-recording:latest@sha256:${'0'.repeat(SHA256_HEX_LENGTH)}`;
+
+/**
  Builds a minimal asciicast-v3 text.
 
- @param options - output text, header timestamp, title and exit status
+ @param options - output text, header timestamp, title, exit status, size and image
 
  @returns the cast text
  */
@@ -32,15 +43,21 @@ function castText({
   timestamp = 100,
   title = 'Demo',
   exitCode = '0',
+  cols = 100,
+  rows = 30,
+  image = DEFAULT_IMAGE_REFERENCE,
 }: {
   readonly output: string;
   readonly timestamp?: number;
   readonly title?: string;
   readonly exitCode?: string;
+  readonly cols?: number;
+  readonly rows?: number;
+  readonly image?: string;
 },): string {
   const header = {
     version: 3,
-    term: { cols: 100, rows: 30, type: 'xterm-256color', },
+    term: { cols, rows, type: 'xterm-256color', },
     timestamp,
     command: '/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i',
     title,
@@ -48,7 +65,7 @@ function castText({
       USER: 'recorder',
       SHELL: '/bin/bash',
       TERM: 'xterm-256color',
-      RECORDING_IMAGE: 'localhost/monochromatic/terminal-recording:latest@sha256:0',
+      RECORDING_IMAGE: image,
     },
   };
   return [
@@ -203,6 +220,43 @@ await describe({
               region: 'header',
             },);
             expect(titleChanged.report,).toContain('Two',);
+          },
+        },),
+        it({
+          name: 'matches casts whose recording image differs only in digest',
+          fn: async () => {
+            const leftImage = `localhost/monochromatic/terminal-recording:latest@sha256:${'a'.repeat(SHA256_HEX_LENGTH)}`;
+            const rightImage = `localhost/monochromatic/terminal-recording:latest@sha256:${'b'.repeat(SHA256_HEX_LENGTH)}`;
+            const result = compareCasts({
+              left: castText({ output: 'same', image: leftImage, },),
+              right: castText({ output: 'same', image: rightImage, },),
+            },);
+            expect(result.equal,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'reports a changed recording image name and terminal size',
+          fn: async () => {
+            const imageNameChanged = compareCasts({
+              left: castText({ output: 'same', },),
+              right: castText({
+                output: 'same',
+                image: `localhost/monochromatic/other:latest@sha256:${'0'.repeat(SHA256_HEX_LENGTH)}`,
+              },),
+            },);
+            expect(imageNameChanged.equal,).toBe(false,);
+            expect(imageNameChanged.differences[0],).toMatchObject({
+              region: 'header',
+            },);
+            const sizeChanged = compareCasts({
+              left: castText({ output: 'same', cols: 100, rows: 30, },),
+              right: castText({ output: 'same', cols: 80, rows: 24, },),
+            },);
+            expect(sizeChanged.equal,).toBe(false,);
+            expect(sizeChanged.differences[0],).toMatchObject({
+              region: 'header',
+            },);
+            expect(sizeChanged.report,).toContain('80',);
           },
         },),
         it({
