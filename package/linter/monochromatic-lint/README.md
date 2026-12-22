@@ -25,6 +25,39 @@ open decisions,
 and the comparison with both earlier linters:
 `doc/handover/unified-linter-executable.md`.
 
+## What it does
+
+Write a `monochromatic-lint.config.jsonc` naming the rules to run,
+then point `monochromatic-lint` at a file:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/report-findings.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-findings-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-findings-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-findings-still-light.svg">
+<img src="asset/readme/report-findings-animated-light.svg" width="1274" height="332" alt="Terminal recording: monochromatic-lint prints two JSON Lines findings for notes.md, a bare URL and a missing line break.">
+</picture>
+</a>
+
+Each finding is one JSON Lines record on standard output,
+and a clean run prints nothing.
+
+`--fix` repairs findings whose fix changes only whitespace,
+and `--fix-content` repairs content findings as well;
+this recording ends with a clean run that prints nothing:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/fix-and-clean.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fix-and-clean-still-light.svg">
+<img src="asset/readme/fix-and-clean-animated-light.svg" width="1274" height="486" alt="Terminal recording: monochromatic-lint --fix adds the missing line break, --fix-content wraps the bare URL, and a final run prints nothing.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
 ## Command line
 
 ```sh
