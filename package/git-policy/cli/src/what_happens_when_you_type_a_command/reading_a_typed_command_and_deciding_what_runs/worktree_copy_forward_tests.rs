@@ -1567,8 +1567,7 @@ fn a_typed_removal_git_performs_records_a_nested_repository_it_takes() {
 /// What:
 ///  A typed removal of a dirty worktree stays Git's refusal,
 ///  keeps the files,
-///  and names the
-///  ignored entry in the deletion record before Git starts.
+///  and names the ignored entry in the deletion record before Git starts.
 /// Why:
 ///  The record is evidence of intent before deletion,
 ///  not proof the command succeeded,

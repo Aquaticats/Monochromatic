@@ -362,10 +362,12 @@ fn scan_globals(arguments: &[OsString]) -> GlobalScan {
 }
 
 /// What:
-///  Keep only the caller's configuration and attribute choices, in their original order.
+///  Keep only the caller's configuration and attribute choices,
+///  in their original order.
 /// Why:
 ///  A second checkout or an ignored-file query runs inside the worktree it inspects.
-///  Replaying `-C`, `--git-dir` or `--work-tree` there would inspect another directory.
+///  Replaying `-C`,
+///  `--git-dir` or `--work-tree` there would inspect another directory.
 ///  A value that looks like a new option still belongs to the option that consumed it.
 ///
 /// In TS you'd write (pseudocode):

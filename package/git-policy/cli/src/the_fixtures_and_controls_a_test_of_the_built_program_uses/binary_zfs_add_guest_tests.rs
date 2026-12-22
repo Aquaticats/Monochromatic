@@ -2260,9 +2260,9 @@ fn the_add_makes_a_verified_clone_and_a_second_add_refuses() {
     fixture.clear_the_slot("whole");
 }
 
-/// Once the pointer has a place in the manifest, resuming the add only
-/// publishes the prepared index and exchanges the pointer. A missing
-/// rollback checkpoint cannot justify another restore over a person's edit.
+/// Once the pointer has a place in the manifest,
+/// resuming the add only publishes the prepared index and exchanges the pointer.
+/// A missing rollback checkpoint cannot justify another restore over a person's edit.
 #[test]
 fn an_add_after_pointer_preparation_keeps_a_draft_without_a_rollback_digest() {
     if !guest() {

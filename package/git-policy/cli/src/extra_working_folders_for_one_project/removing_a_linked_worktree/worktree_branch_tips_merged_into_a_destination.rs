@@ -105,12 +105,14 @@ pub(crate) struct RememberedKept {
     pub(crate) worktree: PathBuf,
     /// The administrative directory beside it.
     pub(crate) registration: PathBuf,
-    /// The filesystem, inode and available birth time of each directory,
+    /// The filesystem,
+    /// inode and available birth time of each directory,
     /// as `identity_standing_there` wrote them.
     pub(crate) identity: String,
     /// The branch the worktree had checked out when it was kept.
     pub(crate) branch: String,
-    /// The original receiving branch, independent of the one a later sweep lands into.
+    /// The original receiving branch,
+    /// independent of the one a later sweep lands into.
     pub(crate) destination: String,
     /// The commit the branch held when the merge landed it.
     pub(crate) tip: String,
@@ -122,8 +124,8 @@ pub(crate) struct RememberedKept {
 /// What:
 ///  A kept branch still has to belong to its original destination.
 /// Why:
-///  Rewinding that branch leaves the kept worktree clean and its own tip
-///  unchanged. Neither fact means the merge still stands.
+///  Rewinding that branch leaves the kept worktree clean and its own tip unchanged.
+///  Neither fact means the merge still stands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -97,8 +97,8 @@ fn a_second_mount_answer_never_adopts_a_draft_under_the_same_nonce() {
     remove(&root);
 }
 
-/// Once the working tree has changed, a checkpoint cannot infer the state of
-/// the copied Git administration from a missing or unrecognized record.
+/// Once the working tree has changed,
+/// a checkpoint cannot infer the state of the copied Git administration from a missing or unrecognized record.
 #[test]
 fn a_fill_never_replaces_lost_or_damaged_evidence_with_a_new_draft() {
     let root = fixture("lost-fill-tree-proof");

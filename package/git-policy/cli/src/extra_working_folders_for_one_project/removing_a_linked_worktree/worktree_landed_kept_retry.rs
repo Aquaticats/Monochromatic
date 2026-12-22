@@ -22,7 +22,8 @@
 //!  an ordinary Git command does not try a kept worktree again,
 //!  so issue 6996's promise that no command repeats a held removal stands.
 //!  A measured retry of one still registered worktree added 25.277 to 26.730 ms over the same test
-//!  with an empty process table. The interleaved measurements and their scope are in SPEC.md.
+//!  with an empty process table.
+//!  The interleaved measurements and their scope are in SPEC.md.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -428,9 +429,9 @@ pub(crate) fn remember_kept(
 /// What:
 ///  Check the landing again after a removal has waited for the service.
 /// Why:
-///  The shared retry list can change while the request waits. The service
-///  reads the proof kept with this registration even after a later sweep
-///  retired the shared retry. Older and explicit requests have no landing.
+///  The shared retry list can change while the request waits.
+///  The service reads the proof kept with this registration even after a later sweep retired the shared retry.
+///  Older and explicit requests have no landing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -438,7 +439,8 @@ pub(crate) fn remember_kept(
 /// ```
 /// # Errors
 ///
-/// A broken record, a changed registration or a merge that no longer stands.
+/// A broken record,
+/// a changed registration or a merge that no longer stands.
 pub(crate) fn check_queued_landing(
     context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     common_dir: &Path,
@@ -540,8 +542,7 @@ pub(crate) fn remembered_kept(common_dir: &Path) -> Vec<RememberedKept> {
 /// Why:
 ///  A worktree that was removed,
 ///  one whose files went with its registration staying,
-///  and one a later sweep found replaced by another directory
-///  are answered for:
+///  and one a later sweep found replaced by another directory are answered for:
 ///  keeping their records would make every later sweep examine them again for nothing.
 ///  A missing record is the usual state and needs no word.
 ///

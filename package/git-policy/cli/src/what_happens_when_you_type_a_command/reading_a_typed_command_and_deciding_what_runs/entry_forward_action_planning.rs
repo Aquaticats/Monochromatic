@@ -51,7 +51,8 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
     WorktreeIdentity,
     common_directory,
 };
-/// A forced removal still needs the record. Only an unforced removal asks about Git work.
+/// A forced removal still needs the record.
+/// Only an unforced removal asks about Git work.
 /// The worktree plans this decision reads from the resolved command.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning_the_worktree_plans::{
     is_removal,

@@ -7,7 +7,8 @@
 //!  and a person may add another worktree at the same path meanwhile
 //!  (the README's advice is to remove one by hand and add it again),
 //!  so the record cannot name its worktree by path alone.
-//!  Check the filesystem, inode and creation time of both directories.
+//!  Check the filesystem,
+//!  inode and creation time of both directories.
 //!  Writes inside them leave these fields alone.
 //!  The second record names the worktree a landed sweep compared this one's ignored files with,
 //!  which no command of the merge is there to name any more once the sweep has returned.
@@ -129,8 +130,8 @@ pub fn removal_named_by(
 ///  Use the filesystem identity of a mounted ZFS dataset and the device on other filesystems.
 /// Why:
 ///  The anonymous device number of a ZFS mount changes across reboots.
-///  The filesystem identifier survives, as measured in
-///  `doc/decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md`.
+///  The filesystem identifier survives,
+///  as measured in `doc/decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md`.
 ///  A reused inode still needs the registration's birth time.
 ///
 /// In TS you'd write (pseudocode):
@@ -174,8 +175,8 @@ fn identity_of(path: &Path) -> Result<(String, String), String> {
     ));
 }
 
-/// A system without Linux mount descriptors uses the directory's own
-/// device and inode. A missing directory is never a matching identity.
+/// A system without Linux mount descriptors uses the directory's own device and inode.
+/// A missing directory is never a matching identity.
 #[cfg(not(target_os = "linux"))]
 fn identity_of(path: &Path) -> Result<(String, String), String> {
     use std::os::unix::fs::MetadataExt as _;
@@ -208,8 +209,8 @@ pub(crate) fn identity_standing_there(
     return Ok(read_removal_identity(target, registration)?.current);
 }
 
-/// Both spellings come from the same two observations. Only a request
-/// already on disk can use the device and inode spelling of an older build.
+/// Both spellings come from the same two observations.
+/// Only a request already on disk can use the device and inode spelling of an older build.
 /// A new retry must compare all the available evidence.
 pub(super) struct RemovalIdentity {
     /// Current spelling for every new record.
