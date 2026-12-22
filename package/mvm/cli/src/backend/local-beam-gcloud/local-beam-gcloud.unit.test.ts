@@ -1418,6 +1418,31 @@ await describe({
       },
     },),
     it({
+      name: 'a failed listing carries readable machines for display and keeps records whose absence is unknown',
+      fn: async () => {
+        await using world = await buildWorld({},);
+        world.local.machines.set('local-01', { name: 'local-01', state: 'running', },);
+        world.gcloud.machines.set('cloud-01', { name: 'cloud-01', state: 'running', },);
+        world.beam.scenario.listError = new Error('Beam listing answered 500 for another-round-01',);
+        await plantStaleCreating(world, 'gone-01', 'beam',);
+        try {
+          await world.backend.list();
+        }
+        catch (error: unknown) {
+          expect(caughtValueText(error,),).toContain('Beam (beam)',);
+          if (!(error instanceof Error) || !('machines' in error))
+            throw error;
+          expect(error.machines,).toEqual([
+            { name: 'local-01', state: 'running', provider: 'libvirt', },
+            { name: 'cloud-01', state: 'running', provider: 'gcloud', },
+          ],);
+          expect(await world.records.read('gone-01',),).not.toBe(NO_PROVIDER_RECORD,);
+          return;
+        }
+        throw new Error('an incomplete provider list was treated as proof of absence',);
+      },
+    },),
+    it({
       name: 'reports a provider listing failure in list instead of claiming absence',
       fn: async () => {
         await using world = await buildWorld({},);
