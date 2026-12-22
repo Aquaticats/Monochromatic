@@ -98,9 +98,9 @@ The build omits asg's optional font embedding because README pictures use the vi
 The command mounts only the cast's folder read-write,
 passes `--network=none`,
 and applies the repository's shared container limits.
-A conversion runs under 512 MiB,
+Every conversion ran under 512 MiB,
 one CPU and 128 processes;
-the real 100-column by 30-row recording converted in about a second.
+two CLI runs over the real 100-column by 30-row recording took 10.3 s and 12.4 s to render all four pictures.
 
 ## Plain text in Git
 

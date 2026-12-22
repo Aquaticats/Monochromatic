@@ -38,9 +38,9 @@ const CONTAINER_WORK_FOLDER = '/work';
 /**
  Container bounds for one asg invocation.
  
- The real 100-column by 30-row fixture and the small color casts converted
- under 512 MiB, one CPU and 128 processes; the design's largest measured cast
- is 154 kB. These bounds keep one conversion far below the audit's 3 GiB
+ The real 100-column by 30-row fixture converted under 512 MiB, one CPU and
+ 128 processes (four pictures in 10.3 s and 12.4 s over two CLI runs); the
+ design's largest measured cast is 154 kB. These bounds keep one conversion far below the audit's 3 GiB
  image build container while leaving room for a much longer recording.
  */
 export const ASG_CONTAINER_BOUNDS = {
@@ -50,8 +50,8 @@ export const ASG_CONTAINER_BOUNDS = {
 } as const;
 
 /**
- Deadline for one conversion; the real fixture finished in under a second
- and a hung container must not wait forever.
+ Deadline for one conversion; each of the real fixture's four conversions
+ finished inside the measured CLI runs and a hung container must not wait forever.
  */
 const ASG_TIMEOUT_MILLISECONDS = 60_000;
 
