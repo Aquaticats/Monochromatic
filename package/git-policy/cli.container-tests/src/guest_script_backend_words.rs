@@ -96,6 +96,30 @@ impl GuestScriptBackendWords {
         };
     }
 
+    /// What:
+    ///  Whether the machine's record says it is a local one,
+    ///  whose shared folder is a folder of the host.
+    /// Why:
+    ///  Making the folder on such a machine changes the owner of the host's folder,
+    ///  and the host's next push into it is refused.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const mountsTheHostsFolder = (name) => recordedProviderOf(name) === 'libvirt';
+    /// ```
+    pub fn mounts_the_hosts_folder(
+        &self,
+        name: &str,
+    ) -> bool {
+        return match &self.hostname_rule {
+            // The virtual provider's local machine is the one that answers the run's name without a prefix.
+            GuestHostnameRule::FromProvider(_) | GuestHostnameRule::FromMachineRecord => {
+                self.hostname_of(name) == name
+            }
+            GuestHostnameRule::TheNameItself | GuestHostnameRule::PrefixedWithMvm => false,
+        };
+    }
+
     /// One file's path inside the guest's shared folder.
     ///
     /// In TS you'd write (pseudocode):

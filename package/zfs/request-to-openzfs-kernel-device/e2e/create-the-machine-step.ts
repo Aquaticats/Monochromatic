@@ -13,7 +13,10 @@
 // Why the bounds are one record: a check cannot wait the shipped bounds, so it names shorter ones and drives this same
 //        step; nothing in the recipe names any but the shipped record.
 
-import type { GuestBackend, } from './guest-backend.ts';
+import {
+  mountsTheHostsFolder,
+  type GuestBackend,
+} from './guest-backend.ts';
 import {
   host,
   hostCapture,
@@ -399,7 +402,7 @@ function makeThePushedFolder({
    The command that makes the folder, or nothing on a backend that mounts it at create time.
    */
   const command = backend.makesThePushedFolder;
-  if (command === undefined)
+  if ((command === undefined) || mountsTheHostsFolder({ backend, name, },))
     return;
   host({
     options: { logDir, },

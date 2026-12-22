@@ -176,7 +176,7 @@ where
     let Some(command) = backend.makes_the_shared_folder.as_ref() else {
         return Ok(());
     };
-    if prepared.is_prepared(name) {
+    if prepared.is_prepared(name) || backend.mounts_the_hosts_folder(name) {
         return Ok(());
     }
     prepared.names.insert(name.to_owned());
