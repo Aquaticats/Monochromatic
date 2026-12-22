@@ -1,0 +1,861 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "3c11c520ae51ddc42d40df1d500548021d28169c",
+    "files": [
+      "package/git-policy/cli/e2e/service-settle-fixture.ts",
+      "package/git-policy/cli/e2e/service-settle.unit.test.ts",
+      "package/git-policy/cli/e2e/scenario-claim-recovery-fixture.ts",
+      "package/git-policy/cli/e2e/service-kill-lease.unit.test.ts",
+      "package/git-policy/cli/e2e/push-work-records.unit.test.ts"
+    ],
+    "fileRevisions": {
+      "package/git-policy/cli/e2e/service-settle-fixture.ts": "e048b1feb51cdd0b1a4d82509da60f96391b3a72",
+      "package/git-policy/cli/e2e/service-settle.unit.test.ts": "59d39fbbd33543d9e6a21daaa69faba6197c9af8",
+      "package/git-policy/cli/e2e/scenario-claim-recovery-fixture.ts": "8404e74faac794fd001609ba1fad0ca6bcfddec0",
+      "package/git-policy/cli/e2e/service-kill-lease.unit.test.ts": "54bf3b28ce8b8d5ec1af048ac16c4e39516048c4",
+      "package/git-policy/cli/e2e/push-work-records.unit.test.ts": "f48bcf73575555f76e981c49f56f1459497c1ae7"
+    }
+  },
+  "normalization": {
+    "normalizedFields": [],
+    "note": "Disposable directories live under the capture run folder and their paths never enter outputs. Directory listings are captured with at most one matching record per work state so filesystem readdir order does not vary. Error messages are omitted and only the Node error name and code are recorded. The constants were read from the captured TypeScript source text."
+  },
+  "constants": {
+    "POLL_MILLISECONDS": 10,
+    "SETTLE_DEADLINE_MILLISECONDS": 30000,
+    "CLAIMED_KINDS": [
+      "push",
+      "maintenance"
+    ],
+    "DONE": "done"
+  },
+  "ids": {
+    "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+    "branch": "main",
+    "pushRecordId": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+    "maintenanceRecordId": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+    "holderToken": "83T9Ia"
+  },
+  "isStagingName": [
+    {
+      "name": ".maintenance-0a1b2c3d4e5f.83T9Ia.partial",
+      "output": []
+    },
+    {
+      "name": ".partial",
+      "output": [
+        "pending/.partial"
+      ]
+    },
+    {
+      "name": "..partial",
+      "output": [
+        "pending/..partial"
+      ]
+    },
+    {
+      "name": "..a.partial",
+      "output": [
+        "pending/..a.partial"
+      ]
+    },
+    {
+      "name": ".a.partial",
+      "output": [
+        "pending/.a.partial"
+      ]
+    },
+    {
+      "name": ".a.b.partial",
+      "output": []
+    },
+    {
+      "name": ".a..partial",
+      "output": [
+        "pending/.a..partial"
+      ]
+    },
+    {
+      "name": ".a.b",
+      "output": [
+        "pending/.a.b"
+      ]
+    },
+    {
+      "name": "maintenance-0a1b2c3d4e5f",
+      "output": [
+        "pending/maintenance-0a1b2c3d4e5f"
+      ]
+    },
+    {
+      "name": ".maintenance-0a1b2c3d4e5f.83T9Ia.PARTIAL",
+      "output": [
+        "pending/.maintenance-0a1b2c3d4e5f.83T9Ia.PARTIAL"
+      ]
+    },
+    {
+      "name": ".maintenance-0a1b2c3d4e5f.83T9Ia.partial.extra",
+      "output": [
+        "pending/.maintenance-0a1b2c3d4e5f.83T9Ia.partial.extra"
+      ]
+    },
+    {
+      "name": ".é.β.partial",
+      "output": []
+    },
+    {
+      "name": ".éé.partial",
+      "output": [
+        "pending/.éé.partial"
+      ]
+    },
+    {
+      "name": "..é.partial",
+      "output": [
+        "pending/..é.partial"
+      ]
+    },
+    {
+      "name": ".a.b.c.partial",
+      "output": []
+    },
+    {
+      "name": "..partial.partial",
+      "output": [
+        "pending/..partial.partial"
+      ]
+    },
+    {
+      "name": ".partial.partial",
+      "output": [
+        "pending/.partial.partial"
+      ]
+    }
+  ],
+  "waitForServiceWork": [
+    {
+      "name": "missing work directory settles",
+      "files": [],
+      "deadlineMilliseconds": 0,
+      "output": []
+    },
+    {
+      "name": "existing empty git directory settles",
+      "files": [],
+      "deadlineMilliseconds": 0,
+      "output": []
+    },
+    {
+      "name": "staging files in every state settle",
+      "files": [
+        {
+          "state": "pending",
+          "name": ".maintenance-0a1b.83T9Ia.partial",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "claimed",
+          "name": ".maintenance-0a1b.83T9Ia.partial",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "recovering",
+          "name": ".maintenance-0a1b.83T9Ia.partial",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "deadlineMilliseconds": 0,
+      "output": []
+    },
+    {
+      "name": "real pending record beside staging file is reported",
+      "files": [
+        {
+          "state": "pending",
+          "name": ".maintenance-0a1b.83T9Ia.partial",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "pending",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "deadlineMilliseconds": 0,
+      "output": [
+        "pending/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06"
+      ]
+    },
+    {
+      "name": "records in all three outstanding states report pending claimed recovering order",
+      "files": [
+        {
+          "state": "pending",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "claimed",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~holder-a",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "recovering",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~holder-b",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "deadlineMilliseconds": 0,
+      "output": [
+        "pending/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+        "claimed/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~holder-a",
+        "recovering/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~holder-b"
+      ]
+    }
+  ],
+  "stateTransitions": [
+    {
+      "name": "one record moves across states and leaves the wait when done",
+      "steps": [
+        {
+          "action": "wait",
+          "output": [
+            "pending/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+          ]
+        },
+        {
+          "action": "rename pending to claimed with holder token",
+          "output": [
+            "claimed/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia"
+          ]
+        },
+        {
+          "action": "rename claimed to recovering",
+          "output": [
+            "recovering/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia"
+          ]
+        },
+        {
+          "action": "rename recovering to done",
+          "output": []
+        }
+      ]
+    },
+    {
+      "name": "adding a staging file beside a claimed record does not hide or add records",
+      "steps": [
+        {
+          "action": "initial claimed record",
+          "output": [
+            "claimed/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~83T9Ia"
+          ]
+        },
+        {
+          "action": "staging file written in pending",
+          "output": [
+            "claimed/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~83T9Ia"
+          ]
+        }
+      ]
+    }
+  ],
+  "rejectionPaths": [
+    {
+      "name": "pending path that is a regular file rejects waitForServiceWork",
+      "blockedState": "pending",
+      "rejected": true,
+      "errorName": "Error",
+      "errorCode": "ENOTDIR"
+    },
+    {
+      "name": "recovering path that is a regular file rejects settleServiceWork",
+      "blockedState": "recovering",
+      "rejected": true,
+      "errorName": "Error",
+      "errorCode": "ENOTDIR"
+    }
+  ],
+  "settleServiceWork": [
+    {
+      "name": "missing work directory settles",
+      "files": [],
+      "output": []
+    },
+    {
+      "name": "staging files in every state settle",
+      "files": [
+        {
+          "state": "pending",
+          "name": ".maintenance-0a1b.83T9Ia.partial",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "claimed",
+          "name": ".maintenance-0a1b.83T9Ia.partial",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "recovering",
+          "name": ".maintenance-0a1b.83T9Ia.partial",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "output": []
+    }
+  ],
+  "claimsAtKill": [
+    {
+      "name": "missing work directory names no claimed items",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "files": [],
+      "output": {
+        "claimed": [],
+        "expectation": {
+          "name": "service-killed-holding-the-push-claim",
+          "holds": false,
+          "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: none; maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: none"
+        }
+      }
+    },
+    {
+      "name": "claimed push with holder token is recognized",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "files": [
+        {
+          "state": "claimed",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "output": {
+        "claimed": [
+          "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+        ],
+        "expectation": {
+          "name": "service-killed-holding-the-push-claim",
+          "holds": true,
+          "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: claimed/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia (tries 0); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: none"
+        }
+      }
+    },
+    {
+      "name": "claimed maintenance without claimed push does not hold the push claim",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "files": [
+        {
+          "state": "claimed",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~83T9Ia",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "output": {
+        "claimed": [
+          "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06"
+        ],
+        "expectation": {
+          "name": "service-killed-holding-the-push-claim",
+          "holds": false,
+          "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: none; maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: claimed/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~83T9Ia (tries 0)"
+        }
+      }
+    },
+    {
+      "name": "both push and maintenance claimed",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "files": [
+        {
+          "state": "claimed",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "claimed",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~holder-b",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "output": {
+        "claimed": [
+          "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06"
+        ],
+        "expectation": {
+          "name": "service-killed-holding-the-push-claim",
+          "holds": true,
+          "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: claimed/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia (tries 0); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: claimed/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~holder-b (tries 0)"
+        }
+      }
+    },
+    {
+      "name": "pending push beside claimed maintenance",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "files": [
+        {
+          "state": "pending",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "claimed",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~83T9Ia",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "output": {
+        "claimed": [
+          "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06"
+        ],
+        "expectation": {
+          "name": "service-killed-holding-the-push-claim",
+          "holds": false,
+          "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: pending/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries 0); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: claimed/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06~83T9Ia (tries 0)"
+        }
+      }
+    },
+    {
+      "name": "push present in claimed and done is not one claim",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "files": [
+        {
+          "state": "claimed",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":1}\n"
+        }
+      ],
+      "output": {
+        "claimed": [],
+        "expectation": {
+          "name": "service-killed-holding-the-push-claim",
+          "holds": false,
+          "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: claimed/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia (tries 0), done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries 1); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: none"
+        }
+      }
+    },
+    {
+      "name": "wrong branch sees no push claim",
+      "branch": "other",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "files": [
+        {
+          "state": "claimed",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "output": {
+        "claimed": [],
+        "expectation": {
+          "name": "service-killed-holding-the-push-claim",
+          "holds": false,
+          "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-9ac131b6ce602f7b: none; maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: none"
+        }
+      }
+    },
+    {
+      "name": "torn claimed record reports no tries count",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "files": [
+        {
+          "state": "claimed",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia",
+          "content": "{\"tries\":"
+        }
+      ],
+      "output": {
+        "claimed": [
+          "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+        ],
+        "expectation": {
+          "name": "service-killed-holding-the-push-claim",
+          "holds": true,
+          "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: claimed/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia (tries undefined); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: none"
+        }
+      }
+    },
+    {
+      "name": "claimed record without tries field reports undefined tries",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "files": [
+        {
+          "state": "claimed",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia",
+          "content": "{}\n"
+        }
+      ],
+      "output": {
+        "claimed": [
+          "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+        ],
+        "expectation": {
+          "name": "service-killed-holding-the-push-claim",
+          "holds": true,
+          "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: claimed/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia (tries undefined); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: none"
+        }
+      }
+    },
+    {
+      "name": "another branch push record beside a main claim is ignored",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "files": [
+        {
+          "state": "claimed",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "claimed",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-7cbb6a07f819d611~other",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "output": {
+        "claimed": [
+          "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+        ],
+        "expectation": {
+          "name": "service-killed-holding-the-push-claim",
+          "holds": true,
+          "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: claimed/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia (tries 0); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: none"
+        }
+      }
+    }
+  ],
+  "claimsRunExpectation": [
+    {
+      "name": "claimed items settled once with recovery tries",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+      ],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":1}\n"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":1}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": true,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries 1); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 1)"
+      }
+    },
+    {
+      "name": "claimed push with zero tries fails",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+      ],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":1}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": false,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries 0); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 1)"
+      }
+    },
+    {
+      "name": "unclaimed items need no recovery count",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": true,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries 0); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 0)"
+      }
+    },
+    {
+      "name": "claimed maintenance with zero tries fails",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06"
+      ],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":1}\n"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": false,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries 1); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 0)"
+      }
+    },
+    {
+      "name": "missing maintenance item fails",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+      ],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":1}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": false,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries 1); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: none"
+      }
+    },
+    {
+      "name": "an item present in claimed and done is not settled once",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+      ],
+      "files": [
+        {
+          "state": "claimed",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia",
+          "content": "{\"tries\":1}\n"
+        },
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":1}\n"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":1}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": false,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: claimed/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia (tries 1), done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries 1); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 1)"
+      }
+    },
+    {
+      "name": "a claimed id outside the items is ignored",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "unrelated-id"
+      ],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":0}\n"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":0}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": true,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries 0); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 0)"
+      }
+    },
+    {
+      "name": "fractional tries below one fails a claimed item",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+      ],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":0.5}\n"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":1}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": false,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries 0.5); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 1)"
+      }
+    },
+    {
+      "name": "fractional tries at or above one counts",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+      ],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":1.5}\n"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":1}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": true,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries 1.5); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 1)"
+      }
+    },
+    {
+      "name": "negative tries fails a claimed item",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+      ],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":-1}\n"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":1}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": false,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries -1); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 1)"
+      }
+    },
+    {
+      "name": "torn done record has no recovery count for a claimed item",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+      ],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":1}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": false,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries undefined); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 1)"
+      }
+    },
+    {
+      "name": "torn done record counts as settled when it was not claimed",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374",
+          "content": "{\"tries\":"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":1}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": true,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374 (tries undefined); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 1)"
+      }
+    },
+    {
+      "name": "done claim token name counts as one settled placement",
+      "branch": "main",
+      "commit": "4a421bca2e84385637e743c7a7717c8302bd0d06",
+      "claimed": [
+        "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374"
+      ],
+      "files": [
+        {
+          "state": "done",
+          "name": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia",
+          "content": "{\"tries\":1}\n"
+        },
+        {
+          "state": "done",
+          "name": "maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06",
+          "content": "{\"tries\":1}\n"
+        }
+      ],
+      "output": {
+        "name": "claimed-work-settled-once-by-the-successor",
+        "holds": true,
+        "detail": "push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374: done/push-4a421bca2e84385637e743c7a7717c8302bd0d06-f921bd05e68b0374~83T9Ia (tries 1); maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06: done/maintenance-4a421bca2e84385637e743c7a7717c8302bd0d06 (tries 1)"
+      }
+    }
+  ]
+}
