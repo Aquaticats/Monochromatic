@@ -35,7 +35,8 @@ No duration or success rate is inferred for the current suite.
 The [chosen inputs][scope] retain seed 1 and exercise the lower and upper accepted values.
 This checks boundary inputs as well as the historical example with three full suite runs per comparison arm.
 A larger set including additional interior seeds exercises more scheduling choices at the cost of more complete runs.
-The approved set is `0`, `1` and `4294967295`.
+The approved set is `0`,
+`1` and `4294967295`.
 No scenario will be deleted on the strength of an unverified comparison.
 
 ## Import order at 2026-12-21T21:51:36-05:00
@@ -48,7 +49,8 @@ Keep each cycle together unless a change has broken that cycle.
 
 The input was `git ls-files` for TypeScript,
 including `.mts` and `.cts`,
-in the wrapper, fuzz and shared mutation packages.
+in the wrapper,
+fuzz and shared mutation packages.
 `parseSync` from `rolldown/utils` found the static imports,
 re-exports and literal dynamic imports.
 The shared engine's `./ts` and `./ts/*` exports resolve to `src/index.ts` and `src/*`.
@@ -74,7 +76,8 @@ not a speed comparison.
 The wrapper's lock check and file enforcement passed after the workspace pins were registered.
 Pi supplied the reference inputs and the seeded and latency implementations in `fc6ef8e18fd` and `f87292823fb`.
 The seeded control detected changed hash arithmetic and a lost step position.
-The latency controls detected a changed pair key, a bound error and a changed verdict order.
+The latency controls detected a changed pair key,
+a bound error and a changed verdict order.
 These checks cover pure calculations.
 The full scenario and benchmark runners are separate work.
 
@@ -92,7 +95,8 @@ These results record implementation work and cite no new owner acceptance.
 The last state with the TypeScript release test was `bf20eb7acf5`.
 Codex checked the incoming references,
 committed the test mapping and removed `bin/native-release-bins.unit.test.ts` in `2c38ce7c745`.
-The package type check, file enforcement and the four Rust comparisons passed after removal.
+The package type check,
+file enforcement and the four Rust comparisons passed after removal.
 One original file is retired.
 A new TypeScript test for the active push observer is also in scope until ported.
 
@@ -122,7 +126,9 @@ These findings still require a complete run after repairs.
 
 ## Combining sidecar behavior at 2026-12-21T22:49:50-05:00
 
-Pi supplied Rust ports of the base image functions, trace miner, gate proof and gate verdict readers.
+Pi supplied Rust ports of the base image functions,
+trace miner,
+gate proof and gate verdict readers.
 Codex replaced the extra hash code with the wrapper's digest and lowercase encoder.
 The integrated trace and gate runs at `c379c678752` each passed 43 tests.
 Their executable callers still need the complete failure and cleanup checks.
@@ -130,14 +136,16 @@ Their executable callers still need the complete failure and cleanup checks.
 Pi supplied the concurrent invariant checks and shared container arguments.
 The combined concurrent sidecar passed 60 tests after integration.
 The shared container code passed 63 mutation engine tests and all 43 Git container checks.
-Codex removed the disconnected copy and checked the generated locks, sidecar builds and file enforcement.
+Codex removed the disconnected copy and checked the generated locks,
+sidecar builds and file enforcement.
 No mutation campaign ran.
 No owner acceptance of the implementation is recorded.
 
 ## Repaired concurrent reference and integrated readers at 2026-12-21T23:54:34-05:00
 
 Codex kept [the original failures][seed-results] and [the corrected reports][current-results].
-The TypeScript source at `18ac538f812` produced the same catalog for seeds `0`, `1` and `4294967295`.
+The TypeScript source at `18ac538f812` produced the same catalog for seeds `0`,
+`1` and `4294967295`.
 Each report has 37 passes and two skips for an older Git.
 The repaired probes now observe the branch identity,
 the live push claim and each killed client's abandoned scratch.
@@ -146,8 +154,12 @@ Pi is checking the retained commit against the branch history separately from a 
 and against the identity observed when recovery finishes.
 These checks precede the Rust comparison of each scenario.
 
-Pi supplied the workload and trace readers, observations, hook and editor executables,
-container arguments, guest commands, placement and lock readers and shared mutation code.
+Pi supplied the workload and trace readers,
+observations,
+hook and editor executables,
+container arguments,
+guest commands,
+placement and lock readers and shared mutation code.
 Codex combined them in `392d0f685a7`.
 The integrated nextest checks passed 388 container tests,
 106 concurrent tool tests and 262 shared mutation tests with zero skips.
@@ -269,8 +281,7 @@ The split checks in `d2cc40ed300` passed 202 selected cases.
 The file and library readers combined with round five in `a09f9fe7e59` passed 169 more.
 These are selections and some overlap.
 
-The inner Rust consumer at `a8a7c0ad959` ran in the [reference image][seed-results]
-with Git `2.56.1`,
+The inner Rust consumer at `a8a7c0ad959` ran in the [reference image][seed-results] with Git `2.56.1`,
 two CPUs,
 2 GiB of memory and no network.
 For each selected seed all 39 scenario names appeared in order.
