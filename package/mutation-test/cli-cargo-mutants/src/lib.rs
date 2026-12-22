@@ -447,9 +447,9 @@ pub mod campaign_record_json_parse;
 pub mod campaign_record_json_write;
 
 /// What:
-///  A self-contained SHA-256 digest for campaign keys.
+///  A SHA-256 digest for campaign keys.
 /// Why:
-///  The package's locked dependencies hold no hash library.
+///  Use the catalog's sha2 implementation for the bytes of each key.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

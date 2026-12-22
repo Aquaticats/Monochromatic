@@ -18,8 +18,11 @@ monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.129" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 git-policy-cli-container-tests = { path = "../cli.container-tests", version = "=0.0.0" }
 
-[dev-dependencies]
+# The approved verification runners wait for children on the shared multithreaded runtime.
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "net", "time", "io-util", "sync", "macros"] }
+tracing = { workspace = true }
 tempfile = { workspace = true }
+rustix = { workspace = true, features = ["process", "fs"] }
 
 # Match the subject's build-script optimization. The forbidden-strings scanner
 # compiles its baseline at build time, as measured in package/forbidden-strings/cli/Cargo.toml.

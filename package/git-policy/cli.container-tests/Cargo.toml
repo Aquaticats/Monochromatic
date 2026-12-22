@@ -22,7 +22,9 @@ monochromatic-starting-and-watching-programs = { path = "../../starting-and-watc
 # Shared engine owns the same Podman options across Git, the gate and campaigns.
 monochromatic-mutation-test-cli-cargo-mutants = { path = "../../mutation-test/cli-cargo-mutants", version = "=0.0.0" }
 
-[dev-dependencies]
+# The approved verification runners wait for children on the shared multithreaded runtime.
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "net", "time", "io-util", "sync", "macros"] }
+tracing = { workspace = true }
 tempfile = { workspace = true }
 
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
