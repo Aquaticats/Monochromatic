@@ -6,9 +6,10 @@
  the second replays with its captured bytes as they are
  (`doc/decision/cli-git-concurrent-commits.md` "Serial landing").
 
- Both agents wait at the frozen service after preparation (`scenario-queue-fixture.ts`),
- so the second captures after the first and the first lands first,
- without hooks and without a hook lock.
+ Each agent is held at the preparation phase before the service receives its request:
+ the first agent lands first when released,
+ and then the second agent, whose captured bytes hold both edits,
+ is released to replay onto the first landing.
 
  @module
  */
@@ -17,93 +18,28 @@ import {
   joinLines,
   splitLines,
 } from './content-fixture.ts';
+import {
+  releasePreparedAttempt,
+  startPreparedAttempt,
+} from './prepared-commit-barrier-fixture.ts';
 import { realGit, } from './repository-fixture.ts';
+import { repositoryOptions, } from './scenario-helper-fixture.ts';
+import type { ScenarioDefinition, } from './scenario-model-fixture.ts';
 import {
-  finishAll,
-  repositoryOptions,
-} from './scenario-helper-fixture.ts';
-import {
-  queuedExpectation,
-  startQueued,
-} from './scenario-queue-fixture.ts';
-import {
-  allSucceeded,
-  type ScenarioContext,
-  type ScenarioDefinition,
-} from './scenario-model-fixture.ts';
+  FIRST_AGENT_LABEL,
+  FIRST_LINE,
+  LINE_SUFFIX_MAX,
+  PLACEMENTS,
+  SECOND_AGENT_LABEL,
+  SHARED_LINES,
+  SHARED_PATH,
+  adjacentEditContent,
+} from './subsumption-adjacent-edits-fixture.ts';
+import { adjacentExpectations, } from './subsumption-adjacent-edits-expectations-fixture.ts';
 import {
   readWorktree,
   writeWorktree,
 } from './worker-fixture.ts';
-
-//region Constants
-
-/**
- Lines in the shared file.
- */
-const SHARED_LINES = 60;
-
-/**
- Range of the first agent's edited line.
- */
-const FIRST_LINE = {
-  min: 10,
-  max: 50,
-} as const;
-
-/**
- Where the second agent's edit sits relative to the first:
- the line after it,
- the line before it,
- or a new line inserted directly after it.
- */
-const PLACEMENTS = [
-  'after',
-  'before',
-  'insert',
-] as const;
-
-/**
- Largest seed-line suffix.
- */
-const LINE_SUFFIX_MAX = 9_999;
-
-//endregion Constants
-
-//region Workload
-
-/**
- Rewrites the shared file through one edit.
-
- @param context - scenario context
-
- @param edit - line edit
-
- @example
- ```ts
- await editShared({ context, edit: function first(lines) { return lines; } });
- ```
- */
-async function editShared({
-  context,
-  edit,
-}: Readonly<{
-  context: ScenarioContext;
-  edit: (lines: readonly string[],) => readonly string[];
-}>,): Promise<void> {
-  await writeWorktree({
-    ...context,
-    path: 'shared.txt',
-    bytes: joinLines(
-      edit(splitLines((await readWorktree({
-        repository: context.repository,
-        path: 'shared.txt',
-      },)).bytes ?? Buffer.from('\n',),),),
-    ),
-  },);
-}
-
-//endregion Workload
 
 //region Scenario
 
@@ -113,10 +49,10 @@ async function editShared({
 const sharedAdjacent: ScenarioDefinition = {
   name: 'shared-file-adjacent-edits',
   group: 'concurrency',
-  summary: 'a second agent edits right next to a queued first edit while the service is frozen; both land, the second with its captured bytes',
+  summary: 'a second agent edits right next to a first agent\'s prepared edit; both land, the second with its captured bytes',
   repository(random,) {
     return repositoryOptions({ seedFiles: [{
-      path: 'shared.txt',
+      path: SHARED_PATH,
       bytes: joinLines(Array.from(
         { length: SHARED_LINES, },
         function line(
@@ -145,101 +81,90 @@ const sharedAdjacent: ScenarioDefinition = {
         min: 0,
         max: PLACEMENTS.length - 1,
       },)] ?? 'after';
-    await editShared({
-      context,
-      edit: function firstEdit(lines,) {
-        return lines.with(
-          at,
-          `first edit ${String(at,)}`,
-        );
-      },
-    },);
-    context.repository
-      .service
-      .stall();
     /**
-     First agent, prepared and queued behind the frozen service.
+     Base bytes before either agent edits.
      */
-    const first = await startQueued({
-      context,
-      label: 'first',
-      paths: ['shared.txt',],
-    },);
-    await editShared({
-      context,
-      edit: function secondEdit(lines,) {
-        if (placement === 'insert')
-          return lines.toSpliced(
-            at + 1,
-            0,
-            `second insert ${String(at + 1,)}`,
-          );
-        /**
-         Line the second agent rewrites.
-         */
-        const target = placement === 'after' ? at + 1 : at - 1;
-        return lines.with(
-          target,
-          `second edit ${String(target,)}`,
-        );
-      },
-    },);
-    /**
-     Bytes the second agent captures.
-     */
-    const captured = (await readWorktree({
+    const base = (await readWorktree({
       repository: context.repository,
-      path: 'shared.txt',
-    },)).bytes ?? Buffer.from('',);
+      path: SHARED_PATH,
+    },)).bytes ?? Buffer.from('\n',);
     /**
-     Second agent, prepared with both edits and queued behind the first.
+     Intended content of both agents.
      */
-    const second = await startQueued({
-      context,
-      label: 'second',
-      paths: ['shared.txt',],
+    const content = adjacentEditContent({
+      baseLines: splitLines(base,),
+      at,
+      placement,
     },);
-    context.repository
-      .service
-      .resume();
+    await writeWorktree({
+      ...context,
+      path: SHARED_PATH,
+      bytes: Buffer.from(content.first,),
+    },);
     /**
-     Both agents, landed.
+     First agent, prepared against the base and held before the service.
      */
-    const [firstRecord, secondRecord,] = await finishAll([
-      first.attempt,
-      second.attempt,
-    ],);
+    const first = await startPreparedAttempt({
+      context,
+      label: FIRST_AGENT_LABEL,
+      paths: [SHARED_PATH,],
+    },);
+    await writeWorktree({
+      ...context,
+      path: SHARED_PATH,
+      bytes: Buffer.from(content.second,),
+    },);
     /**
-     Shared file at the tip.
+     Second agent, prepared with both edits and held behind the first.
      */
-    const landed = await realGit({
+    const second = await startPreparedAttempt({
+      context,
+      label: SECOND_AGENT_LABEL,
+      paths: [SHARED_PATH,],
+    },);
+    await releasePreparedAttempt(first.directory,);
+    /**
+     First agent, landed.
+     */
+    const firstRecord = await first.attempt
+      .finished;
+    await releasePreparedAttempt(second.directory,);
+    /**
+     Second agent, replayed onto the first landing with its captured bytes.
+     */
+    const secondRecord = await second.attempt
+      .finished;
+    /**
+     `shared.txt` at the branch tip.
+     */
+    const tip = await realGit({
       repository: context.repository,
       args: [
         'cat-file',
         'blob',
-        'HEAD:shared.txt',
+        `HEAD:${SHARED_PATH}`,
       ],
     },);
-    return [
-      queuedExpectation([
-        first,
-        second,
-      ],),
-      allSucceeded({
-        name: 'all-commits-succeed',
-        attempts: [
-          firstRecord,
-          secondRecord,
-        ].filter(function present(record,) {
-          return record !== undefined;
-        },),
-      },),
-      {
-        name: 'second-landed-as-captured',
-        holds: landed === captured.toString('utf8',),
-        detail: `the tip's shared file is not the bytes the second agent captured (${placement} line ${String(at,)})`,
-      },
-    ];
+    return adjacentExpectations({
+      attempts: [
+        firstRecord,
+        secondRecord,
+      ],
+      arrivals: [
+        {
+          label: FIRST_AGENT_LABEL,
+          arrival: first.arrival,
+        },
+        {
+          label: SECOND_AGENT_LABEL,
+          arrival: second.arrival,
+        },
+      ],
+      tip,
+      content,
+      at,
+      placement,
+    },);
   },
 };
 

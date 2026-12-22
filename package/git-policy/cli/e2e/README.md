@@ -120,6 +120,12 @@ The instruments that replace them add nothing to the release executables:
   Starting two agents under a freeze pins "both prepared before either landed";
   resuming lets them land in the order they connected.
   A freeze must stay under the client's ten-second start wait.
+- A preparation-phase pause (`prepared-commit-barrier-fixture.ts`).
+  `CLI_GIT_TEST_ONLY_PHASE_SIGNAL=service-prepared:pause:<directory>` holds a wrapper after it captured its changes
+  and before the service receives its request.
+  The shared-file scenarios hold both agents there,
+  release the first and await its landing,
+  then release the second to replay onto the branch.
 - The branch moving (`landing-kill-fixture.ts`).
   The harness reads the loose reference file of the branch and freezes the service the moment it changes,
   so the agent is still alive in its exchange with the service when it is killed.
@@ -369,24 +375,22 @@ Design scenarios exercise the accepted concurrent-commit design:
 - `concurrent-trace-replay`:
   16 trace commits with 4 in flight.
 - `shared-file-non-overlapping-hunks` and `shared-file-overlapping-hunks`:
-  the first agent edits its hunk and is queued at a frozen service,
-  the second edits the same file and is queued behind it,
-  and the service resumes.
-  `agents-queued-in-order` fails when either agent settled before it connected.
-  Far-apart hunks must both land;
-  overlapping hunks may fail only with exit `1` and the `concurrent-commit/replay-conflict` `core-finding` event
-  that names the path.
-  The first lands,
-  and the second,
-  which prepared against the branch before that,
-  has the bytes it captured merged onto the branch (`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_replay.rs`);
-  a write the harness makes after the second command started never appears in its commit.
+  each agent prepares its own hunk against the base while held at the preparation phase;
+  the second agent's captured bytes do not hold the first agent's edit.
+  `agents-prepared-before-either-landed` fails when either agent settled before its marker.
+  The first lands first,
+  the service restarts so its capture-order memory starts empty,
+  and the second replays onto the branch.
+  Far-apart hunks must both land and the tip must hold both edits;
+  overlapping hunks must leave the first landing in place and fail the second with exit `1`
+  and the `concurrent-commit/replay-conflict` `core-finding` event that names the path.
 - `shared-file-adjacent-edits`:
-  the first agent edits one line and is queued at a frozen service,
-  the second edits the line after it,
+  each agent prepares against the base while held at the preparation phase;
+  the second agent edits the line after the first agent's line,
   the line before it,
-  or inserts a line right after it (seeded) and is queued behind it,
+  or inserts a line right after it (seeded),
   so its captured bytes hold both edits.
+  The first lands first and the second replays onto it.
   Both must land and the tip must hold the bytes the second captured.
 - `interleaved-index-writers`:
   4 commits and 4 `git add` runs of new files in a seeded interleaving;
@@ -591,14 +595,12 @@ it silences only traditional hooks and leaves config hooks running
 
 ### Phase markers
 
-No scenario arms a phase marker.
-The wrapper's `CLI_GIT_TEST_ONLY_PHASE_SIGNAL` (`src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs`) names only the phases of an isolated
-merge and of a commit headed for the service,
-which the binary tests of the crate use;
+The shared-file scenarios arm `service-prepared:pause:<directory>` through
+`CLI_GIT_TEST_ONLY_PHASE_SIGNAL` (`src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs`)
+to hold both agents between preparation and the service.
+The binary tests of the crate use that signal for the phases of an isolated merge and of a commit headed for the service;
 the phases of the retired landing are gone.
-The only instrument this suite arms inside the release executables is the service's fault point
-(`CLI_GIT_TEST_ONLY_SERVICE_FAULT`,
-see "Commit service").
+The service's fault point (`CLI_GIT_TEST_ONLY_SERVICE_FAULT`, see "Commit service") is the suite's other instrument.
 
 ## Invariants
 
