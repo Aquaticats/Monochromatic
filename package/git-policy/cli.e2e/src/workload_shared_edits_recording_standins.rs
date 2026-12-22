@@ -22,7 +22,8 @@
 /// ```
 use std::path::PathBuf;
 
-/// Import the worker process trait, command record and running-process trait.
+/// Import the worker process trait,
+/// command record and running-process trait.
 /// What:
 ///     `ConcurrentWorkerProcess` starts and checks commands,
 ///     `ProcessSpec` is one exact command,
@@ -444,7 +445,8 @@ impl RunningWorkerProcess for RecordingRunning {
     /// What:
     ///  Report that this configured stand-in has not settled before finish is awaited.
     /// Why:
-    ///  Marker waits see the marker file, so settlement only matters at the async finish call.
+    ///  Marker waits see the marker file,
+    ///  so settlement only matters at the async finish call.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -691,7 +693,8 @@ impl ConcurrentWorkerProcess for RecordingWorkloadProcess {
     /// What:
     ///  Refuse an unexpected binary read from the recording stand-in.
     /// Why:
-    ///  These workloads only use start and checked standard output; any binary read is a call defect.
+    ///  These workloads only use start and checked standard output;
+    ///  any binary read is a call defect.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

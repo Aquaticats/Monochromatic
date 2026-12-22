@@ -10,7 +10,8 @@
 //! import { SUBSUMPTION_SCENARIOS } from './scenario-subsumption-fixture.ts';
 //! ```
 
-/// Import the scenario context, expectation list and repository option types.
+/// Import the scenario context,
+/// expectation list and repository option types.
 /// What:
 ///     `ScenarioContext` carries the repository,
 ///     ledger,

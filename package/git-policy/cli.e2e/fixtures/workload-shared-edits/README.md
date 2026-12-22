@@ -36,7 +36,8 @@ it records:
   captured text,
   exits and branch tip of the positive-control run,
 - the service actions the shared-file pair performs
-  (`settle-service-work`, then `restart-service`),
+  (`settle-service-work`,
+  then `restart-service`),
 - the TypeScript rejection rows for out-of-range adjacent line indexes
   and the failing expectation names of the planted unit-test runs.
 

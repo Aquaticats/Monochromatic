@@ -80,7 +80,8 @@ use crate::scenario_file_hunks_expectations::{
 ///     `adjacent_edit_content`,
 ///     `AdjacentRun`,
 ///     `PreparedArrivalEntry`,
-///     `adjacent_expectations`, plus the two arrival checks.
+///     `adjacent_expectations`,
+/// plus the two arrival checks.
 /// Why:
 ///     The planted adjacent runs call the same content and expectation helpers as the workload.
 ///
@@ -107,7 +108,8 @@ use super::workload_shared_edits_arrival_checks::{
 };
 /// Import the typed reference corpus reader.
 /// What:
-///     `ReferenceDocument`, `ReferenceFailureCase` and `reference_document` describe the captured cases.
+///     `ReferenceDocument`,
+/// `ReferenceFailureCase` and `reference_document` describe the captured cases.
 /// Why:
 ///     The planted runs compare failed names with this durable oracle.
 ///

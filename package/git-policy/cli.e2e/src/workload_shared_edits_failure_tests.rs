@@ -100,7 +100,10 @@ use super::{
 use crate::workload_shared_edits_reference_fixtures::reference_document;
 /// Import test support helpers.
 /// What:
-///     `empty_trace`, `find_row`, `outcomes_for_row`, `prepared_directory` and `repository_for_row`.
+///     `empty_trace`,
+/// `find_row`,
+/// `outcomes_for_row`,
+/// `prepared_directory` and `repository_for_row`.
 /// Why:
 ///     They build the disposable repository,
 ///     outcomes and expected trace used by every failure control.

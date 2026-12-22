@@ -68,7 +68,8 @@ use crate::concurrent_report_ledger_model::{
 /// What:
 ///     `CommitShapeTrace` is the trace document a scenario context carries.
 /// Why:
-///     These workloads do not read the trace, so a minimal trace value satisfies the context type.
+///     These workloads do not read the trace,
+/// so a minimal trace value satisfies the context type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

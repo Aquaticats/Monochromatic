@@ -49,7 +49,8 @@ use crate::concurrent_report_ledger_model::AttemptRecord;
 ///     `prepared_attempts_expectation` checks marker arrivals,
 ///     and `captured_text_expectation` compares each attempt's captured text with its intended text.
 /// Why:
-///     Calling them directly avoids copying their names, detail text and byte comparison.
+///     Calling them directly avoids copying their names,
+/// detail text and byte comparison.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
