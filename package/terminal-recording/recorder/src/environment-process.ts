@@ -43,6 +43,9 @@ import {
   RecordingEnvironmentError,
 } from './errors.ts';
 import {
+  stageInstalledHomePackage,
+} from './installed-home-package.ts';
+import {
   resolveScenarioSampleFiles,
   writeSampleFilesManifest,
 } from './sample-files.ts';
@@ -365,25 +368,33 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
     `# Invented shell start-up for the recording: sets the invented prompt,\n# prepares the invented runtime folder, keeps shell history out of the\n# throwaway home, and sources a scenario's own ~/.bashrc when it has one.\nPS1='${INVENTED_PROMPT}'\nHISTFILE=\nif [[ -n "$XDG_RUNTIME_DIR" && ! -d "$XDG_RUNTIME_DIR" ]]; then\n  mkdir --parents -- "$XDG_RUNTIME_DIR"\n  chmod 700 -- "$XDG_RUNTIME_DIR"\nfi\nif [[ -f "$HOME/.bashrc" ]]; then\n  source "$HOME/.bashrc"\nfi\n`,
     'utf8',
   );
-  /**
-   Staged CLI file made executable for the recorded command name.
-   */
-  const stagedCli = join(
-    binDirectory,
-    request.commandName,
-  );
-  await copyFile(
-    request.cliExecutablePath,
-    stagedCli,
-  );
-  await chmod(
-    stagedCli,
-    STAGED_COMMAND_MODE,
-  );
-  await stageCliDependencies({
-    cliExecutablePath: request.cliExecutablePath,
-    binDirectory,
-  },);
+  if (request.installInHome === true) {
+    await stageInstalledHomePackage({
+      cliExecutablePath: request.cliExecutablePath,
+      inputDirectory,
+    },);
+  }
+  else {
+    /**
+     Staged CLI file made executable for the recorded command name.
+     */
+    const stagedCli = join(
+      binDirectory,
+      request.commandName,
+    );
+    await copyFile(
+      request.cliExecutablePath,
+      stagedCli,
+    );
+    await chmod(
+      stagedCli,
+      STAGED_COMMAND_MODE,
+    );
+    await stageCliDependencies({
+      cliExecutablePath: request.cliExecutablePath,
+      binDirectory,
+    },);
+  }
   /**
    Sample files resolved on the host and staged for the in-container run.
    */

@@ -23,6 +23,64 @@ so a rule body that would itself leak if committed (a customer name,
 an unreleased project codename,
 a pre-disclosure partner ID) can live as an appendix or CI secret without exposure on public CI logs.
 
+## What it does
+
+Scan named files against a rules file,
+with content findings,
+a redacted pathname segment and a clean file:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-files.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/scan-files-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/scan-files-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/scan-files-still-light.svg">
+<img src="asset/readme/scan-files-animated-light.svg" width="1144" height="310" alt="Terminal recording: forbidden-strings scans notes.txt and reports a content finding for each named rule, redacts a filename segment to [REDACTED], and exits with status 0 for a clean file.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+A fresh home starts with an empty rules cache,
+so a scan before `compile-rules` prints the documented `forbidden-strings/cache-warning` JSON line once
+before any findings and exits 1 on violations.
+The default rules file is `forbidden-strings.local.txt` in the working directory,
+so the first command names only the file to scan.
+
+Scan every file under the working directory,
+including a dotfile:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/scan-every-file.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/scan-every-file-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/scan-every-file-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/scan-every-file-still-light.svg">
+<img src="asset/readme/scan-every-file-animated-light.svg" width="1144" height="178" alt="Terminal recording: forbidden-strings --all scans a project folder, reports one finding in the dotfile .env, and exits with status 1.">
+</picture>
+</a>
+
+Findings in several files can come in a different order each time;
+[Output](#output) shows how to sort them.
+
+**Known issue** with `--all`:
+outside a Git repository it also scans files that `.gitignore` names
+([issue 7198](https://github.com/Aquaticats/Monochromatic/issues/7198)).
+
+Build the rules cache ahead of time,
+then scan without the cache warning:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/forbidden-strings/cli/asset/readme/compile-rules.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/compile-rules-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/compile-rules-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/compile-rules-still-light.svg">
+<img src="asset/readme/compile-rules-animated-light.svg" width="1144" height="222" alt="Terminal recording: forbidden-strings compile-rules builds the rules cache silently, then a scan reports both findings without a cache warning.">
+</picture>
+</a>
+
+The `compile-rules` command prints nothing on success,
+and the following scan finds the compiled artifact,
+so it reports only the findings.
+
 ## What's different
 
 - **Native binary startup.**
@@ -712,9 +770,20 @@ Within a file,
 findings are emitted in set order (runtime rules before the baseline),
 then by line;
 across files,
-ordering is rayon-scheduler-determined,
-stable on a given input but not alphabetic.
-Callers that need deterministic cross-file reports should pipe the output into `sort`.
+the order can differ from run to run,
+even on unchanged input,
+because several threads list and scan the files.
+Callers that need the same order every time should sort the report,
+sending stderr into the pipe:
+
+```bash
+# bash, from the folder to scan
+set -o pipefail
+forbidden-strings --all 2>&1 | sort
+```
+
+`pipefail` keeps the scanner's exit code,
+which the pipe would otherwise replace with the one from `sort`.
 
 Exit codes:
 

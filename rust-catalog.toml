@@ -206,6 +206,10 @@ satteri-ast = "=0.5.3"
 satteri-pulldown-cmark = "=0.6.3"
 # package/nested-wayland-session/cli.
 smithay = "=0.7.0"
+# package/nested-wayland-session/cli: the AT Driver WebSocket endpoint pins tungstenite 0.30.0 by
+# doc/decision/nested-wayland-session-orca-support.md and the vetting record
+# doc/audit/tech-websocket-server-library-for-the-at-driver-vet-2026-12-22.md.
+tungstenite = "=0.30.0"
 # package/linter/monochromatic-lint: Unicode tables matching ra-ap-rustc_lexer.
 unicode-ident = "=1.0.24"
 unicode-properties = "=0.1.4"

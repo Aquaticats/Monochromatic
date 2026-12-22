@@ -49,6 +49,7 @@ export type ReplayManifest = {
   readonly command: string;
   readonly entry: string;
   readonly build: readonly ReplayBuildStep[];
+  readonly installInHome?: boolean;
 };
 
 /**
@@ -191,6 +192,15 @@ export function parseReplayManifest({
     );
   }
   /**
+   Raw install-in-home flag from the manifest.
+   */
+  const { installInHome, } = value;
+  if ((installInHome !== undefined) && ((typeof installInHome) !== 'boolean')) {
+    throw new RecordingsManifestError(
+      `${sourceName}: "installInHome" must be a boolean`,
+    );
+  }
+  /**
    Raw build steps from the manifest.
    */
   const { build, } = value;
@@ -218,6 +228,7 @@ export function parseReplayManifest({
     command,
     entry: normalizedEntry,
     build: steps,
+    ...installInHome === undefined ? {} : { installInHome, },
   };
 }
 

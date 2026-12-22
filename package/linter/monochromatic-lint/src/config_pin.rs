@@ -103,8 +103,9 @@ fn stale_binary_hint_with(
     return None;
 }
 
-/// Read only the version of the linter itself. A missing entry, malformed JSON
-/// or a different value shape provides no basis for a warning.
+/// Read only the version of the linter itself.
+/// A missing entry,
+/// malformed JSON or a different value shape provides no basis for a warning.
 fn pinned_tool_version(lock_text: &str) -> Option<String> {
     let lock: serde_json::Value = serde_json::from_str(lock_text).ok()?;
     let version = lock.get("tools")?.get(TOOL_ID)?.get("version")?.as_str()?;

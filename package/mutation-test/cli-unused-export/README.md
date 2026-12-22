@@ -6,6 +6,56 @@ The tool feeds every workspace package's `src/**/*.ts(x)` sources into one `Anal
 links the module graph,
 and reports every export whose backing symbol has zero resolved references anywhere in the workspace.
 
+## What it does
+
+After building the package,
+`unused-export` is its command.
+Run it in a workspace root,
+or pass a workspace root as its positional argument:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-unused-export/asset/readme/report-findings.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-findings-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-findings-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-findings-still-light.svg">
+<img src="asset/readme/report-findings-animated-light.svg" width="1124" height="244" alt="unused-export lists two unreferenced exports, legacyLabel and the type LegacyRecord, in a small invented workspace.">
+</picture>
+</a>
+
+`formatPrice` and `readCatalog` are used by the other package in the invented workspace;
+`legacyLabel` and the type `LegacyRecord` have no workspace references and are reported.
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+`--json` prints the same findings as structured JSON:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-unused-export/asset/readme/json-output.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/json-output-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/json-output-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/json-output-still-light.svg">
+<img src="asset/readme/json-output-animated-light.svg" width="1124" height="552" alt="unused-export --json prints the two unreferenced exports as JSON objects with file, name, line, column and typeOnly fields.">
+</picture>
+</a>
+
+`--check` exits with status 1 when the workspace has findings,
+for a CI gate:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-unused-export/asset/readme/check-exit-status.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-exit-status-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-exit-status-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-exit-status-still-light.svg">
+<img src="asset/readme/check-exit-status-animated-light.svg" width="1124" height="288" alt="unused-export --check lists the two findings and exits with status 1, shown by echo.">
+</picture>
+</a>
+
+**Known issue**:
+the line that starts with `logger file sink:` in each recording is an internal notice.
+It appears in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
 ## Usage
 
 ```bash

@@ -105,6 +105,7 @@ export type EnvironmentRecordingRequest = {
   readonly recorderBundlePath: string;
   readonly image?: string;
   readonly limits?: ContainerLimits;
+  readonly installInHome?: boolean;
 };
 
 /**

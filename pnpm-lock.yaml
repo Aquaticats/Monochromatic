@@ -1300,6 +1300,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
@@ -2628,6 +2631,9 @@ importers:
       '@monochromatic-dev/or-throw-core':
         specifier: workspace:*
         version: link:../../or-throw/core
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -2655,6 +2661,15 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+
+  package/fs-id/cli:
+    devDependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: workspace:*
+        version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
 
   package/fs-id/core:
     dependencies:
@@ -3142,6 +3157,9 @@ importers:
       '@monochromatic-dev/mutation-test-cli-cargo-mutants':
         specifier: workspace:*
         version: link:../../mutation-test/cli-cargo-mutants
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -3588,6 +3606,9 @@ importers:
       '@monochromatic-dev/config-typescript':
         specifier: workspace:*
         version: link:../../config/typescript
+      '@monochromatic-dev/terminal-recording-recorder':
+        specifier: workspace:*
+        version: link:../../terminal-recording/recorder
       '@monochromatic-dev/test-harness-core':
         specifier: workspace:*
         version: link:../../test-harness/core
