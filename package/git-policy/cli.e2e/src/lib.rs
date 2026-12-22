@@ -3253,3 +3253,102 @@ pub mod check_guest_adoption_unmount_arm;
 /// await runTheStep(chosen);
 /// ```
 pub mod check_guest_adoption_driver;
+
+/// The checkout boot driver's fixed names,
+/// paths,
+/// bounds and markers.
+pub mod check_guest_checkout_boot_constants;
+
+/// The checkout boot driver's command line,
+/// defaults and backend resolution.
+pub mod check_guest_checkout_boot_options;
+
+/// The layout,
+/// install and record guest scripts.
+pub mod check_guest_checkout_boot_layout_scripts;
+
+/// The build,
+/// harness and single test guest scripts.
+pub mod check_guest_checkout_boot_build_scripts;
+
+/// The boot arm's environment,
+/// questions and failing-provider scripts.
+pub mod check_guest_checkout_boot_boot_scripts;
+
+/// The unit,
+/// underlay,
+/// snapdir and refusal arm scripts.
+pub mod check_guest_checkout_boot_arm_scripts;
+
+/// The native-binary,
+/// built-removal and shutdown arm scripts.
+pub mod check_guest_checkout_boot_guest_test_arms;
+
+/// The root-copy changeover rehearsal scripts.
+pub mod check_guest_checkout_boot_changeover_scripts;
+
+/// One migration step record.
+pub mod check_guest_checkout_boot_migration_step;
+
+/// The migration boot plan save and restore commands.
+pub mod check_guest_checkout_boot_migration_boot_plan;
+
+/// The migration checkout switch and rollback commands.
+pub mod check_guest_checkout_boot_migration_switch;
+
+/// The migration doctor report reading and planted faults.
+pub mod check_guest_checkout_boot_migration_doctor;
+
+/// The migration unmounted covered-entry reading.
+pub mod check_guest_checkout_boot_migration_unmounted;
+
+/// The migration layout script and shell header.
+pub mod check_guest_checkout_boot_migration_layout;
+
+/// The migration page's step table.
+pub mod check_guest_checkout_boot_migration_table;
+
+/// The migration and rollback runner.
+pub mod check_guest_checkout_boot_migration;
+
+/// The layout step's guest script call.
+pub mod check_guest_checkout_boot_layout;
+
+/// The build,
+/// install and record steps.
+pub mod check_guest_checkout_boot_build;
+
+/// The driver's line and lifecycle reporter.
+pub mod check_guest_checkout_boot_reporter;
+
+/// The concrete bindings over the shared guest operations.
+pub mod check_guest_checkout_boot_guest_ops;
+
+/// The step 19 arms other than boot,
+/// changeover,
+/// migration and shutdown.
+pub mod check_guest_checkout_boot_arms;
+
+/// The boot plan arms and failing-provider boots.
+pub mod check_guest_checkout_boot_boot;
+
+/// The boot questions and reboot answer.
+pub mod check_guest_checkout_boot_boot_answer;
+
+/// The whole-run lifecycle and shared reporter.
+pub mod check_guest_checkout_boot_all_run;
+
+/// The doctor report's claim commands and markers.
+pub mod check_guest_checkout_boot_migration_doctor_claims;
+
+/// The root-copy changeover rehearsal.
+pub mod check_guest_checkout_boot_changeover;
+
+/// The shutdown stop-line arm.
+pub mod check_guest_checkout_boot_shutdown;
+
+/// The ordered arm run and non-`all` step dispatch.
+pub mod check_guest_checkout_boot_steps;
+
+/// The checkout boot guest driver entry.
+pub mod check_guest_checkout_boot_driver;
