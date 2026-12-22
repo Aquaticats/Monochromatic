@@ -314,7 +314,8 @@ fn settle_the_newest_only_rule(
 /// What:
 /// The unavailable distribution row that blocks `tool` through a prerequisite its installer does not check.
 /// Why:
-/// `node` is a prerequisite of `pnpm` and of the `pnpm` route, which neither installer checks itself;
+/// `node` is a prerequisite of `pnpm` and of the `pnpm` route,
+/// which neither installer checks itself;
 /// direct `pnpm` and `uv` prerequisites stay with the installers that already refuse them.
 ///
 /// In TS you'd write (pseudocode):
