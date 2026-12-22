@@ -493,7 +493,10 @@ pub fn remove_with(
     // The entries this removal is about to take from the worktree are named in the repository's own log before anything of
     // them goes: a person whose ignored directory went with a worktree is told what stood there, and no command after the
     // removal could say it. The list is Git's own, so what the record names is what this removal takes.
-    let recorded_deletions: Option<String> = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes_asking_for_a_fingerprint(request.context, request.common_dir, registration.admin.as_path(), target, request.last_look.is_some());
+    // The service can also retry an interrupted add after it falls back to Git.
+    // That request has no landing callback and still needs the identity of the entries it named.
+    let keep_record = cut_off || request.last_look.is_some();
+    let recorded_deletions: Option<String> = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes_asking_for_a_fingerprint(request.context, request.common_dir, registration.admin.as_path(), target, keep_record);
     if goes_around {
         return crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_around::go_around(request, &held, &registration);
     }
