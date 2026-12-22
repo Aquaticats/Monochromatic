@@ -95,7 +95,8 @@ pub mod campaign_record_path;
 pub mod campaign_record_passes;
 
 /// What:
-///  The scored mutant names grouped by outcome, with count and union helpers.
+///  The scored mutant names grouped by outcome,
+///  with count and union helpers.
 /// Why:
 ///  Readers,
 ///  seeds and reports share one typed record for the four outcome lists.

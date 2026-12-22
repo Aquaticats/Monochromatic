@@ -20,7 +20,8 @@
 /// ```
 use crate::campaign_record_error::CampaignRecordError;
 /// What:
-///  `JsNumber`, `JsObject` and `JsValue` are the ordered JSON value tree this parser fills.
+///  `JsNumber`,
+///  `JsObject` and `JsValue` are the ordered JSON value tree this parser fills.
 /// Why:
 ///  The parser preserves object member order and kind of every JSON value.
 ///

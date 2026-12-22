@@ -26,7 +26,8 @@
 pub enum JsNumber {
     /// What:
     ///  `Integer(i64)` holds a whole JSON number that fit in a signed 64-bit integer.
-    ///       `i64` is the widest signed integer JSON parsers return (siblings `i32`, `u64`).
+    ///       `i64` is the widest signed integer JSON parsers return (siblings `i32`,
+    ///  `u64`).
     /// Why:
     ///  Counts and version numbers print without floating-point formatting.
     ///
@@ -37,7 +38,8 @@ pub enum JsNumber {
     Integer(i64),
     /// What:
     ///  `Float(f64)` holds a JSON number with a fraction or an exponent.
-    ///       `f64` matches JavaScript's double-precision number (siblings `f32`, `f64`-only decimal crates).
+    ///       `f64` matches JavaScript's double-precision number (siblings `f32`,
+    ///  `f64`-only decimal crates).
     /// Why:
     ///  `success` can be fractional and JavaScript numbers are doubles.
     ///
@@ -174,7 +176,8 @@ impl JsNumber {
 
 /// What:
 ///  `format_js_float(value: f64) -> String` renders a double the way JavaScript `JSON.stringify` does.
-///       `f64` receives the number by value (siblings `f32`, `JsNumber`).
+///       `f64` receives the number by value (siblings `f32`,
+///  `JsNumber`).
 /// Why:
 ///  Whole doubles print as digits and exponent forms use JavaScript's sign and thresholds.
 ///

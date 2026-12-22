@@ -1,5 +1,6 @@
 //! What:
-//!  The campaign ledger: its key,
+//!  The campaign ledger:
+//!  its key,
 //!  identity record,
 //!  attempt directories,
 //!  scored list readers and resume seeds.
@@ -109,7 +110,8 @@ use crate::campaign_record_constants::{
 use crate::campaign_record_scored_names::ScoredNames;
 /// What:
 ///  `HashSet` is a hash table that reports whether a name was already seen.
-///  Its sibling `BTreeSet` sorts keys, which first-seen list order does not need.
+///  Its sibling `BTreeSet` sorts keys,
+///  which first-seen list order does not need.
 /// Why:
 ///  List unions keep each mutant name once in scored order.
 ///
@@ -164,7 +166,8 @@ use crate::campaign_record_path::join_path;
 /// What:
 ///  `CreatedAttempt` is the number and path of a newly created attempt directory.
 ///       Its fields are public so callers read them directly;
-///  the numbers use `usize` because Rust list lengths are `usize` (siblings `u32`, `i64`).
+///  the numbers use `usize` because Rust list lengths are `usize` (siblings `u32`,
+///  `i64`).
 /// Why:
 ///  `openAttempt` returns the attempt number and report directory to callers.
 ///
@@ -199,7 +202,8 @@ pub struct CreatedAttempt {
 
 /// What:
 ///  `read_scored_list(file: &str) -> Result<Vec<String>, CampaignRecordError>` reads one cargo-mutants list file.
-///       `&str` borrows the path, and `Result` carries the complete lines or a filesystem failure.
+///       `&str` borrows the path,
+///  and `Result` carries the complete lines or a filesystem failure.
 /// Why:
 ///  A final line without its newline was torn by a kill and must count as unscored,
 ///  while a missing list is empty.
@@ -748,7 +752,8 @@ pub fn seed_scored_names(
 
 /// What:
 ///  `campaign_key(base_image: &str, command: &[String], key_parts: &[String]) -> String` derives the evidence directory key.
-///       `&str` and `&[String]` borrow the identity inputs, and `String` owns the returned key text.
+///       `&str` and `&[String]` borrow the identity inputs,
+///  and `String` owns the returned key text.
 /// Why:
 ///  The same image,
 ///  command and product conditions always find the same campaign directory.

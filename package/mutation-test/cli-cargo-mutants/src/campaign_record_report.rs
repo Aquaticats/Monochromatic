@@ -1,5 +1,6 @@
 //! What:
-//!  The composed campaign report: list overlay,
+//!  The composed campaign report:
+//!  list overlay,
 //!  planned mutant count,
 //!  cumulative exit status and the report writer.
 //! Why:
@@ -128,7 +129,8 @@ use crate::campaign_record_scored_names::{
 };
 /// What:
 ///  `HashSet` is a hash table that reports whether a name was rescored.
-///  Its sibling `BTreeSet` sorts names, which lookup does not need.
+///  Its sibling `BTreeSet` sorts names,
+///  which lookup does not need.
 /// Why:
 ///  Overlay and earlier-entry filtering drop names the later pass scored.
 ///
@@ -342,7 +344,8 @@ pub fn planned_mutant_count(evidence: &str) -> Option<usize> {
 
 /// What:
 ///  `cumulative_status(attempt_status: i32, names: &ScoredNames) -> i32` computes the campaign exit status from the whole report.
-///       `i32` matches process exit statuses (siblings `u8`, `u32`) and `&ScoredNames` borrows the scored lists.
+///       `i32` matches process exit statuses (siblings `u8`,
+///  `u32`) and `&ScoredNames` borrows the scored lists.
 /// Why:
 ///  A finished attempt reports only its own run;
 ///  a timeout in an earlier attempt still decides the whole campaign's status.

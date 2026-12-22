@@ -10,7 +10,8 @@
 
 /// What:
 ///  `Path` joins path segments with the platform separator.
-///  Its sibling `PathBuf` owns joined paths, which this helper immediately converts to text.
+///  Its sibling `PathBuf` owns joined paths,
+///  which this helper immediately converts to text.
 /// Why:
 ///  Joining an evidence or attempt directory with a fixed file name keeps separators correct.
 ///

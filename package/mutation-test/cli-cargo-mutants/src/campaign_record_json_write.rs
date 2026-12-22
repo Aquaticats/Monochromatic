@@ -20,7 +20,8 @@
 use crate::campaign_record_json::JsValue;
 
 /// What:
-///  `stringify_compact(value: &JsValue) -> String` renders JSON without spaces, like `JSON.stringify(value)`.
+///  `stringify_compact(value: &JsValue) -> String` renders JSON without spaces,
+///  like `JSON.stringify(value)`.
 ///       `&JsValue` borrows the tree (sibling `JsValue` would move it),
 ///  and `String` owns the rendered text.
 /// Why:
@@ -59,7 +60,8 @@ pub fn stringify_compact(value: &JsValue) -> String {
 }
 
 /// What:
-///  `stringify_pretty(value: &JsValue) -> String` renders JSON with two-space indentation, without the final newline.
+///  `stringify_pretty(value: &JsValue) -> String` renders JSON with two-space indentation,
+///  without the final newline.
 /// Why:
 ///  `JSON.stringify(value, null, 2)` and `evidenceJson` use this exact layout.
 ///
@@ -387,7 +389,8 @@ fn write_compact(
 
 /// What:
 ///  `write_indent(output: &mut String, depth: usize)` appends two spaces for each indentation level.
-///       `usize` counts nesting levels (siblings `u32`, `u8`).
+///       `usize` counts nesting levels (siblings `u32`,
+///  `u8`).
 /// Why:
 ///  Pretty output indents each nested member by two spaces.
 ///

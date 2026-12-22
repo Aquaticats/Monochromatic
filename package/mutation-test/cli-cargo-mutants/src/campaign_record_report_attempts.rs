@@ -151,7 +151,8 @@ pub fn read_attempt_outcomes(attempt: &str) -> Vec<JsObject> {
 ///  `outcome_entries(outcomes: &JsObject) -> Vec<JsValue>` reads the `outcomes` list of one outcome record.
 ///       `&JsObject` borrows the record and `Vec<JsValue>` owns the entries in report order.
 /// Why:
-///  Only a JSON list `outcomes` field contributes entries; other kinds yield none.
+///  Only a JSON list `outcomes` field contributes entries;
+///  other kinds yield none.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -192,7 +193,8 @@ pub fn outcome_entries(outcomes: &JsObject) -> Vec<JsValue> {
 
 /// What:
 ///  `succeeded_count(outcomes: &JsObject) -> f64` reads the `success` number of one outcome record.
-///       `f64` matches JavaScript's number type (siblings `i64`, `u32`).
+///       `f64` matches JavaScript's number type (siblings `i64`,
+///  `u32`).
 /// Why:
 ///  A check-only run records succeeded mutants as a number;
 ///  other runs omit it.

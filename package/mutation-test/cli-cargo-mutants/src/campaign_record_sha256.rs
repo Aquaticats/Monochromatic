@@ -13,7 +13,8 @@
 /// What:
 ///  `ROUND_CONSTANTS` holds the sixty-four SHA-256 round constants.
 ///       `[u32; 64]` is a fixed-size array (siblings `Vec<u32>` and `&[u32]`);
-///  the count is fixed by the algorithm, so no heap allocation is needed.
+///  the count is fixed by the algorithm,
+///  so no heap allocation is needed.
 /// Why:
 ///  Each compression round adds one constant from the standard.
 ///
@@ -52,7 +53,8 @@ const INITIAL_STATE: [u32; 8] = [
 
 /// What:
 ///  `BLOCK_BYTES` is the number of input bytes one SHA-256 compression block holds.
-///       `usize` is the byte-length type every Rust slice uses (siblings `u32`, `u64`).
+///       `usize` is the byte-length type every Rust slice uses (siblings `u32`,
+///  `u64`).
 /// Why:
 ///  Padded input is split into complete blocks of this size.
 ///
@@ -64,7 +66,8 @@ const BLOCK_BYTES: usize = 64;
 
 /// What:
 ///  `BITS_PER_BYTE` is the number of bits one input byte contributes to the length field.
-///       `u64` is wide enough to hold the bit length of any message this process can hold (siblings `u32`, `usize`).
+///       `u64` is wide enough to hold the bit length of any message this process can hold (siblings `u32`,
+///  `usize`).
 /// Why:
 ///  SHA-256 appends the message length in bits as a 64-bit big-endian number.
 ///
@@ -76,7 +79,8 @@ const BITS_PER_BYTE: u64 = 8;
 
 /// What:
 ///  `rotate_right` rotates the bits of a 32-bit word to the right by `amount` places.
-///       `u32` is the width of a SHA-256 hash word (siblings `u64`, `usize`).
+///       `u32` is the width of a SHA-256 hash word (siblings `u64`,
+///  `usize`).
 /// Why:
 ///  The sigma and capital-sigma functions mix words with right rotations.
 ///

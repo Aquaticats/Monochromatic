@@ -50,7 +50,8 @@ use std::io;
 ///  `JsonSyntax` carries a parse failure whose text is normalized in fixtures,
 ///  and `Io` carries an operating-system failure from a record path.
 /// Why:
-///  Each variant keeps the JavaScript `name` and, for operating-system failures,
+///  Each variant keeps the JavaScript `name` and,
+///  for operating-system failures,
 ///  the Node `code` that callers and the fixture corpus observe.
 ///
 /// In TS you'd write (pseudocode):
@@ -138,7 +139,9 @@ impl CampaignRecordError {
     ///  `code(&self) -> Option<&'static str>` returns the Node operating-system code when one applies.
     ///       `Option<&'static str>` is Rust's nullable value (sibling `Result` carries a failure reason).
     /// Why:
-    ///  The fixture corpus records `ENOENT`, `EEXIST`, `ENOTDIR` and `EISDIR` for filesystem refusals.
+    ///  The fixture corpus records `ENOENT`,
+    ///  `EEXIST`,
+    ///  `ENOTDIR` and `EISDIR` for filesystem refusals.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

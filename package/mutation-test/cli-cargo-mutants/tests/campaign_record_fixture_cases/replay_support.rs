@@ -113,7 +113,8 @@ pub type FixtureOperation =
 /// What:
 ///  `require_string` borrows a required string field from a fixture object.
 /// Why:
-///  Every fixture case names its id and operation, and an absent field is a fixture defect.
+///  Every fixture case names its id and operation,
+///  and an absent field is a fixture defect.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -44,7 +44,8 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 /// What:
 ///  `BTreeMap` owns the observed and expected file maps keyed by normalized path.
-///  Its sibling `HashMap` has unordered iteration, which the comparison does not need.
+///  Its sibling `HashMap` has unordered iteration,
+///  which the comparison does not need.
 /// Why:
 ///  File contents compare by normalized path.
 ///

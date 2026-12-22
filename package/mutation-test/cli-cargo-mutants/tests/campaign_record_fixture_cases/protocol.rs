@@ -11,7 +11,8 @@
 /// What:
 ///  `JsValue` is the JSON result tree the replay helpers compare.
 /// Why:
-///  A successful protocol write returns no value, represented by JSON null in fixtures.
+///  A successful protocol write returns no value,
+///  represented by JSON null in fixtures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

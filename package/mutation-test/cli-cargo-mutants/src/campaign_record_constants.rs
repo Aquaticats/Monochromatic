@@ -109,7 +109,8 @@ pub const ATTEMPT_PREFIX: &str = "attempt-";
 
 /// What:
 ///  `ATTEMPT_DIGITS` is the number of zero-padded digits an attempt directory name carries.
-///       `usize` is the index and length type of Rust slices and `String::pad_start`-like padding (siblings `u32`, `u64`).
+///       `usize` is the index and length type of Rust slices and `String::pad_start`-like padding (siblings `u32`,
+///  `u64`).
 /// Why:
 ///  Attempt directories sort lexicographically in attempt order.
 ///
@@ -121,7 +122,8 @@ pub const ATTEMPT_DIGITS: usize = 3;
 
 /// What:
 ///  `CAMPAIGN_KEY_LENGTH` is the number of hexadecimal digits kept from the campaign SHA-256 digest.
-///       `usize` is the length type used to slice the digest string (siblings `u32`, `u64`).
+///       `usize` is the length type used to slice the digest string (siblings `u32`,
+///  `u64`).
 /// Why:
 ///  Every product and the fixture corpus expect a twelve-digit key.
 ///
@@ -133,7 +135,8 @@ pub const CAMPAIGN_KEY_LENGTH: usize = 12;
 
 /// What:
 ///  `WORLD_WRITABLE_MODE` is the permission bits that let a container user write attempt report directories.
-///       `u32` holds Unix mode bits (siblings `u16`, `i32`).
+///       `u32` holds Unix mode bits (siblings `u16`,
+///  `i32`).
 /// Why:
 ///  The container user can differ from the host user in campaign images.
 ///
@@ -145,7 +148,8 @@ pub const WORLD_WRITABLE_MODE: u32 = 0o777;
 
 /// What:
 ///  `MISSED_EXIT_STATUS` is cargo-mutants' exit status when mutants were missed and none timed out.
-///       `i32` matches process exit statuses (siblings `u8`, `u32`).
+///       `i32` matches process exit statuses (siblings `u8`,
+///  `u32`).
 /// Why:
 ///  A finished campaign's status follows its whole report,
 ///  not the last attempt alone.
@@ -158,7 +162,8 @@ pub const MISSED_EXIT_STATUS: i32 = 2;
 
 /// What:
 ///  `TWO_PASS_COUNT` is the number of passes recorded for a two-pass campaign.
-///       `i64` is the JSON integer type written into `campaign.json` (siblings `u8`, `u32`).
+///       `i64` is the JSON integer type written into `campaign.json` (siblings `u8`,
+///  `u32`).
 /// Why:
 ///  The identity record writes the number two and compares parsed passes with it.
 ///
@@ -192,8 +197,10 @@ pub const ATTEMPT_PROTOCOL_FILE_NAME: &str = "attempt-protocol.json";
 
 /// What:
 ///  `STARTED_MARKER_PROTOCOL_VERSION` is the protocol version recorded in the attempt protocol file.
-///       `u8` is a small unsigned integer (siblings `u32`, `u64`);
-///  the version number is only compared and written as JSON, so one byte is enough.
+///       `u8` is a small unsigned integer (siblings `u32`,
+///  `u64`);
+///  the version number is only compared and written as JSON,
+///  so one byte is enough.
 /// Why:
 ///  A future protocol change can recognize attempts written under this version.
 ///

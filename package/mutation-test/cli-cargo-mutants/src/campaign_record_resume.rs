@@ -66,7 +66,8 @@ use crate::campaign_record_scored_names::{
 /// What:
 ///  `OpenedAttempt` is the resume record of the next attempt directory.
 ///       Its `report_directory` owns the path text because callers keep it for the container mount,
-///  and `number` and `seeded_mutants` are `usize` because they count list positions (siblings `u32`, `i64`).
+///  and `number` and `seeded_mutants` are `usize` because they count list positions (siblings `u32`,
+///  `i64`).
 /// Why:
 ///  The campaign runner needs the attempt number,
 ///  report directory,

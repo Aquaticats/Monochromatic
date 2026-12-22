@@ -5,7 +5,9 @@
 Unapproved and non-final reference corpus for issue 6360.
 Captured behavior is checked against the TypeScript modules at the source revision below,
 and the Rust port is checked against this corpus in its own tests.
-No campaign, container, service or host change was run to capture it.
+No campaign,
+container,
+service or host change was run to capture it.
 
 ## Source revision and boundary
 
@@ -63,8 +65,11 @@ The token `<root>` in a case input stands for that disposable root.
 
 `expected` holds one of:
 
-- `value`: the returned JavaScript value, with `undefined` recorded as `null`.
-- `error`: the thrown error `name`,
+- `value`:
+  the returned JavaScript value,
+  with `undefined` recorded as `null`.
+- `error`:
+  the thrown error `name`,
   its Node `code` when the error carries one,
   and its `message`.
 

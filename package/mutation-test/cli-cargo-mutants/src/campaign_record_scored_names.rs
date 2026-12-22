@@ -89,7 +89,8 @@ pub struct ScoredNames {
 /// What:
 ///  `scored_count(names: &ScoredNames) -> usize` counts every name across all four outcomes.
 ///       `&ScoredNames` borrows the record (sibling `ScoredNames` would move it),
-///  and `usize` is the count type lists use (siblings `u32`, `u64`).
+///  and `usize` is the count type lists use (siblings `u32`,
+///  `u64`).
 /// Why:
 ///  Report counts,
 ///  seeds and resume messages all count scored mutants the same way.

@@ -1,5 +1,6 @@
 //! What:
-//!  The pass mode a campaign directory records: one-pass or two-pass.
+//!  The pass mode a campaign directory records:
+//!  one-pass or two-pass.
 //! Why:
 //!  A directory started in one mode refuses a run in the other before any mutant is scored again.
 //!
@@ -10,7 +11,8 @@
 
 /// What:
 ///  `TWO_PASS_COUNT` is the recorded number of passes for a two-pass campaign.
-///       `i64` is the JSON integer type written into `campaign.json` (siblings `u8`, `u32`).
+///       `i64` is the JSON integer type written into `campaign.json` (siblings `u8`,
+///  `u32`).
 /// Why:
 ///  The identity record writes the number two for a two-pass campaign.
 ///
@@ -34,7 +36,8 @@ use crate::campaign_record_constants::TWO_PASS_COUNT;
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CampaignPasses {
     /// What:
-    ///  `One` is a one-pass campaign, whose identity file writes no `passes` field.
+    ///  `One` is a one-pass campaign,
+    ///  whose identity file writes no `passes` field.
     /// Why:
     ///  The one-pass file shape stays unchanged so existing evidence is still found.
     ///
@@ -44,7 +47,8 @@ pub enum CampaignPasses {
     /// ```
     One,
     /// What:
-    ///  `Two` is a two-pass campaign, whose identity file records `"passes": 2`.
+    ///  `Two` is a two-pass campaign,
+    ///  whose identity file records `"passes": 2`.
     /// Why:
     ///  A two-pass directory refuses a one-pass run and the reverse.
     ///
