@@ -18,7 +18,9 @@ use std::process::Command;
 fn a_virtual_backend_rechecks_the_machine_record() {
     let stage = "RUN_GUEST_HOSTNAME_COMPARISON";
     if let Some(directory) = std::env::var_os(stage) {
-        compare_hostnames(Path::new(&directory));
+        let records = Path::new(&directory);
+        assert!(records.starts_with(env!("CARGO_TARGET_TMPDIR")));
+        compare_hostnames(records);
         return;
     }
     for use_override in [false, true] {
@@ -62,8 +64,9 @@ fn compare_hostnames(records: &Path) {
         ("gcloud", "mvm-machine"),
         ("libvirt", "machine"),
     ] {
-        let body = serde_json::json!({ "provider": provider });
-        std::fs::write(records.join("machine.json"), body.to_string()).expect("guest created");
+        let record = std::collections::BTreeMap::from([("provider", provider)]);
+        let body = serde_json::to_vec(&record).expect("encode guest provider");
+        std::fs::write(records.join("machine.json"), body).expect("guest created");
         assert_eq!(virtual_backend.hostname_of("machine"), expected);
         assert_eq!(words.hostname_of("machine"), expected);
     }
