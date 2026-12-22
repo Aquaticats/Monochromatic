@@ -505,14 +505,20 @@ Design scenarios exercise the accepted concurrent-commit design:
   and the record the landing writes beside its batch is what the restart keeps its commit with and then removes it by),
   `the-unlanded-commit-is-kept` requires exactly one readable,
   numbered `refs/cli-git/kept/<batch>` at the two points before the branch move:
-  the kept reference the recovery wrote,
-  either still standing when the follow-up ends or recorded in
-  `monochromatic-git-policy-cli-kept-references.jsonl` as pruned once the retried commit reached the branch it names,
-  and the commit it holds must exist and carry exactly one of the two agents' bracketed tokens,
-  so absence,
+  the reference and commit come from the service's own keep line in its standard error,
+  independent of the end-of-run state,
+  and the final kept reference still standing when the follow-up ends,
+  or the pruning record in `monochromatic-git-policy-cli-kept-references.jsonl`,
+  must name that same reference and commit;
+  a pruning record is accepted for `reached-a-branch` only when a local branch,
+  remote-tracking reference or tag actually reaches the commit in Git,
+  so a replaced final reference,
+  a pruning record no reference reaches,
+  absence,
   a wrong token,
   a token from another attempt,
   a malformed name and a dangling reference all fail,
+  while a correct recovery after ordinary pruning stays accepted,
   `the-branch-took-the-commit` requires no kept reference at either point after the branch move,
   and `the-kept-commit-carries-an-agents-token` reads the commit the kept reference holds.
   A kept reference is not a leftover:

@@ -50,11 +50,6 @@ export const PRUNED_KEPT_REFERENCE_LOG_NAME = 'monochromatic-git-policy-cli-kept
 export const KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH = 'reached-a-branch';
 
 /**
- Prefix of every attempt token the harness puts in a commit message.
- */
-const ATTEMPT_TOKEN_PREFIX = 'E2E-TOKEN-';
-
-/**
  Pause between reads of the kept references while the service's maintenance pass runs, in milliseconds.
  */
 const KEPT_REFERENCE_SETTLE_STEP_MS = 10;
@@ -142,158 +137,9 @@ export type RecoveredKeptIdentityInput = Readonly<{
    Standard error text of every service process of the scenario.
    */
   serviceLog: string;
-  /**
-   Kept references read at the end, ignored when the service line is read.
-   */
-  kept?: readonly KeptReferenceRead[];
-  /**
-   Pruned kept reference log records, ignored when the service line is read.
-   */
-  pruned?: readonly PrunedKeptReference[];
 }>;
 
 //endregion Types
-
-//region Names and tokens
-
-/**
- Whether a reference name is one kept reference of the wrapper: `refs/cli-git/kept/<number>` or its `-rescue` form.
-
- @param name - full reference name
-
- @returns true when the name is a kept reference the wrapper writes
-
- @example
- ```ts
- isKeptReferenceName('refs/cli-git/kept/7'); // => true
- ```
- */
-export function isKeptReferenceName(name: string,): boolean {
-  if (!name.startsWith(KEPT_REFERENCE_NAMESPACE,))
-    return false;
-  /**
-   The name's own last segment.
-   */
-  const rest = name.slice(KEPT_REFERENCE_NAMESPACE.length,);
-  if ((rest === '') || rest.includes('/',))
-    return false;
-  /**
-   Batch digits, with the rescue suffix removed when present.
-   */
-  const digits = rest.endsWith(KEPT_REFERENCE_RESCUE_SUFFIX,)
-    ? rest.slice(
-      0,
-      -KEPT_REFERENCE_RESCUE_SUFFIX.length,
-    )
-    : rest;
-  if (digits === '')
-    return false;
-  for (const character of digits) {
-    if ((character < '0') || (character > '9'))
-      return false;
-  }
-  return true;
-}
-
-/**
- Every `[E2E-TOKEN-...]` marker in a commit subject, in order.
-
- @param subject - commit subject
-
- @returns the markers without their brackets
-
- @example
- ```ts
- attemptTokensInSubject('e2e victim [E2E-TOKEN-victim]'); // => ['E2E-TOKEN-victim']
- ```
- */
-export function attemptTokensInSubject(subject: string,): readonly string[] {
-  /**
-   Markers found, as texts between their brackets.
-   */
-  const found: string[] = [];
-  /**
-   Where the scan resumes.
-   */
-  let cursor = 0;
-  while (cursor < subject.length) {
-    /**
-     Where the next bracketed marker may open.
-     */
-    const open = subject.indexOf(
-      '[',
-      cursor,
-    );
-    if (open === (-1))
-      break;
-    /**
-     Where the token prefix would start after that bracket.
-     */
-    const contentStart = open + 1;
-    if (!subject.startsWith(
-      ATTEMPT_TOKEN_PREFIX,
-      contentStart,
-    )) {
-      cursor = contentStart;
-      continue;
-    }
-    /**
-     Where the marker closes.
-     */
-    const close = subject.indexOf(
-      ']',
-      contentStart,
-    );
-    if (close === (-1))
-      break;
-    found.push(subject.slice(
-      contentStart,
-      close,
-    ),);
-    cursor = close + 1;
-  }
-  return found;
-}
-
-/**
- Whether a commit subject carries exactly one attempt token and it is one of the allowed ones.
-
- @param subject - commit subject
-
- @param tokens - tokens of the attempts that could have built the kept commit
-
- @returns true when exactly one marker stands in the subject and names one of those tokens
-
- @example
- ```ts
- subjectCarriesOneOfAttemptTokens({ subject: 'e2e victim [E2E-TOKEN-victim]', tokens: ['E2E-TOKEN-victim'] }); // => true
- ```
- */
-export function subjectCarriesOneOfAttemptTokens({
-  subject,
-  tokens,
-}: Readonly<{
-  subject: string;
-  tokens: readonly string[];
-}>): boolean {
-  /**
-   Markers the subject carries.
-   */
-  const found = attemptTokensInSubject(subject,);
-  /**
-   The only marker, when there is exactly one.
-   */
-  const [only,] = found;
-  /**
-   Whether the subject holds one marker.
-   */
-  const exactlyOne = found.length === 1;
-  return exactlyOne
-    && (only !== undefined)
-    && tokens.includes(only,);
-}
-
-//endregion Names and tokens
 
 //region Pruned log
 
@@ -363,15 +209,127 @@ export function parsePrunedKeptReferences(text: string,): readonly PrunedKeptRef
 //region Reading
 
 /**
- The reference and commit the recovery kept, as `name object` pairs.
+ The kept references and commits one service line says the recovery kept.
+
+ @param line - one line of the service's standard error
+
+ @returns one entry when the line is a keep line, empty otherwise
+
+ @example
+ ```ts
+ recoveryEntriesOf('batch 7 in the repository at /repo: the commit 1111 of a batch that did not land is kept at refs/cli-git/kept/7 at_ms=1');
+ ```
+ */
+function recoveryEntriesOf(line: string,): readonly KeptRecoveryEntry[] {
+  /**
+   The three successful keep-line shapes the service writes.
+   */
+  const shapes = [
+    {
+      before: ': the commit ',
+      after: ' of a batch that did not land is kept at ',
+    },
+    {
+      before: ' is not on its branch, so its commit ',
+      after: ' is kept at ',
+    },
+    {
+      before: ' is not on its branch, and its commit ',
+      after: ' is already kept at ',
+    },
+  ] as const;
+  for (const shape of shapes) {
+    /**
+     The two markers of this keep-line shape.
+     */
+    const {
+      before,
+      after,
+    } = shape;
+    /**
+     Where the marker before the commit stands.
+     */
+    const beforeAt = line.indexOf(before,);
+    if (beforeAt === (-1))
+      continue;
+    /**
+     End of the marker before the commit.
+     */
+    const beforeEnd = beforeAt + before.length;
+    /**
+     Where the marker after the commit stands.
+     */
+    const afterAt = line.indexOf(
+      after,
+      beforeEnd,
+    );
+    if (afterAt === (-1))
+      continue;
+    /**
+     Text between the two markers.
+     */
+    const commitText = line.slice(
+      beforeEnd,
+      afterAt,
+    );
+    /**
+     Commit token the line names.
+     */
+    const commit = commitText.trim();
+    /**
+     Start of the reference after the second marker.
+     */
+    const referenceStart = afterAt + after.length;
+    /**
+     Text after the second marker.
+     */
+    const referenceText = line.slice(referenceStart,)
+      .trim();
+    /**
+     Reference token the line names.
+     */
+    const [reference = '',] = referenceText.split(' ',);
+    if ((commit === '') || (reference === ''))
+      return [];
+    return [{
+      reference,
+      commit,
+    },];
+  }
+  return [];
+}
+
+/**
+ Reads the kept reference and commit from the service's own recovery lines.
+
+ @param serviceLog - standard error text of every service process of the scenario
+
+ @returns each kept reference and commit the service said it kept, in log order
+
+ @example
+ ```ts
+ parseKeptRecoveryLog('monochromatic-git-policy-cli-service: batch 7 in the repository at /repo: the commit 1111 of a batch that did not land is kept at refs/cli-git/kept/7 at_ms=1\n');
+ ```
+ */
+export function parseKeptRecoveryLog(serviceLog: string,): readonly KeptRecoveryEntry[] {
+  /**
+   Keep lines found in the service's log.
+   */
+  const entries: KeptRecoveryEntry[] = [];
+  for (const line of serviceLog.split('\n',)) {
+    if (line === '')
+      continue;
+    entries.push(...recoveryEntriesOf(line,),);
+  }
+  return entries;
+}
+
+/**
+ The reference and commit the recovery kept, as `name object` pairs, read from the service's own log.
 
  @param beforeTheBranchMoved - whether the kill came before the branch move
 
  @param serviceLog - standard error text of every service process of the scenario
-
- @param kept - kept references read at the end, before the repair's service-line read is used
-
- @param pruned - pruned kept reference log records, before the repair's service-line read is used
 
  @returns the recovered reference and commit, empty for a kill after the branch move
 
@@ -382,24 +340,17 @@ export function parsePrunedKeptReferences(text: string,): readonly PrunedKeptRef
  */
 export function recoveredKeptReferenceIdentities({
   beforeTheBranchMoved,
-  kept = [],
-  pruned = [],
+  serviceLog,
 }: RecoveredKeptIdentityInput,): readonly SideReference[] {
   if (!beforeTheBranchMoved)
     return [];
-  if (kept.length > 0)
-    return kept.map(function pair(entry,): SideReference {
+  return parseKeptRecoveryLog(serviceLog,)
+    .map(function pair(entry,): SideReference {
       return [
-        entry.name,
-        entry.object,
+        entry.reference,
+        entry.commit,
       ];
     },);
-  return pruned.map(function pair(entry,): SideReference {
-    return [
-      entry.reference,
-      entry.commit,
-    ];
-  },);
 }
 
 /**
@@ -588,44 +539,42 @@ export async function branchReachableCommits(context: ScenarioContext,): Promise
 }
 
 /**
- The kept commit the recovery wrote: the kept reference still standing at the end,
- or the commit a pruning record names when a branch reached it.
+ The kept commit the recovery wrote, read from the service's keep line and its commit object.
 
  @param context - scenario context
 
  @param beforeTheBranchMoved - whether the kill came before the branch move
 
- @param kept - kept references read at the end
-
- @param pruned - pruned kept reference log records
+ @param serviceLog - standard error text of every service process of the scenario
 
  @returns the recovered commit's reads, empty for a kill after the branch moved
 
  @example
  ```ts
- await recoveredKeptReferences({ context, beforeTheBranchMoved: true, kept: [], pruned: [] });
+ await recoveredKeptReferences({ context, beforeTheBranchMoved: true, serviceLog: '' });
  ```
  */
 export async function recoveredKeptReferences({
   context,
   beforeTheBranchMoved,
-  kept,
-  pruned,
+  serviceLog,
 }: Readonly<{
   context: ScenarioContext;
   beforeTheBranchMoved: boolean;
-  kept: readonly KeptReferenceRead[];
-  pruned: readonly PrunedKeptReference[];
+  serviceLog: string;
 }>): Promise<readonly KeptReferenceRead[]> {
-  if (!beforeTheBranchMoved)
-    return [];
-  if (kept.length > 0)
-    return kept;
-  return await Promise.all(pruned.map(async function read(record,) {
+  /**
+   Recovered references and commits the service's log names.
+   */
+  const identities = recoveredKeptReferenceIdentities({
+    beforeTheBranchMoved,
+    serviceLog,
+  },);
+  return await Promise.all(identities.map(async function read([name, object,],) {
     return await readKeptReference({
       context,
-      name: record.reference,
-      object: record.commit,
+      name,
+      object,
     },);
   },),);
 }
@@ -646,6 +595,7 @@ export async function recoveredKeptReferences({
 export async function settledKeptReferences(context: ScenarioContext,): Promise<Readonly<{
   kept: readonly KeptReferenceRead[];
   pruned: readonly PrunedKeptReference[];
+  reachable: ReadonlySet<string>;
 }>> {
   /**
    Commit IDs any branch, remote-tracking reference or tag reaches.
@@ -687,12 +637,14 @@ export async function settledKeptReferences(context: ScenarioContext,): Promise<
       return {
         kept,
         pruned: await readPrunedKeptReferences(context,),
+        reachable: await branchReachableCommits(context,),
       };
     }
   }
   return {
     kept: [],
     pruned: [],
+    reachable: new Set<string>(),
   };
 }
 
