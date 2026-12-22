@@ -33778,9 +33778,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -33799,9 +33798,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -33820,9 +33818,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -33841,9 +33838,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -33863,9 +33859,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -33885,9 +33880,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -33907,9 +33901,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -33929,9 +33922,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -33949,9 +33941,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -33969,9 +33960,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -33989,9 +33979,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -34009,9 +33998,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -34030,7 +34018,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -34051,7 +34039,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -34072,7 +34060,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -34093,7 +34081,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -34118,7 +34106,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -34143,7 +34131,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -34168,7 +34156,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -34193,7 +34181,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -37339,9 +37327,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -37360,9 +37347,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -37381,9 +37367,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -37402,9 +37387,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -37424,9 +37408,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -37446,9 +37429,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -37468,9 +37450,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -37490,9 +37471,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -37510,9 +37490,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -37530,9 +37509,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -37550,9 +37528,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -37570,9 +37547,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -37591,7 +37567,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -37612,7 +37588,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -37633,7 +37609,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -37654,7 +37630,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -37679,7 +37655,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -37704,7 +37680,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -37729,7 +37705,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -37754,7 +37730,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -41016,9 +40992,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -41037,9 +41012,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -41058,9 +41032,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -41079,9 +41052,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -41101,9 +41073,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -41123,9 +41094,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -41145,9 +41115,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -41167,9 +41136,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -41187,9 +41155,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -41207,9 +41174,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -41227,9 +41193,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -41247,9 +41212,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -41268,7 +41232,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -41289,7 +41253,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -41310,7 +41274,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -41331,7 +41295,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -41356,7 +41320,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -41381,7 +41345,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -41406,7 +41370,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -41431,7 +41395,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -44582,9 +44546,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -44603,9 +44566,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -44624,9 +44586,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -44645,9 +44606,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -44667,9 +44627,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -44689,9 +44648,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -44711,9 +44669,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -44733,9 +44690,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -44753,9 +44709,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -44773,9 +44728,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -44793,9 +44747,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -44813,9 +44766,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -44834,7 +44786,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -44855,7 +44807,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -44876,7 +44828,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -44897,7 +44849,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -44922,7 +44874,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -44947,7 +44899,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -44972,7 +44924,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -44997,7 +44949,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -48148,9 +48100,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -48169,9 +48120,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -48190,9 +48140,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -48211,9 +48160,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -48233,9 +48181,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -48255,9 +48202,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -48277,9 +48223,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -48299,9 +48244,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -48319,9 +48263,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -48339,9 +48282,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -48359,9 +48301,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -48379,9 +48320,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -48400,7 +48340,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -48421,7 +48361,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -48442,7 +48382,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -48463,7 +48403,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -48488,7 +48428,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -48513,7 +48453,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -48538,7 +48478,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -48563,7 +48503,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -51713,9 +51653,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -51733,9 +51672,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -51753,9 +51691,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -51773,9 +51710,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -51794,7 +51730,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -51815,7 +51751,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -51836,7 +51772,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -51857,7 +51793,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -51882,7 +51818,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -51907,7 +51843,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -51932,7 +51868,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -51957,7 +51893,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -56311,9 +56247,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -56331,9 +56266,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -56351,9 +56285,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -56371,9 +56304,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -56394,11 +56326,11 @@
             "E2E_MARKER_DIR": "<root>/markers",
             "E2E_TOKEN": "E2E-TOKEN-held",
             "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_EDITOR": "<root>/tools/editor",
+            "GIT_EDITOR": "<root>/tools/holding-editor.cjs",
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -56423,7 +56355,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -57419,9 +57351,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -57439,9 +57370,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -57459,9 +57389,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -57479,9 +57408,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -57502,11 +57430,11 @@
             "E2E_MARKER_DIR": "<root>/markers",
             "E2E_TOKEN": "E2E-TOKEN-held",
             "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_EDITOR": "<root>/tools/editor",
+            "GIT_EDITOR": "<root>/tools/holding-editor.cjs",
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -57531,7 +57459,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -58619,9 +58547,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -58639,9 +58566,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -58659,9 +58585,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -58679,9 +58604,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -58702,11 +58626,11 @@
             "E2E_MARKER_DIR": "<root>/markers",
             "E2E_TOKEN": "E2E-TOKEN-held",
             "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_EDITOR": "<root>/tools/editor",
+            "GIT_EDITOR": "<root>/tools/holding-editor.cjs",
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -58731,7 +58655,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -59975,9 +59899,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -59995,9 +59918,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -60015,9 +59937,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -60035,9 +59956,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -60058,11 +59978,11 @@
             "E2E_MARKER_DIR": "<root>/markers",
             "E2E_TOKEN": "E2E-TOKEN-held",
             "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_EDITOR": "<root>/tools/editor",
+            "GIT_EDITOR": "<root>/tools/holding-editor.cjs",
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -60087,7 +60007,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -61331,9 +61251,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -61351,9 +61270,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -61371,9 +61289,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -61391,9 +61308,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -61414,11 +61330,11 @@
             "E2E_MARKER_DIR": "<root>/markers",
             "E2E_TOKEN": "E2E-TOKEN-held",
             "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_EDITOR": "<root>/tools/editor",
+            "GIT_EDITOR": "<root>/tools/holding-editor.cjs",
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -61443,7 +61359,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -62687,9 +62603,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -62707,9 +62622,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -62727,9 +62641,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -62747,9 +62660,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -62770,11 +62682,11 @@
             "E2E_MARKER_DIR": "<root>/markers",
             "E2E_TOKEN": "E2E-TOKEN-held",
             "GIT_CONFIG_NOSYSTEM": "1",
-            "GIT_EDITOR": "<root>/tools/editor",
+            "GIT_EDITOR": "<root>/tools/holding-editor.cjs",
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -62799,7 +62711,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -70203,9 +70115,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -70223,9 +70134,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -70243,9 +70153,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -70263,9 +70172,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -70288,7 +70196,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -70313,7 +70221,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -70338,7 +70246,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -70363,7 +70271,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -79167,9 +79075,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -79187,9 +79094,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -79207,9 +79113,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -79227,9 +79132,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -79247,9 +79151,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -79267,9 +79170,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -79292,7 +79194,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -79317,7 +79219,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -79342,7 +79244,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -79367,7 +79269,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -79392,7 +79294,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -79417,7 +79319,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -86988,9 +86890,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -87008,9 +86909,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -87028,9 +86928,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -87048,9 +86947,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -87068,9 +86966,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -87093,7 +86990,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -87118,7 +87015,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -87143,7 +87040,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -87168,7 +87065,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -87193,7 +87090,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -93383,9 +93280,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -93403,9 +93299,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -93423,9 +93318,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -93443,9 +93337,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -93468,7 +93361,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -93493,7 +93386,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -93518,7 +93411,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -93543,7 +93436,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -99733,9 +99626,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -99753,9 +99645,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -99773,9 +99664,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -99793,9 +99683,8 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "/usr/bin:/bin",
-            "XDG_CONFIG_HOME": "<root>/home/.config",
-            "XDG_RUNTIME_DIR": "<root>/runtime"
+            "PATH": "/usr/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config"
           }
         },
         {
@@ -99818,7 +99707,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -99843,7 +99732,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -99868,7 +99757,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
@@ -99893,7 +99782,7 @@
             "HOME": "<root>/home",
             "LANG": "C",
             "LC_ALL": "C",
-            "PATH": "<root>/wrapbin:/usr/bin:/bin",
+            "PATH": "<root>/wrapbin:/usr/bin:/usr/local/bin:/usr/bin:/bin",
             "XDG_CONFIG_HOME": "<root>/home/.config",
             "XDG_RUNTIME_DIR": "<root>/runtime"
           }
