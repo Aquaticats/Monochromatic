@@ -1,5 +1,6 @@
 //! What:
-//!  The sources of the libraries the plan lifts, read from their own
+//!  The sources of the libraries the plan lifts,
+//!  read from their own
 //!  `package/<job>/core-rust/src` folders with the shared crate-split readers.
 //! Why:
 //!  A lifted package is read only when its manifest declares a package and its
