@@ -60,9 +60,9 @@ adhoc_tool(
 
 adhoc_tool(
     name="_test.service-manager_step_1",
-    runnable="//:node",
-    args=["bin/service-manager-proof.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":_test.service-manager_step_0"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "service_manager_proof", "--"],
+    execution_dependencies=[":sources", "//:gitignore", ":_test.service-manager_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -75,8 +75,8 @@ adhoc_tool(
 
 run_shell_command(
     name="test.service-manager",
-    command="exec node bin/service-manager-proof.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore", ":_test.service-manager_step_0"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin service_manager_proof -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", ":_test.service-manager_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
@@ -100,9 +100,9 @@ adhoc_tool(
 
 adhoc_tool(
     name="_test.service-manager.install_step_1",
-    runnable="//:node",
-    args=["bin/service-manager-install-proof.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":_test.service-manager.install_step_0"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "service_manager_install_proof", "--"],
+    execution_dependencies=[":sources", "//:gitignore", ":_test.service-manager.install_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -116,8 +116,8 @@ adhoc_tool(
 
 run_shell_command(
     name="test.service-manager.install",
-    command="exec node bin/service-manager-install-proof.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore", ":_test.service-manager.install_step_0"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin service_manager_install_proof -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", ":_test.service-manager.install_step_0", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     tags=["manual"],
 )

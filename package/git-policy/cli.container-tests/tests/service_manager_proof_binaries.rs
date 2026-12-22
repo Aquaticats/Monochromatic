@@ -47,7 +47,7 @@ fn assert_usage_refusal(output: &Output, usage: &str) {
 #[test]
 fn reload_proof_binary_refuses_missing_options_with_captured_usage() {
     let binary: &str = env!("CARGO_BIN_EXE_service_manager_proof");
-    let usage: &str = "Usage: node bin/service-manager-proof.ts --image <tag> --main-wrapper <path> [--units <count>] [--probe-deadline <value>]";
+    let usage: &str = "Usage: pants --no-pantsd run //package/git-policy/cli:test.service-manager -- --image <tag> --main-wrapper <path> [--units <count>] [--probe-deadline <value>]";
     assert_usage_refusal(&run_binary(binary, &[]), usage);
     assert_usage_refusal(&run_binary(binary, &["--image", "img"]), usage);
     assert_usage_refusal(&run_binary(binary, &["--main-wrapper", "/opt/main"]), usage);
@@ -56,7 +56,7 @@ fn reload_proof_binary_refuses_missing_options_with_captured_usage() {
 #[test]
 fn install_proof_binary_refuses_missing_or_equals_options_with_captured_usage() {
     let binary: &str = env!("CARGO_BIN_EXE_service_manager_install_proof");
-    let usage: &str = "Usage: node bin/service-manager-install-proof.ts --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]";
+    let usage: &str = "Usage: pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]";
     assert_usage_refusal(&run_binary(binary, &[]), usage);
     assert_usage_refusal(&run_binary(binary, &["--image", "localhost/x"]), usage);
     assert_usage_refusal(

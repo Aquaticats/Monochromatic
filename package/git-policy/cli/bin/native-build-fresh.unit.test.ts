@@ -379,7 +379,7 @@ async function orNothing(attempted: () => Promise<unknown>,): Promise<unknown> {
 
  @example
  ```ts
- await targetWordsOf({ targetName: 'native.build' }); // ['node', 'bin/native-build-fresh.ts']
+ await targetWordsOf({ targetName: 'native.build' }); // [...compiledCommand, 'build_fresh', '--']
  ```
  */
 async function targetWordsOf({ targetName, }: { readonly targetName: string; }): Promise<readonly string[]> {
@@ -426,7 +426,7 @@ async function targetWordsOf({ targetName, }: { readonly targetName: string; }):
 
  @example
  ```ts
- await taskRunWordsOf({ task: 'native:build' }); // ['node', 'bin/native-build-fresh.ts']
+ await taskRunWordsOf({ task: 'native:build' }); // [...compiledCommand, 'build_fresh', '--']
  ```
  */
 async function taskRunWordsOf({ task, }: { readonly task: string; }): Promise<readonly string[]> {
@@ -515,6 +515,20 @@ async function writeCargoThatWritesNoProgram({
 }
 
 /**
+ Programs built and selected by Cargo for the runnable proof and build steps.
+ */
+const compiledCommand = [
+  'cargo',
+  'run',
+  '--locked',
+  '--offline',
+  '--quiet',
+  '--manifest-path',
+  '../cli.container-tests/Cargo.toml',
+  '--bin',
+] as const;
+
+/**
  One case per task of this package that hands a person, or a differential run, a program to start by path.
 
  @param declared - the task's name and the profile its program is built in
@@ -538,8 +552,9 @@ function buildsThroughTheStep(declared: {
        */
       const words = await taskRunWordsOf({ task: declared.task, });
       expect(words,).toEqual([
-        'node',
-        'bin/native-build-fresh.ts',
+        ...compiledCommand,
+        'build_fresh',
+        '--',
         ...(declared.profileDirectory === 'release' ? ['--release',] : []),
       ],);
     },
@@ -555,7 +570,7 @@ function buildsThroughTheStep(declared: {
 
  @example
  ```ts
- const cases = [{ task: 'test:service-manager', proof: 'bin/service-manager-proof.ts' }].map(startsWithTheStep);
+ const cases = [{ task: 'test:service-manager', proof: 'service_manager_proof' }].map(startsWithTheStep);
  ```
  */
 function startsWithTheStep(declared: {
@@ -573,8 +588,8 @@ function startsWithTheStep(declared: {
        The second step's words, which run the proof.
        */
       const second = await targetStepWordsOf({ target: declared.task, step: 'step_1', },);
-      expect(first,).toEqual(['node', 'bin/native-build-fresh.ts',],);
-      expect(second,).toEqual(['node', declared.proof,],);
+      expect(first,).toEqual([...compiledCommand, 'build_fresh', '--',],);
+      expect(second,).toEqual([...compiledCommand, declared.proof, '--',],);
       // A proof of this package never starts a program another checkout compiled: its build is the step, and no step of
       // the list is a bare Cargo build.
       for (const step of [first, second,])
@@ -1062,11 +1077,11 @@ await describe({
     ...[
       {
         task: 'test:service-manager',
-        proof: 'bin/service-manager-proof.ts',
+        proof: 'service_manager_proof',
       },
       {
         task: 'test:service-manager:install',
-        proof: 'bin/service-manager-install-proof.ts',
+        proof: 'service_manager_install_proof',
       },
     ].map(startsWithTheStep,),
 

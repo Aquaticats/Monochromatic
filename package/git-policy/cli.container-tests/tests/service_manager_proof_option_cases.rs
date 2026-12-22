@@ -61,7 +61,11 @@ fn assert_option_outcome(
             assert_eq!(name, text(&expected["error"], "name"), "{label} name");
             assert_eq!(
                 message,
-                text(&expected["error"], "message"),
+                text(&expected["error"], "message").replacen(
+                    "Usage: node bin/service-manager-install-proof.ts",
+                    "Usage: pants --no-pantsd run //package/git-policy/cli:test.service-manager.install --",
+                    1,
+                ),
                 "{label} message"
             );
         }
@@ -97,7 +101,7 @@ fn replays_install_options_including_rejections() {
             };
         assert_option_outcome(result, &entry["expected"], text(entry, "name"));
     }
-    assert_eq!(INSTALL_PROOF_USAGE, "Usage: node bin/service-manager-install-proof.ts --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]");
+    assert_eq!(INSTALL_PROOF_USAGE, "Usage: pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]");
 }
 
 #[test]
