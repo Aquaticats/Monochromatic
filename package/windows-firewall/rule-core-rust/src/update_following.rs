@@ -117,7 +117,12 @@ fn paths_match_across_update(
         if old_folder == new_folder {
             continue;
         }
-        if !folder_names_match_update(old_folder, new_folder) {
+        // A package folder counts only when the folder before it is `WindowsApps`;
+        // index zero has no folder before it, so it is never under WindowsApps.
+        let directly_under_windows_apps: bool = index > 0
+            && old_folders[index - 1] == "windowsapps"
+            && new_folders[index - 1] == "windowsapps";
+        if !folder_names_match_update(old_folder, new_folder, directly_under_windows_apps) {
             return false;
         }
     }
@@ -128,22 +133,30 @@ fn paths_match_across_update(
 ///     `folder_names_match_update` says whether two differing folder names are the same once a version is ignored.
 /// Why:
 ///     A plain version folder,
-///     an `app-` version folder and a WindowsApps package folder are the three forms the owner allows to change.
+///     an `app-` version folder and a WindowsApps package folder directly under WindowsApps
+///     are the three forms the owner allows to change.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function folderNamesMatchUpdate(oldName: string, newName: string): boolean
+/// function folderNamesMatchUpdate(oldName: string, newName: string,
+///   directlyUnderWindowsApps: boolean): boolean
 /// ```
 fn folder_names_match_update(
     old_name: &str,
     new_name: &str,
+    directly_under_windows_apps: bool,
 ) -> bool {
     let old_family: Option<&'static str> = version_folder_family(old_name);
     let new_family: Option<&'static str> = version_folder_family(new_name);
     // `match` on a pair of options picks the arm for each shape, like an exhaustive switch.
     match (old_family, new_family) {
         (Some(old_form), Some(new_form)) => return old_form == new_form,
-        (None, None) => return package_folders_match(old_name, new_name),
+        (None, None) => {
+            if !directly_under_windows_apps {
+                return false;
+            }
+            return package_folders_match(old_name, new_name);
+        }
         _ => return false,
     }
 }
@@ -173,24 +186,31 @@ fn version_folder_family(name: &str) -> Option<&'static str> {
 }
 
 /// What:
-///     `is_plain_version` says whether a name holds only digits and dots and has at least one dot.
+///     `is_plain_version` says whether a name has at least one dot and every dot-separated group holds digits only.
 /// Why:
 ///     `123` alone is a build number or an ordinary name,
 ///     not a version folder,
-///     while `1.2` and `4231.2` are.
+///     and `..`,
+///     `.` and `1.` have empty groups that are not versions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function isPlainVersion(name: string): boolean
 /// ```
 fn is_plain_version(name: &str) -> bool {
-    if name.is_empty() || !name.contains('.') {
+    if !name.contains('.') {
         return false;
     }
-    // `chars()` walks whole Unicode characters, so no byte is mistaken for a character.
-    for character in name.chars() {
-        if !character.is_ascii_digit() && character != '.' {
+    // `.split('.')` gives every group between dots, including empty edge groups.
+    for group in name.split('.') {
+        if group.is_empty() {
             return false;
+        }
+        // `chars()` walks whole Unicode characters, so no byte is mistaken for a character.
+        for character in group.chars() {
+            if !character.is_ascii_digit() {
+                return false;
+            }
         }
     }
     return true;

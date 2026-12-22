@@ -86,6 +86,49 @@ fn version_folder_forms() {
     ));
 }
 
+/// A version name needs digits in every dot-separated group,
+/// so `..`,
+/// `.` and `1.` are not version folders.
+#[test]
+fn plain_version_rejects_empty_groups() {
+    // `is_plain_version` is the private check every version form uses.
+    assert!(is_plain_version("1.2"));
+    assert!(is_plain_version("4231.2"));
+    assert!(!is_plain_version("1"));
+    assert!(!is_plain_version("123"));
+    assert!(!is_plain_version("."));
+    assert!(!is_plain_version(".."));
+    assert!(!is_plain_version("1."));
+    assert!(!is_plain_version(".1"));
+    assert!(!is_plain_version("1..2"));
+    assert!(!is_plain_version("1.a"));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\Apps\..\app.exe"),
+        &WindowsPath::new(r"C:\Apps\1.2\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\Apps\1.\app.exe"),
+        &WindowsPath::new(r"C:\Apps\2.\app.exe"),
+    ));
+}
+
+/// A Store package folder is recognised only when it sits directly under `WindowsApps`.
+#[test]
+fn package_folder_only_counts_directly_under_windows_apps() {
+    assert!(paths_match_across_update(
+        &WindowsPath::new(r"C:\Program Files\WindowsApps\Contoso.App_1.0.0.0_x64__abc\app.exe"),
+        &WindowsPath::new(r"C:\Program Files\WindowsApps\Contoso.App_2.0.0.0_x64__abc\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\Games\Contoso.App_1.0.0.0_x64__abc\app.exe"),
+        &WindowsPath::new(r"C:\Games\Contoso.App_2.0.0.0_x64__abc\app.exe"),
+    ));
+    assert!(!paths_match_across_update(
+        &WindowsPath::new(r"C:\WindowsApps\Sub\Contoso.App_1.0.0.0_x64__abc\app.exe"),
+        &WindowsPath::new(r"C:\WindowsApps\Sub\Contoso.App_2.0.0.0_x64__abc\app.exe"),
+    ));
+}
+
 /// A Store package folder matches only when its name,
 /// architecture,
 /// resource id and publisher id stay equal,

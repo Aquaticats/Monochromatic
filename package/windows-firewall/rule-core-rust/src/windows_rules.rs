@@ -1,39 +1,51 @@
 //! What:
 //!     The exact Windows Firewall rules a set of stored rules requires,
+//!     the conflicts Windows cannot express,
 //!     and the smallest list of additions and removals against the rules that exist.
 //! Why:
 //!     Windows Firewall names one exact program file per rule,
-//!     so folder rules become one exact rule per present file and the service can compare both lists.
+//!     needs direction and protocol and network profiles on every rule,
+//!     and lets a block beat an allow.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function computeWindowsRules(rules: Rule[], present: PresentFile[],
-//!   now: number, pcRestarted: boolean): WindowsRule[]
+//! export function computeWindowsRules(stored: Rule[], present: PresentFile[],
+//!   now: number, currentBootStartedUnixSeconds: number): DesiredRules
 //! export function planChanges(desired: WindowsRule[], existing: WindowsRule[]): RuleChanges
+//! export function reconcile(stored: Rule[], present: PresentFile[], existing: WindowsRule[],
+//!   now: number, currentBootStartedUnixSeconds: number): RuleChanges
 //! ```
 
 /// What:
-///     `crate::precedence::winning_rule` chooses the stored rule that answers for one file.
+///     `crate::precedence::answers_for_file` returns every stored rule that applies to one file.
 /// Why:
-///     Each present file gets at most one exact Windows rule from the winning stored rule.
+///     Every answer that applies has to count,
+///     not only one winner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { winningRule } from './precedence.ts';
+/// import { answersForFile } from './precedence.ts';
 /// ```
-use crate::precedence::winning_rule;
+use crate::precedence::answers_for_file;
 /// What:
-///     `crate::rule::{ Action, Rule, Target }` are the stored answer,
-///     its action and its target.
+///     `crate::rule::{ Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target }`
+///     are the stored rule pieces and the Windows-level values they become.
 /// Why:
-///     The desired Windows rules carry the winning rule's action and limits.
+///     The desired Windows rules carry the winning rule's action,
+///     direction,
+///     protocol and limits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Rule, Target } from './rule.ts';
+/// import { Action, Direction, Limit, Networks, PortProtocol, Protocol, Rule, Target } from './rule.ts';
 /// ```
 use crate::rule::{
     Action,
+    Direction,
+    Limit,
+    Networks,
+    PortProtocol,
+    Protocol,
     Rule,
     Target,
 };
@@ -51,7 +63,8 @@ use crate::windows_path::WindowsPath;
 ///     `serde::{ Deserialize, Serialize }` are the traits that turn a value into stored data
 ///     and build it back from stored data.
 /// Why:
-///     A present file and a Windows rule are carried between pieces that exchange JSON.
+///     Present files,
+///     Windows rules and conflicts are carried between pieces that exchange JSON.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,6 +88,15 @@ use serde::{
 use std::collections::BTreeMap;
 
 /// What:
+///     `HOME_REMOTE_ADDRESS` is Windows' name for the local subnet.
+///     `&'static str` is text built into the program,
+///     where `String` would allocate a copy on every read.
+/// Why:
+///     Opening a port lets visitors in from the home network,
+///     which Windows restricts to this address beside the private profile.
+const HOME_REMOTE_ADDRESS: &str = "LocalSubnet";
+
+/// What:
 ///     `PresentFile` is one file found on the PC and the valid signer its signature names.
 /// Why:
 ///     Folder and update-following rules need the file's path and signer together.
@@ -96,47 +118,109 @@ pub struct PresentFile {
 ///     `WindowsRule` is one exact rule Windows Firewall can hold.
 ///     Its sibling is `Rule`,
 ///     which may cover a folder;
-///     Windows needs one file per rule.
+///     Windows needs one file per rule,
+///     a direction,
+///     a protocol and the network profiles.
 /// Why:
 ///     Comparing what must exist with what exists needs the Windows-level fields only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type WindowsRule = {
+///   direction: Direction;
 ///   program?: WindowsPath;
 ///   action: Action;
-///   port?: number;
+///   protocol: Protocol;
+///   local_port?: number;
+///   remote_port?: number;
 ///   address?: string;
+///   networks: Networks;
 /// };
 /// ```
 #[derive(Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 pub struct WindowsRule {
+    /// Whether traffic leaves this PC or arrives at it.
+    pub direction: Direction,
     /// The exact program file,
     /// or `None` for a rule about visitors on a port.
     pub program: Option<WindowsPath>,
     /// Whether matching traffic is allowed or blocked.
     pub action: Action,
-    /// The restricted port,
-    /// or `None` for any port.
+    /// Any protocol,
+    /// TCP or UDP.
+    pub protocol: Protocol,
+    /// This PC's local port for an incoming visitors rule,
+    /// or `None` otherwise.
     ///
     /// `u16` is the width of a Windows Firewall port;
     /// `u32` would need a range check.
-    pub port: Option<u16>,
-    /// The restricted address,
+    pub local_port: Option<u16>,
+    /// The other side's port for an outgoing program or folder limit,
+    /// or `None` otherwise.
+    pub remote_port: Option<u16>,
+    /// The other-side address limit,
+    /// `LocalSubnet` for home visitors,
     /// or `None` for any address.
     pub address: Option<String>,
+    /// The Windows network profiles the rule applies to.
+    pub networks: Networks,
+}
+
+/// What:
+///     `RuleConflict` names a limited allow that a wider block hides,
+///     together with the file it was meant for.
+/// Why:
+///     Windows lets a block beat an allow,
+///     so the block is kept and the caller can tell the person both rules clash.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RuleConflict = { file: WindowsPath; block: Rule; allow: Rule };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct RuleConflict {
+    /// The present file the answers were for.
+    pub file: WindowsPath,
+    /// The block rule that covers the allow.
+    pub block: Rule,
+    /// The allow rule Windows cannot express under that block.
+    pub allow: Rule,
+}
+
+/// What:
+///     `DesiredRules` holds the exact Windows rules that must exist
+///     and the conflicts found while computing them.
+/// Why:
+///     A caller that only computes desired rules still gets the conflicts to show.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type DesiredRules = { rules: WindowsRule[]; conflicts: RuleConflict[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct DesiredRules {
+    /// Rules that must exist.
+    pub rules: Vec<WindowsRule>,
+    /// Limited allows covered by a wider block.
+    pub conflicts: Vec<RuleConflict>,
 }
 
 /// What:
 ///     `RuleChanges` is the smallest list of additions and removals needed to turn
-///     the existing Windows rules into the desired ones.
+///     the existing Windows rules into the desired ones,
+///     plus any conflicts found.
 /// Why:
 ///     The caller applies only what changed,
-///     in either direction.
+///     in either direction,
+///     and shows conflicts instead of silently dropping a block.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RuleChanges = { additions: WindowsRule[]; removals: WindowsRule[] };
+/// type RuleChanges = {
+///   additions: WindowsRule[];
+///   removals: WindowsRule[];
+///   conflicts: RuleConflict[];
+/// };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct RuleChanges {
@@ -144,90 +228,268 @@ pub struct RuleChanges {
     pub additions: Vec<WindowsRule>,
     /// Rules that must be removed.
     pub removals: Vec<WindowsRule>,
+    /// Limited allows covered by a wider block.
+    pub conflicts: Vec<RuleConflict>,
 }
 
 /// What:
 ///     `compute_windows_rules` turns active stored rules and present files into the exact
-///     Windows Firewall rules that must exist.
+///     Windows Firewall rules that must exist and the conflicts found.
 /// Why:
-///     Folder rules expand to one exact rule per present file,
-///     program rules follow updates,
-///     and a file keeps only its winning rule so a folder block never fights an inner allow.
+///     Every applying answer counts,
+///     unlimited program rules beat folder rules,
+///     and a limited allow under a block is reported while the block is kept.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function computeWindowsRules(rules: Rule[], present: PresentFile[],
-///   nowUnixSeconds: number, pcRestarted: boolean): WindowsRule[]
+///   nowUnixSeconds: number, currentBootStartedUnixSeconds: number): DesiredRules
 /// ```
 pub fn compute_windows_rules(
     rules: &[Rule],
     present: &[PresentFile],
     now_unix_seconds: i64,
-    pc_restarted: bool,
-) -> Vec<WindowsRule> {
+    current_boot_started_unix_seconds: i64,
+) -> DesiredRules {
     // An owned list starts empty; `Vec::new()` makes one.
     let mut desired: Vec<WindowsRule> = Vec::new();
+    let mut conflicts: Vec<RuleConflict> = Vec::new();
     for file in present {
         // `.as_deref()` lends the signer text instead of copying the owned String.
-        let winner: Option<&Rule> = winning_rule(
+        let answers: Vec<&Rule> = answers_for_file(
             rules,
             &file.path,
             file.signer.as_deref(),
             now_unix_seconds,
-            pc_restarted,
+            current_boot_started_unix_seconds,
         );
-        // `if let Some(...)` runs the block only when one rule won for this file.
-        if let Some(winner_rule) = winner {
-            desired.push(rule_for_file(&file.path, winner_rule));
+        // Collect the allows that a wider block covers.
+        let mut hidden_allows: Vec<&Rule> = Vec::new();
+        for candidate in &answers {
+            if candidate.action != Action::Allow {
+                continue;
+            }
+            for blocker in &answers {
+                if blocker.action != Action::Block {
+                    continue;
+                }
+                if block_covers_allow(blocker, candidate) {
+                    // `(*blocker).clone()` and `(*candidate).clone()` own copies for the conflict record.
+                    let conflict: RuleConflict = RuleConflict {
+                        file: file.path.clone(),
+                        block: (*blocker).clone(),
+                        allow: (*candidate).clone(),
+                    };
+                    if !conflicts.contains(&conflict) {
+                        conflicts.push(conflict);
+                    }
+                    if !hidden_allows.contains(candidate) {
+                        hidden_allows.push(candidate);
+                    }
+                }
+            }
+        }
+        for candidate in &answers {
+            if hidden_allows.contains(candidate) {
+                continue;
+            }
+            if let Some(windows_rule) = windows_rule_for_file(&file.path, candidate) {
+                desired.push(windows_rule);
+            }
         }
     }
     for rule in rules {
-        if !rule.is_active(now_unix_seconds, pc_restarted) {
+        if !rule.is_active(now_unix_seconds, current_boot_started_unix_seconds) {
             continue;
         }
-        if let Target::Port {
-            port,
-        } = &rule.target
-        {
-            // `Some(...)` and `None` wrap the optional program and port fields;
-            // `None` as the program makes this a rule about visitors on a local port.
-            desired.push(WindowsRule {
-                program: None,
-                action: rule.action,
-                port: Some(*port),
-                address: rule.address.clone(),
-            });
+        if let Some(windows_rule) = windows_rule_for_port(rule) {
+            desired.push(windows_rule);
         }
     }
     // Sorting and `dedup()` make duplicate desired rules collapse to one exact rule.
     desired.sort();
     desired.dedup();
-    return desired;
+    return DesiredRules {
+        rules: desired,
+        conflicts,
+    };
 }
 
 /// What:
-///     `rule_for_file` builds the exact Windows rule for one present file from the stored rule
-///     that won it.
+///     `block_covers_allow` says whether a block applies to every kind of traffic its allow does.
 /// Why:
-///     The winning rule's action and limits carry over to the exact file rule.
+///     A block on that scope hides the allow in Windows,
+///     while a narrower block beside a wider allow can exist as two Windows rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function ruleForFile(filePath: WindowsPath, rule: Rule): WindowsRule
+/// function blockCoversAllow(block: Rule, allow: Rule): boolean
 /// ```
-fn rule_for_file(
+fn block_covers_allow(
+    block: &Rule,
+    allow: &Rule,
+) -> bool {
+    // Both rules answer for the same file, so only their optional limits narrow scope.
+    return limit_covers(block.target.limit(), allow.target.limit());
+}
+
+/// What:
+///     `limit_covers` says whether a block's limit includes everything an allow's limit includes.
+/// Why:
+///     No limit covers every port and address;
+///     an equal port or address limit covers the same scope;
+///     a different or wider allow is not covered.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function limitCovers(block: Limit | undefined, allow: Limit | undefined): boolean
+/// ```
+fn limit_covers(
+    block_limit: Option<&Limit>,
+    allow_limit: Option<&Limit>,
+) -> bool {
+    // `match` reads the block's limit first, then the allow's.
+    match block_limit {
+        None => return true,
+        Some(Limit::Port {
+            port: block_port,
+        }) => {
+            // `match` extracts the allow's port limit only when it has one.
+            match allow_limit {
+                Some(Limit::Port {
+                    port: allow_port,
+                }) => return block_port == allow_port,
+                _ => return false,
+            }
+        }
+        Some(Limit::Address {
+            address: block_address,
+        }) => {
+            // The allow is covered only when it names the same address.
+            match allow_limit {
+                Some(Limit::Address {
+                    address: allow_address,
+                }) => return block_address == allow_address,
+                _ => return false,
+            }
+        }
+    }
+}
+
+/// What:
+///     `windows_rule_for_file` builds one outgoing Windows rule for a present file
+///     from one stored answer that applies to it.
+/// Why:
+///     The answer's action and limit become the Windows direction,
+///     protocol,
+///     port or address
+///     and the every-network set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function windowsRuleForFile(filePath: WindowsPath, rule: Rule): WindowsRule | undefined
+/// ```
+fn windows_rule_for_file(
     file_path: &WindowsPath,
     rule: &Rule,
-) -> WindowsRule {
+) -> Option<WindowsRule> {
+    // Each non-port target holds its own optional limit.
+    let limit: &Option<Limit> = match &rule.target {
+        Target::Program {
+            limit,
+            ..
+        } => limit,
+        Target::Folder {
+            limit,
+            ..
+        } => limit,
+        Target::Port {
+            ..
+        } => return None,
+    };
+    // `let ...` unpacks the protocol, other-side port and address fields from one limit.
+    let (protocol, remote_port, address) = fields_for_limit(limit);
     // `.clone()` copies the borrowed path into the owned Windows rule.
     let program: Option<WindowsPath> = Some(file_path.clone());
-    let address: Option<String> = rule.address.clone();
-    return WindowsRule {
+    return Some(WindowsRule {
+        direction: Direction::Outgoing,
         program,
         action: rule.action,
-        port: rule.port,
+        protocol,
+        local_port: None,
+        remote_port,
         address,
+        networks: Networks::ALL,
+    });
+}
+
+/// What:
+///     `fields_for_limit` turns one stored limit into the protocol,
+///     other-side port and address fields of a Windows rule.
+/// Why:
+///     Windows needs a separate protocol and remote port field,
+///     and a rule with no port has protocol `Any`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fieldsForLimit(limit: Limit | undefined): [Protocol, number | undefined, string | undefined]
+/// ```
+fn fields_for_limit(limit: &Option<Limit>) -> (Protocol, Option<u16>, Option<String>) {
+    // `match` on the optional limit picks no limit, a port limit or an address limit.
+    match limit {
+        None => return (Protocol::Any, None, None),
+        Some(Limit::Port {
+            port: port_limit,
+        }) => {
+            let protocol: Protocol = match port_limit.protocol {
+                PortProtocol::Tcp => Protocol::Tcp,
+                PortProtocol::Udp => Protocol::Udp,
+            };
+            return (protocol, Some(port_limit.port), None);
+        }
+        Some(Limit::Address {
+            address,
+        }) => {
+            return (Protocol::Any, None, Some(address.clone()));
+        }
+    }
+}
+
+/// What:
+///     `windows_rule_for_port` builds one incoming Windows rule for visitors on a local port.
+/// Why:
+///     Opening a port lets visitors in on this PC's port from the private network and local subnet,
+///     with TCP or UDP and no program named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function windowsRuleForPort(rule: Rule): WindowsRule | undefined
+/// ```
+fn windows_rule_for_port(rule: &Rule) -> Option<WindowsRule> {
+    // `let ... else` extracts the port and protocol or stops for a non-port rule.
+    let Target::Port {
+        port,
+        protocol,
+    } = &rule.target
+    else {
+        return None;
     };
+    let wire_protocol: Protocol = match protocol {
+        PortProtocol::Tcp => Protocol::Tcp,
+        PortProtocol::Udp => Protocol::Udp,
+    };
+    // `.to_string()` allocates the owned address text for the Windows rule.
+    let address: Option<String> = Some(HOME_REMOTE_ADDRESS.to_string());
+    return Some(WindowsRule {
+        direction: Direction::Incoming,
+        program: None,
+        action: rule.action,
+        protocol: wire_protocol,
+        local_port: Some(*port),
+        remote_port: None,
+        address,
+        networks: Networks::HOME,
+    });
 }
 
 /// What:
@@ -279,6 +541,7 @@ pub fn plan_changes(
     return RuleChanges {
         additions,
         removals,
+        conflicts: Vec::new(),
     };
 }
 
@@ -305,28 +568,35 @@ fn count_rules(rules: &[WindowsRule]) -> BTreeMap<&WindowsRule, usize> {
 }
 
 /// What:
-///     `reconcile` computes the desired exact Windows rules and the smallest changes from the
-///     existing ones in one call.
+///     `reconcile` computes the desired exact Windows rules,
+///     the smallest changes from the existing ones and any conflicts in one call.
 /// Why:
 ///     The service needs both answers together after every rule,
-///     file or restarted check.
+///     file or boot check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function reconcile(rules: Rule[], present: PresentFile[], existing: WindowsRule[],
-///   nowUnixSeconds: number, pcRestarted: boolean): RuleChanges
+///   nowUnixSeconds: number, currentBootStartedUnixSeconds: number): RuleChanges
 /// ```
 pub fn reconcile(
     rules: &[Rule],
     present: &[PresentFile],
     existing: &[WindowsRule],
     now_unix_seconds: i64,
-    pc_restarted: bool,
+    current_boot_started_unix_seconds: i64,
 ) -> RuleChanges {
-    let desired: Vec<WindowsRule> =
-        compute_windows_rules(rules, present, now_unix_seconds, pc_restarted);
-    // `&desired` lends the list to the diff without giving it up.
-    return plan_changes(&desired, existing);
+    let desired: DesiredRules = compute_windows_rules(
+        rules,
+        present,
+        now_unix_seconds,
+        current_boot_started_unix_seconds,
+    );
+    // `&desired.rules` lends the list to the diff without giving it up.
+    let mut changes: RuleChanges = plan_changes(&desired.rules, existing);
+    // The conflicts come from the same desired computation the diff used.
+    changes.conflicts = desired.conflicts;
+    return changes;
 }
 
 /// The controls of this file,

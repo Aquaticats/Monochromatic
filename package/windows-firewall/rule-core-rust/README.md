@@ -17,28 +17,42 @@ and one expiry.
 A target is one program file,
 a folder with everything under it,
 or visitors on a port.
-A program target keeps the valid signing company it was seen with,
-and a folder target keeps the program paths it excludes,
-so a later check respects a stored exception.
+A program or folder target is outgoing traffic,
+and may be limited to one other-side port with TCP or UDP,
+or one address.
+A visitors target is incoming traffic on this PC's local port,
+with TCP or UDP required.
+Direction and port side come from the target,
+so a rule cannot state a direction that contradicts it,
+and a port cannot be written without a protocol.
 
 A rule lasts until a Unix time in seconds,
 until the PC restarts,
 or forever.
 The time is passed in to every check,
 and this crate never reads a clock.
-A rule may also carry a port or address limit.
+An answer until restart stores the boot start it was given with,
+and a check compares that with the boot start passed in for this run.
+Five seconds of difference still counts as the same boot,
+because Windows works boot time out from the wall clock minus uptime,
+and clock sync or rounding can shift it by a few seconds.
+The tolerance is `BOOT_TIME_TOLERANCE_SECONDS`.
 
-## Which rule wins
+## Which answers apply
 
-[`winning_rule`](src/precedence.rs) picks the active rule for one present file.
-A program's own rule beats every folder rule,
-and an inner folder's rule beats an outer folder's rule.
-A folder exception removes that file from the folder's coverage.
+[`answers_for_file`](src/precedence.rs) returns every active answer for one present file.
+Every program answer that matches its path,
+or follows its signed update,
+applies.
+A program answer with no limit beats its folder answer.
+A limited program answer still applies beside the deepest folder answer,
+and inner folder answers beat outer ones.
+
 A program rule whose stored path differs only in version folders follows the file
 when both sides have a valid signer naming the same company.
-Version folders are names of digits and dots with at least one dot,
+Version folders are names whose every dot-separated group has digits,
 the same with `app-` before them,
-and the version field of a WindowsApps package folder.
+and the version field of a WindowsApps package folder directly under `WindowsApps`.
 Without a valid signature on both sides there is no following.
 
 Windows paths are text in [`WindowsPath`](src/windows_path.rs),
@@ -49,40 +63,69 @@ and non-ASCII letters compare too.
 ## Exact Windows rules
 
 [`compute_windows_rules`](src/windows_rules.rs) expands active stored rules and the
-files present with their signers into the exact Windows Firewall rules that must exist:
-one rule per present file for the winning rule,
-and one rule for each active port target.
-[`plan_changes`](src/windows_rules.rs) then gives the smallest list of additions and removals
-against the rules that exist.
-Because Windows lets a block beat an allow,
-an allow inside a blocked folder appears as an addition with the folder's block for that file among the removals.
-[`reconcile`](src/windows_rules.rs) does both steps in one call.
+files present with their signers into the exact Windows Firewall rules that must exist.
+Every rule carries its direction,
+its protocol,
+its network profiles,
+and either this PC's local port or the other side's remote port.
+
+Program and folder rules apply on every network,
+so their network set is domain,
+private and public.
+A program's port limit is the other side's port;
+a folder's port limit is also the other side's port.
+A visitors rule names this PC's local port,
+TCP or UDP,
+the private network profile,
+and the local subnet address `LocalSubnet`.
+
+All applying answers count.
+A limited block beside a wider allow gives both Windows rules,
+and a limited allow with no wider block gives the allow.
+A limited allow under a block of the same program or a folder around it cannot be expressed,
+because a block beats an allow in Windows.
+In that case the block is kept,
+the allow is not emitted,
+and the result names both rules in a `RuleConflict` for a screen to explain.
+
+A program's unlimited allow inside a blocked folder replaces that file's folder block,
+so the program's own rule survives any number of later checks.
+Folder rules hold no exception list.
+
+[`plan_changes`](src/windows_rules.rs) gives the smallest list of additions and removals against the rules that exist.
+[`reconcile`](src/windows_rules.rs) does both steps and returns the conflicts.
 
 ## Stored file
 
 [`read_rules_file`](src/store.rs) and [`write_rules_file`](src/store.rs) use one versioned JSON file.
-A newer format version is refused with a plain message,
-and writing never overwrites that file.
+A newer format version,
+an older unsupported version,
+and an existing file that cannot be read or parsed are refused with a plain message.
+Writing never overwrites one of those files.
+A save writes a new `.new` file beside the old one,
+flushes and syncs it to disk,
+then renames it over the old file,
+so a failed save leaves the old rules whole.
 [`StoredRules`](src/store.rs) and [`StoreError`](src/store.rs) carry the value and the refusal.
 
 ## Public functions
 
 - `follows_update(old_path, old_signer, new_path, new_signer)`:
   whether a signed update keeps a program rule.
-- `winning_rule(rules, path, signer, now, pc_restarted)`:
-  the active stored rule that answers for one file.
-- `remove_ended(rules, now, pc_restarted)`:
-  removes rules whose time passed or whose restart ended them.
-- `compute_windows_rules(rules, present, now, pc_restarted)`:
-  the exact Windows rules that must exist.
+- `answers_for_file(rules, path, signer, now, current_boot_started)`:
+  every active stored answer that applies for one file.
+- `remove_ended(rules, now, current_boot_started)`:
+  removes rules whose time passed or whose boot start is another boot.
+- `compute_windows_rules(rules, present, now, current_boot_started)`:
+  the exact Windows rules that must exist and the conflicts found.
 - `plan_changes(desired, existing)`:
   the smallest list of additions and removals.
-- `reconcile(rules, present, existing, now, pc_restarted)`:
-  both of the previous two in one call.
+- `reconcile(rules, present, existing, now, current_boot_started)`:
+  both steps and the conflicts in one call.
 - `read_rules_file(path)`:
   reads the versioned JSON rules file.
 - `write_rules_file(path, stored)`:
-  writes it and refuses to overwrite a newer version.
+  writes it through a new file beside it and refuses to overwrite refused files.
 
 ## Checks
 

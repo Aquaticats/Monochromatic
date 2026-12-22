@@ -13,8 +13,6 @@
 //!   action: 'allow' | 'block';
 //!   target: Target;
 //!   expiry: Expiry;
-//!   port?: number;
-//!   address?: string;
 //! };
 //! ```
 
@@ -43,6 +41,18 @@ use serde::{
     Serialize,
 };
 
+/// How many seconds of boot-start difference still counts as the same boot.
+///
+/// Windows works boot time out from the wall clock minus uptime,
+/// and clock sync or rounding can shift that answer by a few seconds between two calls.
+/// Five seconds covers those shifts,
+/// while a real restart changes the boot start by far more.
+///
+/// `i64` is the type of the Unix time fields it compares,
+/// so no cast is needed;
+/// `u32` could not hold the subtraction result.
+pub const BOOT_TIME_TOLERANCE_SECONDS: i64 = 5;
+
 /// What:
 ///     `Action` is what a rule does:
 ///     allow the traffic or block it.
@@ -65,6 +75,125 @@ pub enum Action {
 }
 
 /// What:
+///     `Direction` says whether traffic leaves this PC or arrives at it.
+///     Its sibling is a bool,
+///     which would not say which side of the PC it names.
+/// Why:
+///     A program rule is outgoing traffic,
+///     while a visitors rule on a port is incoming traffic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Direction = 'outgoing' | 'incoming';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Direction {
+    /// Traffic from this PC to another computer.
+    Outgoing,
+    /// Traffic from another computer to this PC.
+    Incoming,
+}
+
+/// What:
+///     `Protocol` is the transport protocol one Windows rule covers:
+///     any protocol,
+///     TCP or UDP.
+///     Its sibling is `PortProtocol`,
+///     which leaves `Any` out for rules that name a port.
+/// Why:
+///     A Windows rule without a port may cover any protocol,
+///     while a port needs one real protocol.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Protocol = 'any' | 'tcp' | 'udp';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Protocol {
+    /// Any transport protocol.
+    Any,
+    /// Transmission Control Protocol.
+    Tcp,
+    /// User Datagram Protocol.
+    Udp,
+}
+
+/// What:
+///     `PortProtocol` is the protocol of a rule that names a port:
+///     TCP or UDP.
+///     Its sibling `Protocol` also has `Any`,
+///     which a port cannot use.
+/// Why:
+///     This makes a port without a real protocol impossible to write down.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PortProtocol = 'tcp' | 'udp';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PortProtocol {
+    /// Transmission Control Protocol.
+    Tcp,
+    /// User Datagram Protocol.
+    Udp,
+}
+
+/// What:
+///     `PortLimit` is one port and the protocol that port uses.
+///     Its sibling is a bare port number,
+///     which could be paired with `Protocol::Any` by mistake.
+/// Why:
+///     Every stored and Windows rule that names a port also names TCP or UDP.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PortLimit = { port: number; protocol: PortProtocol };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
+pub struct PortLimit {
+    /// The port number;
+    /// `u16` is the width Windows Firewall uses,
+    /// where `u32` and `usize` would need narrowing.
+    pub port: u16,
+    /// TCP or UDP for this port.
+    pub protocol: PortProtocol,
+}
+
+/// What:
+///     `Limit` narrows a program or folder rule to one other-side port or one address.
+///     Its sibling is two optional fields,
+///     which would allow an impossible port without a protocol.
+/// Why:
+///     The pop-up offers this program,
+///     this program to a port,
+///     or this program to an address.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Limit =
+///   | { kind: 'port'; port: { port: PortLimit } }
+///   | { kind: 'address'; address: { address: string } };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Limit {
+    /// Limits the rule to one port on the other side,
+    /// with the protocol that port uses.
+    Port {
+        /// The other-side port and its protocol.
+        port: PortLimit,
+    },
+    /// Limits the rule to one other-side address.
+    Address {
+        /// The other-side address text.
+        address: String,
+    },
+}
+
+/// What:
 ///     `Target` names what a rule covers:
 ///     one program file,
 ///     a folder with everything in it,
@@ -72,20 +201,20 @@ pub enum Action {
 ///     Its siblings are three separate record types,
 ///     which would let a stored rule forget which fields belong together.
 /// Why:
-///     The owner asked for one kind of rule over all three targets,
-///     so commands and storage handle them alike.
+///     The owner asked for one kind of rule over all three targets;
+///     direction and port side follow from the target instead of being stored twice.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Target =
-///   | { kind: 'program'; path: WindowsPath; signer?: string }
-///   | { kind: 'folder'; path: WindowsPath; exceptions: WindowsPath[] }
-///   | { kind: 'port'; port: number };
+///   | { kind: 'program'; path: WindowsPath; signer?: string; limit?: Limit }
+///   | { kind: 'folder'; path: WindowsPath; limit?: Limit }
+///   | { kind: 'port'; port: number; protocol: PortProtocol };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Target {
-    /// One program file.
+    /// One outgoing program file.
     Program {
         /// The exact file path at the time the rule was made.
         path: WindowsPath,
@@ -95,25 +224,79 @@ pub enum Target {
         /// `String` is owned text so the rule keeps it after the caller returns;
         /// `&str` would borrow from a file scan that is gone.
         signer: Option<String>,
+        /// An optional other-side port or address limit.
+        limit: Option<Limit>,
     },
-    /// A folder and every file under it.
+    /// A folder and every file under it,
+    /// outgoing.
     Folder {
         /// The folder path.
         path: WindowsPath,
-        /// Program paths this folder rule does not cover.
-        ///
-        /// `Vec<WindowsPath>` is a growable owned list;
-        /// `&[WindowsPath]` would borrow from storage and `[WindowsPath; N]` has fixed length.
-        exceptions: Vec<WindowsPath>,
+        /// An optional other-side port or address limit.
+        limit: Option<Limit>,
     },
-    /// Visitors on one local port,
-    /// with no program named.
+    /// Visitors coming in on one port of this PC.
     Port {
-        /// The port visitors connect to;
+        /// This PC's local port;
         /// `u16` is the width Windows Firewall uses,
         /// where `u32` and `usize` would need narrowing.
         port: u16,
+        /// TCP or UDP for this local port.
+        protocol: PortProtocol,
     },
+}
+
+/// The direction and limit a target implies.
+impl Target {
+    /// What:
+    ///     `direction` says whether the target is outgoing or incoming traffic.
+    /// Why:
+    ///     Storing direction beside the target would let the two disagree.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// direction(): Direction
+    /// ```
+    pub fn direction(&self) -> Direction {
+        // `match` reads the target case without copying its owned path.
+        match self {
+            Target::Program {
+                ..
+            }
+            | Target::Folder {
+                ..
+            } => return Direction::Outgoing,
+            Target::Port {
+                ..
+            } => return Direction::Incoming,
+        }
+    }
+
+    /// What:
+    ///     `limit` lends the optional other-side limit of a program or folder target.
+    /// Why:
+    ///     Conflict checks compare whether one rule's limit covers another's.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// limit(): Limit | undefined
+    /// ```
+    pub fn limit(&self) -> Option<&Limit> {
+        // Each non-port target holds its own optional limit.
+        match self {
+            Target::Program {
+                limit,
+                ..
+            } => return limit.as_ref(),
+            Target::Folder {
+                limit,
+                ..
+            } => return limit.as_ref(),
+            Target::Port {
+                ..
+            } => return None,
+        }
+    }
 }
 
 /// What:
@@ -129,8 +312,8 @@ pub enum Target {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type Expiry =
-///   | { at: number }
-///   | 'until_restart'
+///   | { at: { unix_seconds: number } }
+///   | { until_restart: { boot_started_unix_seconds: number } }
 ///   | 'forever';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -143,18 +326,80 @@ pub enum Expiry {
         /// where `u32` could not.
         unix_seconds: i64,
     },
-    /// Lasts until the PC restarts.
-    UntilRestart,
+    /// Lasts until the PC restarts,
+    /// measured against the boot start stored when the rule was made.
+    UntilRestart {
+        /// The Unix time in seconds when the PC had started when this answer was given.
+        boot_started_unix_seconds: i64,
+    },
     /// Never ends by itself.
     Forever,
+}
+
+/// What:
+///     `Networks` says which Windows network profiles a rule applies to:
+///     domain,
+///     private and public.
+///     Its sibling is one string per network,
+///     which would not keep the three together as one value.
+/// Why:
+///     A program rule applies on every network,
+///     while a visitors rule applies only on the home private network.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Networks = { domain: boolean; private: boolean; public: boolean };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+pub struct Networks {
+    /// The Windows domain network profile.
+    pub domain: bool,
+    /// The Windows private (home) network profile.
+    pub private: bool,
+    /// The Windows public (untrusted) network profile.
+    pub public: bool,
+}
+
+/// The two network sets this crate writes.
+impl Networks {
+    /// What:
+    ///     `Networks::ALL` covers domain,
+    ///     private and public networks.
+    /// Why:
+    ///     Program and folder rules are about a program going out on every network.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static readonly ALL = { domain: true, private: true, public: true };
+    /// ```
+    pub const ALL: Self = Self {
+        domain: true,
+        private: true,
+        public: true,
+    };
+
+    /// What:
+    ///     `Networks::HOME` covers only Windows' private network profile.
+    /// Why:
+    ///     Visitors on a port are let in from the home network,
+    ///     which Windows names with the private profile and the local subnet address.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static readonly HOME = { domain: false, private: true, public: false };
+    /// ```
+    pub const HOME: Self = Self {
+        domain: false,
+        private: true,
+        public: false,
+    };
 }
 
 /// What:
 ///     `Rule` is the one stored answer:
 ///     what it does,
 ///     what it covers,
-///     how long it lasts,
-///     and an optional port or address restriction.
+///     and how long it lasts.
 /// Why:
 ///     It is the unit every command adds or deletes and the reconciler turns into Windows rules.
 ///
@@ -165,8 +410,6 @@ pub enum Expiry {
 ///     readonly action: Action,
 ///     readonly target: Target,
 ///     readonly expiry: Expiry,
-///     readonly port?: number,
-///     readonly address?: string,
 ///   ) {}
 /// }
 /// ```
@@ -174,31 +417,20 @@ pub enum Expiry {
 pub struct Rule {
     /// Whether matching traffic is allowed or blocked.
     pub action: Action,
-    /// What the rule covers.
+    /// What the rule covers,
+    /// including its direction and limit.
     pub target: Target,
     /// When the rule stops applying.
     pub expiry: Expiry,
-    /// A port the answer is limited to,
-    /// or `None` for no port limit.
-    ///
-    /// `u16` matches the Windows Firewall port width;
-    /// `u32` would need a check before writing.
-    pub port: Option<u16>,
-    /// An address the answer is limited to,
-    /// or `None` for any address.
-    ///
-    /// `String` owns the address text;
-    /// `&str` could not outlive the command that read it.
-    pub address: Option<String>,
 }
 
 /// Building and checking a rule.
 impl Rule {
     /// What:
-    ///     `Rule::new` builds a rule with no port or address limit.
+    ///     `Rule::new` builds a rule from its action,
+    ///     target and expiry.
     /// Why:
-    ///     Most answers cover all ports and addresses,
-    ///     and the limit is added only when chosen.
+    ///     Callers name the one target and duration they chose without extra empty fields.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -209,129 +441,68 @@ impl Rule {
         target: Target,
         expiry: Expiry,
     ) -> Self {
-        // `Self { ... }` builds the record; `None` is the absent variant of `Option`.
+        // `Self { ... }` builds the record from the three fields.
         return Self {
             action,
             target,
             expiry,
-            port: None,
-            address: None,
         };
     }
 
     /// What:
-    ///     `with_port` adds a port limit to a rule being built.
-    /// Why:
-    ///     The pop-up can limit an answer to the port the program tried.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// withPort(port: number): Rule
-    /// ```
-    pub fn with_port(
-        mut self,
-        port: u16,
-    ) -> Self {
-        // `Some(port)` wraps the value as present; the mutation changes our own moved copy.
-        self.port = Some(port);
-        return self;
-    }
-
-    /// What:
-    ///     `with_address` adds an address limit to a rule being built.
-    /// Why:
-    ///     The pop-up can limit an answer to the other side's address.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// withAddress(address: string): Rule
-    /// ```
-    pub fn with_address(
-        mut self,
-        address: &str,
-    ) -> Self {
-        // `.to_string()` allocates owned text so the rule does not borrow the caller's slice.
-        self.address = Some(address.to_string());
-        return self;
-    }
-
-    /// What:
     ///     `is_active` says whether the rule still applies at `now_unix_seconds`,
-    ///     with `pc_restarted` telling whether the PC restarted since it was stored.
+    ///     with `current_boot_started_unix_seconds` telling when this PC started.
     /// Why:
     ///     The time is passed in rather than read inside,
-    ///     so tests and callers use one clock.
+    ///     so tests and callers use one clock,
+    ///     and an answer given after a restart still lasts until the next one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// isActive(nowUnixSeconds: number, pcRestarted: boolean): boolean
+    /// isActive(nowUnixSeconds: number, currentBootStartedUnixSeconds: number): boolean
     /// ```
     pub fn is_active(
         &self,
         now_unix_seconds: i64,
-        pc_restarted: bool,
+        current_boot_started_unix_seconds: i64,
     ) -> bool {
         // `match` over `&self.expiry` borrows the enum and picks one arm exhaustively.
         match &self.expiry {
             Expiry::At {
                 unix_seconds,
             } => return now_unix_seconds < *unix_seconds,
-            Expiry::UntilRestart => return !pc_restarted,
+            Expiry::UntilRestart {
+                boot_started_unix_seconds,
+            } => {
+                // `abs()` turns a difference either way into a distance;
+                // the stored and current boot starts are the same boot within the tolerance.
+                let distance: i64 = boot_started_unix_seconds - current_boot_started_unix_seconds;
+                return distance.abs() <= BOOT_TIME_TOLERANCE_SECONDS;
+            }
             Expiry::Forever => return true,
         }
-    }
-
-    /// What:
-    ///     `except_program` records a program path as excluded from a folder rule.
-    /// Why:
-    ///     The exception is stored with the folder rule,
-    ///     so a later check does not block that program again.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// exceptProgram(programPath: WindowsPath): boolean
-    /// ```
-    pub fn except_program(
-        &mut self,
-        program_path: &WindowsPath,
-    ) -> bool {
-        // `let ... else` extracts the mutable folder fields or stops for any other target.
-        let Target::Folder {
-            exceptions,
-            ..
-        } = &mut self.target
-        else {
-            return false;
-        };
-        // `.contains` compares with `PartialEq`, which ignores letter case for a Windows path.
-        if exceptions.contains(program_path) {
-            return false;
-        }
-        // `.clone()` duplicates the borrowed path into list-owned text.
-        exceptions.push(program_path.clone());
-        return true;
     }
 }
 
 /// What:
-///     `remove_ended` deletes rules that expired at `now_unix_seconds` or ended at a restart.
+///     `remove_ended` deletes rules that expired at `now_unix_seconds` or belong to another boot.
 /// Why:
 ///     The service removes answers that ended so they stop appearing in `wfwc rules`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function removeEnded(rules: Rule[], nowUnixSeconds: number, pcRestarted: boolean): void
+/// function removeEnded(rules: Rule[], nowUnixSeconds: number, currentBootStartedUnixSeconds: number): void
 /// ```
 pub fn remove_ended(
     rules: &mut Vec<Rule>,
     now_unix_seconds: i64,
-    pc_restarted: bool,
+    current_boot_started_unix_seconds: i64,
 ) {
     // Build a fresh list of the rules that still apply, then move it back into the caller's list;
     // no closure is needed, which the repository's closure check asks for.
     let mut kept: Vec<Rule> = Vec::new();
     for rule in rules.drain(..) {
-        if rule.is_active(now_unix_seconds, pc_restarted) {
+        if rule.is_active(now_unix_seconds, current_boot_started_unix_seconds) {
             kept.push(rule);
         }
     }

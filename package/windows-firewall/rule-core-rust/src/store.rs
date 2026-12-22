@@ -1,8 +1,8 @@
 //! What:
 //!     Reading and writing the stored rules as one versioned JSON file.
 //! Why:
-//!     A newer version of wfwc may store fields this build does not know,
-//!     so this build refuses that file with a plain message and never overwrites it.
+//!     A newer version or a damaged file must never be overwritten,
+//!     and replacing the file goes through a new file beside it so a failed save cannot lose every rule.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -46,10 +46,22 @@ use serde::{
 /// ```
 use serde_json::Value;
 /// What:
+///     `std::ffi::OsString` is an owned operating-system string that may hold any file name.
+///     Its sibling `String` must be valid UTF-8,
+///     which a path need not be.
+/// Why:
+///     The temporary file beside the rules file keeps the original file name with `.new` appended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: `string` is the path.
+/// ```
+use std::ffi::OsString;
+/// What:
 ///     `std::fmt::{ Display, Formatter }` is Rust's trait for writing an error as text
 ///     and the buffer it writes into.
 /// Why:
-///     Refusing a newer rules file must give a plain sentence to the person.
+///     Refusing a newer or unreadable rules file must give a plain sentence to the person.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -60,18 +72,41 @@ use std::fmt::{
     Formatter,
 };
 /// What:
-///     `std::path::Path` is a borrowed filesystem path.
-///     Its sibling `PathBuf` owns a path and can be changed,
-///     and `&str` is raw text without path rules.
+///     `std::fs::OpenOptions` opens a file with chosen create and write flags.
+///     Its sibling `File::create` always truncates and creates,
+///     without showing the choices.
 /// Why:
-///     The caller chooses where the rules file lives;
-///     this crate reads no fixed location and no clock.
+///     The temporary file is opened for writing beside the rules file before the atomic rename.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { openSync } from 'node:fs';
+/// ```
+use std::fs::OpenOptions;
+/// What:
+///     `std::io::Write` is the trait that gives a file `write_all` and `flush`.
+/// Why:
+///     The temporary file is written and flushed before it is synced to disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { writeFileSync } from 'node:fs';
+/// ```
+use std::io::Write;
+/// What:
+///     `std::path::{ Path, PathBuf }` are a borrowed filesystem path and an owned one.
+///     Its sibling `Path` is what `PathBuf` borrows as.
+/// Why:
+///     The caller chooses where the rules file lives and the temporary file sits beside it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in, so there is nothing to import: `string` is the path.
 /// ```
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The format version this build reads and writes.
 ///
@@ -124,8 +159,8 @@ impl StoredRules {
 ///     Its sibling is a plain `String` message,
 ///     which would lose which refusal happened.
 /// Why:
-///     A newer version is refused with a plain message,
-///     and callers may tell it apart from a damaged file or an input/output error.
+///     A newer or unreadable file is refused with a plain message,
+///     and callers may tell it apart from an input/output error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,6 +168,7 @@ impl StoredRules {
 ///   | { kind: 'newer_version'; found: number; supported: number }
 ///   | { kind: 'unsupported_version'; found: number; supported: number }
 ///   | { kind: 'invalid_json'; message: string }
+///   | { kind: 'unreadable_existing'; path: string; message: string }
 ///   | { kind: 'io'; path: string; message: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -156,6 +192,14 @@ pub enum StoreError {
         /// What was wrong with the JSON text.
         String,
     ),
+    /// An existing file at the write path could not be read or parsed,
+    /// so the write left it unchanged.
+    UnreadableExisting {
+        /// The path that was left unchanged.
+        path: String,
+        /// What was wrong with the existing file.
+        message: String,
+    },
     /// The operating system refused to read or write the file.
     Io {
         /// The path that failed.
@@ -197,11 +241,20 @@ impl Display for StoreError {
             } => {
                 return write!(
                     output,
-                    "this rules file uses format version {found}, which this version does not read; it reads format version {supported}"
+                    "this rules file uses format version {found}, which this version does not read; it reads format version {supported}, so the file was left unchanged"
                 );
             }
             StoreError::InvalidJson(message) => {
                 return write!(output, "the rules file is not valid rules JSON: {message}");
+            }
+            StoreError::UnreadableExisting {
+                path,
+                message,
+            } => {
+                return write!(
+                    output,
+                    "the existing rules file {path} cannot be read or parsed, so it was left unchanged: {message}"
+                );
             }
             StoreError::Io {
                 path,
@@ -235,10 +288,11 @@ pub fn read_rules_file(path: &Path) -> Result<StoredRules, StoreError> {
 }
 
 /// What:
-///     `write_rules_file` saves `stored` to `path` as versioned JSON.
+///     `write_rules_file` saves `stored` to `path` as versioned JSON through a new file beside it,
+///     flushed to disk and renamed over the old one.
 /// Why:
-///     An existing newer file is refused before the write,
-///     so a newer wfwc version never loses its rules to this build.
+///     An existing newer or unreadable file is refused before anything is written,
+///     and a failure during the save leaves the old file whole.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -261,24 +315,37 @@ pub fn write_rules_file(
         });
     }
     if path.exists() {
-        let existing_text: String = read_text_file(path)?;
-        refuse_if_newer_version(&existing_text)?;
+        let existing_text: String = read_existing_text(path)?;
+        // Every existing file must parse as a rules file this build can read,
+        // or it is left unchanged with a plain error.
+        match parse_rules(&existing_text) {
+            Ok(_) => {}
+            Err(
+                error @ StoreError::NewerVersion {
+                    ..
+                },
+            ) => return Err(error),
+            Err(
+                error @ StoreError::UnsupportedVersion {
+                    ..
+                },
+            ) => return Err(error),
+            Err(error) => {
+                return Err(StoreError::UnreadableExisting {
+                    path: path.display().to_string(),
+                    message: error.to_string(),
+                });
+            }
+        }
     }
     let text: String = format_rules(stored)?;
-    if let Err(error) = std::fs::write(path, text) {
-        // `.display()` makes a path printable, and `.to_string()` copies it into owned error text.
-        return Err(StoreError::Io {
-            path: path.display().to_string(),
-            message: error.to_string(),
-        });
-    }
-    return Ok(());
+    return write_atomically(path, &text);
 }
 
 /// What:
 ///     `read_text_file` reads the whole file as UTF-8 text or wraps the operating system error.
 /// Why:
-///     Reading and writing share one error shape with the path and the system message.
+///     Reading shares one error shape with the path and the system message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -289,6 +356,28 @@ fn read_text_file(path: &Path) -> Result<String, StoreError> {
         Ok(text) => return Ok(text),
         Err(error) => {
             return Err(StoreError::Io {
+                path: path.display().to_string(),
+                message: error.to_string(),
+            });
+        }
+    }
+}
+
+/// What:
+///     `read_existing_text` reads the existing file before a write,
+///     or reports that it cannot be read and will stay unchanged.
+/// Why:
+///     A write must say plainly that an unreadable existing file was left alone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readExistingText(path: string): string // throws StoreError
+/// ```
+fn read_existing_text(path: &Path) -> Result<String, StoreError> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => return Ok(text),
+        Err(error) => {
+            return Err(StoreError::UnreadableExisting {
                 path: path.display().to_string(),
                 message: error.to_string(),
             });
@@ -366,37 +455,6 @@ fn version_of_value(value: &Value) -> Result<u32, StoreError> {
 }
 
 /// What:
-///     `refuse_if_newer_version` stops a write when the file already on disk carries a newer version.
-/// Why:
-///     Reading a newer version is refused,
-///     and writing must refuse it too so the newer file is never overwritten.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function refuseIfNewerVersion(text: string): void // throws StoreError
-/// ```
-fn refuse_if_newer_version(text: &str) -> Result<(), StoreError> {
-    // `let Ok(...) else` runs the else branch when the file is not JSON; such a file is not a newer rules file.
-    let Ok(value) = serde_json::from_str::<Value>(text) else {
-        return Ok(());
-    };
-    // `if let Some(...)` runs only when the JSON has a version field that is a whole number;
-    // `&&` in a let chain joins the three conditions into one guard.
-    if let Some(raw_version) = value.get("version")
-        && let Some(number) = raw_version.as_u64()
-        && number > u64::from(RULES_FILE_VERSION)
-    {
-        // `unwrap_or` keeps the refusal with a saturated version number if it does not fit in `u32`.
-        let found: u32 = u32::try_from(number).unwrap_or(u32::MAX);
-        return Err(StoreError::NewerVersion {
-            found,
-            supported: RULES_FILE_VERSION,
-        });
-    }
-    return Ok(());
-}
-
-/// What:
 ///     `format_rules` writes `StoredRules` as pretty JSON text with a final newline.
 /// Why:
 ///     The saved file is readable and ends like every text file in the repository.
@@ -413,6 +471,115 @@ fn format_rules(stored: &StoredRules) -> Result<String, StoreError> {
     // `push('\n')` appends one newline character to the owned text.
     text.push('\n');
     return Ok(text);
+}
+
+/// What:
+///     `temporary_path_beside` names the new file beside the rules file.
+/// Why:
+///     Renaming a file in the same folder replaces the old one in one step,
+///     while a file on another device could not be renamed over it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function temporaryPathBeside(path: string): string { return path + '.new'; }
+/// ```
+fn temporary_path_beside(path: &Path) -> PathBuf {
+    // `file_name()` gives the last part; `OsString` keeps any non-UTF-8 spelling.
+    let mut temporary_name: OsString = match path.file_name() {
+        Some(name) => name.to_os_string(),
+        None => OsString::from("rules.json"),
+    };
+    temporary_name.push(".new");
+    // `parent()` is the folder beside which the new file is made.
+    return match path.parent() {
+        Some(parent) => parent.join(&temporary_name),
+        None => PathBuf::from(&temporary_name),
+    };
+}
+
+/// What:
+///     `remove_temporary` deletes a failed save's new file beside the old one.
+/// Why:
+///     A failed save leaves the old rules file whole and does not leave a stray file beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeTemporary(path: string): void { /* best effort */ }
+/// ```
+fn remove_temporary(temporary_path: &Path) {
+    if temporary_path.exists() {
+        match std::fs::remove_file(temporary_path) {
+            Ok(()) => {}
+            Err(_) => {
+                // The caller receives the original save error; a leftover new file stays beside the old rules.
+            }
+        }
+    }
+}
+
+/// What:
+///     `write_atomically` writes a new file beside `path`,
+///     flushes and syncs it to disk,
+///     then renames it over `path`.
+/// Why:
+///     If writing or syncing fails,
+///     the old rules file is still the old complete file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeAtomically(path: string, text: string): void // throws StoreError
+/// ```
+fn write_atomically(
+    path: &Path,
+    text: &str,
+) -> Result<(), StoreError> {
+    let temporary_path: PathBuf = temporary_path_beside(path);
+    // `OpenOptions` opens the new file for writing, creating or replacing it.
+    let mut file = match OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(&temporary_path)
+    {
+        Ok(opened) => opened,
+        Err(error) => {
+            return Err(StoreError::Io {
+                path: path.display().to_string(),
+                message: error.to_string(),
+            });
+        }
+    };
+    if let Err(error) = file.write_all(text.as_bytes()) {
+        remove_temporary(&temporary_path);
+        return Err(StoreError::Io {
+            path: path.display().to_string(),
+            message: error.to_string(),
+        });
+    }
+    if let Err(error) = file.flush() {
+        remove_temporary(&temporary_path);
+        return Err(StoreError::Io {
+            path: path.display().to_string(),
+            message: error.to_string(),
+        });
+    }
+    if let Err(error) = file.sync_all() {
+        remove_temporary(&temporary_path);
+        return Err(StoreError::Io {
+            path: path.display().to_string(),
+            message: error.to_string(),
+        });
+    }
+    // `drop(file)` closes the handle before the rename, which Windows requires.
+    drop(file);
+    if let Err(error) = std::fs::rename(&temporary_path, path) {
+        remove_temporary(&temporary_path);
+        return Err(StoreError::Io {
+            path: path.display().to_string(),
+            message: error.to_string(),
+        });
+    }
+    return Ok(());
 }
 
 /// The controls of this file,

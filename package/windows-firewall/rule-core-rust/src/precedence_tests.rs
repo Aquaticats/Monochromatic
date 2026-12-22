@@ -1,27 +1,44 @@
-//! Controls for choosing which stored rule answers for one present file.
+//! Controls for the answers that apply to one present file.
 
 /// Everything in the file under test,
 /// its private names included.
 use super::*;
 /// What:
-///     `crate::rule::{ Action, Expiry }` are the rule action and expiry values this test builds.
+///     `crate::WindowsPath` is the crate's case-insensitive Windows path text.
 /// Why:
-///     The tests construct stored rules directly with each action and expiry.
+///     The tests build paths for program and folder rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Expiry } from '../rule.ts';
+/// import { WindowsPath } from '../index.ts';
+/// ```
+use crate::WindowsPath;
+/// What:
+///     `crate::rule::{ Action, Expiry, Limit, PortLimit, PortProtocol, Target }` are the
+///     stored rule pieces the tests build.
+/// Why:
+///     The tests construct program,
+///     folder and port rules directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Action, Expiry, Limit, PortLimit, PortProtocol, Target } from '../rule.ts';
 /// ```
 use crate::rule::{
     Action,
     Expiry,
+    Limit,
+    PortLimit,
+    PortProtocol,
+    Target,
 };
 
-/// Builds one program rule for repeated precedence checks.
+/// Builds one program rule for repeated checks.
 fn program_rule(
     path: &str,
     action: Action,
     signer: Option<&str>,
+    limit: Option<Limit>,
 ) -> Rule {
     return Rule::new(
         action,
@@ -29,12 +46,13 @@ fn program_rule(
             path: WindowsPath::new(path),
             // `.map(|company: &str| return company.to_string())` copies each present signer into owned text.
             signer: signer.map(|company: &str| return company.to_string()),
+            limit,
         },
         Expiry::Forever,
     );
 }
 
-/// Builds one folder rule without exceptions.
+/// Builds one folder rule without a limit.
 fn folder_rule(
     path: &str,
     action: Action,
@@ -43,47 +61,60 @@ fn folder_rule(
         action,
         Target::Folder {
             path: WindowsPath::new(path),
-            exceptions: Vec::new(),
+            limit: None,
         },
         Expiry::Forever,
     );
 }
 
-/// A program's own rule beats the folder rule that also covers it,
-/// in both directions of action.
+/// A limited program rule applies beside its folder rule,
+/// while an unlimited program rule beats the folder rule.
 #[test]
-fn program_rule_beats_folder_rule() {
+fn limited_program_answers_beside_folder_and_unlimited_beats_it() {
     let folder: Rule = folder_rule(r"C:\Games", Action::Block);
-    let program: Rule = program_rule(r"C:\Games\a.exe", Action::Allow, None);
-    let rules: Vec<Rule> = vec![folder, program];
+    let limited_program: Rule = program_rule(
+        r"C:\Games\a.exe",
+        Action::Allow,
+        None,
+        Some(Limit::Port {
+            port: PortLimit {
+                port: 443,
+                protocol: PortProtocol::Tcp,
+            },
+        }),
+    );
+    let rules: Vec<Rule> = vec![folder.clone(), limited_program.clone()];
     let file: WindowsPath = WindowsPath::new(r"C:\Games\a.exe");
-    let winner: &Rule = winning_rule(&rules, &file, None, 0, false).expect("a program rule wins");
-    assert_eq!(winner.action, Action::Allow);
-    assert!(matches!(winner.target, Target::Program { .. }));
+    let answers: Vec<&Rule> = answers_for_file(&rules, &file, None, 0, 50);
+    assert_eq!(answers.len(), 2);
+    assert!(answers.contains(&&limited_program));
+    assert!(answers.contains(&&folder));
 
-    let folder_allow: Rule = folder_rule(r"C:\Games", Action::Allow);
-    let program_block: Rule = program_rule(r"C:\Games\a.exe", Action::Block, None);
-    let reverse_rules: Vec<Rule> = vec![folder_allow, program_block];
-    let reverse_winner: &Rule =
-        winning_rule(&reverse_rules, &file, None, 0, false).expect("a program rule wins");
-    assert_eq!(reverse_winner.action, Action::Block);
+    let unlimited_program: Rule = program_rule(r"C:\Games\a.exe", Action::Allow, None, None);
+    let unlimited_rules: Vec<Rule> = vec![
+        folder_rule(r"C:\Games", Action::Block),
+        unlimited_program.clone(),
+    ];
+    let unlimited_answers: Vec<&Rule> = answers_for_file(&unlimited_rules, &file, None, 0, 50);
+    assert_eq!(unlimited_answers.len(), 1);
+    assert_eq!(unlimited_answers[0].action, Action::Allow);
 }
 
-/// An inner folder's rule beats an outer folder's rule,
-/// and a file outside the inner folder keeps the outer rule.
+/// An inner folder's answer beats an outer folder's answer,
+/// and a file outside the inner folder keeps the outer answer.
 #[test]
 fn inner_folder_beats_outer_folder() {
     let outer: Rule = folder_rule(r"C:\Games", Action::Block);
     let inner: Rule = folder_rule(r"C:\Games\Trusted", Action::Allow);
-    let rules: Vec<Rule> = vec![outer, inner];
+    let rules: Vec<Rule> = vec![outer.clone(), inner.clone()];
     let inner_file: WindowsPath = WindowsPath::new(r"C:\Games\Trusted\a.exe");
     let outer_file: WindowsPath = WindowsPath::new(r"C:\Games\Other\a.exe");
-    let inner_winner: &Rule =
-        winning_rule(&rules, &inner_file, None, 0, false).expect("the inner folder wins");
-    assert_eq!(inner_winner.action, Action::Allow);
-    let outer_winner: &Rule =
-        winning_rule(&rules, &outer_file, None, 0, false).expect("the outer folder wins");
-    assert_eq!(outer_winner.action, Action::Block);
+    let inner_answers: Vec<&Rule> = answers_for_file(&rules, &inner_file, None, 0, 50);
+    assert_eq!(inner_answers.len(), 1);
+    assert_eq!(inner_answers[0].action, Action::Allow);
+    let outer_answers: Vec<&Rule> = answers_for_file(&rules, &outer_file, None, 0, 50);
+    assert_eq!(outer_answers.len(), 1);
+    assert_eq!(outer_answers[0].action, Action::Block);
 }
 
 /// A folder whose name starts like another folder's does not cover the other's files.
@@ -92,30 +123,18 @@ fn similar_folder_name_does_not_cover() {
     let folder: Rule = folder_rule(r"C:\Games", Action::Block);
     let rules: Vec<Rule> = vec![folder];
     let file: WindowsPath = WindowsPath::new(r"C:\Games2\a.exe");
-    assert!(winning_rule(&rules, &file, None, 0, false).is_none());
+    assert!(answers_for_file(&rules, &file, None, 0, 50).is_empty());
 }
 
-/// A stored folder exception excludes that program from the folder rule.
+/// An expired rule and a restart rule from another boot do not answer.
 #[test]
-fn folder_exception_excludes_file() {
-    let mut folder: Rule = folder_rule(r"C:\Games", Action::Block);
-    let excluded: WindowsPath = WindowsPath::new(r"C:\Games\Trusted.exe");
-    assert!(folder.except_program(&excluded));
-    let rules: Vec<Rule> = vec![folder];
-    assert!(winning_rule(&rules, &excluded, None, 0, false).is_none());
-    let other: WindowsPath = WindowsPath::new(r"C:\Games\Other.exe");
-    assert!(winning_rule(&rules, &other, None, 0, false).is_some());
-}
-
-/// An expired rule and a restart-only rule after a restart do not win.
-#[test]
-fn expired_and_restart_rules_are_not_winners() {
+fn expired_and_other_boot_rules_do_not_answer() {
     let file: WindowsPath = WindowsPath::new(r"C:\Games\a.exe");
     let timed: Rule = Rule::new(
         Action::Block,
         Target::Folder {
             path: WindowsPath::new(r"C:\Games"),
-            exceptions: Vec::new(),
+            limit: None,
         },
         Expiry::At {
             unix_seconds: 100,
@@ -125,75 +144,90 @@ fn expired_and_restart_rules_are_not_winners() {
         Action::Allow,
         Target::Folder {
             path: WindowsPath::new(r"C:\Games"),
-            exceptions: Vec::new(),
+            limit: None,
         },
-        Expiry::UntilRestart,
+        Expiry::UntilRestart {
+            boot_started_unix_seconds: 500,
+        },
     );
-    let rules: Vec<Rule> = vec![timed, restart];
-    let before_restart: &Rule = winning_rule(&rules, &file, None, 100, false)
-        .expect("the restart rule still applies before a restart");
-    assert_eq!(before_restart.action, Action::Allow);
-    assert!(winning_rule(&rules, &file, None, 100, true).is_none());
+    let rules: Vec<Rule> = vec![timed.clone(), restart.clone()];
+    let before_restart: Vec<&Rule> = answers_for_file(&rules, &file, None, 100, 500);
+    assert_eq!(before_restart.len(), 1);
+    assert_eq!(
+        before_restart[0].expiry,
+        Expiry::UntilRestart {
+            boot_started_unix_seconds: 500,
+        }
+    );
+    let after_restart: Vec<&Rule> = answers_for_file(&rules, &file, None, 100, 9_000);
+    assert!(after_restart.is_empty());
     let forever_rules: Vec<Rule> = vec![folder_rule(r"C:\Games", Action::Allow)];
-    assert!(winning_rule(&forever_rules, &file, None, 100, true).is_some());
+    assert_eq!(
+        answers_for_file(&forever_rules, &file, None, 100, 9_000).len(),
+        1
+    );
 }
 
 /// A signed program rule follows its update and still beats the folder covering the new path;
 /// a missing signer drops it back to the folder rule.
 #[test]
-fn signed_update_beats_folder_but_unsigned_does_not() {
+fn signed_update_unlimited_beats_folder_but_unsigned_does_not() {
     let old_path: &str =
         r"C:\Users\user\AppData\Local\Programs\Junie\versions\4231.2\junie\junie.exe";
     let new_path: &str =
         r"C:\Users\user\AppData\Local\Programs\Junie\versions\4327.10\junie\junie.exe";
-    let program: Rule = program_rule(old_path, Action::Allow, Some("JetBrains"));
+    let program: Rule = program_rule(old_path, Action::Allow, Some("JetBrains"), None);
     let folder: Rule = folder_rule(r"C:\Users\user\AppData\Local\Programs\Junie", Action::Block);
     let rules: Vec<Rule> = vec![program, folder];
     let present_path: WindowsPath = WindowsPath::new(new_path);
-    let signed_winner: &Rule = winning_rule(&rules, &present_path, Some("JetBrains"), 0, false)
-        .expect("the followed program rule wins");
-    assert_eq!(signed_winner.action, Action::Allow);
-    let unsigned_winner: &Rule = winning_rule(&rules, &present_path, None, 0, false)
-        .expect("the folder rule wins without a signature");
-    assert_eq!(unsigned_winner.action, Action::Block);
+    let signed_answers: Vec<&Rule> =
+        answers_for_file(&rules, &present_path, Some("JetBrains"), 0, 50);
+    assert_eq!(signed_answers.len(), 1);
+    assert_eq!(signed_answers[0].action, Action::Allow);
+    let unsigned_answers: Vec<&Rule> = answers_for_file(&rules, &present_path, None, 0, 50);
+    assert_eq!(unsigned_answers.len(), 1);
+    assert_eq!(unsigned_answers[0].action, Action::Block);
 }
 
 /// An exact program path matches even when neither side has a signature,
 /// and a port rule never answers for a file.
 #[test]
 fn exact_program_path_and_port_target() {
-    let program: Rule = program_rule(r"C:\Games\a.exe", Action::Allow, None);
+    let program: Rule = program_rule(r"C:\Games\a.exe", Action::Allow, None, None);
     let port: Rule = Rule::new(
         Action::Block,
         Target::Port {
             port: 80,
+            protocol: PortProtocol::Tcp,
         },
         Expiry::Forever,
     );
     let rules: Vec<Rule> = vec![port, program];
     let file: WindowsPath = WindowsPath::new(r"c:\games\A.EXE");
-    let winner: &Rule =
-        winning_rule(&rules, &file, None, 0, false).expect("the exact program path wins");
-    assert_eq!(winner.action, Action::Allow);
+    let answers: Vec<&Rule> = answers_for_file(&rules, &file, None, 0, 50);
+    assert_eq!(answers.len(), 1);
+    assert_eq!(answers[0].action, Action::Allow);
 
     let port_only: Vec<Rule> = vec![Rule::new(
         Action::Block,
         Target::Port {
             port: 80,
+            protocol: PortProtocol::Tcp,
         },
         Expiry::Forever,
     )];
-    assert!(winning_rule(&port_only, &file, None, 0, false).is_none());
+    assert!(answers_for_file(&port_only, &file, None, 0, 50).is_empty());
 }
 
 /// A later duplicate of the same folder depth wins,
 /// and a deeper folder still beats both.
 #[test]
-fn same_depth_later_rule_wins() {
+fn same_depth_later_folder_wins() {
     let first: Rule = folder_rule(r"C:\Games", Action::Allow);
     let second: Rule = folder_rule(r"C:\Games", Action::Block);
     let rules: Vec<Rule> = vec![first, second];
     let file: WindowsPath = WindowsPath::new(r"C:\Games\a.exe");
-    let winner: &Rule = winning_rule(&rules, &file, None, 0, false).expect("the later folder wins");
-    assert_eq!(winner.action, Action::Block);
+    let answers: Vec<&Rule> = answers_for_file(&rules, &file, None, 0, 50);
+    assert_eq!(answers.len(), 1);
+    assert_eq!(answers[0].action, Action::Block);
 }

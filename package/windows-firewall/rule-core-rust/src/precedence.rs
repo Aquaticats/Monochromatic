@@ -1,13 +1,14 @@
 //! What:
-//!     Which stored rule answers for one present program file.
+//!     Which stored answers apply to one present program file.
 //! Why:
 //!     A program's own rule beats its folder's rule,
-//!     and an inner folder's rule beats an outer folder's rule.
+//!     an inner folder's rule beats an outer folder's rule,
+//!     and every program answer with a limit still counts beside the folder answer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function winningRule(rules: Rule[], path: WindowsPath, signer: string | undefined,
-//!   now: number, pcRestarted: boolean): Rule | undefined
+//! export function answersForFile(rules: Rule[], path: WindowsPath, signer: string | undefined,
+//!   now: number, currentBootStartedUnixSeconds: number): Rule[]
 //! ```
 
 /// What:
@@ -27,7 +28,7 @@ use crate::rule::{
 ///     `crate::update_following::follows_update` says whether a stored program rule follows
 ///     a file that moved to a new version folder.
 /// Why:
-///     A program rule that does not name the present path still wins when it follows the update.
+///     A program rule that does not name the present path still applies when it follows the update.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,33 +47,34 @@ use crate::update_following::follows_update;
 use crate::windows_path::WindowsPath;
 
 /// What:
-///     `winning_rule` returns the active rule that answers for one present file,
-///     or `None` when no active rule covers it.
-///     `Option<&Rule>` borrows the stored rule,
-///     where `Rule` would copy its owned paths and text.
+///     `answers_for_file` returns every active rule that answers for one present file.
+///     `Vec<&Rule>` is a growable list of borrowed rules,
+///     where `&[Rule]` would borrow a list someone else owns and `[&Rule; N]` has fixed length.
 /// Why:
-///     Precedence must be decided before the exact Windows rules are computed.
+///     A limited block and a wider allow both have to count,
+///     and only a rule with no limit beats its folder rule.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function winningRule(rules: Rule[], path: WindowsPath, signer: string | undefined,
-///   now: number, pcRestarted: boolean): Rule | undefined
+/// function answersForFile(rules: Rule[], path: WindowsPath, signer: string | undefined,
+///   now: number, currentBootStartedUnixSeconds: number): Rule[]
 /// ```
-pub fn winning_rule<'a>(
+pub fn answers_for_file<'a>(
     rules: &'a [Rule],
     path: &WindowsPath,
     signer: Option<&str>,
     now_unix_seconds: i64,
-    pc_restarted: bool,
-) -> Option<&'a Rule> {
+    current_boot_started_unix_seconds: i64,
+) -> Vec<&'a Rule> {
+    // `Vec::new()` starts the answer list empty.
+    let mut answers: Vec<&'a Rule> = Vec::new();
     // `Option<&Rule>` starts empty; `None` is the absent variant.
-    let mut best_program: Option<&'a Rule> = None;
-    // The folder candidate starts empty too, and its depth starts at zero.
     let mut best_folder: Option<&'a Rule> = None;
     let mut best_folder_depth: usize = 0;
-    // `for` walks every stored rule in order; a later rule replaces an earlier one of the same weight.
+    let mut has_unlimited_program_rule: bool = false;
+    // `for` walks every stored rule in order; a later folder rule of the same depth wins.
     for rule in rules {
-        if !rule.is_active(now_unix_seconds, pc_restarted) {
+        if !rule.is_active(now_unix_seconds, current_boot_started_unix_seconds) {
             continue;
         }
         // `match` on a borrow of the target extracts fields without moving them out of storage.
@@ -80,6 +82,7 @@ pub fn winning_rule<'a>(
             Target::Program {
                 path: stored_path,
                 signer: stored_signer,
+                limit,
             } => {
                 // An exact path needs no signature; a moved path needs `follows_update`.
                 let exact_match: bool = stored_path == path;
@@ -87,25 +90,25 @@ pub fn winning_rule<'a>(
                 let followed_match: bool = !exact_match
                     && follows_update(stored_path, stored_signer.as_deref(), path, signer);
                 if exact_match || followed_match {
-                    // `Some(rule)` and `None` are the two variants of `Option`.
-                    // `Some` means there is a winning program rule for this file.
-                    best_program = Some(rule);
+                    // A program rule without a limit beats its folder rule;
+                    // a limited one still counts beside the folder rule.
+                    if limit.is_none() {
+                        has_unlimited_program_rule = true;
+                    }
+                    answers.push(rule);
                 }
             }
             Target::Folder {
                 path: folder_path,
-                exceptions,
+                ..
             } => {
-                if exceptions.contains(path) {
-                    continue;
-                }
                 if !path.is_in_folder(folder_path) {
                     continue;
                 }
                 // A deeper folder has more path parts, which is how the inner rule wins.
                 let depth: usize = folder_path.part_count();
                 if best_folder.is_none() || depth >= best_folder_depth {
-                    // `Some(rule)` wraps the borrowed folder rule, which is kept until a deeper one is seen.
+                    // `Some(rule)` wraps the borrowed folder rule, kept until a deeper one is seen.
                     best_folder = Some(rule);
                     best_folder_depth = depth;
                 }
@@ -116,11 +119,12 @@ pub fn winning_rule<'a>(
             } => {}
         }
     }
-    // A program rule always beats every folder rule.
-    if best_program.is_some() {
-        return best_program;
+    // An unlimited program rule replaces the folder answer;
+    // otherwise the deepest folder answer applies beside every program answer.
+    if !has_unlimited_program_rule && let Some(folder_rule) = best_folder {
+        answers.push(folder_rule);
     }
-    return best_folder;
+    return answers;
 }
 
 /// The controls of this file,

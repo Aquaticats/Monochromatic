@@ -1,5 +1,7 @@
 //! Controls for the one versioned JSON rules file,
-//! its plain refusals and its never-overwrite rule for newer versions.
+//! its plain refusals,
+//! its never-overwrite rule for newer and unreadable files,
+//! and its replacement through a new file beside the old one.
 
 /// What:
 ///     `std::fs` is the standard library's filesystem functions for tests.
@@ -29,17 +31,22 @@ use std::path::{
 /// its private names included.
 use super::*;
 /// What:
-///     `crate::{ Action, Expiry, Target, WindowsPath }` are the stored rule's pieces.
+///     `crate::{ Action, Expiry, Limit, PortLimit, PortProtocol, Rule, Target, WindowsPath }`
+///     are the stored rule pieces the tests build.
 /// Why:
 ///     The tests build sample rules of every target shape for the round trip.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Action, Expiry, Target, WindowsPath } from '../index.ts';
+/// import { Action, Expiry, Limit, PortLimit, PortProtocol, Rule, Target, WindowsPath } from '../index.ts';
 /// ```
 use crate::{
     Action,
     Expiry,
+    Limit,
+    PortLimit,
+    PortProtocol,
+    Rule,
     Target,
     WindowsPath,
 };
@@ -64,34 +71,42 @@ fn sample_rules() -> Vec<Rule> {
         Action::Block,
         Target::Folder {
             path: WindowsPath::new(r"C:\Program Files\Adobe"),
-            exceptions: vec![WindowsPath::new(r"C:\Program Files\Adobe\Acrobat.exe")],
+            limit: Some(Limit::Port {
+                port: PortLimit {
+                    port: 443,
+                    protocol: PortProtocol::Tcp,
+                },
+            }),
         },
-        Expiry::UntilRestart,
-    )
-    .with_port(443);
+        Expiry::UntilRestart {
+            boot_started_unix_seconds: 500,
+        },
+    );
     let program: Rule = Rule::new(
         Action::Allow,
         Target::Program {
             path: WindowsPath::new(r"C:\Apps\app.exe"),
             signer: Some("Contoso".to_string()),
+            limit: Some(Limit::Address {
+                address: "192.168.1.20".to_string(),
+            }),
         },
         Expiry::At {
             unix_seconds: 1_900_000_000,
         },
-    )
-    .with_address("192.168.1.20");
+    );
     let port: Rule = Rule::new(
         Action::Allow,
         Target::Port {
             port: 25565,
+            protocol: PortProtocol::Tcp,
         },
         Expiry::Forever,
     );
     return vec![folder, program, port];
 }
 
-/// Rules of every shape round-trip through the versioned JSON file,
-/// including a folder's stored exception.
+/// Rules of every shape round-trip through the versioned JSON file.
 #[test]
 fn rules_round_trip_through_versioned_json_file() {
     let folder: PathBuf = test_folder("round-trip");
@@ -102,6 +117,7 @@ fn rules_round_trip_through_versioned_json_file() {
     assert!(text.contains("\"version\": 1"));
     assert!(text.contains("\"kind\": \"folder\""));
     assert!(text.contains("\"until_restart\""));
+    assert!(text.contains("\"boot_started_unix_seconds\": 500"));
     assert!(text.ends_with('\n'));
     let read_back: StoredRules = read_rules_file(&path).expect("the rules file is read");
     assert_eq!(read_back, stored);
@@ -149,7 +165,8 @@ fn newer_version_is_refused_and_never_overwritten() {
 fn unsupported_version_is_refused() {
     let folder: PathBuf = test_folder("older-version");
     let path: PathBuf = folder.join("rules.json");
-    fs::write(&path, "{\"version\": 0, \"rules\": []}\n").expect("the older file is written");
+    let old_text: &str = "{\"version\": 0, \"rules\": []}\n";
+    fs::write(&path, old_text).expect("the older file is written");
     let read_error: StoreError = read_rules_file(&path).expect_err("an older version is refused");
     assert_eq!(
         read_error,
@@ -159,6 +176,18 @@ fn unsupported_version_is_refused() {
         }
     );
     assert!(read_error.to_string().contains("format version 0"));
+    let current: StoredRules = StoredRules::new(Vec::new());
+    assert_eq!(
+        write_rules_file(&path, &current).expect_err("an older file is not overwritten"),
+        StoreError::UnsupportedVersion {
+            found: 0,
+            supported: RULES_FILE_VERSION,
+        }
+    );
+    assert_eq!(
+        fs::read_to_string(&path).expect("the older file still reads"),
+        old_text
+    );
     let older: StoredRules = StoredRules {
         version: 0,
         rules: Vec::new(),
@@ -208,6 +237,56 @@ fn invalid_json_and_bad_version_are_refused() {
     }
 }
 
+/// An existing file that cannot be read or parsed is never overwritten,
+/// and the error says it was left unchanged.
+#[test]
+fn unreadable_or_unparseable_existing_file_is_never_overwritten() {
+    let folder: PathBuf = test_folder("unreadable-existing");
+    let stored: StoredRules = StoredRules::new(sample_rules());
+    let cases: Vec<&str> = vec![
+        "not json",
+        "{\"version\": 1, \"rules\": \"wrong\"}",
+        "{\"rules\": []}",
+        "{\"version\": 0, \"rules\": []}\n",
+    ];
+    for (index, text) in cases.iter().enumerate() {
+        let path: PathBuf = folder.join(format!("case-{index}.json"));
+        fs::write(&path, text).expect("the existing file is written");
+        let error: StoreError =
+            write_rules_file(&path, &stored).expect_err("an unreadable file is not overwritten");
+        // `match` inspects which refusal the write returned.
+        match &error {
+            StoreError::UnreadableExisting {
+                path: reported,
+                message,
+            } => {
+                assert_eq!(reported, &path.display().to_string());
+                assert!(!message.is_empty());
+                assert!(error.to_string().contains("cannot be read or parsed"));
+                assert!(error.to_string().contains("left unchanged"));
+            }
+            StoreError::UnsupportedVersion {
+                ..
+            } => {
+                assert!(index == 3, "only the older version case parses");
+                assert!(error.to_string().contains("left unchanged"));
+            }
+            other => panic!("unexpected error for {text:?}: {other:?}"),
+        }
+        let unchanged: String = fs::read_to_string(&path).expect("the existing file still reads");
+        assert_eq!(unchanged, *text);
+    }
+    let directory_path: PathBuf = folder.join("rules-directory");
+    fs::create_dir_all(&directory_path).expect("the directory is made");
+    let directory_error: StoreError = write_rules_file(&directory_path, &stored)
+        .expect_err("an unreadable existing path is not overwritten");
+    assert!(matches!(
+        directory_error,
+        StoreError::UnreadableExisting { .. }
+    ));
+    assert!(directory_path.is_dir());
+}
+
 /// A missing file or a folder that does not exist reports the path and system message.
 #[test]
 fn missing_file_and_unwritable_path_report_io_errors() {
@@ -232,32 +311,27 @@ fn missing_file_and_unwritable_path_report_io_errors() {
     assert!(matches!(write_error, StoreError::Io { .. }));
 }
 
-/// An existing file that is not newer JSON is replaced by a current write,
-/// and a current file can be written again.
+/// A current file is replaced through a new file beside it,
+/// and no temporary file is left behind.
 #[test]
-fn non_newer_existing_files_are_replaced() {
+fn valid_existing_file_is_replaced_without_leaving_a_temporary_file() {
     let folder: PathBuf = test_folder("replace");
-    let stored: StoredRules = StoredRules::new(sample_rules());
-    let corrupt_path: PathBuf = folder.join("corrupt.json");
-    fs::write(&corrupt_path, "not json").expect("the corrupt file is written");
-    write_rules_file(&corrupt_path, &stored).expect("a corrupt file is replaced");
+    let path: PathBuf = folder.join("rules.json");
+    let first: StoredRules = StoredRules::new(sample_rules());
+    write_rules_file(&path, &first).expect("the first write works");
+    let second: StoredRules = StoredRules::new(vec![Rule::new(
+        Action::Allow,
+        Target::Port {
+            port: 53,
+            protocol: PortProtocol::Udp,
+        },
+        Expiry::Forever,
+    )]);
+    write_rules_file(&path, &second).expect("the second write works");
     assert_eq!(
-        read_rules_file(&corrupt_path).expect("the written rules read"),
-        stored
+        read_rules_file(&path).expect("the written rules read"),
+        second
     );
-    let bad_version_path: PathBuf = folder.join("bad-version.json");
-    fs::write(&bad_version_path, "{\"version\": \"old\"}\n")
-        .expect("the bad version file is written");
-    write_rules_file(&bad_version_path, &stored).expect("a non-numeric version is replaced");
-    assert_eq!(
-        read_rules_file(&bad_version_path).expect("the written rules read"),
-        stored
-    );
-    let current_path: PathBuf = folder.join("current.json");
-    write_rules_file(&current_path, &stored).expect("the first write works");
-    write_rules_file(&current_path, &stored).expect("the second write works");
-    assert_eq!(
-        read_rules_file(&current_path).expect("the written rules read"),
-        stored
-    );
+    let temporary: PathBuf = folder.join("rules.json.new");
+    assert!(!temporary.exists());
 }
