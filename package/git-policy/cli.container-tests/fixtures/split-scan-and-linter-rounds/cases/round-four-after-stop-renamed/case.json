@@ -1,0 +1,19 @@
+{
+  "request": {
+    "operation": "roundFour"
+  },
+  "base": "round-four-baseline",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 4,
+      "round": "split-call-changes",
+      "done": false,
+      "read": {
+        "count": 2,
+        "noun": "source files"
+      },
+      "reason": "1 of 5 call shapes are absent: the after-stop action the caller builds; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+    }
+  }
+}

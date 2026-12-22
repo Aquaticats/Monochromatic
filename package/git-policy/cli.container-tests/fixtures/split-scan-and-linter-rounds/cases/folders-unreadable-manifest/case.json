@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "foldersHandedToTheLinter"
+  },
+  "base": "folders-unreadable-manifest",
+  "unreadable": [
+    "package/lib/core-rust/Cargo.toml"
+  ],
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "EACCES",
+      "path": "<root>/package/lib/core-rust/Cargo.toml"
+    }
+  }
+}

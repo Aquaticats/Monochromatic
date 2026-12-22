@@ -2791,6 +2791,27 @@ pub mod split_placement_inputs_groups_of_program_folders;
 /// The public surface re-exporting the shared crate-split reader contracts.
 pub mod split_placement_inputs;
 
+/// The typed folder and command refusals of the split scan and linter rounds.
+pub mod split_scan_and_linter_rounds_error;
+
+/// The linter finding record and standard-output parser.
+pub mod split_scan_and_linter_rounds_linter_findings;
+
+/// The folders handed to the linter and the lifted Rust source count.
+pub mod split_scan_and_linter_rounds_linter_folders;
+
+/// Round four's call-shape reading.
+pub mod split_scan_and_linter_rounds_round_four;
+
+/// The typed linter runner seam and shared supervisor default.
+pub mod split_scan_and_linter_rounds_linter_runner;
+
+/// Round two's linter reading and its injected-runner entry.
+pub mod split_scan_and_linter_rounds_round_two;
+
+/// The public surface re-exporting the split scan and linter round contracts.
+pub mod split_scan_and_linter_rounds;
+
 /// Names,
 /// quotes,
 /// dotted paths and inline-table fields of a manifest.

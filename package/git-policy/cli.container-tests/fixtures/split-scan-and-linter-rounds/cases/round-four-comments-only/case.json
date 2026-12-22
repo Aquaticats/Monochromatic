@@ -1,0 +1,19 @@
+{
+  "request": {
+    "operation": "roundFour"
+  },
+  "base": "round-four-comments-only",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 4,
+      "round": "split-call-changes",
+      "done": false,
+      "read": {
+        "count": 1,
+        "noun": "source files"
+      },
+      "reason": "5 of 5 call shapes are absent: Finished, NextCommand, the settings and attributes paths, the step record on the Git context, the after-stop action the caller builds; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+    }
+  }
+}
