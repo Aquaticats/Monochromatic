@@ -138,6 +138,9 @@ async function accept({
    Only a Unix stream carries this protocol.
    */
   const [socket,] = incoming;
+  // The accepted connection stays open for the final report. Retire its socket name now
+  // so even a launcher killed during a long session leaves no unused listening endpoint.
+  server.close();
   if (!(socket instanceof Socket))
     throw new ResourceSetupError('Expected a private socket from the Pi scope monitor.',);
   /**

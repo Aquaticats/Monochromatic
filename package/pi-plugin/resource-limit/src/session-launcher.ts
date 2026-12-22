@@ -4,6 +4,8 @@
  validated scope and invokes the installed Pi peer exactly once.
  */
 
+import { constants, } from 'node:os';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   FIRST_ARGUMENT,
   LAUNCHER,
@@ -99,9 +101,17 @@ async function releaseSession(session: Session,): Promise<void> {
 
  @param session - owned parent of the Pi process and all of its tool scopes
 
+ @param signal - stop this session if its outer launcher is interrupted
+
  @returns status to preserve after session cleanup
  */
-async function supervised(session: Session,): Promise<Execution> {
+async function supervised({
+  session,
+  signal,
+}: {
+  readonly session: Session;
+  readonly signal: AbortSignal;
+},): Promise<Execution> {
   /**
    Normal shutdown and startup errors both retire this slice.
    */
@@ -112,6 +122,7 @@ async function supervised(session: Session,): Promise<Execution> {
   };
   return await runInScope({
     session,
+    signal,
     profile: 'session',
     monitor: MONITOR,
     executable: process.execPath,
@@ -126,6 +137,71 @@ async function supervised(session: Session,): Promise<Execution> {
       [ENTERING]: session.nonce,
     },
   },);
+}
+
+/**
+ Keep the outer process alive long enough to stop its own slice on interruption.
+ A stop during setup must never be mistaken for permission to run Pi directly.
+
+ @returns original exit status or the shell status of the received signal
+
+ @throws Error when setup fails before a shutdown or acknowledgement
+ */
+async function runOwnedSession(): Promise<Execution> {
+  /**
+   These signals end an ordinary CLI or request orderly shutdown of a Pi RPC host.
+   Interactive Ctrl+C in raw mode remains input to the terminal application.
+   */
+  const signals = [
+    'SIGTERM',
+    'SIGHUP',
+    'SIGINT',
+  ] as const;
+  /**
+   A shell reports a terminating signal as its number plus 128.
+   */
+  const SIGNAL_EXIT_OFFSET = 128;
+  /**
+   A single cancellation reaches both setup and the running monitor.
+   */
+  const stop = new AbortController();
+  /**
+   Remember the first request even if the monitor reports another status during cleanup.
+   */
+  const state: { interrupted?: Execution; } = {};
+
+  /**
+   Cancel only the launch owned by this invocation.
+
+   @param received - signal delivered to the outer launcher
+   */
+  function interrupt(received: NodeJS.Signals,): void {
+    if (stop.signal.aborted) return;
+    state.interrupted = {
+      exitCode: SIGNAL_EXIT_OFFSET + constants.signals[received],
+      signal: received,
+      diagnostic: '',
+    };
+    stop.abort();
+  }
+
+  for (const name of signals) process.on(name, interrupt,);
+  try {
+    /**
+     The marker and group stay owned by this launcher until release finishes.
+     */
+    const result = await supervised({
+      session: await beginSession(terminalWarning,),
+      signal: stop.signal,
+    },);
+    return state.interrupted ?? result;
+  } catch (error) {
+    if (state.interrupted === undefined) throw error;
+    tagged({ tag: runOwnedSession.name, },).debug(String(error,),);
+    return state.interrupted;
+  } finally {
+    for (const name of signals) process.off(name, interrupt,);
+  }
 }
 
 /**
@@ -146,7 +222,7 @@ export async function runLauncher(): Promise<void> {
    */
   const state: { result?: Execution; } = {};
   try {
-    state.result = await supervised(await beginSession(terminalWarning,),);
+    state.result = await runOwnedSession();
   } catch (error) {
     terminalWarning(fallbackNotice({
       surface: 'session',
