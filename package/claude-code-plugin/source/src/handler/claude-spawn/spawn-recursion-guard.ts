@@ -29,7 +29,10 @@ export const SPAWN_DEPTH_ENV: string = SPAWN_COUNTERS.claude;
  ```
  */
 export function spawnChainDecision(env: Environment,): SpawnChainDecision {
-  return decideSpawn({ product: 'claude', env, },);
+  return decideSpawn({
+    product: 'claude',
+    env,
+  },);
 }
 
 export {
