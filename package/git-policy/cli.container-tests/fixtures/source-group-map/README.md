@@ -1,6 +1,7 @@
 # Source group map reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 Captured from the live TypeScript source-group-map modules;
 the Rust port and its tests use this corpus as their durable oracle.
 

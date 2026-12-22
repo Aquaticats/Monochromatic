@@ -4,7 +4,8 @@
 //!  and the link plan one owed line asks for.
 //! Why:
 //!  A link written by the tool is the link the linter reads as the one its finding wanted,
-//!  and missing paths, links and folders answer the same sentences as the TypeScript.
+//!  and missing paths,
+//!  links and folders answer the same sentences as the TypeScript.
 //!  Captured from `native-folder-rule-tree.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -55,7 +56,8 @@ pub enum Standing {
         /// The text the link holds.
         text: String,
     },
-    /// A file, a folder or anything else that is not a link.
+    /// A file,
+    /// a folder or anything else that is not a link.
     Other,
 }
 

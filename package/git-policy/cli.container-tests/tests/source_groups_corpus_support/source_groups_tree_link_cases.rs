@@ -1,7 +1,9 @@
 //! What:
-//!  Tree-operation dispatch for the folder-rule, link-writer and command-line fixtures.
+//!  Tree-operation dispatch for the folder-rule,
+//!  link-writer and command-line fixtures.
 //! Why:
-//!  Each captured tree request names a tree reader, the writer or the command,
+//!  Each captured tree request names a tree reader,
+//!  the writer or the command,
 //!  and this module runs the matching Rust function and builds the captured outcome shape.
 //!
 //! In TS you'd write (pseudocode):
@@ -57,7 +59,8 @@ fn folder_error_outcome(
     return error_outcome(error.name(), error.message().to_string(), None, root);
 }
 
-/// Run one links-topic tree operation, or return nothing for another operation.
+/// Run one links-topic tree operation,
+/// or return nothing for another operation.
 pub fn run_link_tree_case(
     operation: &str,
     request: &Value,

@@ -24,7 +24,8 @@ use std::fmt;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnreadableConfigurationError {
-    /// The refusal sentence, which names the reader's own answer.
+    /// The refusal sentence,
+    /// which names the reader's own answer.
     message: String,
 }
 

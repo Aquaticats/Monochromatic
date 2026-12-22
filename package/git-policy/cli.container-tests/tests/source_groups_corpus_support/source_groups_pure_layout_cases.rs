@@ -52,7 +52,8 @@ fn borrowed_strings(items: &[&str]) -> Value {
     );
 }
 
-/// Run one layout pure operation, or return nothing for another group.
+/// Run one layout pure operation,
+/// or return nothing for another group.
 pub fn run_layout_pure_case(
     name: &str,
     operation: &str,

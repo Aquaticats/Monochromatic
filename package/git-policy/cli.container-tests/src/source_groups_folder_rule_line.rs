@@ -57,11 +57,14 @@ pub struct UseLine {
 pub struct OwedLine {
     /// The line of the list the finding stands on.
     pub line: usize,
-    /// The line's own text, trimmed.
+    /// The line's own text,
+    /// trimmed.
     pub text: String,
-    /// The folder that owes the link, or the group.
+    /// The folder that owes the link,
+    /// or the group.
     pub from: String,
-    /// The folder the link points at, or the entry the summary links.
+    /// The folder the link points at,
+    /// or the entry the summary links.
     pub to: String,
     /// Whether this line is a group's summary link.
     pub summary: bool,
@@ -151,7 +154,8 @@ impl fmt::Display for FolderRuleListError {
 /// Mark the refusal as a standard error.
 impl std::error::Error for FolderRuleListError {}
 
-/// The list, line number and text a refusal names.
+/// The list,
+/// line number and text a refusal names.
 struct LinePlace<'text> {
     /// The list's path as the refusal prints it.
     path: &'text str,

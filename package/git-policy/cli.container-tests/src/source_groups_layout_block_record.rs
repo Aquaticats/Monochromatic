@@ -1,5 +1,6 @@
 //! What:
-//!  The constants, shapes and field readers of one lifted package's layout block.
+//!  The constants,
+//!  shapes and field readers of one lifted package's layout block.
 //! Why:
 //!  The configuration reading and the block checks share the same names,
 //!  glob spellings and allow-list spellings.
@@ -46,7 +47,8 @@ pub const FILE_RULE_LIST_FILE: &str = "file-rule.txt";
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LayoutBlockFault {
-    /// The block's name, or the configuration file's name.
+    /// The block's name,
+    /// or the configuration file's name.
     pub block: String,
     /// What stands where the shape asks for something else.
     pub message: String,
@@ -60,9 +62,11 @@ pub struct LayoutBlockFault {
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LayoutBlock {
-    /// The block's name, empty when it writes none.
+    /// The block's name,
+    /// empty when it writes none.
     pub name: String,
-    /// The globs its files name, in order.
+    /// The globs its files name,
+    /// in order.
     pub files: Vec<String>,
     /// The rules it turns on by code.
     pub rules: Map<String, Value>,
@@ -78,7 +82,8 @@ pub struct LayoutBlock {
 pub struct ListStanding {
     /// Whether a regular file answers at the list's path.
     pub stands: bool,
-    /// Why the question could not be answered, empty when it could.
+    /// Why the question could not be answered,
+    /// empty when it could.
     pub failure: String,
 }
 
@@ -96,7 +101,8 @@ pub struct LayoutRule {
     pub allow: String,
 }
 
-/// One field's text, or empty when the field holds something else.
+/// One field's text,
+/// or empty when the field holds something else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

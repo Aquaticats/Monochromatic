@@ -5,7 +5,8 @@
 //!  The checker and the row sources need the record's shelves,
 //!  libraries and rows in document order,
 //!  and their refusals keep the TypeScript sentences.
-//!  The shelf, library and row validation reuses the shared placement reader.
+//!  The shelf,
+//!  library and row validation reuses the shared placement reader.
 //!  Captured from `the-group-of-each-target-folder-what-the-record-holds.ts`
 //!  and `the-group-of-each-target-folder-reading-the-record.ts`.
 //!
@@ -19,7 +20,8 @@ use crate::crate_loop_json_order::{
     OrderedJson,
     ordered_json_from_str,
 };
-/// Import the shared shelf, library and row types.
+/// Import the shared shelf,
+/// library and row types.
 use crate::source_placement_group_record::{
     Library,
     Shelf,
@@ -236,7 +238,8 @@ pub(crate) fn read_ordered_json(path: &Path) -> Result<OrderedJson, GroupRecordR
     };
 }
 
-/// Read one parsed group record into ordered shelves, libraries and rows.
+/// Read one parsed group record into ordered shelves,
+/// libraries and rows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

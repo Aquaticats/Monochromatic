@@ -62,7 +62,8 @@ fn strings_value(items: &[String]) -> Value {
     );
 }
 
-/// Run one group-record pure operation, or return nothing for another group.
+/// Run one group-record pure operation,
+/// or return nothing for another group.
 pub fn run_group_pure_case(
     operation: &str,
     input: &Value,

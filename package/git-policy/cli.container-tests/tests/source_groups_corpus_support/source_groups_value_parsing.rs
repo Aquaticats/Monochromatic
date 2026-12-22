@@ -19,7 +19,8 @@ use git_policy_cli_container_tests::source_groups_folder_rule_line::{
     UseLine,
     UseSearch,
 };
-/// Import the shared shelf, library and row types.
+/// Import the shared shelf,
+/// library and row types.
 use git_policy_cli_container_tests::source_placement_group_record::{
     Library,
     Shelf,

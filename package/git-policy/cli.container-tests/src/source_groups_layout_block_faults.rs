@@ -1,7 +1,8 @@
 //! What:
 //!  Every fault one lifted package's layout block draws.
 //! Why:
-//!  The files glob, errors severity and both allow lists and their standings
+//!  The files glob,
+//!  errors severity and both allow lists and their standings
 //!  are checked for one package and answered in the TypeScript order.
 //!  Captured from `the-layout-block-a-lifted-package-owes.ts`.
 //!

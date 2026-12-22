@@ -120,7 +120,8 @@ pub fn snapshot_tree(root: &Path) -> Value {
     return Value::Object(map);
 }
 
-/// Walk one folder, recording regular files and links without following links.
+/// Walk one folder,
+/// recording regular files and links without following links.
 fn walk_tree(
     root: &Path,
     folder: &Path,

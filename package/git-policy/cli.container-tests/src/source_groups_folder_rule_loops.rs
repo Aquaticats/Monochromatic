@@ -164,7 +164,8 @@ pub fn mark_of(
     return None;
 }
 
-/// The lines of the uses inside each loop, keyed by the loop's mark.
+/// The lines of the uses inside each loop,
+/// keyed by the loop's mark.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

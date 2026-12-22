@@ -67,13 +67,15 @@ const LINE_BREAK: &str = "\n";
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WriteUsesLinksReport {
-    /// The list the run read, relative to the crate's root.
+    /// The list the run read,
+    /// relative to the crate's root.
     pub allow_list: String,
     /// Whether the run changed nothing.
     pub dry_run: bool,
     /// How many data lines the list holds.
     pub entries_read: usize,
-    /// One answer per line that names an owed link, in list order.
+    /// One answer per line that names an owed link,
+    /// in list order.
     pub answered: Vec<EntryAnswer>,
     /// How many summary lines the list holds.
     pub summary_links: usize,

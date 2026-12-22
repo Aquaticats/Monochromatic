@@ -2,7 +2,8 @@
 //!  The fixture-index integrity test for the source-group-map corpus.
 //! Why:
 //!  The committed corpus is the durable oracle,
-//!  so every recorded digest, size and case count must match the files on disk.
+//!  so every recorded digest,
+//!  size and case count must match the files on disk.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

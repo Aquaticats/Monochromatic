@@ -1066,7 +1066,8 @@ pub mod source_groups_folder_rule_standing;
 pub mod source_groups_folder_rule_loops;
 
 /// The answer one allow-list line gets:
-/// a written link, a refusal or a tree fault.
+/// a written link,
+/// a refusal or a tree fault.
 pub mod source_groups_link_answers;
 
 /// Writing the allow-list links and deleting their lines.

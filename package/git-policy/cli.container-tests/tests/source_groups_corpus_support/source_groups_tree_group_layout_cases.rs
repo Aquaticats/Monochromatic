@@ -100,7 +100,8 @@ fn check_outcome(
     };
 }
 
-/// Run one group or layout tree operation, or return nothing for another topic.
+/// Run one group or layout tree operation,
+/// or return nothing for another topic.
 pub fn run_group_layout_tree_case(
     operation: &str,
     request: &Value,

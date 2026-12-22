@@ -44,7 +44,8 @@ use super::source_groups_value_parsing::{
     text_field,
 };
 
-/// Run one folder-rule pure operation, or return nothing for another group.
+/// Run one folder-rule pure operation,
+/// or return nothing for another group.
 pub fn run_folder_rule_pure_case(
     operation: &str,
     input: &Value,

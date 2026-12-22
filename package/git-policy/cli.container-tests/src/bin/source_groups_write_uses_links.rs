@@ -31,7 +31,8 @@ struct Arguments {
     /// The crate root whose allow list this run reads.
     #[arg(long)]
     crate_root: Option<PathBuf>,
-    /// The allow list a caller names, when it is not the crate's own.
+    /// The allow list a caller names,
+    /// when it is not the crate's own.
     #[arg(long)]
     allow_list: Option<PathBuf>,
     /// Whether this run writes the links and deletes their lines.

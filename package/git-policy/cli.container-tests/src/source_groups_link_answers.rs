@@ -39,7 +39,8 @@ use crate::source_groups_folder_rule_standing::{
 /// Import paths for the crate root.
 use std::path::Path;
 
-/// What one line of the list says, in the words the tool acts on.
+/// What one line of the list says,
+/// in the words the tool acts on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -53,7 +54,8 @@ pub enum EntryAnswer {
     Write {
         /// The line of the list this entry stands on.
         line: usize,
-        /// The entry's own line, trimmed.
+        /// The entry's own line,
+        /// trimmed.
         text: String,
         /// The entry's path relative to the crate's root.
         #[serde(rename = "entryPath")]
@@ -67,7 +69,8 @@ pub enum EntryAnswer {
     Refused {
         /// The line of the list this entry stands on.
         line: usize,
-        /// The entry's own line, trimmed.
+        /// The entry's own line,
+        /// trimmed.
         text: String,
         /// The line of the list that decides the refusal.
         #[serde(rename = "decidedBy")]
@@ -80,7 +83,8 @@ pub enum EntryAnswer {
     Fault {
         /// The line of the list this entry stands on.
         line: usize,
-        /// The entry's own line, trimmed.
+        /// The entry's own line,
+        /// trimmed.
         text: String,
         /// What the tree holds where the entry must go.
         reason: String,
@@ -141,7 +145,8 @@ fn fault(
     };
 }
 
-/// One link the record allows, in the answer's own words.
+/// One link the record allows,
+/// in the answer's own words.
 fn allowed(
     owed: &OwedLine,
     plan: &LinkPlan,
@@ -201,7 +206,9 @@ fn missing_folder_of(
 }
 
 /// The answer one owed link needs:
-/// the link it owes, the refusal the list decides, or the fault the tree makes.
+/// the link it owes,
+/// the refusal the list decides,
+/// or the fault the tree makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

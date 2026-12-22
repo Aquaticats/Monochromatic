@@ -46,12 +46,14 @@ use std::path::Path;
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PlacementLists {
-    /// Every target folder, written `crate/folder`,
+    /// Every target folder,
+    /// written `crate/folder`,
     /// in the order the sources name them.
     pub targets: Vec<String>,
     /// The crate names folded into the program.
     pub folded: Vec<String>,
-    /// The crate names lifted later, in lift order.
+    /// The crate names lifted later,
+    /// in lift order.
     pub lifted: Vec<String>,
 }
 
@@ -280,7 +282,9 @@ fn read_decided_rows(root: &Path) -> Result<DecidedRows, GroupRecordReadError> {
     return Ok(decided);
 }
 
-/// Read the record, the placement data, the decided rows and the lifts file from one root.
+/// Read the record,
+/// the placement data,
+/// the decided rows and the lifts file from one root.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
