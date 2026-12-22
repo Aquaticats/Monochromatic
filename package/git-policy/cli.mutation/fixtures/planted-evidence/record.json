@@ -557,7 +557,7 @@
         "error": {
           "name": "Error",
           "code": "ENOENT",
-          "message": "ENOENT: no such file or directory, open '<runtime-error>'"
+          "message": "ENOENT: <runtime-error>"
         },
         "entries": []
       }
@@ -714,7 +714,7 @@
         "error": {
           "name": "Error",
           "code": "EISDIR",
-          "message": "EISDIR: illegal operation on a directory, rename '<root>/evidence/planted-controls-passed.json.<temp>.tmp' -> '<root>/evidence/planted-controls-passed.json'"
+          "message": "EISDIR: <runtime-error>"
         },
         "entries": [
           "planted-controls-passed.json/"

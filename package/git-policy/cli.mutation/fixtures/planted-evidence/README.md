@@ -79,7 +79,7 @@ The capture applied only these replacements:
 - The disposable scratch root in a path or message became `<root>`.
 - A temporary record sibling name became `<target>.<temp>.tmp`.
 - The runtime detail of a JSON parse refusal became `<runtime-error>`.
-- Node filesystem error detail for a missing or directory path became `<runtime-error>`,
+- Node filesystem error detail after a Node code became `<runtime-error>`,
   while the error name and Node code stayed exact.
 - Captured stdout lines from the concurrent proof lookup were sorted.
 - Non-throwing stderr lines from reused container limit and record readers were omitted as described above.

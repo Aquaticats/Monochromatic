@@ -1026,7 +1026,7 @@
           "Planted controls: run, because no campaign evidence proves they already passed on this image."
         ],
         "stderr": [
-          "The planted controls passed, but their record could not be written, so a later campaign runs them again: Error: ENOENT: no such file or directory, open '<runtime-error>'"
+          "The planted controls passed, but their record could not be written, so a later campaign runs them again: Error: ENOENT: <runtime-error>"
         ],
         "files": {}
       }
@@ -1080,7 +1080,7 @@
       "expected": {
         "error": {
           "name": "NativeVerificationError",
-          "message": "The planted controls passed, but their record could not be written, so the campaigns that wait for it never get it: Error: ENOENT: no such file or directory, open '<runtime-error>'"
+          "message": "The planted controls passed, but their record could not be written, so the campaigns that wait for it never get it: Error: ENOENT: <runtime-error>"
         },
         "ran": 1,
         "lines": [
@@ -1141,7 +1141,7 @@
       "expected": {
         "error": {
           "name": "NativeVerificationError",
-          "message": "The planted controls passed, but their record could not be written, so the campaigns that wait for it never get it: Error: EISDIR: illegal operation on a directory, rename '<root>/native-mutation-one/planted-controls-passed.json.<temp>.tmp' -> '<root>/native-mutation-one/planted-controls-passed.json'"
+          "message": "The planted controls passed, but their record could not be written, so the campaigns that wait for it never get it: Error: EISDIR: <runtime-error>"
         },
         "ran": 1,
         "lines": [
@@ -1202,7 +1202,7 @@
       "expected": {
         "error": {
           "name": "NativeVerificationError",
-          "message": "The planted controls passed, but their record could not be written, so the campaigns that wait for it never get it: Error: EISDIR: illegal operation on a directory, rename '<root>/native-mutation-one/planted-controls-passed.json.<temp>.tmp' -> '<root>/native-mutation-one/planted-controls-passed.json'"
+          "message": "The planted controls passed, but their record could not be written, so the campaigns that wait for it never get it: Error: EISDIR: <runtime-error>"
         },
         "ran": 1,
         "lines": [

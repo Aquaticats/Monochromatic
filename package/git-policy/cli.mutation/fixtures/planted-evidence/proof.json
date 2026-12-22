@@ -1107,7 +1107,7 @@
         "error": {
           "name": "Error",
           "code": "ENOTDIR",
-          "message": "ENOTDIR: not a directory, scandir '<root>/evidence-file'"
+          "message": "ENOTDIR: <runtime-error>"
         },
         "stdout": []
       }

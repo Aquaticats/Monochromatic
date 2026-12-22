@@ -1469,7 +1469,7 @@
         "error": {
           "name": "Error",
           "code": "ENOTDIR",
-          "message": "ENOTDIR: not a directory, stat '<root>/campaign/attempt-001/mutants.out/caught.txt'"
+          "message": "ENOTDIR: <runtime-error>"
         }
       }
     },
