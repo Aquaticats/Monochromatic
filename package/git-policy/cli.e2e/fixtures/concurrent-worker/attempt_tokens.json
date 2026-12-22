@@ -1,0 +1,40 @@
+{
+  "cases": [
+    {
+      "label": "",
+      "token": "E2E-TOKEN-"
+    },
+    {
+      "label": "w1",
+      "token": "E2E-TOKEN-w1"
+    },
+    {
+      "label": "foreign",
+      "token": "E2E-TOKEN-foreign"
+    },
+    {
+      "label": "label with spaces",
+      "token": "E2E-TOKEN-label with spaces"
+    },
+    {
+      "label": "E2E-TOKEN-nested",
+      "token": "E2E-TOKEN-E2E-TOKEN-nested"
+    },
+    {
+      "label": "a[b]",
+      "token": "E2E-TOKEN-a[b]"
+    },
+    {
+      "label": "token\nline",
+      "token": "E2E-TOKEN-token\nline"
+    },
+    {
+      "label": "ü",
+      "token": "E2E-TOKEN-ü"
+    },
+    {
+      "label": "🙂",
+      "token": "E2E-TOKEN-🙂"
+    }
+  ]
+}
