@@ -1754,6 +1754,50 @@ pub mod fuzz_controls_planted_run;
 /// ```
 pub mod fuzz_controls_planted_workflow;
 
+/// What:
+///  Source repository and working directory resolution for the fuzz controls executable.
+/// Why:
+///  The executable mirrors the TypeScript script location and process working directory rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // resolve(import.meta.dirname, '../../../..'); process.cwd();
+/// ```
+pub mod fuzz_controls_executable_location;
+
+/// What:
+///  The typed refusals of the fuzz controls executable.
+/// Why:
+///  The binary prints each refused stage with its TypeScript error class name and sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // catch (error) { console.error(`${error.name}: ${error.message}`); }
+/// ```
+pub mod fuzz_controls_executable_error;
+
+/// What:
+///  Clap-backed command word collection for the fuzz controls executable.
+/// Why:
+///  The TypeScript script ignores extra command words and the Rust entry accepts them through clap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.argv.slice(2);
+/// ```
+pub mod fuzz_controls_executable_arguments;
+
+/// What:
+///  The runnable fuzz controls executable workflow binding and output.
+/// Why:
+///  It connects the tested planted workflow and supervised controls runner to an injectable output sink.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // planted-controls.ts top-level output and refusals
+/// ```
+pub mod fuzz_controls_executable_run;
+
 /// The typed refusal of the fuzz container command and its captured class names.
 pub mod fuzz_command_error;
 
