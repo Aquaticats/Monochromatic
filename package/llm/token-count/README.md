@@ -41,6 +41,12 @@ It appears at each start in a folder with no `node_modules` in it or above it,
 and nothing is wrong when you see it
 ([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 
+**Known issue**:
+an error,
+for example a missing file,
+prints thousands of characters of minified source before its message
+([issue 7225](https://github.com/Aquaticats/Monochromatic/issues/7225)).
+
 Count several files and pass another model name after `head --lines=4` shows both files:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/token-count/asset/readme/count-tokens-in-several-files.cast">
