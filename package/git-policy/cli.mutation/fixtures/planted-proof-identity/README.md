@@ -2,7 +2,8 @@
 
 ## What this corpus fixes
 
-These files hold reference inputs and expected outputs for the bytewise identity of the host-side code that runs and judges planted controls.
+These files hold reference inputs and expected outputs for the bytewise identity of the host-side code
+that runs and judges planted controls.
 They were captured from the TypeScript implementation at source commit `e33bbf2bff6febea2a49a0867d0d7f13f4990df0`.
 Each case names the files it materializes and the file list its digest selects.
 The corpus fixes the calculation without a mutation campaign,
@@ -72,4 +73,5 @@ No timing or machine-dependent field is part of any expected value.
 ## Reproduction
 
 See `REPRODUCE.md` for the capture and comparison steps.
-The corpus was captured twice into separate disposable directories and compared with `diff --recursive`, which reported no differences.
+The corpus was captured twice into separate disposable directories and compared with `diff --recursive`,
+which reported no differences.

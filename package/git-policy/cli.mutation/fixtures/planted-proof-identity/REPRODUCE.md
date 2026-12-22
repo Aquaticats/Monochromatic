@@ -12,7 +12,8 @@ The Node version used for capture was `v26.15.1`.
 The generator is not committed because the task forbids committing TypeScript generators.
 A disposable Node TypeScript script under `$HOME/temp/agent` did the following for each case:
 
-1. Import `plantedHarnessDigest` and the harness constants from `package/git-policy/cli/bin/native-planted-controls-harness.ts` at the source commit.
+1. Import the harness digest,
+   its files list and its literal from `package/git-policy/cli/bin/native-planted-controls-harness.ts` at the source commit.
 1. Materialize each case's directories and files under a fresh disposable directory below the capture output directory.
 1. Resolve fixture file references, such as the sample Rust harness files, from `fixtures/planted-proof-identity`.
 1. Run `plantedHarnessDigest({ files: selectedFiles, directory })`.
@@ -25,8 +26,12 @@ Run the script twice into two different disposable directories:
 
 ```sh
 # package/git-policy/cli.mutation/fixtures/planted-proof-identity/REPRODUCE.md
-node capture_identity.ts "$HOME/temp/agent/capture-one" "$PWD/package/git-policy/cli.mutation/fixtures/planted-proof-identity" "$PWD" e33bbf2bff6febea2a49a0867d0d7f13f4990df0
-node capture_identity.ts "$HOME/temp/agent/capture-two" "$PWD/package/git-policy/cli.mutation/fixtures/planted-proof-identity" "$PWD" e33bbf2bff6febea2a49a0867d0d7f13f4990df0
+node capture_identity.ts "$HOME/temp/agent/capture-one" \
+  "$PWD/package/git-policy/cli.mutation/fixtures/planted-proof-identity" \
+  "$PWD" e33bbf2bff6febea2a49a0867d0d7f13f4990df0
+node capture_identity.ts "$HOME/temp/agent/capture-two" \
+  "$PWD/package/git-policy/cli.mutation/fixtures/planted-proof-identity" \
+  "$PWD" e33bbf2bff6febea2a49a0867d0d7f13f4990df0
 ```
 
 Compare the two directories byte for byte:
