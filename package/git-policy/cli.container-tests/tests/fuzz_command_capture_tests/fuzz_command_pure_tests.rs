@@ -40,6 +40,12 @@ use git_policy_cli_container_tests::fuzz_command_run::executed_units_in;
 use git_policy_cli_container_tests::fuzz_command_runtime::FuzzCommandRuntime;
 use git_policy_cli_container_tests::fuzz_options_images::FuzzImages;
 use git_policy_cli_container_tests::fuzz_verification_inputs::VERIFICATION_CRATE_ENTRIES;
+use git_policy_cli_container_tests::source_snapshot_nextest::{
+    NEXTEST_SHA256,
+    NextestArchiveSource,
+    NextestFetchResponse,
+    nextest_url,
+};
 use crate::fuzz_command_support::normalize::normalize_stream_ending;
 use crate::fuzz_command_support::{
     DisposableProject,
@@ -156,9 +162,26 @@ fn capture_limit_boundary_and_overflow_flag() {
     ));
 }
 
-#[test]
-fn nextest_missing_cache_refuses_through_the_missing_downloader_seam() {
-    let project = make_project("nextest-missing");
+/// Answers every request with one prepared response.
+struct PreparedArchive(NextestFetchResponse);
+
+impl NextestArchiveSource for PreparedArchive {
+    fn fetch(
+        &self,
+        url: &str,
+    ) -> Result<NextestFetchResponse, String> {
+        assert_eq!(url, nextest_url());
+        return Ok(self.0.clone());
+    }
+}
+
+/// Copies with an empty cache and the prepared answer,
+/// checks that nothing was cached and returns the refusal.
+fn refused_download(
+    label: &str,
+    response: NextestFetchResponse,
+) -> FuzzCommandError {
+    let project = make_project(label);
     let environment = environment_for(&project, &Value::Null);
     let mut output = BufferedOutput::default();
     let mut runtime = FuzzCommandRuntime {
@@ -168,18 +191,46 @@ fn nextest_missing_cache_refuses_through_the_missing_downloader_seam() {
     };
     let context = project.root.join("context");
     std::fs::create_dir_all(&context).expect("context exists");
-    let snapshot = VerifiedNextestSnapshot::production();
-    let result = snapshot.copy_nextest(&mut runtime, context.as_path());
-    match result {
-        Err(FuzzCommandError::MissingNextestDownloader {
-            version,
-            url,
-        }) => {
-            assert_eq!(version, "0.9.148");
-            assert!(url.contains("cargo-nextest-0.9.148"));
-        }
-        other => panic!("missing cache must report the missing downloader: {other:?}"),
-    }
+    let source = PreparedArchive(response);
+    let refusal = VerifiedNextestSnapshot { source: &source }
+        .copy_nextest(&mut runtime, context.as_path())
+        .expect_err("the answer is not the pinned archive");
+    let cache = project.source.join("target/verification/nextest-cache");
+    assert_eq!(
+        std::fs::read_dir(cache).expect("cache folder").count(),
+        0,
+        "an unchecked archive must not stay in the cache"
+    );
+    return refusal;
+}
+
+#[test]
+fn nextest_download_with_a_refused_status_names_the_address_and_status() {
+    let error = refused_download("nextest-status", NextestFetchResponse {
+        ok: false,
+        status: 503,
+        bytes: Vec::new(),
+    });
+    assert_eq!(error.name(), "NativeVerificationError");
+    assert_eq!(
+        error.message(),
+        format!("Downloading {} failed with status 503.", nextest_url())
+    );
+}
+
+#[test]
+fn nextest_download_with_another_digest_is_refused_before_extraction() {
+    let error = refused_download("nextest-digest", NextestFetchResponse {
+        ok: true,
+        status: 200,
+        bytes: b"another archive".to_vec(),
+    });
+    assert_eq!(error.name(), "NativeVerificationError");
+    assert!(
+        error.message().ends_with(format!("not the pinned {NEXTEST_SHA256}; nothing was extracted.").as_str()),
+        "{}",
+        error.message()
+    );
 }
 
 #[test]

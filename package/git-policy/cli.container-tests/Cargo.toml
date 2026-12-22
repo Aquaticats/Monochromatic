@@ -26,6 +26,8 @@ monochromatic-mutation-test-cli-cargo-mutants = { path = "../../mutation-test/cl
 tokio = { workspace = true, features = ["rt", "rt-multi-thread", "net", "time", "io-util", "sync", "macros"] }
 tracing = { workspace = true }
 tempfile = { workspace = true }
+# The fuzz image has no network, so the host downloads the pinned cargo-nextest archive.
+ureq = { workspace = true, default-features = false, features = ["rustls"] }
 
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
 [lints.clippy]
@@ -59,3 +61,4 @@ tempfile = ">=3.27.0"
 tokio = ">=1.55.0"
 toml = ">=1.2.3"
 tracing = ">=0.1.45"
+ureq = { version = ">=3.6.0", default-features = false }

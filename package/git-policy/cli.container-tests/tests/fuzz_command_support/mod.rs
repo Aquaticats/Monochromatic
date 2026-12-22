@@ -17,10 +17,7 @@ use git_policy_cli_container_tests::fuzz_command_base_image::FixedBaseImageLoade
 use git_policy_cli_container_tests::fuzz_command_campaign::run_fuzz_command;
 use git_policy_cli_container_tests::fuzz_command_environment::FuzzEnvironment;
 use git_policy_cli_container_tests::fuzz_command_error::FuzzCommandError;
-use git_policy_cli_container_tests::fuzz_command_nextest::{
-    NEXTEST_VERSION,
-    NextestSnapshot,
-};
+use git_policy_cli_container_tests::fuzz_command_nextest::NextestSnapshot;
 use git_policy_cli_container_tests::fuzz_command_output::BufferedOutput;
 use git_policy_cli_container_tests::fuzz_command_process::{
     CaptureMode,
@@ -28,6 +25,7 @@ use git_policy_cli_container_tests::fuzz_command_process::{
     run_command,
 };
 use git_policy_cli_container_tests::fuzz_command_runtime::FuzzCommandRuntime;
+use git_policy_cli_container_tests::source_snapshot_nextest::NEXTEST_VERSION;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::env;

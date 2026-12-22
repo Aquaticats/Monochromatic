@@ -23,6 +23,16 @@ use crate::fuzz_command_process::{
     NO_DEADLINE,
     run_command,
 };
+/// Import the real download of the pinned archive.
+use crate::nextest_archive_over_https::HttpsNextestArchive;
+/// Import the pinned release and its checked download,
+/// which the gate snapshot uses too.
+use crate::source_snapshot_nextest::{
+    NEXTEST_SHA256,
+    NEXTEST_VERSION,
+    NextestArchiveSource,
+    download_verified_archive,
+};
 /// Import filesystem calls for the cache and extraction.
 use std::fs;
 /// Import path types for the context and cache.
@@ -31,37 +41,6 @@ use std::path::{
     PathBuf,
 };
 
-/// What:
-///  Pinned cargo-nextest release version.
-/// Why:
-///  Every image receives the same statically linked runner release.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nextestVersion = '0.9.148';
-/// ```
-pub const NEXTEST_VERSION: &str = "0.9.148";
-/// What:
-///  SHA-256 of the pinned musl cargo-nextest archive.
-/// Why:
-///  The cache accepts only the exact release asset before extracting it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nextestSha256 = 'bf92cb81450872d960ffa13857a83084d557ec0cdc141663d263bb23ef756f97';
-/// ```
-pub const NEXTEST_ARCHIVE_SHA256: &str =
-    "bf92cb81450872d960ffa13857a83084d557ec0cdc141663d263bb23ef756f97";
-/// What:
-///  Release asset URL the pinned archive comes from.
-/// Why:
-///  A missing or mismatched cache names this URL in its download refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const nextestUrl = `https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-${nextestVersion}/cargo-nextest-${nextestVersion}-x86_64-unknown-linux-musl.tar.gz`;
-/// ```
-pub const NEXTEST_ARCHIVE_URL: &str = "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.148/cargo-nextest-0.9.148-x86_64-unknown-linux-musl.tar.gz";
 /// What:
 ///  File name of the executable copied into the build context and image.
 /// Why:
@@ -104,52 +83,6 @@ pub fn nextest_copy_lines() -> Vec<String> {
 }
 
 /// What:
-///  `NextestArchiveDownloader` is the typed integration point for fetching the pinned archive.
-/// Why:
-///  No HTTPS client dependency is declared in this crate,
-///  so production reports the missing helper while a later shared client can fill the same seam.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type DownloadArchive = (url: string, archive: string) => Promise<void>;
-/// ```
-pub trait NextestArchiveDownloader {
-    /// Download and verify the pinned archive into its cache path.
-    fn download(
-        &self,
-        runtime: &mut FuzzCommandRuntime<'_>,
-        url: &str,
-        archive_path: &Path,
-    ) -> Result<(), FuzzCommandError>;
-}
-
-/// What:
-///  `MissingNextestDownloader` reports that no linked HTTPS helper can fetch the archive.
-/// Why:
-///  Returning a typed refusal preserves the missing dependency as a failure instead of a fake success.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// throw new NativeVerificationError('...');
-/// ```
-pub struct MissingNextestDownloader;
-
-impl NextestArchiveDownloader for MissingNextestDownloader {
-    /// Return the typed missing-downloader refusal.
-    fn download(
-        &self,
-        _runtime: &mut FuzzCommandRuntime<'_>,
-        url: &str,
-        _archive_path: &Path,
-    ) -> Result<(), FuzzCommandError> {
-        return Err(FuzzCommandError::MissingNextestDownloader {
-            url: String::from(url),
-            version: String::from(NEXTEST_VERSION),
-        });
-    }
-}
-
-/// What:
 ///  `NextestSnapshot` ensures one build context holds the pinned cargo-nextest executable.
 /// Why:
 ///  Tests inject a stand-in that performs the same extraction without downloading the real archive.
@@ -170,23 +103,24 @@ pub trait NextestSnapshot {
 /// What:
 ///  `VerifiedNextestSnapshot` checks the cache digest and extracts the pinned runner.
 /// Why:
-///  A cached archive accepted only after its SHA-256 matches the pinned release;
-///  otherwise the typed downloader seam is called.
+///  A cached archive is accepted only after its SHA-256 matches the pinned release.
+///  Otherwise the archive is downloaded and checked the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// async function copyNextest({ context }): Promise<void> { ... }
 /// ```
-pub struct VerifiedNextestSnapshot<'downloader> {
-    /// Downloader used only when the cache lacks a matching archive.
-    pub downloader: &'downloader dyn NextestArchiveDownloader,
+pub struct VerifiedNextestSnapshot<'source> {
+    /// Asked only when the cache lacks a matching archive.
+    pub source: &'source dyn NextestArchiveSource,
 }
 
 impl VerifiedNextestSnapshot<'_> {
     /// What:
-    ///  Build the default production snapshot copier with the missing downloader seam.
+    ///  Build the snapshot copier that downloads over HTTPS.
     /// Why:
-    ///  The CLI can still use a cache that already holds the pinned archive.
+    ///  A fresh checkout has no cached archive,
+    ///  so the command has to be able to fetch one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -194,14 +128,14 @@ impl VerifiedNextestSnapshot<'_> {
     /// ```
     pub fn production() -> VerifiedNextestSnapshot<'static> {
         return VerifiedNextestSnapshot {
-            downloader: &MissingNextestDownloader,
+            source: &HttpsNextestArchive,
         };
     }
 }
 
 impl NextestSnapshot for VerifiedNextestSnapshot<'_> {
     /// Check the cache,
-    /// download through the seam if needed and extract into the context.
+    /// download if needed and extract into the context.
     fn copy_nextest(
         &self,
         runtime: &mut FuzzCommandRuntime<'_>,
@@ -229,15 +163,11 @@ impl NextestSnapshot for VerifiedNextestSnapshot<'_> {
             }
         }
         let cache_matches: bool = match cached.as_ref() {
-            Some(bytes) => sha256_hex(bytes.as_slice()) == NEXTEST_ARCHIVE_SHA256,
+            Some(bytes) => sha256_hex(bytes.as_slice()) == NEXTEST_SHA256,
             None => false,
         };
         if !cache_matches {
-            self.downloader.download(
-                runtime,
-                NEXTEST_ARCHIVE_URL,
-                archive.as_path(),
-            )?;
+            download_verified_archive(archive.as_path(), self.source)?;
         }
         let arguments: Vec<String> = vec![
             String::from("--extract"),

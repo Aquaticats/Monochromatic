@@ -1583,6 +1583,9 @@ pub mod source_snapshot_vendor;
 /// cache and extraction.
 pub mod source_snapshot_nextest;
 
+/// HTTPS download of the pinned cargo-nextest archive.
+pub mod nextest_archive_over_https;
+
 /// Dependency stand-ins and layered Cargo build lines.
 pub mod source_snapshot_layered;
 

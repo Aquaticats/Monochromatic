@@ -150,8 +150,8 @@ pub struct NextestFetchResponse {
 /// What:
 ///  The typed seam where the archive download happens.
 /// Why:
-///  The package has no HTTP client dependency,
-///  so production must supply a real fetcher while tests use an inert stand-in.
+///  Production fetches over HTTPS (`nextest_archive_over_https.rs`),
+///  while tests answer with a stand-in and open no connection.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -209,6 +209,52 @@ pub fn extract_nextest_archive(
         arguments.as_slice(),
         working_directory,
     )?;
+    return Ok(());
+}
+
+/// What:
+///  Fetch the pinned archive and write it to its cache path once its digest matches.
+/// Why:
+///  The gate snapshot and the fuzz command keep their own caches,
+///  and neither may keep or extract an archive whose bytes were not checked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function downloadArchive(archive: string): Promise<void> { ... }
+/// ```
+pub fn download_verified_archive(
+    archive: &Path,
+    source: &dyn NextestArchiveSource,
+) -> Result<(), SourceSnapshotError> {
+    let url: String = nextest_url();
+    let response: NextestFetchResponse = match source.fetch(url.as_str()) {
+        Ok(response) => response,
+        Err(message) => {
+            return Err(SourceSnapshotError::DownloadRequestFailed {
+                message,
+            });
+        }
+    };
+    if !response.ok {
+        return Err(SourceSnapshotError::NextestDownloadFailed {
+            url,
+            status: response.status,
+        });
+    }
+    let actual: String = sha256_hex(&response.bytes);
+    if actual != NEXTEST_SHA256 {
+        return Err(SourceSnapshotError::NextestChecksumMismatch {
+            version: String::from(NEXTEST_VERSION),
+            actual,
+            expected: String::from(NEXTEST_SHA256),
+        });
+    }
+    // Write the verified archive into the cache only after the digest matches.
+    if let Err(error) = std::fs::write(archive, &response.bytes) {
+        return Err(SourceSnapshotError::Io {
+            message: error.to_string(),
+        });
+    }
     return Ok(());
 }
 
@@ -277,35 +323,7 @@ pub fn copy_nextest_with_tar(
         None => true,
     };
     if needs_download {
-        let url: String = nextest_url();
-        let response: NextestFetchResponse = match source.fetch(url.as_str()) {
-            Ok(response) => response,
-            Err(message) => {
-                return Err(SourceSnapshotError::DownloadRequestFailed {
-                    message,
-                });
-            }
-        };
-        if !response.ok {
-            return Err(SourceSnapshotError::NextestDownloadFailed {
-                url,
-                status: response.status,
-            });
-        }
-        let actual: String = sha256_hex(&response.bytes);
-        if actual != NEXTEST_SHA256 {
-            return Err(SourceSnapshotError::NextestChecksumMismatch {
-                version: String::from(NEXTEST_VERSION),
-                actual,
-                expected: String::from(NEXTEST_SHA256),
-            });
-        }
-        // Write the verified archive into the cache only after the digest matches.
-        if let Err(error) = std::fs::write(&archive, &response.bytes) {
-            return Err(SourceSnapshotError::Io {
-                message: error.to_string(),
-            });
-        }
+        download_verified_archive(&archive, source)?;
     }
     // Extract the verified archive into the build context.
     return extract_nextest_archive(&archive, context, working_directory, tar_program);
