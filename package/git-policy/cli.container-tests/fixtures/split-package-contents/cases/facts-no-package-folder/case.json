@@ -1,0 +1,38 @@
+{
+  "name": "facts-no-package-folder",
+  "request": {
+    "operation": "whatALiftedPackageHolds",
+    "library": "safe-file-saving",
+    "manifest": "inputs/library/Cargo.toml",
+    "manifestStands": true,
+    "texts": [
+      "inputs/library/src/lib.rs"
+    ],
+    "siblingLibraries": [
+      "safe-file-saving",
+      "parallel-work-within-a-budget"
+    ],
+    "programPackages": [
+      "monochromatic-git-policy-cli"
+    ],
+    "programCratePath": "monochromatic_git_policy_cli::",
+    "base": "empty",
+    "files": "files"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "readmeStands": false,
+      "buildStands": false,
+      "unpinnedDependencies": [
+        "monochromatic-parallel-work-within-a-budget"
+      ],
+      "programDependencies": [
+        "dependencies: monochromatic-git-policy-cli -> monochromatic-git-policy-cli"
+      ],
+      "programPaths": [
+        "inputs/library/src/lib.rs"
+      ]
+    }
+  }
+}

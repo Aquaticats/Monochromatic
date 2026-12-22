@@ -1,0 +1,21 @@
+{
+  "name": "why-readme-and-build-missing",
+  "request": {
+    "operation": "whyThePackageFallsShort",
+    "named": "package/a/core-rust/Cargo.toml",
+    "packageFacts": {
+      "readmeStands": false,
+      "buildStands": false,
+      "unpinnedDependencies": [],
+      "programDependencies": [],
+      "programPaths": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      "no README.md stands beside package/a/core-rust/Cargo.toml",
+      "no BUILD stands beside package/a/core-rust/Cargo.toml"
+    ]
+  }
+}
