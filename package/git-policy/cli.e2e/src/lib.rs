@@ -1568,3 +1568,140 @@ pub mod scenario_arrival_barrier_landing_kill;
 /// ```
 #[cfg(test)]
 pub(crate) mod scenario_arrival_barrier_reference_fixtures;
+
+/// What:
+///  Service-death scenario definitions,
+///  repository options and run entry.
+/// Why:
+///  Ports the phase-kill and service-kill scenario fixtures onto the shared Rust helpers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { PHASE_KILL_SCENARIOS } from './scenario-phase-kill-fixture.ts';
+/// import { SERVICE_KILL_SCENARIOS } from './scenario-service-kill-fixture.ts';
+/// ```
+pub mod workload_service_death;
+
+/// What:
+///  The typed service boundary and workload dispatch for service-death scenarios.
+/// Why:
+///  Production delegates to the live service while controls use an isolated stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // service methods called from the scenario workloads
+/// ```
+pub(crate) mod workload_service_death_operations;
+
+/// What:
+///  The phase-kill workload and its recovery commit helper.
+/// Why:
+///  Arms a service fault,
+///  commits with two agents,
+///  restarts and judges the kept references.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recoverAndCommit } from './scenario-phase-kill-fixture.ts';
+/// ```
+pub(crate) mod workload_service_death_phase_kill;
+
+/// What:
+///  The external service-kill workloads.
+/// Why:
+///  Runs the seeded offset kill and the claimed after-commit work kills.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // killServiceAtOffset and killServiceDuringWork
+/// ```
+pub(crate) mod workload_service_death_service_kill;
+
+/// What:
+///  Test-only readers and normalizers for the service-death workload fixtures.
+/// Why:
+///  Captured options,
+///  workloads and rejections are compared through typed fixture records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync('fixtures/workload-service-death/repository_options.json', 'utf8'))
+/// ```
+#[cfg(test)]
+pub(crate) mod workload_service_death_fixture;
+
+/// What:
+///  Shared state and disposable repository setup for service-death controls.
+/// Why:
+///  Workload controls replay captured decisions without a live wrapper or service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const world = { events: [], log: '', invocations: [], config };
+/// ```
+#[cfg(test)]
+pub(crate) mod workload_service_death_fake_world;
+
+/// What:
+///  The recording process stand-in and queue launcher for service-death controls.
+/// Why:
+///  Captured launches and held queued commits run without real wrapper processes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const process = recordingProcess();
+/// ```
+#[cfg(test)]
+pub(crate) mod workload_service_death_fake_process;
+
+/// What:
+///  The recording service and real-Git stand-ins for service-death controls.
+/// Why:
+///  Captured service calls and kept-reference answers run without a live service or Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const service = recordingService(); const runner = recordingRealGit();
+/// ```
+#[cfg(test)]
+pub(crate) mod workload_service_death_fake_adapters;
+
+/// What:
+///  Captured service-death repository options and metadata controls.
+/// Why:
+///  Pins the per-scenario generator forks,
+///  seed bytes,
+///  constants and unknown-name refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(repositoryOptions(random)).toEqual(captured.options)
+/// ```
+#[cfg(test)]
+mod workload_service_death_options_tests;
+
+/// What:
+///  Captured accepted service-death workload controls.
+/// Why:
+///  Pins expectations,
+///  ledgers,
+///  digests and live report rows against the TypeScript oracle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(await scenario.run(context)).toEqual(captured.ok)
+/// ```
+#[cfg(test)]
+mod workload_service_death_cases_tests;
+
+/// What:
+///  Rejected service-death workload and queue controls.
+/// Why:
+///  Pins the captured negative paths and extra typed boundary refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await expect(run()).rejects.toThrow(captured.error.message)
+/// ```
+#[cfg(test)]
+mod workload_service_death_rejection_tests;
