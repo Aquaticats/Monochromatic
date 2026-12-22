@@ -19,8 +19,10 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
   compareCasts,
-  type CastDifference,
 } from './compare.ts';
+import type {
+  CastDifference,
+} from './comparison-difference.ts';
 import type {
   RecordingEnvironment,
 } from './environment.ts';
@@ -45,6 +47,9 @@ import {
 import {
   replayScenarioToCastText,
 } from './replay-scenario.ts';
+import {
+  loadScenarioFile,
+} from './record.ts';
 
 /**
  Result of checking one committed recording.
@@ -276,6 +281,11 @@ export async function replayRecordings(
       );
       try {
         /**
+         Validated scenario whose unordered lines guide the comparison.
+         */
+        // oxlint-disable-next-line eslint/no-await-in-loop -- each scenario is loaded before its replay.
+        const scenario = await loadScenarioFile(scenarioFilePath,);
+        /**
          Committed cast text that the replay is compared with.
          */
         // oxlint-disable-next-line eslint/no-await-in-loop -- each recording is replayed one at a time.
@@ -290,6 +300,7 @@ export async function replayRecordings(
         const replayedText = await replayScenarioToCastText({
           scenarioFilePath,
           committedCastPath,
+          scenario,
           cliExecutablePath: resolve(
             pkg.packageDirectory,
             manifest.entry,
@@ -308,6 +319,9 @@ export async function replayRecordings(
           right: replayedText,
           leftName: castPath,
           rightName: `replay of ${castPath}`,
+          ...scenario.unorderedLines === undefined
+            ? {}
+            : { unorderedLines: scenario.unorderedLines, },
         },);
         if (comparison.equal) {
           results.push({

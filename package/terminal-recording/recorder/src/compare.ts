@@ -15,6 +15,12 @@ import {
   type CastHeader,
 } from './cast.ts';
 import {
+  compareSessionLinesWithUnorderedLines,
+} from './compare-unordered-lines.ts';
+import type {
+  CastDifference,
+} from './comparison-difference.ts';
+import {
   applyMasks,
   COMPARISON_MASKS,
   type TextMask,
@@ -23,18 +29,6 @@ import {
   isUnknownRecord,
   type UnknownRecord,
 } from './unknown-record.ts';
-
-/**
- One differing line of the comparable text.
-
- `region` says whether the difference is in the header or the session.
- */
-export type CastDifference = {
-  readonly region: 'header' | 'session';
-  readonly line: number;
-  readonly left: string;
-  readonly right: string;
-};
 
 /**
  Result of comparing two casts.
@@ -362,6 +356,8 @@ function formatDifference(difference: CastDifference,): string {
  
  @param rightName - name of the right cast in the report
 
+ @param unorderedLines - session lines a scenario allows in any order
+
  @returns comparison result with equality, differences and report text
 
  @example
@@ -376,12 +372,14 @@ export function compareCasts({
   masks = COMPARISON_MASKS,
   leftName = 'left',
   rightName = 'right',
+  unorderedLines,
 }: {
   readonly left: string;
   readonly right: string;
   readonly masks?: readonly TextMask[];
   readonly leftName?: string;
   readonly rightName?: string;
+  readonly unorderedLines?: readonly string[];
 },): CastComparison {
   /**
    Parsed left recording.
@@ -441,16 +439,25 @@ export function compareCasts({
     cast: rightCast,
     masks,
   },);
-  /**
-   First differing session line, when the sessions differ.
-   */
-  const sessionDifference = firstDifference({
-    leftText: sessionLeft,
-    rightText: sessionRight,
-    region: 'session',
-  },);
-  if (sessionDifference !== NO_DIFFERENCE)
-    differences.push(sessionDifference,);
+  if ((unorderedLines === undefined) || (unorderedLines.length === 0)) {
+    /**
+     First differing session line, when the sessions differ.
+     */
+    const sessionDifference = firstDifference({
+      leftText: sessionLeft,
+      rightText: sessionRight,
+      region: 'session',
+    },);
+    if (sessionDifference !== NO_DIFFERENCE)
+      differences.push(sessionDifference,);
+  }
+  else {
+    differences.push(...compareSessionLinesWithUnorderedLines({
+      leftText: sessionLeft,
+      rightText: sessionRight,
+      unorderedLines,
+    },),);
+  }
   /**
    Names of the masks applied in this comparison.
    */

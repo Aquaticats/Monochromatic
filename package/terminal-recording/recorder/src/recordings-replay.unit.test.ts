@@ -165,6 +165,8 @@ function manifestFor({
 
  @param manifest - recordings manifest, or absent to test a missing manifest
 
+ @param unorderedLines - scenario-declared lines that may appear in any order
+
  @returns manifest path and cast paths
  */
 async function writeFixturePackage({
@@ -172,11 +174,13 @@ async function writeFixturePackage({
   packagePath,
   scenarios,
   manifest,
+  unorderedLines,
 }: {
   readonly root: string;
   readonly packagePath: string;
   readonly scenarios: readonly (readonly [string, string])[];
   readonly manifest?: ReplayManifest;
+  readonly unorderedLines?: readonly string[];
 },): Promise<{
   readonly packageDirectory: string;
   readonly castPaths: readonly string[];
@@ -225,13 +229,19 @@ async function writeFixturePackage({
       `${name}.cast`,
     );
   },);
+  /**
+   Optional scenario field carrying declared unordered lines.
+   */
+  const unorderedLineField = unorderedLines === undefined
+    ? ''
+    : `\n  unorderedLines: ${JSON.stringify(unorderedLines,)},`;
   await Promise.all(scenarios.map(async function writeScenario([name, committed,],): Promise<void> {
     await writeFile(
       join(
         readmeDirectory,
         `${name}.scenario.ts`,
       ),
-      `export default {\n  name: '${name}',\n  title: '${name}',\n  steps: [{ kind: 'waitForExit' }],\n};\n`,
+      `export default {\n  name: '${name}',\n  title: '${name}',${unorderedLineField}\n  steps: [{ kind: 'waitForExit' }],\n};\n`,
       'utf8',
     );
     await writeFile(
@@ -584,6 +594,76 @@ await describe({
               castPath,
               'utf8',
             ),).toBe(text,);
+          },
+        },),
+        it({
+          name: 'uses a scenario unorderedLines declaration to accept reordered replay lines',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-unordered-',
+              ),
+            );
+            /**
+             Declared lines allowed to swap in this fixture.
+             */
+            const declared = [
+              'first declared line',
+              'second declared line',
+            ];
+            /**
+             Committed cast text with the declared lines in one order.
+             */
+            const committed = castText('keep\nfirst declared line\nsecond declared line\nend\n',);
+            /**
+             Replayed cast text with the declared lines in the other order.
+             */
+            const replayed = castText('keep\nsecond declared line\nfirst declared line\nend\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [
+                [
+                  'ordered',
+                  committed,
+                ],
+              ],
+              manifest: manifestFor(),
+              unorderedLines: declared,
+            },);
+            /**
+             Replay report allowing the declared line reorder.
+             */
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: [
+                'package/demo/cli',
+              ],
+              recorderBundlePath: join(
+                directory.path,
+                'recorder.mjs',
+              ),
+              stagingRoot: join(
+                directory.path,
+                'staging',
+              ),
+              environment: fakeEnvironment(new Map([
+                [
+                  'ordered.cast',
+                  replayed,
+                ],
+              ],),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(report.results,).toEqual([
+              {
+                kind: 'match',
+                packagePath: 'package/demo/cli',
+                scenarioPath: 'package/demo/cli/asset/readme/ordered.scenario.ts',
+                castPath: 'package/demo/cli/asset/readme/ordered.cast',
+              },
+            ],);
           },
         },),
         it({

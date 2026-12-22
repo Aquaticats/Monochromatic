@@ -76,8 +76,10 @@ export {
 export {
   compareCasts,
   type CastComparison,
-  type CastDifference,
 } from './compare.ts';
+export type {
+  CastDifference,
+} from './comparison-difference.ts';
 export {
   environmentWithoutGithubToken,
   GITHUB_TOKEN_VARIABLE,

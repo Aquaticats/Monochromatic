@@ -24,6 +24,9 @@ import {
   requiredString,
 } from './scenario-fields.ts';
 import {
+  unorderedLinesFieldOf,
+} from './scenario-unordered-lines.ts';
+import {
   NO_SAMPLE_FILES,
   validateSampleFiles,
   validateWriteFileStep,
@@ -191,6 +194,7 @@ export type Scenario = {
   readonly endPauseMs?: number;
   readonly sampleFiles?: readonly ScenarioSampleFile[];
   readonly container?: ContainerRequirements;
+  readonly unorderedLines?: readonly string[];
   readonly steps: readonly ScenarioStep[];
 };
 
@@ -508,6 +512,7 @@ export function validateScenario(value: unknown,): Scenario {
     ...endPauseMs === ABSENT ? {} : { endPauseMs, },
     ...sampleFiles === NO_SAMPLE_FILES ? {} : { sampleFiles, },
     ...containerFieldOf(value.container,),
+    ...unorderedLinesFieldOf(value.unorderedLines,),
     steps,
   };
 }

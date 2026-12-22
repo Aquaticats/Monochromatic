@@ -459,6 +459,51 @@ await describe({
           },
         },),
         it({
+          name: 'keeps declared unordered session lines and refuses malformed or repeated ones',
+          fn: async () => {
+            const scenario = validateScenario({
+              name: 'ordered',
+              title: 'Order',
+              unorderedLines: [
+                'logger file sink: fallback',
+                'logger internal error: failed',
+              ],
+              steps: [{ kind: 'waitForExit', },],
+            },);
+            expect(scenario.unorderedLines,).toEqual([
+              'logger file sink: fallback',
+              'logger internal error: failed',
+            ],);
+            const failures: string[] = [];
+            const cases: unknown[] = [
+              'not-array',
+              [7,],
+              ['',],
+              ['line one\nline two',],
+              ['same line', 'same line',],
+            ];
+            for (const unorderedLines of cases) {
+              try {
+                validateScenario({
+                  name: 'bad',
+                  title: 'Bad',
+                  unorderedLines,
+                  steps: [{ kind: 'waitForExit', },],
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(cases.length,);
+            expect(failures[0],).toContain('must be an array',);
+            expect(failures[1],).toContain('non-empty strings',);
+            expect(failures[2],).toContain('non-empty strings',);
+            expect(failures[3],).toContain('single lines without line breaks',);
+            expect(failures[4],).toContain('repeats "same line"',);
+          },
+        },),
+        it({
           name: 'names the viewing pace defaults in milliseconds',
           fn: async () => {
             expect(DEFAULT_TYPE_CHARACTER_INTERVAL_MS,).toBeLessThan(

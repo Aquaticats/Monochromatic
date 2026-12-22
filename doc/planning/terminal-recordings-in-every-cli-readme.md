@@ -225,6 +225,15 @@ Probed on 2026-12-22.
   A container lacking one writes a report and the replay reports a `missing-requirement` result
   naming the kind and value,
   not a changed recording.
+  On the [weekly run from the wg-quicker branch](https://github.com/Aquaticats/Monochromatic/actions/runs/51032953492)
+  the container got its rights and the WireGuard module,
+  and `mistyped-name` matched;
+  `up` and `down` were reported outdated at line 2
+  because a parent process and its privileged child print the start notice,
+  two logger fallback notices and the logger append error concurrently in varying order.
+  Scenarios now declare `unorderedLines` for whole lines whose relative order has no
+  meaning to a viewer;
+  the comparison still checks their counts and every other line's order.
 - `watch-restart`:
   one restart followed a changed file,
   none followed a touched file or a write of the same bytes,

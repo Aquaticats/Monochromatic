@@ -87,6 +87,7 @@ optional `columns` and `rows` (default 100 by 30),
 optional pacing settings,
 sample files,
 optional container requirements,
+optional `unorderedLines`,
 and `steps`.
 The last step must be `waitForExit`,
 so writing stops before the program exits and the exit event is awaited
@@ -193,6 +194,47 @@ a `waitFor` step can override `readingPauseMs`,
 and a `waitForExit` step can override `endPauseMs`.
 All are non-negative integers in milliseconds,
 and unit tests inject the clock instead of waiting.
+
+### Lines that may come in any order
+
+A scenario may declare `unorderedLines`:
+the exact session line texts that may appear in any order in a replay,
+spelled after the comparison masks are applied.
+This is right only when separate writers print independent whole lines to the same terminal
+and their relative order has no meaning to the viewer,
+such as a parent process and its privileged child each reporting a logger fallback while a start notice prints.
+It is not right for lines from one sequential writer,
+for partial lines sharing one line,
+for lines whose order matters to the reader,
+or for hiding a timing or synchronization defect that changes what is shown.
+
+```ts
+// package/demo/asset/readme/demo.scenario.ts
+const scenario: Scenario = {
+  name: 'demo',
+  title: 'Concurrent writers',
+  unorderedLines: [
+    'first concurrent warning',
+    "second warning opened '<log-file>'",
+  ],
+  steps: [{ kind: 'waitForExit' }],
+};
+```
+
+The comparison checks that every declared line occurs the same number of times on both sides,
+allowing those lines in any order within each gap between all other lines.
+Undeclared lines keep their order,
+so a missing,
+new,
+repeated a different number of times,
+changed or otherwise moved line is still reported.
+A declared line matches after the declared comparison masks are applied,
+and terminal control sequences at the start of a line and a trailing carriage return are ignored,
+because they can attach to whichever concurrent writer printed first.
+An empty array declares no unordered lines,
+and a malformed,
+empty,
+repeated or multi-line entry is refused when the scenario loads.
 
 ### Container rights, packages and kernel modules
 
@@ -414,7 +456,11 @@ It then applies these declared masks to both sides:
   `PID` or `process` followed by a number.
 
 A declared change outside those masks is reported.
+`compare` takes two casts and has no scenario,
+so it compares every session line in order;
+`replay` passes the scenario's `unorderedLines` declaration to the comparison.
 The unit tests cover each mask,
+the declared line orders and still-reporting cases,
 the header timestamp,
 the rebuilt image digest,
 a changed image name,
@@ -460,7 +506,8 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs replay package/
 The `replay` command builds each selected package's program once from current source,
 replays each scenario in the throwaway recording environment,
 scans the replay cast,
-and compares it with the committed `.cast` using the declared masks.
+and compares it with the committed `.cast` using the declared masks and the
+scenario's optional `unorderedLines` declaration.
 It never writes the committed cast.
 Each scenario produces one result:
 
@@ -554,6 +601,7 @@ The unit tests cover scenario validation,
 including refused unknown container rights,
 packages and kernel modules,
 the container requirement probe and missing-requirement report,
+the declared unordered session lines and what they still report,
 the viewing pace with an injected clock,
 the pseudo-terminal driver with a prompt that never appears and an early exit,
 sample files from text and beside the scenario,
