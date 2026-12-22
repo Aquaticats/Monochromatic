@@ -1,4 +1,5 @@
-//! Command line, backend resolution and default log folder of the ZFS doctor driver.
+//! Command line,
+//! backend resolution and default log folder of the ZFS doctor driver.
 
 use crate::check_guest_doctor_constants::DEFAULT_LOG_DIRECTORY_NAME;
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
@@ -18,7 +19,8 @@ use std::path::Path;
 pub enum CheckGuestDoctorStep {
     /// Create the guest after reading the listing.
     Create,
-    /// Prepare OpenZFS, Rust and nextest inside the guest.
+    /// Prepare OpenZFS,
+    /// Rust and nextest inside the guest.
     Prepare,
     /// Push a snapshot and build inside the guest.
     Build,
@@ -26,7 +28,10 @@ pub enum CheckGuestDoctorStep {
     Arm,
     /// Destroy or keep the guest.
     Destroy,
-    /// Run create, prepare, build, arm and destroy in order.
+    /// Run create,
+    /// prepare,
+    /// build,
+    /// arm and destroy in order.
     All,
 }
 

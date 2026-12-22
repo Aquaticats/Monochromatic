@@ -10,7 +10,8 @@ pub const CLI_CHILD_BOUND: Duration = Duration::from_secs(30);
 
 /// What one CLI child run answered.
 pub struct CliOutcome {
-    /// Exit code, or minus one when a signal ended the child.
+    /// Exit code,
+    /// or minus one when a signal ended the child.
     pub status: i32,
     /// Standard output text.
     pub stdout: String,

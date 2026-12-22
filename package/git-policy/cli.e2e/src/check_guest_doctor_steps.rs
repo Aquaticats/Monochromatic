@@ -1,4 +1,7 @@
-//! The create, prepare, build, arm and destroy steps of the ZFS doctor driver.
+//! The create,
+//! prepare,
+//! build,
+//! arm and destroy steps of the ZFS doctor driver.
 
 use crate::check_guest_doctor_commands::{
     build_doctor_snapshot,

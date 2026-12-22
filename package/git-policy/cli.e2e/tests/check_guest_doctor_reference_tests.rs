@@ -71,7 +71,9 @@ fn constants_match_the_typescript_exported_values() {
     assert_eq!(markers, expected);
 }
 
-/// Check option scanning, defaults, backend resolution and step refusals.
+/// Check option scanning,
+/// defaults,
+/// backend resolution and step refusals.
 #[test]
 fn options_and_step_terms_match_typescript() {
     let cli_package: &Path = Path::new("/repo/package/git-policy/cli");

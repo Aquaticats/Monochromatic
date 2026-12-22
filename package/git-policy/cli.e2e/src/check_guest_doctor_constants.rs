@@ -1,4 +1,5 @@
-//! Constants, script text and required log lines of the ZFS doctor guest driver.
+//! Constants,
+//! script text and required log lines of the ZFS doctor guest driver.
 
 use crate::check_guest_adoption_fixture::STORE_PATH;
 use git_policy_cli_container_tests::guest_script_script_text::shell_quote;
@@ -56,7 +57,8 @@ pub const ARM_TIMEOUT_MS: i64 = 2_700_000;
 /// Milliseconds the host waits past the arm bound.
 pub const ARM_FINISH_MARGIN_MS: i64 = 120_000;
 
-/// The lines a green arm must print, one per claim.
+/// The lines a green arm must print,
+/// one per claim.
 pub const GREEN_MARKERS: [&str; 32] = [
     "DOCTOR-GUEST group-one-passes",
     "DOCTOR-GUEST group-two-passes",

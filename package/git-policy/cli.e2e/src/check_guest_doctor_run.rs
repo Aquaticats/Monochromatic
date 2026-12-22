@@ -1,4 +1,5 @@
-//! Reusable entry point, failure type and log-folder validation of the ZFS doctor driver.
+//! Reusable entry point,
+//! failure type and log-folder validation of the ZFS doctor driver.
 
 use crate::check_guest_doctor_constants::DEFAULT_GUEST_NAME;
 use crate::check_guest_doctor_context::CheckGuestDoctorRunContext;
@@ -35,12 +36,14 @@ use std::io::Write;
 use std::os::unix::fs::DirBuilderExt;
 use std::path::Path;
 
-/// The failure of one run: backend resolution or a guest step.
+/// The failure of one run:
+/// backend resolution or a guest step.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum CheckGuestDoctorFailure {
     /// Backend resolution refused the word or its absence.
     Backend(GuestBackendChoiceError),
-    /// A validation, folder or guest step refused.
+    /// A validation,
+    /// folder or guest step refused.
     Guest(GuestScriptRefusal),
 }
 

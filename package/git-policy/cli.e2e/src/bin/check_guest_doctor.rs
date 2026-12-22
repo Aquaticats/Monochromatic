@@ -12,7 +12,8 @@ use std::process::ExitCode;
 const PARSER_PROGRAM_NAME: &str = "check_guest_doctor";
 const ARGUMENT_SENTINEL: &str = "check-guest-doctor-first-word";
 
-/// Raw words after the executable name, captured through clap.
+/// Raw words after the executable name,
+/// captured through clap.
 #[derive(Debug, Parser)]
 #[command(
     name = "check-guest-doctor",
@@ -20,7 +21,8 @@ const ARGUMENT_SENTINEL: &str = "check-guest-doctor-first-word";
     disable_version_flag = true
 )]
 struct CheckGuestDoctorWords {
-    /// Every word after the executable name, in order.
+    /// Every word after the executable name,
+    /// in order.
     #[arg(trailing_var_arg = true, allow_hyphen_values = true, value_name = "WORDS")]
     words: Vec<String>,
 }

@@ -1,4 +1,5 @@
-//! Readers for stand-in calls, log entries and directory trees of one case.
+//! Readers for stand-in calls,
+//! log entries and directory trees of one case.
 
 use super::object_of;
 use serde_json::Value;
@@ -27,7 +28,9 @@ pub fn read_calls(case_directory: &Path) -> Value {
     return Value::Array(calls);
 }
 
-/// Describe one path as existence, directory flag, mode and content.
+/// Describe one path as existence,
+/// directory flag,
+/// mode and content.
 pub fn file_record(
     full_path: &Path,
     display_path: &str,
@@ -59,7 +62,8 @@ pub fn file_record(
     ]);
 }
 
-/// List entries below a log folder, excluding snapshot children.
+/// List entries below a log folder,
+/// excluding snapshot children.
 pub fn list_log_entries(log_root: &Path) -> Value {
     if !log_root.exists() {
         return Value::Array(Vec::new());

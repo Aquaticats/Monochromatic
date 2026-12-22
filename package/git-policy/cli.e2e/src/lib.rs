@@ -3255,9 +3255,11 @@ pub mod check_guest_adoption_unmount_arm;
 pub mod check_guest_adoption_driver;
 
 /// What:
-///  Fixed constants, guest scripts and required log lines of the ZFS doctor driver.
+///  Fixed constants,
+///  guest scripts and required log lines of the ZFS doctor driver.
 /// Why:
-///  The driver, its binary and the reference tests share one copy of every word.
+///  The driver,
+///  its binary and the reference tests share one copy of every word.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3266,7 +3268,8 @@ pub mod check_guest_adoption_driver;
 pub mod check_guest_doctor_constants;
 
 /// What:
-///  Command line options, step words and backend resolution of the ZFS doctor driver.
+///  Command line options,
+///  step words and backend resolution of the ZFS doctor driver.
 /// Why:
 ///  The driver keeps the shared first-occurrence flag scan and backend rules.
 ///
@@ -3312,7 +3315,8 @@ pub mod check_guest_doctor_stdout;
 /// What:
 ///  Concrete bindings of the ZFS doctor driver over the shared guest operations.
 /// Why:
-///  Snapshot push, recipe steps and detached scripts use shared infrastructure.
+///  Snapshot push,
+///  recipe steps and detached scripts use shared infrastructure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3321,9 +3325,13 @@ pub mod check_guest_doctor_stdout;
 pub mod check_guest_doctor_commands;
 
 /// What:
-///  The create, prepare, build, arm and destroy steps of the ZFS doctor driver.
+///  The create,
+///  prepare,
+///  build,
+///  arm and destroy steps of the ZFS doctor driver.
 /// Why:
-///  Each step preserves the TypeScript command order, logs and refusals.
+///  Each step preserves the TypeScript command order,
+///  logs and refusals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -3332,7 +3340,8 @@ pub mod check_guest_doctor_commands;
 pub mod check_guest_doctor_steps;
 
 /// What:
-///  Whole-run lifecycle, reporter and all step of the ZFS doctor driver.
+///  Whole-run lifecycle,
+///  reporter and all step of the ZFS doctor driver.
 /// Why:
 ///  The shared lifecycle destroys the guest after refusals and keeps it on request.
 ///
@@ -3343,7 +3352,8 @@ pub mod check_guest_doctor_steps;
 pub mod check_guest_doctor_lifecycle;
 
 /// What:
-///  Reusable entry point, failure type and validation of the ZFS doctor driver.
+///  Reusable entry point,
+///  failure type and validation of the ZFS doctor driver.
 /// Why:
 ///  The binary and reference tests share one argv-to-output path.
 ///

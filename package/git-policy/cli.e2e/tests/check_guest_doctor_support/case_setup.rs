@@ -1,4 +1,5 @@
-//! Disposable case directories, native stand-in links and tiny snapshot package root.
+//! Disposable case directories,
+//! native stand-in links and tiny snapshot package root.
 
 use super::{
     SAMPLE_LIBRARY,
@@ -58,7 +59,9 @@ pub fn write_stand_in_config(
         .expect("the stand-in config is written");
 }
 
-/// Prepare the home, runtime, temporary and bin folders of one case.
+/// Prepare the home,
+/// runtime,
+/// temporary and bin folders of one case.
 pub fn prepare_case_directories(case_directory: &Path) {
     fs::create_dir_all(case_directory.join("home")).expect("the case home exists");
     make_owner_only_directory(case_directory.join("runtime").as_path());

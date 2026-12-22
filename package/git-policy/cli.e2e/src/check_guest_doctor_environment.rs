@@ -56,7 +56,8 @@ impl CheckGuestDoctorEnvironment {
         );
     }
 
-    /// Build the script words for one guest, reading its provider record now.
+    /// Build the script words for one guest,
+    /// reading its provider record now.
     pub fn backend_words_for(
         &self,
         backend: &GuestBackend,

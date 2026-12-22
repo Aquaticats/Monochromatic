@@ -129,7 +129,8 @@ fn cli_create_with_check_home_gives_children_check_home_and_keeps_account_home_e
     }));
 }
 
-/// Check legacy option scanning, defaults and unknown-step ordering through the CLI.
+/// Check legacy option scanning,
+/// defaults and unknown-step ordering through the CLI.
 #[test]
 fn cli_preserves_legacy_word_scan_defaults_and_unknown_step_ordering() {
     let document: Value = support::corpus();
@@ -163,7 +164,8 @@ fn cli_preserves_legacy_word_scan_defaults_and_unknown_step_ordering() {
     assert_eq!(missing_backend["logDirectory"]["exists"].as_bool(), Some(false));
 }
 
-/// Check arm success output, marker rejections and the skip-line rejection.
+/// Check arm success output,
+/// marker rejections and the skip-line rejection.
 #[test]
 fn cli_arm_prints_the_claim_count_and_refuses_missing_markers_or_skip() {
     let document: Value = support::corpus();

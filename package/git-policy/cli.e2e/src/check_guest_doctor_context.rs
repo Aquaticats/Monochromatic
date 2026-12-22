@@ -4,7 +4,8 @@ use crate::check_guest_doctor_environment::CheckGuestDoctorEnvironment;
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
 use std::path::Path;
 
-/// The selected backend, package root and host environment of one run.
+/// The selected backend,
+/// package root and host environment of one run.
 #[derive(Clone, Copy)]
 pub struct CheckGuestDoctorRunContext<'context> {
     /// The backend selected from the command line or environment.

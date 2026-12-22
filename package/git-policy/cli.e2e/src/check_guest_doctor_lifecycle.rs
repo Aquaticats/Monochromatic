@@ -1,4 +1,5 @@
-//! Whole-run lifecycle, reporter and all step of the ZFS doctor driver.
+//! Whole-run lifecycle,
+//! reporter and all step of the ZFS doctor driver.
 
 use crate::check_guest_doctor_constants::LIFECYCLE_LABEL;
 use crate::check_guest_doctor_context::CheckGuestDoctorRunContext;
@@ -91,7 +92,8 @@ impl<'stdout, 'writer, 'error, Writer: Write, ErrorWriter: Write> GuestRunReport
     }
 }
 
-/// The four lifecycle steps bound to one runner, context and stdout.
+/// The four lifecycle steps bound to one runner,
+/// context and stdout.
 struct CheckGuestDoctorLifecycle<
     'runner,
     'context,
