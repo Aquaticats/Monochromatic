@@ -137,6 +137,14 @@ pub mod planted_evidence_obligation_validation;
 /// ```
 pub mod planted_evidence_ensure;
 
+/// Bytewise identity of the host-side code that runs and judges planted controls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { plantedHarnessDigest } from './native-planted-controls-harness.ts';
+/// ```
+pub mod planted_proof_identity;
+
 /// What:
 ///  The native wrapper's mutation option defaults over the shared parsers.
 /// Why:
