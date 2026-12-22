@@ -16,14 +16,17 @@ import {
 import {
   attemptTokensInSubject,
   isKeptReferenceName,
-  judgeKeptReferences,
   KEPT_REFERENCE_NAMESPACE,
+  KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH,
   KEPT_REFERENCE_RESCUE_SUFFIX,
   type KeptReferenceRead,
-  PHASE_KILL_SCENARIOS,
+  parsePrunedKeptReferences,
+  PRUNED_KEPT_REFERENCE_LOG_NAME,
   SCRATCH_REFERENCE_NAMESPACE,
   subjectCarriesOneOfAttemptTokens,
-} from './scenario-phase-kill-fixture.ts';
+} from './scenario-kept-reference-fixture.ts';
+import { judgeKeptReferences, } from './scenario-kept-reference-judge-fixture.ts';
+import { PHASE_KILL_SCENARIOS, } from './scenario-phase-kill-fixture.ts';
 
 //region Constants
 
@@ -65,6 +68,22 @@ const KEPT_NAMES_SOURCE = resolve(
 const FAULT_POINTS_SOURCE = resolve(
   THE_CRATE_FOLDER,
   'src/what_the_wrapper_and_the_commit_helper_say_to_each_other/how_a_control_ends_or_holds_the_background_commit_helper/service_fault.rs',
+);
+
+/**
+ Rust source that declares the pruned kept reference log name.
+ */
+const PRUNED_LOG_SOURCE = resolve(
+  THE_CRATE_FOLDER,
+  'src/a_hidden_copy_of_git_data_for_preparing_commits/the_references_kept_for_unlanded_commits/kept_reference_log.rs',
+);
+
+/**
+ Rust source that declares the pruning reason word.
+ */
+const PRUNE_ANSWERS_SOURCE = resolve(
+  THE_CRATE_FOLDER,
+  'src/a_hidden_copy_of_git_data_for_preparing_commits/the_references_kept_for_unlanded_commits/kept_reference_pass_answers.rs',
 );
 
 /**
@@ -313,6 +332,36 @@ function readableKept({
   };
 }
 
+/**
+ The pruned log line that records one kept reference removed once a branch reached it.
+
+ @param fields - reference name and commit
+
+ @returns the pruned record
+
+ @example
+ ```ts
+ reachedPrune({ reference: 'refs/cli-git/kept/7', commit: '1'.repeat(40) });
+ ```
+ */
+function reachedPrune({
+  reference = 'refs/cli-git/kept/7',
+  commit = '1'.repeat(40,),
+}: Readonly<{
+  reference?: string;
+  commit?: string;
+}> = {},): Readonly<{
+  reference: string;
+  commit: string;
+  why: string;
+}> {
+  return {
+    reference,
+    commit,
+    why: KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH,
+  };
+}
+
 //endregion Source readers
 
 await describe({
@@ -384,21 +433,29 @@ await describe({
       name: judgeKeptReferences.name,
       children: [
         it({
-          name: 'a kept commit seen after recovery carries one agent token and goes once the branch reaches it',
+          name: 'a kept commit seen after recovery carries one agent token and is allowed to stay or be pruned once the branch reaches it',
           fn: async () => {
-            const expectations = judgeKeptReferences({
+            const stillKept = judgeKeptReferences({
+              beforeTheBranchMoved: true,
+              duringRecovery: [readableKept({},),],
+              final: [readableKept({},),],
+              tokens: AGENT_TOKENS,
+            },);
+            expect(holdsOf(stillKept, 'the-unlanded-commit-is-kept',),).toBe(true,);
+            expect(holdsOf(stillKept, 'the-kept-commit-carries-an-agents-token',),).toBe(true,);
+            const pruned = judgeKeptReferences({
               beforeTheBranchMoved: true,
               duringRecovery: [readableKept({},),],
               final: [],
+              pruned: [reachedPrune({},),],
               tokens: AGENT_TOKENS,
             },);
-            expect(holdsOf(expectations, 'the-unlanded-commit-is-kept',),).toBe(true,);
-            expect(holdsOf(expectations, 'the-kept-commit-carries-an-agents-token',),).toBe(true,);
-            expect(holdsOf(expectations, 'the-kept-reference-is-gone-once-the-branch-reaches-it',),).toBe(true,);
+            expect(holdsOf(pruned, 'the-unlanded-commit-is-kept',),).toBe(true,);
+            expect(holdsOf(pruned, 'the-kept-commit-carries-an-agents-token',),).toBe(true,);
           },
         },),
         it({
-          name: 'rejects absence after recovery and a kept reference left at the end',
+          name: 'rejects absence after recovery, a commit lost after recovery, and a wrong pruning reason',
           fn: async () => {
             const absent = judgeKeptReferences({
               beforeTheBranchMoved: true,
@@ -408,14 +465,24 @@ await describe({
             },);
             expect(holdsOf(absent, 'the-unlanded-commit-is-kept',),).toBe(false,);
             expect(holdsOf(absent, 'the-kept-commit-carries-an-agents-token',),).toBe(false,);
-            expect(holdsOf(absent, 'the-kept-reference-is-gone-once-the-branch-reaches-it',),).toBe(true,);
-            const left = judgeKeptReferences({
+            const lost = judgeKeptReferences({
               beforeTheBranchMoved: true,
               duringRecovery: [readableKept({},),],
-              final: [readableKept({},),],
+              final: [],
               tokens: AGENT_TOKENS,
             },);
-            expect(holdsOf(left, 'the-kept-reference-is-gone-once-the-branch-reaches-it',),).toBe(false,);
+            expect(holdsOf(lost, 'the-unlanded-commit-is-kept',),).toBe(false,);
+            const wrongWhy = judgeKeptReferences({
+              beforeTheBranchMoved: true,
+              duringRecovery: [readableKept({},),],
+              final: [],
+              pruned: [{
+                ...reachedPrune({},),
+                why: 'too-old',
+              },],
+              tokens: AGENT_TOKENS,
+            },);
+            expect(holdsOf(wrongWhy, 'the-unlanded-commit-is-kept',),).toBe(false,);
           },
         },),
         it({
@@ -427,7 +494,6 @@ await describe({
               'e2e victim [E2E-TOKEN-victim] [E2E-TOKEN-other]',
               'e2e seed',
             ]) {
-              // oxlint-disable-next-line no-await-in-loop -- Each planted subject is judged in turn.
               const expectations = judgeKeptReferences({
                 beforeTheBranchMoved: true,
                 duringRecovery: [readableKept({ subject, },),],
@@ -523,6 +589,39 @@ await describe({
           },
         },),
         it({
+          name: 'reads the pruned log JSON lines and refuses a line that lacks the fields the check reads',
+          fn: async () => {
+            expect(parsePrunedKeptReferences(`${JSON.stringify(reachedPrune({},),)}\n`,),)
+              .toEqual([reachedPrune({},),],);
+            expect(parsePrunedKeptReferences('',),).toEqual([],);
+            expect(() => parsePrunedKeptReferences('{"reference":"refs/cli-git/kept/7"}\n',),)
+              .toThrow('lacks reference',);
+            expect(() => parsePrunedKeptReferences('not json\n',),).toThrow('JSON',);
+          },
+        },),
+        it({
+          name: 'reads every kept namespace declaration and pruning constant from the Rust source and rejects a change',
+          fn: async () => {
+            const prunedLog = await sourceOf(PRUNED_LOG_SOURCE,);
+            expect(declaredString({
+              source: prunedLog,
+              declaration: 'pub const PRUNED_KEPT_REFERENCE_LOG: &str =',
+            },),).toBe(PRUNED_KEPT_REFERENCE_LOG_NAME,);
+            expect(declaredString({
+              source: prunedLog.replaceAll(
+                '"monochromatic-git-policy-cli-kept-references.jsonl"',
+                '"other.jsonl"',
+              ),
+              declaration: 'pub const PRUNED_KEPT_REFERENCE_LOG: &str =',
+            },),).not.toBe(PRUNED_KEPT_REFERENCE_LOG_NAME,);
+            const answers = await sourceOf(PRUNE_ANSWERS_SOURCE,);
+            expect(declaredString({
+              source: answers,
+              declaration: 'WhyPruned::ReachedABranch => return',
+            },),).toBe(KEPT_REFERENCE_PRUNED_WHY_REACHED_BRANCH,);
+          },
+        },),
+        it({
           name: 'holds the phase-kill fault points to the Rust list and rejects a changed point',
           fn: async () => {
             const source = await sourceOf(FAULT_POINTS_SOURCE,);
@@ -532,10 +631,11 @@ await describe({
             },),).toEqual(EXPECTED_FAULT_POINTS.map(function scenarioName(point,) {
               return `sigkill-service-${point}`;
             },),);
-            expect(faultPointsOfRust(source.replace(
+            const changed = source.replace(
               '"after-intent"',
               '"after-other"',
-            ),),).not.toEqual(EXPECTED_FAULT_POINTS,);
+            );
+            expect(faultPointsOfRust(changed,),).not.toEqual(EXPECTED_FAULT_POINTS,);
           },
         },),
       ],
