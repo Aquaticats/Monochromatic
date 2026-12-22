@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "source": "fixture",
+  "commitCount": 1,
+  "pathCount": 1,
+  "commits": [
+    {
+      "changes": [
+        {
+          "kind": "add",
+          "path": 0,
+          "mode": "gitlink",
+          "size": 0,
+          "binary": false,
+          "added": 0,
+          "deleted": 0
+        }
+      ]
+    }
+  ]
+}

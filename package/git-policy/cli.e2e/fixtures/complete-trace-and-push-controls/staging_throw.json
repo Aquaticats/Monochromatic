@@ -1,0 +1,13 @@
+{
+  "name": "releases the next staging turn when a staging command throws",
+  "order": [
+    "first",
+    "second"
+  ],
+  "caught": {
+    "name": "Error",
+    "message": "planted staging failure"
+  },
+  "failedRejected": true,
+  "secondResolved": true
+}
