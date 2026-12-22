@@ -57,7 +57,7 @@ impl Workload {
         return match name {
             "baseline-explicit-commit" | "baseline-index-commit" | "baseline-trace-sequential"
             | "concurrent-disjoint-paths" | "concurrent-trace-replay" => Ok(Self::Standard),
-            name if editor::SCENARIO_NAMES.contains(&name) => Ok(Self::Editor),
+            _ if editor::SCENARIO_NAMES.contains(&name) => Ok(Self::Editor),
             "baseline-amend" | "baseline-lint-staged" | "amend-during-commits"
             | "branch-switch-during-commit" => Ok(Self::Amend),
             "foreign-index-lock-unproven" | "hooks-config-concurrent" | "ssh-signing-concurrent"
