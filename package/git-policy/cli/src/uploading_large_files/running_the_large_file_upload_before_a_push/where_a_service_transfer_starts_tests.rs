@@ -120,6 +120,10 @@ fn the_transfer_never_needs_the_deleted_git_directory_or_linked_checkout() {
 #[test]
 fn relative_transfer_programs_and_configuration_files_require_the_checkout() {
     for entry in [
+        "gpg.program\n./tools/relative-signer",
+        "gpg.ssh.program\n./tools/relative-ssh-signer",
+        "user.signingkey\n./keys/local",
+        "includeif.onbranch:other.path\n/registry/other",
         "core.sshcommand\n./tools/ssh-wrapper",
         "core.sshcommand\nssh -i ./identity",
         "core.askpass\n./tool",

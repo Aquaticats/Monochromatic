@@ -1299,20 +1299,16 @@ fn a_service_push_keeps_a_relative_address_relative_to_its_worktree() {
     push_using_worktree_configuration("relative-linked-push-url", true);
 }
 
-/// Hold the upload that must precede the Git push,
-/// remove the checkout,
-/// and require the same remote to receive the original object after the gate opens.
-#[test]
-fn the_service_push_survives_removal_while_the_lfs_upload_is_still_held() {
-    let setup = setup("remove-during-lfs");
+/// The same service and the same upload gate for both changes to a checkout.
+fn hold_the_linked_upload(setup: &Setup) -> (PathBuf, PathBuf, PathBuf, PathBuf) {
     git(
         &setup.fixture,
         &setup.repo,
         &["config", "lfs.url", "http://127.0.0.1:9/never-contacted"],
     );
     super::support::decline_in_process_lfs_scan(&setup.fixture, &setup.repo);
-    let linked = linked_worktree(&setup, "feature");
-    let own = linked_git_dir(&setup, &linked);
+    let linked = linked_worktree(setup, "feature");
+    let own = linked_git_dir(setup, &linked);
     setup.service.serve(&setup.fixture, &own);
 
     // Use the same bounded local gate as the pre-receive test.
@@ -1331,6 +1327,16 @@ fn the_service_push_survives_removal_while_the_lfs_upload_is_still_held() {
     std::fs::create_dir_all(&programs).expect("helper folder");
     std::fs::hard_link(helper.join("hooks/pre-receive"), programs.join("git-lfs"))
         .expect("the gate is the LFS helper");
+    return (linked, own, gate, started);
+}
+
+/// Hold the upload that must precede the Git push,
+/// remove the checkout,
+/// and require the same remote to receive the original object after the gate opens.
+#[test]
+fn the_service_push_survives_removal_while_the_lfs_upload_is_still_held() {
+    let setup = setup("remove-during-lfs");
+    let (linked, own, gate, started) = hold_the_linked_upload(&setup);
     let commit = commit_through_service_in(&setup, &linked, "second\n");
     wait_until("the LFS upload started", &|| return started.exists());
     let removed = run_wrapped(
@@ -1380,5 +1386,36 @@ fn an_absolute_remote_can_need_the_checkout_for_its_receive_program() {
     );
     assert_eq!(result.code, Some(0), "the configured receiver must be found");
     assert_eq!(String::from_utf8_lossy(&result.stdout).trim(), commit);
+    remove_settled(&setup.fixture);
+}
+
+/// A live switch in the main checkout must not retarget a transfer chosen for the linked checkout.
+/// The conditional include starts inactive in both checkouts.
+#[test]
+fn a_branch_switch_in_the_main_tree_cannot_redirect_a_linked_transfer() {
+    let setup = setup("main-switch-during-upload");
+    let alternate = setup.fixture.root.join("alternate.git");
+    git(&setup.fixture, &setup.fixture.root, &["init", "--bare", "--quiet", "alternate.git"]);
+    let include = setup.fixture.root.join("other-settings");
+    git(
+        &setup.fixture,
+        &setup.repo,
+        &["config", "--file", include.to_str().expect("UTF-8"), "remote.origin.pushurl", alternate.to_str().expect("UTF-8")],
+    );
+    git(
+        &setup.fixture,
+        &setup.repo,
+        &["config", "includeIf.onbranch:other.path", include.to_str().expect("UTF-8")],
+    );
+    let (linked, own, gate, started) = hold_the_linked_upload(&setup);
+    let commit = commit_through_service_in(&setup, &linked, "branch switch\n");
+    wait_until("LFS is holding the push before Git starts", &|| return started.exists());
+    git(&setup.fixture, &setup.repo, &["switch", "--quiet", "--create", "other"]);
+    std::fs::remove_file(&gate).expect("release the held upload");
+    wait_until_settled_in(&own, "refs/heads/feature", &commit);
+    let wrong = run_direct(&setup.fixture, &alternate, &["show-ref", "--quiet", "--verify", "refs/heads/feature"]);
+    assert_eq!(wrong.code, Some(1), "the main branch's other destination got a linked push");
+    let delivered = git(&setup.fixture, &setup.remote, &["rev-parse", "refs/heads/feature"]);
+    assert_eq!(String::from_utf8_lossy(&delivered.stdout).trim(), commit);
     remove_settled(&setup.fixture);
 }
