@@ -17,7 +17,11 @@ export {
   stripBetweenDelims,
   stripLinesStartingWith,
 } from './delimiters.ts';
-export { messageContentText, } from './message-content-text.ts';
+export {
+  isTextBlock,
+  messageContentText,
+  type TextBlockLike,
+} from './message-content-text.ts';
 export { splitWhitespace, } from './splitting.ts';
 export {
   containsAnyOfWordBounded,

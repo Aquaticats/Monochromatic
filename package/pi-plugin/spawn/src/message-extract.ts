@@ -9,20 +9,6 @@ import { messageContentText, } from '@monochromatic-dev/agent-harness-shared-tex
 //region Types
 
 /**
- Minimal text block shape used by Pi assistant messages.
- */
-type TextBlockLike = {
-  /**
-   Content block discriminator.
-   */
-  readonly type: 'text';
-  /**
-   Text emitted by assistant.
-   */
-  readonly text: string;
-};
-
-/**
  Minimal assistant message shape needed by spawn-pi.
  */
 type AssistantMessageLike = {
@@ -39,27 +25,6 @@ type AssistantMessageLike = {
 //endregion Types
 
 //region Type guards
-
-/**
- Detects text content blocks in unknown Pi message content.
- 
- @param value - content block candidate.
- 
- @returns whether value is text block.
- 
- @example
- ```typescript
- isTextBlock({ type: 'text', text: 'done' });
- ```
- */
-function isTextBlock(value: unknown,): value is TextBlockLike {
-  if ((value === null) || ((typeof value) !== 'object'))
-    return false;
-  return ('type' in value)
-    && (value.type === 'text')
-    && ('text' in value)
-    && ((typeof value.text) === 'string');
-}
 
 /**
  Detects assistant messages in unknown Pi message arrays.
@@ -140,10 +105,10 @@ export {
   assistantContentText,
   extractLastAssistantText,
   isAssistantMessage,
-  isTextBlock,
 };
 
 export type {
   AssistantMessageLike,
-  TextBlockLike,
 };
+
+export { isTextBlock, type TextBlockLike, } from '@monochromatic-dev/agent-harness-shared-text-scan/ts';

@@ -9,7 +9,7 @@
 /**
  Minimal text block shape accepted from unknown message content.
  */
-type TextBlockLike = {
+export type TextBlockLike = {
   /**
    Content block discriminator.
    */
@@ -36,7 +36,7 @@ type TextBlockLike = {
  isTextBlock({ type: 'text', text: 'done' }); // true
  ```
  */
-function isTextBlock(value: unknown,): value is TextBlockLike {
+export function isTextBlock(value: unknown,): value is TextBlockLike {
   if ((value === null) || ((typeof value) !== 'object'))
     return false;
   return ('type' in value)
@@ -72,7 +72,7 @@ function isTextBlock(value: unknown,): value is TextBlockLike {
  }); // 'first\nsecond'
  ```
  */
-function messageContentText(
+export function messageContentText(
   {
     content,
     emptyText,
@@ -102,5 +102,3 @@ function messageContentText(
 }
 
 //endregion Extraction
-
-export { messageContentText, };
