@@ -1,0 +1,2 @@
+#!/bin/sh
+printf 'mode=%s config=%s home=%s\n' "$EXAMPLE_MODE" "$EXAMPLE_CONFIG" "$EXAMPLE_HOME"

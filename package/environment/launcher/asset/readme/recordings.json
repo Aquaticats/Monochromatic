@@ -1,0 +1,18 @@
+{
+  "command": "launcher",
+  "entry": "dist/readme/launcher.mjs",
+  "build": [
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/environment/launcher/src/bin/launcher.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/environment/launcher/dist/readme/launcher.mjs"
+      ]
+    }
+  ]
+}
