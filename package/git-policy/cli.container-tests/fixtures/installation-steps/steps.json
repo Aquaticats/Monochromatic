@@ -1,0 +1,863 @@
+{
+  "about": "The install steps, summary lines, timing report, journal timestamp and step names, captured from the live TypeScript.",
+  "captureRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "sources": [
+    "package/git-policy/cli/bin/native-install-steps.ts",
+    "package/git-policy/cli/bin/native-install-steps-the-release-version.ts",
+    "package/git-policy/cli/bin/native-install-global-lock.ts",
+    "package/git-policy/cli/bin/native-gate-error.ts"
+  ],
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "keeps matching lines and drops noise",
+      "operation": "summary-lines-of",
+      "input": {
+        "output": "resolving cargo:monochromatic-git-policy-cli\nmoved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.10\nwrote chromapm.lock.json\nfetching layer 0\nfetching layer 1\nfetching layer 2\nfetching layer 3\nfetching layer 4\nfetching layer 5\nfetching layer 6\nfetching layer 7\nfetching layer 8\nfetching layer 9\nfetching layer 10\nfetching layer 11\nfetching layer 12\nfetching layer 13\nfetching layer 14\nfetching layer 15\nfetching layer 16\nfetching layer 17\nfetching layer 18\nfetching layer 19\nfetching layer 20\nfetching layer 21\nfetching layer 22\nfetching layer 23\nfetching layer 24\nfetching layer 25\nfetching layer 26\nfetching layer 27\nfetching layer 28\nfetching layer 29\nfetching layer 30\nfetching layer 31\nfetching layer 32\nfetching layer 33\nfetching layer 34\nfetching layer 35\nfetching layer 36\nfetching layer 37\nfetching layer 38\nfetching layer 39\nfetching layer 40\nfetching layer 41\nfetching layer 42\nfetching layer 43\nfetching layer 44\nfetching layer 45\nfetching layer 46\nfetching layer 47\nfetching layer 48\nfetching layer 49\nfetching layer 50\nfetching layer 51\nfetching layer 52\nfetching layer 53\nfetching layer 54\nfetching layer 55\nfetching layer 56\nfetching layer 57\nfetching layer 58\nfetching layer 59",
+        "markers": [
+          "moved",
+          "wrote"
+        ]
+      },
+      "expected": {
+        "value": [
+          "moved cargo:monochromatic-git-policy-cli 0.6.1-alpha.9 -> 0.6.1-alpha.10",
+          "wrote chromapm.lock.json"
+        ]
+      }
+    },
+    {
+      "name": "cuts sixty matching lines to forty",
+      "operation": "summary-lines-of",
+      "input": {
+        "output": "moved tool 0\nmoved tool 1\nmoved tool 2\nmoved tool 3\nmoved tool 4\nmoved tool 5\nmoved tool 6\nmoved tool 7\nmoved tool 8\nmoved tool 9\nmoved tool 10\nmoved tool 11\nmoved tool 12\nmoved tool 13\nmoved tool 14\nmoved tool 15\nmoved tool 16\nmoved tool 17\nmoved tool 18\nmoved tool 19\nmoved tool 20\nmoved tool 21\nmoved tool 22\nmoved tool 23\nmoved tool 24\nmoved tool 25\nmoved tool 26\nmoved tool 27\nmoved tool 28\nmoved tool 29\nmoved tool 30\nmoved tool 31\nmoved tool 32\nmoved tool 33\nmoved tool 34\nmoved tool 35\nmoved tool 36\nmoved tool 37\nmoved tool 38\nmoved tool 39\nmoved tool 40\nmoved tool 41\nmoved tool 42\nmoved tool 43\nmoved tool 44\nmoved tool 45\nmoved tool 46\nmoved tool 47\nmoved tool 48\nmoved tool 49\nmoved tool 50\nmoved tool 51\nmoved tool 52\nmoved tool 53\nmoved tool 54\nmoved tool 55\nmoved tool 56\nmoved tool 57\nmoved tool 58\nmoved tool 59",
+        "markers": [
+          "moved"
+        ]
+      },
+      "expected": {
+        "value": [
+          "moved tool 0",
+          "moved tool 1",
+          "moved tool 2",
+          "moved tool 3",
+          "moved tool 4",
+          "moved tool 5",
+          "moved tool 6",
+          "moved tool 7",
+          "moved tool 8",
+          "moved tool 9",
+          "moved tool 10",
+          "moved tool 11",
+          "moved tool 12",
+          "moved tool 13",
+          "moved tool 14",
+          "moved tool 15",
+          "moved tool 16",
+          "moved tool 17",
+          "moved tool 18",
+          "moved tool 19",
+          "moved tool 20",
+          "moved tool 21",
+          "moved tool 22",
+          "moved tool 23",
+          "moved tool 24",
+          "moved tool 25",
+          "moved tool 26",
+          "moved tool 27",
+          "moved tool 28",
+          "moved tool 29",
+          "moved tool 30",
+          "moved tool 31",
+          "moved tool 32",
+          "moved tool 33",
+          "moved tool 34",
+          "moved tool 35",
+          "moved tool 36",
+          "moved tool 37",
+          "moved tool 38",
+          "moved tool 39"
+        ]
+      }
+    },
+    {
+      "name": "empty output with a marker",
+      "operation": "summary-lines-of",
+      "input": {
+        "output": "",
+        "markers": [
+          "moved"
+        ]
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "name": "no markers keeps nothing",
+      "operation": "summary-lines-of",
+      "input": {
+        "output": "moved tool 1\nwrote tool 2",
+        "markers": []
+      },
+      "expected": {
+        "value": []
+      }
+    },
+    {
+      "name": "matches a marker inside a line",
+      "operation": "summary-lines-of",
+      "input": {
+        "output": "prefix moved suffix\nother",
+        "markers": [
+          "moved"
+        ]
+      },
+      "expected": {
+        "value": [
+          "prefix moved suffix"
+        ]
+      }
+    },
+    {
+      "name": "trailing newline is not a matching line",
+      "operation": "summary-lines-of",
+      "input": {
+        "output": "moved tool\n",
+        "markers": [
+          "moved"
+        ]
+      },
+      "expected": {
+        "value": [
+          "moved tool"
+        ]
+      }
+    },
+    {
+      "name": "empty marker matches the trailing empty line",
+      "operation": "summary-lines-of",
+      "input": {
+        "output": "moved tool\n",
+        "markers": [
+          ""
+        ]
+      },
+      "expected": {
+        "value": [
+          "moved tool",
+          ""
+        ]
+      }
+    },
+    {
+      "name": "carriage returns stay in the line",
+      "operation": "summary-lines-of",
+      "input": {
+        "output": "moved 1\r\nwrote 2",
+        "markers": [
+          "moved",
+          "wrote"
+        ]
+      },
+      "expected": {
+        "value": [
+          "moved 1\r",
+          "wrote 2"
+        ]
+      }
+    },
+    {
+      "name": "duplicate markers keep a line once",
+      "operation": "summary-lines-of",
+      "input": {
+        "output": "moved tool",
+        "markers": [
+          "moved",
+          "moved"
+        ]
+      },
+      "expected": {
+        "value": [
+          "moved tool"
+        ]
+      }
+    },
+    {
+      "name": "only the first forty lines in output order",
+      "operation": "summary-lines-of",
+      "input": {
+        "output": "m45\nm44\nm43\nm42\nm41\nm40\nm39\nm38\nm37\nm36\nm35\nm34\nm33\nm32\nm31\nm30\nm29\nm28\nm27\nm26\nm25\nm24\nm23\nm22\nm21\nm20\nm19\nm18\nm17\nm16\nm15\nm14\nm13\nm12\nm11\nm10\nm9\nm8\nm7\nm6\nm5\nm4\nm3\nm2\nm1",
+        "markers": [
+          "m"
+        ]
+      },
+      "expected": {
+        "value": [
+          "m45",
+          "m44",
+          "m43",
+          "m42",
+          "m41",
+          "m40",
+          "m39",
+          "m38",
+          "m37",
+          "m36",
+          "m35",
+          "m34",
+          "m33",
+          "m32",
+          "m31",
+          "m30",
+          "m29",
+          "m28",
+          "m27",
+          "m26",
+          "m25",
+          "m24",
+          "m23",
+          "m22",
+          "m21",
+          "m20",
+          "m19",
+          "m18",
+          "m17",
+          "m16",
+          "m15",
+          "m14",
+          "m13",
+          "m12",
+          "m11",
+          "m10",
+          "m9",
+          "m8",
+          "m7",
+          "m6"
+        ]
+      }
+    },
+    {
+      "name": "empty text",
+      "operation": "newest-timing-line",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "value": {
+          "line": "",
+          "count": 0
+        }
+      }
+    },
+    {
+      "name": "only newlines",
+      "operation": "newest-timing-line",
+      "input": {
+        "text": "\n\n"
+      },
+      "expected": {
+        "value": {
+          "line": "",
+          "count": 0
+        }
+      }
+    },
+    {
+      "name": "two lines and trailing newline",
+      "operation": "newest-timing-line",
+      "input": {
+        "text": "{\"a\":1}\n{\"b\":2}\n"
+      },
+      "expected": {
+        "value": {
+          "line": "{\"b\":2}",
+          "count": 2
+        }
+      }
+    },
+    {
+      "name": "only whitespace",
+      "operation": "newest-timing-line",
+      "input": {
+        "text": "  \n\t\n"
+      },
+      "expected": {
+        "value": {
+          "line": "",
+          "count": 0
+        }
+      }
+    },
+    {
+      "name": "carriage returns kept in the newest line",
+      "operation": "newest-timing-line",
+      "input": {
+        "text": "{\"a\":1}\r\n{\"b\":2}\r\n"
+      },
+      "expected": {
+        "value": {
+          "line": "{\"b\":2}\r",
+          "count": 2
+        }
+      }
+    },
+    {
+      "name": "surrounding spaces kept in the newest line",
+      "operation": "newest-timing-line",
+      "input": {
+        "text": "  {\"a\":1}  \n"
+      },
+      "expected": {
+        "value": {
+          "line": "  {\"a\":1}  ",
+          "count": 1
+        }
+      }
+    },
+    {
+      "name": "non-breaking space line is empty",
+      "operation": "newest-timing-line",
+      "input": {
+        "text": " \n"
+      },
+      "expected": {
+        "value": {
+          "line": "",
+          "count": 0
+        }
+      }
+    },
+    {
+      "name": "byte order mark line is empty",
+      "operation": "newest-timing-line",
+      "input": {
+        "text": "﻿\n"
+      },
+      "expected": {
+        "value": {
+          "line": "",
+          "count": 0
+        }
+      }
+    },
+    {
+      "name": "next line character is not trimmed by JavaScript",
+      "operation": "newest-timing-line",
+      "input": {
+        "text": "\n"
+      },
+      "expected": {
+        "value": {
+          "line": "",
+          "count": 1
+        }
+      }
+    },
+    {
+      "name": "newest line after blank lines",
+      "operation": "newest-timing-line",
+      "input": {
+        "text": "{\"a\":1}\n\n  \n{\"b\":2}\n\n"
+      },
+      "expected": {
+        "value": {
+          "line": "{\"b\":2}",
+          "count": 2
+        }
+      }
+    },
+    {
+      "name": "timing-report-line count 0",
+      "operation": "timing-report-line",
+      "input": {
+        "timing": {
+          "line": "",
+          "count": 0
+        }
+      },
+      "expected": {
+        "value": "== monochromatic-git-policy-cli-commit-timing.jsonl holds no line yet, so the commit was answered without a record"
+      }
+    },
+    {
+      "name": "timing-report-line count 1",
+      "operation": "timing-report-line",
+      "input": {
+        "timing": {
+          "line": "{\"step\":\"commit\"}",
+          "count": 1
+        }
+      },
+      "expected": {
+        "value": "== newest timing line (1 lines in all)\n{\"step\":\"commit\"}"
+      }
+    },
+    {
+      "name": "timing-report-line count 2",
+      "operation": "timing-report-line",
+      "input": {
+        "timing": {
+          "line": "{\"step\":\"commit\"}",
+          "count": 2
+        }
+      },
+      "expected": {
+        "value": "== newest timing line (2 lines in all)\n{\"step\":\"commit\"}"
+      }
+    },
+    {
+      "name": "timing-report-line count 10",
+      "operation": "timing-report-line",
+      "input": {
+        "timing": {
+          "line": "{\"step\":\"commit\"}",
+          "count": 10
+        }
+      },
+      "expected": {
+        "value": "== newest timing line (10 lines in all)\n{\"step\":\"commit\"}"
+      }
+    },
+    {
+      "name": "journal-since 2026-11-11T18:37:02.123Z",
+      "operation": "journal-since",
+      "input": {
+        "unixMilliseconds": 1794422222123
+      },
+      "expected": {
+        "value": "2026-11-11 18:37:02 UTC"
+      }
+    },
+    {
+      "name": "journal-since 1970-01-01T00:00:00.000Z",
+      "operation": "journal-since",
+      "input": {
+        "unixMilliseconds": 0
+      },
+      "expected": {
+        "value": "1970-01-01 00:00:00 UTC"
+      }
+    },
+    {
+      "name": "journal-since 1969-12-31T23:59:59.999Z",
+      "operation": "journal-since",
+      "input": {
+        "unixMilliseconds": -1
+      },
+      "expected": {
+        "value": "1969-12-31 23:59:59 UTC"
+      }
+    },
+    {
+      "name": "journal-since 1969-12-31T23:59:59.000Z",
+      "operation": "journal-since",
+      "input": {
+        "unixMilliseconds": -1000
+      },
+      "expected": {
+        "value": "1969-12-31 23:59:59 UTC"
+      }
+    },
+    {
+      "name": "journal-since 2024-02-29T23:59:59.999Z",
+      "operation": "journal-since",
+      "input": {
+        "unixMilliseconds": 1709251199999
+      },
+      "expected": {
+        "value": "2024-02-29 23:59:59 UTC"
+      }
+    },
+    {
+      "name": "journal-since 2000-01-01T00:00:00.000Z",
+      "operation": "journal-since",
+      "input": {
+        "unixMilliseconds": 946684800000
+      },
+      "expected": {
+        "value": "2000-01-01 00:00:00 UTC"
+      }
+    },
+    {
+      "name": "journal-since 0001-01-01T00:00:00.000Z",
+      "operation": "journal-since",
+      "input": {
+        "unixMilliseconds": -62135596800000
+      },
+      "expected": {
+        "value": "0001-01-01 00:00:00 UTC"
+      }
+    },
+    {
+      "name": "journal-since 9999-12-31T23:59:59.999Z",
+      "operation": "journal-since",
+      "input": {
+        "unixMilliseconds": 253402300799999
+      },
+      "expected": {
+        "value": "9999-12-31 23:59:59 UTC"
+      }
+    },
+    {
+      "name": "step-name-of /repo 0.6.1-alpha.10 step 0",
+      "operation": "step-name-of",
+      "input": {
+        "step": {
+          "program": "pants",
+          "args": [
+            "--no-pantsd",
+            "run",
+            "//:chromapm.update",
+            "--",
+            "cargo:monochromatic-git-policy-cli"
+          ],
+          "repository": "/repo",
+          "markers": [
+            "moved",
+            "wrote"
+          ]
+        }
+      },
+      "expected": {
+        "value": "pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "step-name-of /repo 0.6.1-alpha.10 step 1",
+      "operation": "step-name-of",
+      "input": {
+        "step": {
+          "program": "pants",
+          "args": [
+            "--no-pantsd",
+            "run",
+            "//:chromapm.install"
+          ],
+          "repository": "/repo",
+          "markers": [
+            "installed"
+          ]
+        }
+      },
+      "expected": {
+        "value": "pants --no-pantsd run //:chromapm.install"
+      }
+    },
+    {
+      "name": "step-name-of /repo 0.6.1-alpha.10 step 2",
+      "operation": "step-name-of",
+      "input": {
+        "step": {
+          "program": "git",
+          "args": [
+            "commit",
+            "--message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.10",
+            "--",
+            "chromapm.lock.json"
+          ],
+          "repository": "/repo",
+          "markers": []
+        }
+      },
+      "expected": {
+        "value": "git commit --message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.10 -- chromapm.lock.json"
+      }
+    },
+    {
+      "name": "step-name-of /repo with space/é 0.6.1 step 0",
+      "operation": "step-name-of",
+      "input": {
+        "step": {
+          "program": "pants",
+          "args": [
+            "--no-pantsd",
+            "run",
+            "//:chromapm.update",
+            "--",
+            "cargo:monochromatic-git-policy-cli"
+          ],
+          "repository": "/repo with space/é",
+          "markers": [
+            "moved",
+            "wrote"
+          ]
+        }
+      },
+      "expected": {
+        "value": "pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "step-name-of /repo with space/é 0.6.1 step 1",
+      "operation": "step-name-of",
+      "input": {
+        "step": {
+          "program": "pants",
+          "args": [
+            "--no-pantsd",
+            "run",
+            "//:chromapm.install"
+          ],
+          "repository": "/repo with space/é",
+          "markers": [
+            "installed"
+          ]
+        }
+      },
+      "expected": {
+        "value": "pants --no-pantsd run //:chromapm.install"
+      }
+    },
+    {
+      "name": "step-name-of /repo with space/é 0.6.1 step 2",
+      "operation": "step-name-of",
+      "input": {
+        "step": {
+          "program": "git",
+          "args": [
+            "commit",
+            "--message=chore(toolchain): monochromatic-git-policy-cli 0.6.1",
+            "--",
+            "chromapm.lock.json"
+          ],
+          "repository": "/repo with space/é",
+          "markers": []
+        }
+      },
+      "expected": {
+        "value": "git commit --message=chore(toolchain): monochromatic-git-policy-cli 0.6.1 -- chromapm.lock.json"
+      }
+    },
+    {
+      "name": "step-name-of <empty> <empty> step 0",
+      "operation": "step-name-of",
+      "input": {
+        "step": {
+          "program": "pants",
+          "args": [
+            "--no-pantsd",
+            "run",
+            "//:chromapm.update",
+            "--",
+            "cargo:monochromatic-git-policy-cli"
+          ],
+          "repository": "",
+          "markers": [
+            "moved",
+            "wrote"
+          ]
+        }
+      },
+      "expected": {
+        "value": "pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli"
+      }
+    },
+    {
+      "name": "step-name-of <empty> <empty> step 1",
+      "operation": "step-name-of",
+      "input": {
+        "step": {
+          "program": "pants",
+          "args": [
+            "--no-pantsd",
+            "run",
+            "//:chromapm.install"
+          ],
+          "repository": "",
+          "markers": [
+            "installed"
+          ]
+        }
+      },
+      "expected": {
+        "value": "pants --no-pantsd run //:chromapm.install"
+      }
+    },
+    {
+      "name": "step-name-of <empty> <empty> step 2",
+      "operation": "step-name-of",
+      "input": {
+        "step": {
+          "program": "git",
+          "args": [
+            "commit",
+            "--message=chore(toolchain): monochromatic-git-policy-cli ",
+            "--",
+            "chromapm.lock.json"
+          ],
+          "repository": "",
+          "markers": []
+        }
+      },
+      "expected": {
+        "value": "git commit --message=chore(toolchain): monochromatic-git-policy-cli  -- chromapm.lock.json"
+      }
+    },
+    {
+      "name": "step-name-of keeps a trailing space for empty arguments",
+      "operation": "step-name-of",
+      "input": {
+        "step": {
+          "program": "git",
+          "args": [],
+          "repository": "/repo",
+          "markers": []
+        }
+      },
+      "expected": {
+        "value": "git "
+      }
+    },
+    {
+      "name": "install-steps sample 0",
+      "operation": "install-steps",
+      "input": {
+        "repository": "/repo",
+        "version": "0.6.1-alpha.10"
+      },
+      "expected": {
+        "value": [
+          {
+            "program": "pants",
+            "args": [
+              "--no-pantsd",
+              "run",
+              "//:chromapm.update",
+              "--",
+              "cargo:monochromatic-git-policy-cli"
+            ],
+            "repository": "/repo",
+            "markers": [
+              "moved",
+              "wrote"
+            ]
+          },
+          {
+            "program": "pants",
+            "args": [
+              "--no-pantsd",
+              "run",
+              "//:chromapm.install"
+            ],
+            "repository": "/repo",
+            "markers": [
+              "installed"
+            ]
+          },
+          {
+            "program": "git",
+            "args": [
+              "commit",
+              "--message=chore(toolchain): monochromatic-git-policy-cli 0.6.1-alpha.10",
+              "--",
+              "chromapm.lock.json"
+            ],
+            "repository": "/repo",
+            "markers": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "install-steps sample 1",
+      "operation": "install-steps",
+      "input": {
+        "repository": "/repo with space/é",
+        "version": "0.6.1"
+      },
+      "expected": {
+        "value": [
+          {
+            "program": "pants",
+            "args": [
+              "--no-pantsd",
+              "run",
+              "//:chromapm.update",
+              "--",
+              "cargo:monochromatic-git-policy-cli"
+            ],
+            "repository": "/repo with space/é",
+            "markers": [
+              "moved",
+              "wrote"
+            ]
+          },
+          {
+            "program": "pants",
+            "args": [
+              "--no-pantsd",
+              "run",
+              "//:chromapm.install"
+            ],
+            "repository": "/repo with space/é",
+            "markers": [
+              "installed"
+            ]
+          },
+          {
+            "program": "git",
+            "args": [
+              "commit",
+              "--message=chore(toolchain): monochromatic-git-policy-cli 0.6.1",
+              "--",
+              "chromapm.lock.json"
+            ],
+            "repository": "/repo with space/é",
+            "markers": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "install-steps sample 2",
+      "operation": "install-steps",
+      "input": {
+        "repository": "",
+        "version": ""
+      },
+      "expected": {
+        "value": [
+          {
+            "program": "pants",
+            "args": [
+              "--no-pantsd",
+              "run",
+              "//:chromapm.update",
+              "--",
+              "cargo:monochromatic-git-policy-cli"
+            ],
+            "repository": "",
+            "markers": [
+              "moved",
+              "wrote"
+            ]
+          },
+          {
+            "program": "pants",
+            "args": [
+              "--no-pantsd",
+              "run",
+              "//:chromapm.install"
+            ],
+            "repository": "",
+            "markers": [
+              "installed"
+            ]
+          },
+          {
+            "program": "git",
+            "args": [
+              "commit",
+              "--message=chore(toolchain): monochromatic-git-policy-cli ",
+              "--",
+              "chromapm.lock.json"
+            ],
+            "repository": "",
+            "markers": []
+          }
+        ]
+      }
+    }
+  ]
+}
