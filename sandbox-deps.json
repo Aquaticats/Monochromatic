@@ -2552,6 +2552,16 @@
         "version": "26.6.12"
       }
     },
+    "package/file-enforcer/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/file-manager/variant-electron": {
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
