@@ -577,6 +577,10 @@ pub mod rented_options_summary;
 #[path = "rented_options_tests.rs"]
 mod rented_options_tests;
 
+/// Clap parsing for the release host command's test filters and dropped
+/// separators.
+pub mod release_host_command_arguments;
+
 /// The two refusal classes and the stable TypeScript error names.
 pub mod release_smoke_error;
 
