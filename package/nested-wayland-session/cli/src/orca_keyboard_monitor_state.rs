@@ -173,6 +173,8 @@ pub(super) struct MonitorClient {
     keystrokes: Vec<KeyStroke>,
     /// Grabbed modifier keysyms currently held down.
     pressed_modifiers: HashSet<u32>,
+    /// Keycodes whose press was grabbed and whose release has not arrived.
+    grabbed_keycodes: HashSet<u16>,
 }
 
 /// Updating one caller's grabs and deciding what one key event does.
@@ -250,7 +252,17 @@ impl MonitorClient {
         }
         let modifier_held = !self.pressed_modifiers.is_empty();
         let matched = self.matches_keystroke(event.keysym, event.state);
-        let grabbed = self.grabbed || is_modifier || modifier_held || matched;
+        // A release goes where its press went: deciding it from the current grabs would swallow the
+        // release of a key the app holds, or hand the app a release it never saw pressed.
+        let grabbed = if event.released {
+            self.grabbed_keycodes.remove(&event.keycode)
+        } else if self.grabbed || is_modifier || modifier_held || matched {
+            self.grabbed_keycodes.insert(event.keycode);
+            true
+        } else {
+            self.grabbed_keycodes.remove(&event.keycode);
+            false
+        };
         let report = self.watched || grabbed;
         return (report, grabbed);
     }
