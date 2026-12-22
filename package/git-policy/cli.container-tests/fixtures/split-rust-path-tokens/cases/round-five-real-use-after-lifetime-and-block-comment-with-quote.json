@@ -1,0 +1,23 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "b",
+          "TWO"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::b::TWO"
+    ]
+  },
+  "name": "round-five-real-use-after-lifetime-and-block-comment-with-quote",
+  "request": {
+    "operation": "pathsIn",
+    "text": "fn f<'a>(x: &'a str) -> char { 'q' }\n/* a note with a ' in it */\nuse crate::b::TWO;\n"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "expected": false,
+  "name": "touches-after-emoji-start",
+  "request": {
+    "at": 2,
+    "operation": "nameTouches",
+    "text": "😀crate::thing"
+  }
+}

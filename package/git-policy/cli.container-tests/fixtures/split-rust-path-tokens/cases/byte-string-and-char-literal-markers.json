@@ -1,0 +1,23 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a::B"
+    ]
+  },
+  "name": "byte-string-and-char-literal-markers",
+  "request": {
+    "operation": "pathsIn",
+    "text": "let b = b\"/*\"; let c = 'x'; let d = b'\\''; use crate::a::B; /* close */\n"
+  }
+}

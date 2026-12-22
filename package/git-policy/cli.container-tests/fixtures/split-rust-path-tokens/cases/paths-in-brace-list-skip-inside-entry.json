@@ -1,0 +1,43 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "c",
+          "D"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "outer",
+          "E"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a::B in a brace list",
+      "crate::c::D in a brace list",
+      "crate::outer::E"
+    ]
+  },
+  "name": "paths-in-brace-list-skip-inside-entry",
+  "request": {
+    "operation": "pathsIn",
+    "text": "use crate::{a::B, c::D}; let x = crate::outer::E;\n"
+  }
+}

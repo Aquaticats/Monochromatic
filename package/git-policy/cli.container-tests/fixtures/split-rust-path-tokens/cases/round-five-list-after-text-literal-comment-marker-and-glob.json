@@ -1,0 +1,32 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "a"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a::B in a brace list",
+      "crate::a in a brace list"
+    ]
+  },
+  "name": "round-five-list-after-text-literal-comment-marker-and-glob",
+  "request": {
+    "operation": "pathsIn",
+    "text": "let s = \"/*\";\nuse crate::a::{\n    B,\n    *,\n};\n"
+  }
+}

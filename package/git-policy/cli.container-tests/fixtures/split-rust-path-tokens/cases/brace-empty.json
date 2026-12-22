@@ -1,0 +1,12 @@
+{
+  "expected": {
+    "end": 2,
+    "entries": []
+  },
+  "name": "brace-empty",
+  "request": {
+    "at": 0,
+    "operation": "braceListFrom",
+    "text": "{}"
+  }
+}

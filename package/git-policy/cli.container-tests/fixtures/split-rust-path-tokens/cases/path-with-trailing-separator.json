@@ -1,0 +1,31 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "a"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "self",
+        "inBraceList": false,
+        "segments": [
+          "b"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a",
+      "self::b"
+    ]
+  },
+  "name": "path-with-trailing-separator",
+  "request": {
+    "operation": "pathsIn",
+    "text": "use crate::a::; use self::b::;\n"
+  }
+}

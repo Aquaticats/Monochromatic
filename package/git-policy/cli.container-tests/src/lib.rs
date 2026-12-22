@@ -2863,3 +2863,22 @@ pub mod split_module_exports_inline_modules_in_a_text;
 
 /// Whether a re-export path stays inside the inline module bodies of one file.
 pub mod split_module_exports_whether_a_path_stays_inside_a_body;
+
+/// The characters a Rust path is written with,
+/// name runs and the UTF-16 and byte position conversions.
+pub mod split_rust_path_tokens_characters;
+
+/// Which comment holds one place of a text,
+/// where that comment ends and whether a star is a block comment margin.
+pub mod split_rust_path_tokens_comment_places;
+
+/// The entries of one `use` brace list,
+/// with nested lists,
+/// globs,
+/// aliases and comment limits.
+pub mod split_rust_path_tokens_entries;
+
+/// The `crate::`,
+/// `self::` and `super::` paths one text writes,
+/// including each brace list entry as its own path.
+pub mod split_rust_path_tokens_paths_in_text;

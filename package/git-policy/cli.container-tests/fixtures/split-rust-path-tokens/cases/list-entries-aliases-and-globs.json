@@ -1,0 +1,42 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "a",
+          "D"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "a"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a::B in a brace list",
+      "crate::a::D in a brace list",
+      "crate::a in a brace list"
+    ]
+  },
+  "name": "list-entries-aliases-and-globs",
+  "request": {
+    "operation": "pathsIn",
+    "text": "use crate::a::{B as C, D, *};\n"
+  }
+}

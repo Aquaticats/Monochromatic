@@ -1,0 +1,14 @@
+{
+  "expected": {
+    "end": 12,
+    "segments": [
+      "saving"
+    ]
+  },
+  "name": "names-from-middle",
+  "request": {
+    "from": 6,
+    "operation": "namesFrom",
+    "text": "wait::saving as private_storage;"
+  }
+}

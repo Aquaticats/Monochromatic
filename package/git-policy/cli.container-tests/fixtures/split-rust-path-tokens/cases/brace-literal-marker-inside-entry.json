@@ -1,0 +1,16 @@
+{
+  "expected": {
+    "end": 12,
+    "entries": [
+      [
+        "A"
+      ]
+    ]
+  },
+  "name": "brace-literal-marker-inside-entry",
+  "request": {
+    "at": 0,
+    "operation": "braceListFrom",
+    "text": "{A, \"/*\", B}"
+  }
+}

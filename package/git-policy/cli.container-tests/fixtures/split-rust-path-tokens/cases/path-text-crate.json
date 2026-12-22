@@ -1,0 +1,16 @@
+{
+  "expected": "crate::a::B",
+  "name": "path-text-crate",
+  "request": {
+    "operation": "pathText",
+    "path": {
+      "beginning": "crate",
+      "inBraceList": false,
+      "segments": [
+        "a",
+        "B"
+      ],
+      "upSteps": 0
+    }
+  }
+}

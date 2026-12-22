@@ -1,0 +1,9 @@
+{
+  "expected": false,
+  "name": "touches-after-colon",
+  "request": {
+    "at": 3,
+    "operation": "nameTouches",
+    "text": "a::crate::thing"
+  }
+}

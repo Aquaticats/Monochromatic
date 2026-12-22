@@ -1,0 +1,44 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "a",
+          "C",
+          "D"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "b",
+          "TWO"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a::B in a brace list",
+      "crate::a::C::D in a brace list",
+      "crate::b::TWO"
+    ]
+  },
+  "name": "list-inside-line-comment-read-inside-comment",
+  "request": {
+    "operation": "pathsIn",
+    "text": "// use crate::a::{B, C\n// D};\nuse crate::b::TWO;\n"
+  }
+}

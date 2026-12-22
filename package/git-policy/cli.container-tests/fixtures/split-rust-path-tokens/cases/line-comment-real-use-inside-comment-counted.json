@@ -1,0 +1,33 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "c",
+          "D"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a::B",
+      "crate::c::D"
+    ]
+  },
+  "name": "line-comment-real-use-inside-comment-counted",
+  "request": {
+    "operation": "pathsIn",
+    "text": "// use crate::a::B;\nuse crate::c::D;\n"
+  }
+}

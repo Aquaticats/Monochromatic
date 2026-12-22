@@ -1,0 +1,19 @@
+{
+  "expected": {
+    "end": 11,
+    "entries": [
+      [
+        "A"
+      ],
+      [
+        "C"
+      ]
+    ]
+  },
+  "name": "brace-alias-dropped",
+  "request": {
+    "at": 0,
+    "operation": "braceListFrom",
+    "text": "{A as B, C}"
+  }
+}

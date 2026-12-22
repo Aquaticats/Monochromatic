@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "end": 19,
+    "segments": [
+      "alpha",
+      "beta"
+    ]
+  },
+  "name": "names-after-unicode",
+  "request": {
+    "from": 8,
+    "operation": "namesFrom",
+    "text": "let é = alpha::beta;"
+  }
+}
