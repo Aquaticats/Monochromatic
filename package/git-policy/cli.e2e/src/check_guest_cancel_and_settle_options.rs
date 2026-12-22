@@ -87,7 +87,8 @@ use std::fs::{
 use std::fs::DirBuilder;
 use std::os::unix::fs::DirBuilderExt;
 
-/// One process environment as a sorted map, so tests can inject it without touching the process.
+/// One process environment as a sorted map,
+/// so tests can inject it without touching the process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -241,7 +242,8 @@ impl DriverEnvironment {
     }
 }
 
-/// The parsed options, resolved backend and backend script words of one driver run.
+/// The parsed options,
+/// resolved backend and backend script words of one driver run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -311,7 +313,8 @@ pub fn driver_backend_words(
     return execution_backend_words_with_provider(backend, provider.as_str());
 }
 
-/// Resolve options, backend and backend words from one parsed command.
+/// Resolve options,
+/// backend and backend words from one parsed command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -345,7 +348,8 @@ pub fn resolve_driver_invocation(
     });
 }
 
-/// Create the driver's log folder if it does not exist, with owner-only permissions on new folders.
+/// Create the driver's log folder if it does not exist,
+/// with owner-only permissions on new folders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

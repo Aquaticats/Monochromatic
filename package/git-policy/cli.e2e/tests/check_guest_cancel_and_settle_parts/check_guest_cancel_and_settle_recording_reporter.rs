@@ -2,7 +2,8 @@
 //!  A recording whole-run reporter for the guest cancel-and-settle reference tests.
 //! Why:
 //!  The reusable driver accepts any reporter,
-//!  so tests capture its keep, creation and destruction lines without printing them.
+//!  so tests capture its keep,
+//!  creation and destruction lines without printing them.
 use git_policy_cli_container_tests::guest_execution_whole_run::GuestRunReporter;
 use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;

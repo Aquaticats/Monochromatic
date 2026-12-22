@@ -1,5 +1,6 @@
 //! What:
-//!  Seeded files, snapshot placeholders and log-file inventory for the
+//!  Seeded files,
+//!  snapshot placeholders and log-file inventory for the
 //!  guest cancel-and-settle reference tests.
 //! Why:
 //!  Each disposable case needs the captured seed files,

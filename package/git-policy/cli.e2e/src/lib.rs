@@ -1210,7 +1210,9 @@ pub(crate) mod concurrent_git_read_test_repository;
 pub(crate) mod concurrent_git_read_test_repository_recipe;
 
 /// Use the concurrent process tracker for repository setup and attach the scenario's workers and service.
-/// The service, process, repository and worker modules define the interfaces used here.
+/// The service,
+/// process,
+/// repository and worker modules define the interfaces used here.
 pub mod concurrent_live_repository;
 
 /// What:
@@ -1571,7 +1573,9 @@ pub mod scenario_arrival_barrier_landing_kill;
 pub(crate) mod scenario_arrival_barrier_reference_fixtures;
 
 /// Launch queued commits through live workers and observe their service connection.
-/// Uses the catalog queue, repository, worker and socket observation modules.
+/// Uses the catalog queue,
+/// repository,
+/// worker and socket observation modules.
 pub mod concurrent_live_queue;
 
 /// What:
@@ -2018,11 +2022,13 @@ pub mod workload_standard_commits;
 /// Select repository setup and execution together for the live catalog.
 mod concurrent_live_workloads;
 
-/// Run the catalog with a real per-scenario service, repository and observations.
+/// Run the catalog with a real per-scenario service,
+/// repository and observations.
 pub mod concurrent_live_catalog;
 
 /// What:
-///  The guest cancel-and-settle driver's constants, paths and script text.
+///  The guest cancel-and-settle driver's constants,
+///  paths and script text.
 /// Why:
 ///  Scripts and defaults stay pure so captured cases can compare them exactly.
 ///
@@ -2033,7 +2039,8 @@ pub mod concurrent_live_catalog;
 mod check_guest_cancel_and_settle_scripts;
 
 /// What:
-///  The guest cancel-and-settle driver's option, environment and backend resolution.
+///  The guest cancel-and-settle driver's option,
+///  environment and backend resolution.
 /// Why:
 ///  The shared guest option modules own parsing while this binding injects defaults and environment.
 ///
@@ -2044,7 +2051,8 @@ mod check_guest_cancel_and_settle_scripts;
 mod check_guest_cancel_and_settle_options;
 
 /// What:
-///  The guest recipe binding for create, prepare and destroy.
+///  The guest recipe binding for create,
+///  prepare and destroy.
 /// Why:
 ///  The shared recipe argument builder takes an injected path for disposable fixtures.
 ///
@@ -2057,7 +2065,9 @@ mod check_guest_cancel_and_settle_recipe;
 /// What:
 ///  The detached build and arm run step of the guest cancel-and-settle driver.
 /// Why:
-///  Shared detached script, pull, completion and arm log helpers own every command.
+///  Shared detached script,
+///  pull,
+///  completion and arm log helpers own every command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2066,7 +2076,8 @@ mod check_guest_cancel_and_settle_recipe;
 mod check_guest_cancel_and_settle_run;
 
 /// What:
-///  Validation, dispatch and whole-run lifecycle of the guest cancel-and-settle driver.
+///  Validation,
+///  dispatch and whole-run lifecycle of the guest cancel-and-settle driver.
 /// Why:
 ///  The TypeScript driver checks the step before creating its log folder.
 ///

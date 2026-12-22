@@ -1,5 +1,6 @@
 //! What:
-//!  Scripted answer parsing, call recording and rule selection for the inert
+//!  Scripted answer parsing,
+//!  call recording and rule selection for the inert
 //!  guest cancel-and-settle stand-in program.
 //! Why:
 //!  The captured fixtures replay ordered stand-in answers and record every call.
@@ -96,7 +97,8 @@ type StandInAnswers = BTreeMap<String, Vec<StandInRule>>;
 /// The consumed rule indexes keyed by program role.
 type StandInCounters = BTreeMap<String, Vec<usize>>;
 
-/// Return the first `mvm` subcommand word in an argument array, or empty text.
+/// Return the first `mvm` subcommand word in an argument array,
+/// or empty text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -143,7 +145,8 @@ fn when_matches(
     return true;
 }
 
-/// Read the scripted answers file, treating absence or malformed JSON as empty answers.
+/// Read the scripted answers file,
+/// treating absence or malformed JSON as empty answers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,7 +161,8 @@ pub fn read_answers(case_dir: &Path) -> StandInAnswers {
     return serde_json::from_str::<StandInAnswers>(text.as_str()).unwrap_or_default();
 }
 
-/// Read the consumed-rule counters, treating absence or malformed JSON as empty.
+/// Read the consumed-rule counters,
+/// treating absence or malformed JSON as empty.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

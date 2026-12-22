@@ -2,7 +2,9 @@
 //!  Disposable case materialization and the recording runner for the
 //!  guest cancel-and-settle reference tests.
 //! Why:
-//!  The corpus expects real stand-in calls, log files, folder modes and streams.
+//!  The corpus expects real stand-in calls,
+//!  log files,
+//!  folder modes and streams.
 //!  This module builds each case with native stand-ins and records the reusable
 //!  driver's exact normalized result.
 use crate::case_files::{
@@ -64,7 +66,8 @@ const STAND_IN_BIN: &str = "bin";
 /// class RecordingRunner extends SupervisorProgramRunner { visibleStdout = ''; ... }
 /// ```
 pub struct RecordingRunner {
-    /// The production supervisor runner for logged, quiet and host commands.
+    /// The production supervisor runner for logged,
+    /// quiet and host commands.
     supervisor: SupervisorProgramRunner,
     /// The complete child environment used when a visible step is captured.
     environment: Vec<(String, String)>,

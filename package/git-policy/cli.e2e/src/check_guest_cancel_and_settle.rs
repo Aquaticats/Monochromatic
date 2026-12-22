@@ -14,7 +14,8 @@
 //! import { options, run, all, steps } from './cancel-and-settle-commands-guest.ts';
 //! ```
 
-/// Re-export the driver constants, default paths and script text.
+/// Re-export the driver constants,
+/// default paths and script text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,7 +49,8 @@ pub use crate::check_guest_cancel_and_settle_scripts::{
     package_root_from_manifest,
 };
 
-/// Re-export option, environment and backend resolution.
+/// Re-export option,
+/// environment and backend resolution.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,7 +84,8 @@ pub use crate::check_guest_cancel_and_settle_recipe::run_recipe_step;
 /// ```
 pub use crate::check_guest_cancel_and_settle_run::run_guest_commands;
 
-/// Re-export step validation, dispatch and lifecycle entry points.
+/// Re-export step validation,
+/// dispatch and lifecycle entry points.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

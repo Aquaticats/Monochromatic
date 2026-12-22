@@ -89,7 +89,8 @@ pub fn validate_step_and_make_log_folder(
     return make_log_folder(options.log_dir.as_str());
 }
 
-/// The four steps one `all` run performs, backed by the driver's shared command steps.
+/// The four steps one `all` run performs,
+/// backed by the driver's shared command steps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -270,7 +271,8 @@ pub fn dispatch_driver_step<Runner: ProgramRunner, Reporter: GuestRunReporter>(
     }
 }
 
-/// Validate the step, create the log folder and run the chosen driver step.
+/// Validate the step,
+/// create the log folder and run the chosen driver step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

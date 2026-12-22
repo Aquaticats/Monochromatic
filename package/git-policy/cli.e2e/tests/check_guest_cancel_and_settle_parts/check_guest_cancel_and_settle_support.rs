@@ -3,7 +3,8 @@
 //! Why:
 //!  The committed corpus stores logical `<case>` and `<repo>` paths and expects
 //!  exact records.
-//!  This module owns fixture loading, placeholder materialization and normalization.
+//!  This module owns fixture loading,
+//!  placeholder materialization and normalization.
 use serde_json::{
     Map,
     Value,
@@ -146,7 +147,8 @@ pub fn disposable_scratch() -> tempfile::TempDir {
     return tempfile::tempdir_in(target.as_path()).expect("scratch folder is created");
 }
 
-/// Install the native stand-ins under the role names `node`, `mvm` and `tar`.
+/// Install the native stand-ins under the role names `node`,
+/// `mvm` and `tar`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

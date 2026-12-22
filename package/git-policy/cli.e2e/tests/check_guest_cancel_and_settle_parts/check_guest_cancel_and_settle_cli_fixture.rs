@@ -29,7 +29,8 @@ pub struct CliFixture {
     _scratch: tempfile::TempDir,
     /// The disposable guest case folder shared by the driver and stand-ins.
     pub case_dir: PathBuf,
-    /// The fixed PATH folder holding inert `node`, `mvm` and `tar` links.
+    /// The fixed PATH folder holding inert `node`,
+    /// `mvm` and `tar` links.
     bin_dir: PathBuf,
     /// The disposable HOME folder.
     home_dir: PathBuf,

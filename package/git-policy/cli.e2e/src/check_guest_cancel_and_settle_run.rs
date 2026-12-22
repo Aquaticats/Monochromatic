@@ -138,7 +138,8 @@ fn pull_log<Runner: ProgramRunner>(
     );
 }
 
-/// Wait for a detached script, pull its log and judge its ending.
+/// Wait for a detached script,
+/// pull its log and judge its ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -161,7 +162,8 @@ fn await_detached<Runner: ProgramRunner>(
     );
 }
 
-/// Push the snapshot, run both detached scripts and check the pulled arm log.
+/// Push the snapshot,
+/// run both detached scripts and check the pulled arm log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
