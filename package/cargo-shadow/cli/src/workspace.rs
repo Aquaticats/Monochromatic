@@ -184,7 +184,8 @@ fn folder_spelling(path: &str) -> String {
 /// so a step that answered the excluding workspace would read a lockfile no command in that package resolves.
 /// In this repository every crate is its own workspace root,
 /// so the nearest manifest is nearly always the answer.
-/// A manifest is read only as a regular file, so a pipe,
+/// A manifest is read only as a regular file,
+/// so a pipe,
 /// a device or a folder at the name is skipped without waiting,
 /// while a symbolic link is followed and a missing name is skipped as before.
 ///
