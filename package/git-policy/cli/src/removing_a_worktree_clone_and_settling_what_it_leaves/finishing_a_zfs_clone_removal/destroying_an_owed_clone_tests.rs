@@ -967,7 +967,8 @@ fn a_deferred_origin_plan(name: &str) -> (RemovalFixture, DestructionPlan) {
 
 /// A device that records the snapshot names it destroys and clears the pool's listed flag.
 struct OneOriginDestroy {
-    /// The pool's listed flag, which a successful destroy clears.
+    /// The pool's listed flag,
+    /// which a successful destroy clears.
     present: Rc<Cell<bool>>,
     /// Every name the device was asked to destroy.
     sent: RefCell<Vec<String>>,

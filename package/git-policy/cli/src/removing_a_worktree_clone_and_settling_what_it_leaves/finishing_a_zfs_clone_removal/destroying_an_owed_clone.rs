@@ -35,15 +35,21 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
     LiveRemovalReads,
     RemovalPoolReads,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_origin_step::same_identity;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_report::OriginCleanupDone;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::taking_snapshots_for_the_zfs_clone_route::snapshot_batch_send::SnapshotDestroyDevice;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_acquisition::{
+    ListedRecordRead,
+    acquire_the_current_cleanup_record,
+    claim_a_cleanup_record,
+};
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_lines::{
     line_of_a_block,
     line_of_a_destruction,
     the_reason_changed,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
-use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::an_existing_cleanup_record;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_reading::FileIdentity;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_record::OriginCleanupRecord;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_words::BlockReason;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::spelling_the_numbers_and_the_start_time_a_removal_plan_writes::started_moment::now_with_offset;
@@ -173,31 +179,76 @@ where
         plan.facts.target.as_path(),
         now,
     );
-    let previous: Option<OriginCleanupRecord> =
-        match an_existing_cleanup_record(common_dir, own_name) {
-            Ok(Some(standing)) => Some(standing),
-            Ok(None) => match folder.publish(&wanted) {
-                Ok(_path) => None,
-                Err(refusal) => {
+    let path: std::path::PathBuf = folder.path().join(own_name);
+    let mut attempted_publication: bool = false;
+    let (record, identity, reservation): (OriginCleanupRecord, FileIdentity, std::fs::File) = loop {
+        match acquire_the_current_cleanup_record(common_dir, own_name) {
+            Ok(ListedRecordRead::Record {
+                record,
+                identity,
+                file,
+            }) => {
+                if !same_identity(&record, &wanted) {
+                    return OriginCleanupDone::NoRecord {
+                        said: format!(
+                            "a record already names `{}` with another identity, so this deferred removal left it for the next command",
+                            record.full_snapshot_name()
+                        ),
+                    };
+                }
+                match claim_a_cleanup_record(path.as_path(), &file, identity) {
+                    Ok(true) => break (*record, identity, file),
+                    Ok(false) => {
+                        return OriginCleanupDone::NoRecord {
+                            said: String::from(
+                                "another cleanup holds or changed the origin cleanup record, so this removal left it for the next command",
+                            ),
+                        };
+                    }
+                    Err(refusal) => {
+                        return OriginCleanupDone::Unreadable {
+                            path,
+                            said: format!("{refusal:?}"),
+                        };
+                    }
+                }
+            }
+            Ok(ListedRecordRead::Retired) if !attempted_publication => {
+                attempted_publication = true;
+                if let Err(refusal) = folder.publish_when_absent(&wanted) {
                     return OriginCleanupDone::Unreadable {
-                        path: folder.path().join(own_name),
+                        path,
                         said: format!("{refusal:?}"),
                     };
                 }
-            },
+            }
+            Ok(ListedRecordRead::Retired) => {
+                return OriginCleanupDone::NoRecord {
+                    said: String::from(
+                        "no record stands, so a finished cleanup is the state the pool is read for",
+                    ),
+                };
+            }
+            Ok(ListedRecordRead::Replaced) => {
+                return OriginCleanupDone::NoRecord {
+                    said: String::from(
+                        "the origin cleanup record changed while this removal reached it, so this removal left it for the next command",
+                    ),
+                };
+            }
             Err(refusal) => {
                 return OriginCleanupDone::Unreadable {
-                    path: folder.path().join(own_name),
+                    path,
                     said: format!("{refusal:?}"),
                 };
             }
-        };
-    let record: OriginCleanupRecord = previous.unwrap_or(wanted);
+        }
+    };
     let reads: R = match open_reads() {
         Ok(reads) => reads,
         Err(said) => {
             return OriginCleanupDone::Unreadable {
-                path: folder.path().join(own_name),
+                path,
                 said,
             };
         }
@@ -208,11 +259,16 @@ where
         device,
         attempted_at: now,
     });
-    return match outcome {
+    let answer: OriginCleanupDone = match outcome {
         CleanupOutcome::Finished {
             destroyed,
         } => {
-            let _removed = folder.remove(own_name);
+            if let Err(refusal) = folder.remove_only(own_name, identity) {
+                return OriginCleanupDone::Unreadable {
+                    path,
+                    said: format!("{refusal:?}"),
+                };
+            }
             let line: Option<String> = destroyed
                 .as_ref()
                 .map(String::as_str)
@@ -226,20 +282,29 @@ where
             record: next,
             detail,
         } => {
+            let published: bool = match folder.publish_keeping_another(next.as_ref(), identity) {
+                Ok(published) => published,
+                Err(refusal) => {
+                    return OriginCleanupDone::Unreadable {
+                        path,
+                        said: format!("{refusal:?}"),
+                    };
+                }
+            };
             let reason: BlockReason = match next.block {
                 Some(block) => block.reason,
                 None => BlockReason::Refused,
             };
             let changed: bool = the_reason_changed(Some(&record), next.as_ref());
-            let line: Option<String> = match changed {
-                true => Some(line_of_a_block(
+            let line: Option<String> = if published && changed {
+                Some(line_of_a_block(
                     next.as_ref(),
-                    folder.path().join(own_name).as_path(),
+                    path.as_path(),
                     detail.as_str(),
-                )),
-                false => None,
+                ))
+            } else {
+                None
             };
-            let _published = folder.publish(next.as_ref());
             OriginCleanupDone::Blocked {
                 snapshot: record.full_snapshot_name(),
                 reason,
@@ -248,6 +313,8 @@ where
             }
         }
     };
+    drop(reservation);
+    return answer;
 }
 
 /// Controls stay out of the release executable.
