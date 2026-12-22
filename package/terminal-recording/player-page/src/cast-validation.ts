@@ -55,10 +55,10 @@ export type ValidatedCast = {
  Validity-checks a cast text and reports its header size and event count.
  
  The header may be asciicast version 3 (`term.cols` and `term.rows`) or version
- 2 (`width` and `height`). Every non-empty line after the header must parse as
- a `[time, code, data]` event with code `o`, `i`, `r` or `m`; a resize event
- is also bounded. Blank lines are ignored except that an empty file is
- malformed.
+ 2 (`width` and `height`). After the header, blank lines and comment lines
+ starting with `#` are ignored; every other non-empty line must parse as a
+ `[time, code, data]` event. Exit code `x` and unknown codes are accepted and
+ passed through; a resize event is also bounded.
  
  @param text - complete cast file text
  
@@ -152,7 +152,7 @@ export function validateCastText(text: string,): ValidatedCast {
       0,
       -1,
     ) : rawLine;
-    if (line.length === 0) {
+    if ((line.length === 0) || line.startsWith('#',)) {
       continue;
     }
     if (eventState.count >= MAX_CAST_EVENTS) {

@@ -5,6 +5,9 @@
  */
 
 import {
+  readFile,
+} from 'node:fs/promises';
+import {
   join,
 } from 'node:path';
 import process from 'node:process';
@@ -51,6 +54,15 @@ const RECORDING_URL = `${RAW_PREFIX}${RECORDING_PATH}`;
  Repository URL every error message links back to.
  */
 const REPOSITORY_URL = 'https://github.com/Aquaticats/Monochromatic';
+
+/**
+ Real recording captured with asciinema 3.2.1, with only its command and env
+ header fields cleaned; it ends with an exit event.
+ */
+const REAL_RECORDING_PATH = join(
+  process.cwd(),
+  'package/terminal-recording/player-page/src/fixtures/real-recording-by-asciinema-3.2.1.cast',
+);
 
 /**
  Cast with events spaced enough to prove no autoplay, pause, seek and speed.
@@ -385,6 +397,26 @@ test('changes playback speed by rebuilding the player', async ({ page, },) => {
   await expect(page.locator('pre.ap-term-text',),).toContainText('four-second line', {
     timeout: 3_500,
   },);
+},);
+
+test('plays the real asciinema 3.2.1 recording to the end', async ({ page, },) => {
+  const realRecording = await readFile(REAL_RECORDING_PATH, 'utf8',);
+  const errors = recordPageErrors(page,);
+  await serveRecording(page, realRecording,);
+  await openPage(page, `?recording=${RECORDING_PATH}`,);
+  await expect(page.locator('#start',),).toBeEnabled();
+  await expect(page.locator('#error-panel',),).toBeHidden();
+  await page.locator('button[data-speed="2"]',).click();
+  await page.locator('#start',).click();
+  await expect(page.locator('pre.ap-term-text',),).toContainText('Usage:', {
+    timeout: 8_000,
+  },);
+  await expect(page.locator('#status',),).toHaveText('Recording ended.', {
+    timeout: 8_000,
+  },);
+  await expect(page.locator('#start',),).toHaveText('Play recording',);
+  expect(errors.pageErrors,).toStrictEqual([],);
+  expect(errors.consoleErrors,).toStrictEqual([],);
 },);
 
 test('shows a missing-recording message and repository link when no query is given', async ({

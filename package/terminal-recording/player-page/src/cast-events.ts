@@ -117,13 +117,17 @@ function checkResizeEvent(data: unknown,): void {
 }
 
 /**
- Checks one parsed event array for shape, code and data.
+ Checks one parsed event array for shape, time and known data.
+ 
+ Exit code `x` and unknown event codes are accepted and passed through;
+ codes `o` and `i` need text data and `r` needs a bounded
+ `cols`x`rows` size.
  
  @param event - parsed event value
  
  @param lineNumber - one-based line number for diagnostics
  
- @throws Error when the event is not a recognized asciicast event
+ @throws Error when the event is not a valid asciicast event
  
  @internal
  */
@@ -157,10 +161,8 @@ export function checkEvent({
   if ((!Number.isFinite(time,)) || (time < MINIMUM_EVENT_TIME)) {
     throw new MalformedCastError({ detail: `line ${lineNumber} has an invalid time`, },);
   }
-  if ((code !== 'o') && (code !== 'i')
-    && (code !== 'r')
-    && (code !== 'm')) {
-    throw new MalformedCastError({ detail: `line ${lineNumber} has an unknown event code`, },);
+  if (((typeof code) !== 'string') || (code.length === 0)) {
+    throw new MalformedCastError({ detail: `line ${lineNumber} has a non-text event code`, },);
   }
   if (code === 'r') {
     checkResizeEvent(data,);

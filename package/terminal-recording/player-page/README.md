@@ -111,9 +111,10 @@ The limits are measured against the sample recordings in
   20000 cannot refuse a cast the byte cap accepts.
 
 The cast must be asciicast version 3 (`term.cols` and `term.rows`) or version 2 (`width` and `height`).
-Every non-empty event line must be a `[time, code, data]` array with code `o`,
-`i`,
-`r` or `m`,
+After the header line,
+comment lines starting with `#` are ignored,
+and every other non-empty line must be a `[time, code, data]` event.
+Exit code `x` and unknown codes are accepted and passed through,
 and a resize event's `cols`x`rows` text is bounded too.
 
 ## Pinned player and notices

@@ -3,6 +3,10 @@
  */
 
 import {
+  readFile,
+} from 'node:fs/promises';
+
+import {
   describe,
   expect,
   it,
@@ -31,6 +35,15 @@ const VALID_CAST = [
   '[0.6,"m",{"label":"checkpoint"}]',
   '[1.0,"r","40x10"]',
 ].join('\n',);
+
+/**
+ Real recording captured with asciinema 3.2.1, with only its command and env
+ header fields cleaned; it ends with an exit event and no comment lines.
+ */
+const REAL_RECORDING_URL = new URL(
+  'fixtures/real-recording-by-asciinema-3.2.1.cast',
+  import.meta.url,
+);
 
 /**
  Valid version 2 cast and CRLF variant.
@@ -87,6 +100,89 @@ await describe({
         expect(cast.cols,).toBe(80,);
         expect(cast.rows,).toBe(24,);
         expect(cast.eventCount,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'accepts an exit event at the end of a cast',
+      fn: async () => {
+        const text = castWith(headerWith(80, 24,), ['[2.006,"x","0"]',],);
+        const cast = validateCastText(text,);
+        expect(cast.eventCount,).toBe(1,);
+        expect(cast.text,).toBe(text,);
+      },
+    },),
+    it({
+      name: 'accepts an unknown event code and its arbitrary data',
+      fn: async () => {
+        const text = castWith(headerWith(80, 24,), [
+          '[0.1,"z",{"anything":[1,2,3]}]',
+        ],);
+        const cast = validateCastText(text,);
+        expect(cast.eventCount,).toBe(1,);
+      },
+    },),
+    it({
+      name: 'accepts comment lines after the header without counting them as events',
+      fn: async () => {
+        const text = [
+          JSON.stringify(headerWith(80, 24,),),
+          '# leading comment',
+          '[0.0,"o","hello"]',
+          '# middle comment',
+          '[2.006,"x","0"]',
+          '# trailing comment',
+        ].join('\n',);
+        const cast = validateCastText(text,);
+        expect(cast.eventCount,).toBe(2,);
+        expect(cast.text,).toBe(text,);
+      },
+    },),
+    it({
+      name: 'rejects a comment line as the first line',
+      fn: async () => {
+        const text = `# comment first\n${
+          JSON.stringify(headerWith(80, 24,),)
+        }\n[0.0,"o","hello"]`;
+        const caught = caughtFrom(text,);
+        expect(caught,).toBeInstanceOf(MalformedCastError,);
+      },
+    },),
+    it({
+      name: 'accepts the real asciinema 3.2.1 recording fixture',
+      fn: async () => {
+        const fixture = await readFile(REAL_RECORDING_URL, 'utf8',);
+        const cast = validateCastText(fixture,);
+        const eventLines = fixture.split('\n',)
+          .slice(1,)
+          .filter((line) => (line.length > 0) && (!line.startsWith('#',)),);
+        expect(cast.cols,).toBe(100,);
+        expect(cast.rows,).toBe(30,);
+        expect(cast.eventCount,).toBe(eventLines.length,);
+        expect(cast.text,).toBe(fixture,);
+      },
+    },),
+    it({
+      name: 'accepts comment lines at the event limit but still caps event lines',
+      fn: async () => {
+        const events = [
+          '# leading comment',
+          ...Array.from(
+            { length: MAX_CAST_EVENTS, },
+            function eventAt() {
+              return '[0,"x","0"]';
+            },
+          ),
+          '# trailing comment',
+        ];
+        const accepted = validateCastText(
+          castWith(headerWith(80, 24,), events,),
+        );
+        expect(accepted.eventCount,).toBe(MAX_CAST_EVENTS,);
+        const caught = caughtFrom(
+          castWith(headerWith(80, 24,), [...events, '[0,"z","data"]',],),
+        );
+        expect(caught,).toBeInstanceOf(CastTooLargeError,);
+        expect((caught as CastTooLargeError).detail,).toContain('events',);
       },
     },),
     it({
@@ -186,7 +282,8 @@ await describe({
       ['an event with invalid JSON', castWith(headerWith(80, 24,), ['[0,',],)],
       ['an event with a non-numeric time', castWith(headerWith(80, 24,), ['["0","o","hi"]',],)],
       ['an event with a negative time', castWith(headerWith(80, 24,), ['[-1,"o","hi"]',],)],
-      ['an event with an unknown code', castWith(headerWith(80, 24,), ['[0,"x","hi"]',],)],
+      ['an event with a non-text code', castWith(headerWith(80, 24,), ['[0,1,"hi"]',],)],
+      ['an event with an empty code', castWith(headerWith(80, 24,), ['[0,"","hi"]',],)],
       ['an output event with non-text data', castWith(headerWith(80, 24,), ['[0,"o",1]',],)],
       ['an input event with non-text data', castWith(headerWith(80, 24,), ['[0,"i",1]',],)],
       ['a resize event with non-text data', castWith(headerWith(80, 24,), ['[0,"r",1]',],)],
