@@ -1,7 +1,9 @@
 //! What:
-//!  Runs the root modes' adoption, store and killed-writer controls inside the guest.
+//!  Runs the root modes' adoption,
+//!  store and killed-writer controls inside the guest.
 //! Why:
-//!  This is the adoption arm of the TypeScript driver, judged by its own markers
+//!  This is the adoption arm of the TypeScript driver,
+//!  judged by its own markers
 //!  and by the absence of a skip line.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;

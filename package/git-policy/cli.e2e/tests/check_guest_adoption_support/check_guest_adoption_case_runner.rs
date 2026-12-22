@@ -1,5 +1,7 @@
-//! Runs one captured adoption case through the real CLI, the library entry or
-//! a direct arm function and compares its outcome, commands and artifacts.
+//! Runs one captured adoption case through the real CLI,
+//! the library entry or
+//! a direct arm function and compares its outcome,
+//! commands and artifacts.
 
 use crate::arm_runner::{
     check_direct_outcome,

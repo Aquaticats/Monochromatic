@@ -1,7 +1,8 @@
 //! What:
 //!  Drives plan step 9's holder-scan arms in the guest against the design's layout.
 //! Why:
-//!  The holder-scan script is shared with its unit control, and the pulled log
+//!  The holder-scan script is shared with its unit control,
+//!  and the pulled log
 //!  must prove every scan arm ran.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;

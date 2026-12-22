@@ -1,7 +1,8 @@
 //! What:
 //!  Pushes this checkout into the guest and builds one crate test suite there.
 //! Why:
-//!  The adoption, add and batch suites read fixed guest folders and compiler logs,
+//!  The adoption,
+//!  add and batch suites read fixed guest folders and compiler logs,
 //!  and one build job with a swap file keeps the build inside the guest.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;

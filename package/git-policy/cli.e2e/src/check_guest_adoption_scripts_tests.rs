@@ -7,7 +7,8 @@ use git_policy_cli_container_tests::guest_options_backend_resolution::resolve_gu
 use git_policy_cli_container_tests::guest_script_arm_log::holds_line_starting_with;
 use serde::Deserialize;
 
-/// The committed scripts capture, baked into the test binary.
+/// The committed scripts capture,
+/// baked into the test binary.
 const SCRIPTS_JSON: &str = include_str!("../fixtures/guest-adoption/scripts.json");
 
 /// One captured holder-scan script.

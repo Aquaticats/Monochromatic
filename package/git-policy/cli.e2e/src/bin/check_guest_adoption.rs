@@ -1,8 +1,10 @@
 //! What:
 //!  The adoption guest driver executable.
 //! Why:
-//!  It keeps the TypeScript entry's step words, flags, defaults, backend
-//!  resolution and output while running the shared program supervisor.
+//!  It keeps the TypeScript entry's step words,
+//!  flags,
+//!  defaults,
+//!  backend resolution and output while running the shared program supervisor.
 
 use clap::Parser;
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;

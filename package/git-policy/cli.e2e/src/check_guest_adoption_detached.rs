@@ -1,9 +1,13 @@
 //! What:
 //!  The concrete adopted-guest bindings over the shared guest operations:
-//!  one guest script, one detached step, and one pulled log.
+//!  one guest script,
+//!  one detached step,
+//!  and one pulled log.
 //! Why:
 //!  The adoption arms and other guest drivers share this detached-step wiring
-//!  without repeating the shared start, wait, push and pull rules.
+//!  without repeating the shared start,
+//!  wait,
+//!  push and pull rules.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
 use git_policy_cli_container_tests::guest_execution_guest_cli_completion::complete_detached_with_runner;
@@ -47,7 +51,8 @@ pub fn guest_script<Runner: ProgramRunner>(
     );
 }
 
-/// Pull one guest log through `mvm pull`, probing absence the shared way.
+/// Pull one guest log through `mvm pull`,
+/// probing absence the shared way.
 pub fn pull_log<Runner: ProgramRunner>(
     runner: &mut Runner,
     target: &AdoptionGuestTarget,
@@ -76,7 +81,8 @@ pub fn pull_log<Runner: ProgramRunner>(
     );
 }
 
-/// Start one detached guest script, wait for its status line and pull its log.
+/// Start one detached guest script,
+/// wait for its status line and pull its log.
 pub fn detached_step<Runner: ProgramRunner>(
     runner: &mut Runner,
     prepared: &mut PreparedGuests,

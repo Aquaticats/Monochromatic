@@ -2,7 +2,8 @@
 //!  Answers whether the design's delegated grants let an account give a dataset
 //!  the checkout's leaf name a row in the host's mount table.
 //! Why:
-//!  This is the delegation arm of the adoption guest driver, in its fixed
+//!  This is the delegation arm of the adoption guest driver,
+//!  in its fixed
 //!  attempt order and judged by the delegation markers.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;

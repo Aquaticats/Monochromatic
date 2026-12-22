@@ -2,7 +2,8 @@
 //!  Gives the store's path a dataset of the guest's own pool and runs the
 //!  publication-fsync probe against a dataset beside it.
 //! Why:
-//!  The store's arms need the ZFS dataset the design assumes, and the fsync
+//!  The store's arms need the ZFS dataset the design assumes,
+//!  and the fsync
 //!  probe's own markers prove the guest ran it.
 
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;

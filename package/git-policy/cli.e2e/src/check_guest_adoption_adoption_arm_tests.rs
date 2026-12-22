@@ -6,7 +6,8 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
-/// The committed reference cases, baked into the test binary.
+/// The committed reference cases,
+/// baked into the test binary.
 const CASES_JSON: &str = include_str!("../fixtures/guest-adoption/cases.json");
 
 /// One recorded artifact file.
@@ -32,7 +33,8 @@ struct ReferenceCase {
     artifacts: Artifacts,
 }
 
-/// The three arm step cases, their script artifacts and filtersets.
+/// The three arm step cases,
+/// their script artifacts and filtersets.
 const ARM_STEPS: [(&str, &str, &str, &str); 3] = [
     (
         "direct-adoption-success",

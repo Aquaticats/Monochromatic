@@ -20,7 +20,8 @@ use std::path::{
 };
 use tempfile::TempDir;
 
-/// The committed case corpus, baked into the test binary at build time.
+/// The committed case corpus,
+/// baked into the test binary at build time.
 const CASES_JSON: &str = include_str!("../../fixtures/guest-adoption/cases.json");
 
 /// The fixed sample Rust source materialized into the snapshot tree.
@@ -89,12 +90,14 @@ pub struct RecordedOutcome {
 pub struct ReferenceCase {
     /// The case name.
     pub name: String,
-    /// `cli`, `direct` or `driver`.
+    /// `cli`,
+    /// `direct` or `driver`.
     pub entry: String,
     /// Command line words with `<case>` placeholders.
     #[serde(default)]
     pub argv: Vec<String>,
-    /// Backend word, absent or null when none was named.
+    /// Backend word,
+    /// absent or null when none was named.
     #[serde(default)]
     pub backend: Option<String>,
     /// Name a direct arm call receives.
@@ -106,7 +109,8 @@ pub struct ReferenceCase {
     /// Exported arm function name.
     #[serde(default)]
     pub function: Option<String>,
-    /// Build suite word, when the call names one.
+    /// Build suite word,
+    /// when the call names one.
     #[serde(default)]
     pub suite: Option<String>,
     /// Complete replacement contents for control files.
@@ -114,9 +118,11 @@ pub struct ReferenceCase {
     pub control_changes: BTreeMap<String, Option<String>>,
     /// The recorded outcome.
     pub outcome: RecordedOutcome,
-    /// Recorded command trace, normalized.
+    /// Recorded command trace,
+    /// normalized.
     pub commands: Vec<RecordedCommand>,
-    /// Recorded log artifacts, normalized.
+    /// Recorded log artifacts,
+    /// normalized.
     pub artifacts: RecordedArtifacts,
 }
 

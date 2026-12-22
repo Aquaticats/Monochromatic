@@ -1210,7 +1210,9 @@ pub(crate) mod concurrent_git_read_test_repository;
 pub(crate) mod concurrent_git_read_test_repository_recipe;
 
 /// Use the concurrent process tracker for repository setup and attach the scenario's workers and service.
-/// The service, process, repository and worker modules define the interfaces used here.
+/// The service,
+/// process,
+/// repository and worker modules define the interfaces used here.
 pub mod concurrent_live_repository;
 
 /// What:
@@ -1571,7 +1573,9 @@ pub mod scenario_arrival_barrier_landing_kill;
 pub(crate) mod scenario_arrival_barrier_reference_fixtures;
 
 /// Launch queued commits through live workers and observe their service connection.
-/// Uses the catalog queue, repository, worker and socket observation modules.
+/// Uses the catalog queue,
+/// repository,
+/// worker and socket observation modules.
 pub mod concurrent_live_queue;
 
 /// What:
@@ -2018,13 +2022,17 @@ pub mod workload_standard_commits;
 /// Select repository setup and execution together for the live catalog.
 mod concurrent_live_workloads;
 
-/// Run the catalog with a real per-scenario service, repository and observations.
+/// Run the catalog with a real per-scenario service,
+/// repository and observations.
 pub mod concurrent_live_catalog;
 
 /// What:
-///  The adoption guest fixture constants, paths, bounds and marker lines.
+///  The adoption guest fixture constants,
+///  paths,
+///  bounds and marker lines.
 /// Why:
-///  Every adoption arm, its driver and its detached callers read one copy.
+///  Every adoption arm,
+///  its driver and its detached callers read one copy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2066,7 +2074,8 @@ pub mod check_guest_adoption_backend;
 pub mod check_guest_adoption_scripts;
 
 /// What:
-///  Concrete bindings for one guest script, a detached step and a pulled log.
+///  Concrete bindings for one guest script,
+///  a detached step and a pulled log.
 /// Why:
 ///  The adoption arms and other guest drivers reuse the shared operations.
 ///
@@ -2077,7 +2086,8 @@ pub mod check_guest_adoption_scripts;
 pub mod check_guest_adoption_detached;
 
 /// What:
-///  The adoption, store and killed-writer arm.
+///  The adoption,
+///  store and killed-writer arm.
 /// Why:
 ///  The guest runs its nextest filterset and the host judges its markers.
 ///
@@ -2090,7 +2100,8 @@ pub mod check_guest_adoption_adoption_arm;
 /// What:
 ///  The snapshot push and guest crate build for the three suites.
 /// Why:
-///  The adoption, add and batch suites read fixed guest folders and logs.
+///  The adoption,
+///  add and batch suites read fixed guest folders and logs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2167,7 +2178,8 @@ pub mod check_guest_adoption_unmount_arm;
 /// What:
 ///  The adoption guest driver's step dispatch and whole-run lifecycle.
 /// Why:
-///  The entry keeps the command line's order, log creation and destroy rules.
+///  The entry keeps the command line's order,
+///  log creation and destroy rules.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

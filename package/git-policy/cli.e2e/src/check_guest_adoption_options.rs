@@ -14,7 +14,8 @@ use git_policy_cli_container_tests::guest_options_options::{
 };
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 
-/// The steps the adoption guest driver knows, in the order its refusal lists them.
+/// The steps the adoption guest driver knows,
+/// in the order its refusal lists them.
 pub const KNOWN_STEPS: [&str; 8] = [
     "create",
     "prepare",
@@ -37,9 +38,11 @@ pub struct AdoptionGuestOptions {
     pub log_dir: String,
     /// Whether `all` keeps the guest for a person to inspect.
     pub keep_guest: bool,
-    /// The custom template the guest is made from, when named.
+    /// The custom template the guest is made from,
+    /// when named.
     pub image: Option<String>,
-    /// The kernel release that template boots, when named.
+    /// The kernel release that template boots,
+    /// when named.
     pub kernel_release: Option<String>,
 }
 
@@ -66,7 +69,8 @@ pub fn parse_options(argv: &[String]) -> AdoptionGuestOptions {
     return parse_options_with_defaults(argv, DEFAULT_GUEST_NAME, default_log_dir().as_str());
 }
 
-/// The recipe's own `--image` and `--kernel-release` words, in its order.
+/// The recipe's own `--image` and `--kernel-release` words,
+/// in its order.
 pub fn image_arguments(chosen: &AdoptionGuestOptions) -> Vec<String> {
     let mut words: Vec<String> = Vec::new();
     if let Some(image) = chosen.image.as_deref() {

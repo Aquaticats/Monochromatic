@@ -1,5 +1,7 @@
 //! What:
-//!  The names, paths, time bounds and expected marker lines the adoption guest
+//!  The names,
+//!  paths,
+//!  time bounds and expected marker lines the adoption guest
 //!  driver and its arms share.
 //! Why:
 //!  The TypeScript `adoption-fixture.ts` holds one answer for every arm,
@@ -84,7 +86,8 @@ pub const DELEGATION_IMAGE: &str = "/var/lib/git-policy-cli-delegation.img";
 /// The checkout the delegation arm mounts its own dataset at.
 pub const DELEGATION_CHECKOUT: &str = "/var/lib/delegation-checkout";
 
-/// The account the guest image creates, which the design delegates to.
+/// The account the guest image creates,
+/// which the design delegates to.
 pub const DELEGATION_ACCOUNT: &str = "ubuntu";
 
 /// Seconds the publication-fsync arm runs.
@@ -275,7 +278,8 @@ pub fn expected_snapdir_markers() -> Vec<String> {
     return owned_markers(EXPECTED_SNAPDIR_MARKERS);
 }
 
-/// Normalize `..` components lexically, as Node's `path.resolve` does.
+/// Normalize `..` components lexically,
+/// as Node's `path.resolve` does.
 fn resolved_against(
     base: &Path,
     relative: &str,
@@ -303,7 +307,8 @@ pub fn default_log_dir() -> String {
     );
 }
 
-/// The repository package root, two folders above this sidecar crate.
+/// The repository package root,
+/// two folders above this sidecar crate.
 pub fn checkout_package_root() -> PathBuf {
     let manifest: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
     match manifest.ancestors().nth(2) {

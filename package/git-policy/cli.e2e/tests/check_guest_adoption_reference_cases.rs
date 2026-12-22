@@ -2,7 +2,9 @@
 //!  Compares the Rust adoption guest driver and its arm modules against the
 //!  committed TypeScript reference corpus case by case.
 //! Why:
-//!  The corpus is the durable oracle for commands, logs, output and rejections.
+//!  The corpus is the durable oracle for commands,
+//!  logs,
+//!  output and rejections.
 
 use git_policy_cli_e2e::check_guest_adoption_fixture;
 

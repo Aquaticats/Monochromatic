@@ -1,9 +1,14 @@
 //! What:
-//!  A native inert stand-in for the `mvm`, `node` and `tar` programs the
+//!  A native inert stand-in for the `mvm`,
+//!  `node` and `tar` programs the
 //!  adoption guest driver starts in tests.
 //! Why:
-//!  The tests exercise real command construction, logs and refusal paths
-//!  without a guest, VM, container service, ZFS tool or network.
+//!  The tests exercise real command construction,
+//!  logs and refusal paths
+//!  without a guest,
+//!  VM,
+//!  container service,
+//!  ZFS tool or network.
 
 use std::fs::{
     self,
@@ -64,7 +69,8 @@ fn control_status(
     return text.trim().parse::<i32>().unwrap_or(fallback);
 }
 
-/// The last line of one text, as `tail --lines=1` prints it.
+/// The last line of one text,
+/// as `tail --lines=1` prints it.
 fn last_line(text: &str) -> String {
     let trimmed: &str = text.strip_suffix('\n').unwrap_or(text);
     return trimmed.rsplit('\n').next().unwrap_or("").to_owned();

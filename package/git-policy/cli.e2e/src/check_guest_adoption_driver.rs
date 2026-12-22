@@ -1,9 +1,15 @@
 //! What:
-//!  The adoption guest driver: its step dispatch, arm ordering and whole-run
-//!  create, prepare, work and destroy lifecycle.
+//!  The adoption guest driver:
+//!  its step dispatch,
+//!  arm ordering and whole-run
+//!  create,
+//!  prepare,
+//!  work and destroy lifecycle.
 //! Why:
-//!  The TypeScript entry creates the log folder before a step, stops a failed
-//!  arm sequence, and destroys a guest even when work refused.
+//!  The TypeScript entry creates the log folder before a step,
+//!  stops a failed
+//!  arm sequence,
+//!  and destroys a guest even when work refused.
 
 use crate::check_guest_adoption_adoption_arm::run_the_adoption;
 use crate::check_guest_adoption_backend::AdoptionGuestTarget;
@@ -90,7 +96,8 @@ pub fn run_arms<Runner: ProgramRunner>(
     return Ok(());
 }
 
-/// Build the test target, make the store dataset and run only the sweep arms.
+/// Build the test target,
+/// make the store dataset and run only the sweep arms.
 pub fn sweep_only<Runner: ProgramRunner>(
     runner: &mut Runner,
     prepared: &mut PreparedGuests,
@@ -195,7 +202,10 @@ impl<Runner: ProgramRunner> GuestRunStepSet for AdoptionRunSteps<'_, Runner> {
     }
 }
 
-/// Create, prepare, run every arm and destroy, destroying even after a refusal.
+/// Create,
+/// prepare,
+/// run every arm and destroy,
+/// destroying even after a refusal.
 pub fn all<Runner: ProgramRunner, Reporter: GuestRunReporter>(
     runner: &mut Runner,
     prepared: &mut PreparedGuests,

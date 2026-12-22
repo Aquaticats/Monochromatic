@@ -7,7 +7,8 @@ use serde_json::{
     Value,
 };
 
-/// The committed constants capture, baked into the test binary.
+/// The committed constants capture,
+/// baked into the test binary.
 const FIXTURE_CONSTANTS_JSON: &str =
     include_str!("../fixtures/guest-adoption/fixture-constants.json");
 
