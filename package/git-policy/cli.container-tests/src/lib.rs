@@ -2981,3 +2981,33 @@ pub mod split_rust_source_paths_placement_facts;
 /// Why:
 ///  One import reaches every reusable record and function this group ported.
 pub mod split_rust_source_paths;
+
+/// What:
+///  Typed refusals of the gate live test image build path.
+/// Why:
+///  The recorded corpus compares captured error class names and sentences.
+pub mod gate_live_build_error;
+
+/// What:
+///  Caller inputs and observed results of the gate live test image build path.
+/// Why:
+///  The assembled operation takes typed paths, limits, base identity and programs.
+pub mod gate_live_build_types;
+
+/// What:
+///  Bounded listing and cleanup of the gate image a build replaced.
+/// Why:
+///  Only the untagged image this build replaced is removed, with its printed line.
+pub mod gate_live_build_image_cleanup;
+
+/// What:
+///  Disposable build context preparation for the gate live test image.
+/// Why:
+///  It copies the source snapshot, writes stand-ins, vendors and writes the Containerfile.
+pub mod gate_live_build_context_preparation;
+
+/// What:
+///  Assembled gate live test image build, inspection and cleanup operation.
+/// Why:
+///  This is the callable Rust path for test-native-container.ts's image build.
+pub mod gate_live_build_test_image;
