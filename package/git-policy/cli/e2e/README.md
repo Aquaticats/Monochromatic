@@ -94,7 +94,8 @@ under `<worktree git dir>/monochromatic-git-policy-cli/work/pending`.
 The push suffix contains the first 16 lowercase hex characters of SHA-256 over the full branch reference,
 so a push to another branch cannot fulfill this branch's claim.
 The service runs both records on its own thread and moves them to `done` or `failed`.
-`settleServiceWork` waits until no record is pending, claimed or recovering
+`settleServiceWork` waits until no record is pending,
+claimed or recovering
 before the observation compares the remote with the local branch,
 and the checker control waits before it tampers with the landed commit.
 An unfinished record after the wait violates `after-commit-work-settles`.
