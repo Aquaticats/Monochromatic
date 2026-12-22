@@ -350,3 +350,51 @@ fn metadata_deadline_reports_the_deadline_sentence() {
     assert_eq!(result.status, -1);
     assert_eq!(result.detail, "the run was still going at its deadline");
 }
+
+/// A Pants invocation with no checkout argument must find the same paths as the recorded list.
+#[test]
+fn lock_task_starts_in_the_checkout_containing_the_listed_manifests() {
+    let build: &str = include_str!("../../cli/BUILD");
+    let task: &str = build
+        .split_once("name=\"native.lock.check\",")
+        .expect("lock check task")
+        .1
+        .split_once("\n)")
+        .expect("end of the task")
+        .0;
+    assert!(task.lines().any(|line| line.trim() == "workdir=\"/\","), "{task}");
+    assert!(task.contains("\"--manifest-path\", \"package/git-policy/cli.container-tests/Cargo.toml\""), "{task}");
+    assert!(task.contains("\"--bin\", \"check_tool_locks\""), "{task}");
+}
+
+/// A missing manifest must explain its failure and leave the next cargo invocation intact.
+#[test]
+fn lock_check_names_the_failed_directory_then_checks_the_next_manifest() {
+    let scratch: tempfile::TempDir = make_scratch("tool-lock-check-recovery-");
+    let missing: &str = "absent";
+    let ready: &str = "ready";
+    let (fixture, program_dir) = materialize_case(
+        &serde_json::json!({
+            "directories": [ready],
+            "cargo": {"mode": "standin", "outcomes": [{"status": 0, "stdout": "", "stderr": ""}]}
+        }),
+        scratch.path(),
+    );
+    let output: std::process::Output = Command::new(env!("CARGO_BIN_EXE_check_tool_locks"))
+        .args([missing, ready])
+        .current_dir(&fixture)
+        .env_clear()
+        .env("PATH", &program_dir)
+        .env("TOOL_LOCK_CHECK_STAND_IN_DIR", &program_dir)
+        .output()
+        .expect("lock check binary runs");
+    let report: String = String::from_utf8(output.stdout).expect("text report");
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    assert!(
+        report.ends_with(&format!("\n0 {ready} \n")),
+        "{report}"
+    );
+    assert!(report.contains("cargo metadata"), "{report}");
+    assert!(report.contains(fixture.join(missing).to_str().expect("test path")), "{report}");
+    assert!(report.contains("PATH"), "{report}");
+}
