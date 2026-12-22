@@ -11,7 +11,7 @@ import {
   imagesToRemove,
   localImageNames,
 } from './native-image-retention.ts';
-import { runCommand, } from './native-verification-process.ts';
+import { runCommand, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  Remove the gate image this build replaced, and print which one it was.

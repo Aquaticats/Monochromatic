@@ -22,7 +22,7 @@ import {
 import {
   NativeVerificationError,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  Directory below a stage's tree root that mirrors the image's `/work`: the stand-in `package` tree, the vendored `vendor`

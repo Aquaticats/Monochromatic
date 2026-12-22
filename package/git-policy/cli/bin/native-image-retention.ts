@@ -6,7 +6,7 @@
  until somebody prunes the store by hand (issue 991). The gate removes exactly the image its own build replaced, and
  only while nothing else names it: a tag another worktree made, and an image a container still runs, are left alone.
  */
-import { runCommand, } from './native-verification-process.ts';
+import { runCommand, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  What podman prints for both the repository and the tag of an image no name points at.

@@ -70,7 +70,7 @@ import {
 import {
   environmentACheckChildIsGiven,
 } from '../bin/fixture-git-environment-for-tests.ts';
-import { stopProcessGroup, } from '../bin/process-group-stop.ts';
+import { stopProcessGroup, } from '@monochromatic-dev/test-container-core/ts/process-group-stop.ts';
 import { sourceTreeFiles, } from '../bin/source-tree-files.ts';
 import {
   THE_HOME_A_CHECK_GIVES_ITS_CHILDREN_VARIABLE,

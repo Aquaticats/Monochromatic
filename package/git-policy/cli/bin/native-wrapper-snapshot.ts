@@ -13,7 +13,7 @@ import {
   resolve,
 } from 'node:path';
 
-import { NativeVerificationError, } from './native-verification-process.ts';
+import { NativeVerificationError, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  One file or directory to copy from the repository into the build context.

@@ -23,7 +23,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { stopProcessGroup, } from './process-group-stop.ts';
+import { stopProcessGroup, } from '@monochromatic-dev/test-container-core/ts/process-group-stop.ts';
 import { aWaitACaseStopsWaitingFor, } from './a-wait-a-case-stops-waiting-for.ts';
 import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
 import {

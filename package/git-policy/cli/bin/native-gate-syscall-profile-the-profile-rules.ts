@@ -2,7 +2,7 @@
  The profile rules and their shape readers for the gate syscall profile.
  */
 
-import { NativeVerificationError, } from './native-verification-process.ts';
+import { NativeVerificationError, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  The calls the standing-mount sweep asks the kernel by a mount's number.

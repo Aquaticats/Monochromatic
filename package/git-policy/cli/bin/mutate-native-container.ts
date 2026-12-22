@@ -19,7 +19,7 @@ import {
   runCampaign,
 } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 
-import { nativeScratchBase, } from './native-container-scratch.ts';
+import { nativeScratchBase, } from '@monochromatic-dev/test-container-core/ts/native-container-scratch.ts';
 import { parseContainerLimitOptions } from './container-limits.ts';
 import {
   gateImageTagOf,

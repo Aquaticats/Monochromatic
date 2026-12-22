@@ -5,7 +5,7 @@
     "RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME}="
   ],
   "forbiddenCodeToken": "nightly-",
-  "module": "package/git-policy/cli/bin/native-test-base.ts",
+  "module": "package/test-container/core/src/native-test-base.ts",
   "brokenControl": {
     "name": "date literal replaces the lock read",
     "text": "const toolchain = 'nightly-2026-12-22';\nexport { toolchain };\n",

@@ -41,7 +41,7 @@ import {
   environmentAFixtureChildMayInherit,
 } from '../bin/fixture-git-environment-for-tests.ts';
 import { runGateCommand, } from '../bin/native-gate-run.ts';
-import { writeStandInNodePrograms, } from '../bin/stand-in-node-program-files-for-tests.ts';
+import { writeStandInNodePrograms, } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 
 //region The program both arms write
 
