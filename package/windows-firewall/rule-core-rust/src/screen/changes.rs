@@ -1,7 +1,7 @@
 //! What:
 //!     Confirmation screens before a change:
 //!     allowing or blocking a program,
-//!     blocking a folder,
+//!     blocking or allowing a folder,
 //!     opening a port,
 //!     undoing the last change,
 //!     and conflicts or answers that already hold.
@@ -137,12 +137,13 @@ use crate::screen::text::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { AnswerAlreadyHolds, BlockConflict, FolderBlockRequest, OpenPortRequest, ProgramChange,
-///   UndoConfirmation, UndoneChange } from './values.ts';
+/// import { AnswerAlreadyHolds, BlockConflict, FolderAllowRequest, FolderBlockRequest,
+///   OpenPortRequest, ProgramChange, UndoConfirmation, UndoneChange } from './values.ts';
 /// ```
 use crate::screen::values::{
     AnswerAlreadyHolds,
     BlockConflict,
+    FolderAllowRequest,
     FolderBlockRequest,
     OpenPortRequest,
     ProgramChange,
@@ -237,7 +238,32 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
 }
 
 /// What:
-///     `folder_block_confirmation_screen` shows how many programs a folder holds before blocking them all.
+///     `folder_looking_line` says which folder path was searched and how many programs it holds.
+/// Why:
+///     Every folder change shows the full folder path,
+///     and an empty folder says none were found instead of a zero count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderLookingLine(path: WindowsPath, count: number): Line
+/// ```
+fn folder_looking_line(
+    path: &crate::windows_path::WindowsPath,
+    program_count: usize,
+) -> Line {
+    let mut spans: Vec<Span> = Vec::new();
+    spans.push(Span::plain("  Looking for programs in "));
+    spans.push(Span::unbreakable(path.as_str()));
+    if program_count == 0 {
+        spans.push(Span::plain(" ... none found."));
+    } else {
+        spans.push(Span::plain(&format!(" ... {program_count} found.")));
+    }
+    return Line::new(spans);
+}
+
+/// What:
+///     `folder_block_confirmation_screen` shows which folder and how many programs it holds before blocking them all.
 /// Why:
 ///     Blocking a folder covers every program in it and every program that appears later.
 ///
@@ -247,18 +273,49 @@ pub fn program_change_confirmation_screen(change: &ProgramChange) -> Screen {
 /// ```
 pub fn folder_block_confirmation_screen(request: &FolderBlockRequest) -> Screen {
     let mut lines: Vec<Line> = Vec::new();
-    let looking: String = format!(
-        "  Looking for programs in this folder ... {} found.",
-        request.program_count
-    );
-    lines.push(Line::plain(&looking));
+    lines.push(folder_looking_line(&request.path, request.program_count));
     lines.push(Line::empty());
-    lines.push(indented_line(
-        "None of them will be able to use the internet.",
-    ));
-    lines.push(indented_line(
-        "Programs that appear in this folder later are blocked too, by themselves.",
-    ));
+    if request.program_count == 0 {
+        lines.push(indented_line(
+            "Programs that appear in this folder later will be blocked, by themselves.",
+        ));
+    } else {
+        lines.push(indented_line(
+            "None of them will be able to use the internet.",
+        ));
+        lines.push(indented_line(
+            "Programs that appear in this folder later are blocked too, by themselves.",
+        ));
+    }
+    lines.push(Line::empty());
+    return Screen::new(lines, Some(confirmation_question()));
+}
+
+/// What:
+///     `folder_allow_confirmation_screen` shows which folder and how many programs it holds before allowing them all.
+/// Why:
+///     Allowing a folder covers every program in it and every program that appears later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderAllowConfirmationScreen(request: FolderAllowRequest): Screen
+/// ```
+pub fn folder_allow_confirmation_screen(request: &FolderAllowRequest) -> Screen {
+    let mut lines: Vec<Line> = Vec::new();
+    lines.push(folder_looking_line(&request.path, request.program_count));
+    lines.push(Line::empty());
+    if request.program_count == 0 {
+        lines.push(indented_line(
+            "Programs that appear in this folder later will be allowed, by themselves.",
+        ));
+    } else {
+        lines.push(indented_line(
+            "All of them will be able to use the internet.",
+        ));
+        lines.push(indented_line(
+            "Programs that appear in this folder later are allowed too, by themselves.",
+        ));
+    }
     lines.push(Line::empty());
     return Screen::new(lines, Some(confirmation_question()));
 }
@@ -392,6 +449,9 @@ pub fn undo_confirmation_screen(
             lines.push(indented_line(&format!(
                 "{ago} you allowed {file_name}. It will be blocked again."
             )));
+            let path_spans: Vec<Span> =
+                Vec::from([Span::plain("  "), Span::unbreakable(path.as_str())]);
+            lines.push(Line::new(path_spans));
         }
         UndoneChange::ProgramBlocked {
             path,
@@ -400,6 +460,9 @@ pub fn undo_confirmation_screen(
             lines.push(indented_line(&format!(
                 "{ago} you blocked {file_name}. It will be allowed again."
             )));
+            let path_spans: Vec<Span> =
+                Vec::from([Span::plain("  "), Span::unbreakable(path.as_str())]);
+            lines.push(Line::new(path_spans));
         }
         UndoneChange::FolderAllowed {
             path,

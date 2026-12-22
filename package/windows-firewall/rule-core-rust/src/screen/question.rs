@@ -10,8 +10,9 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export type AnswerMeaning =
-//!   | 'leave' | 'confirm' | 'delete' | 'change' | { kind: 'choose'; index: number };
-//! export class Question { prompt: Line; answers: AnswerOption[]; }
+//!   | 'leave' | 'confirm' | 'delete' | 'change' | { kind: 'choose'; index: number }
+//!   | { kind: 'new_port'; port: number };
+//! export class Question { prompt: Line; answers: AnswerOption[]; freeAnswer?: 'port'; }
 //! ```
 
 /// What:
@@ -28,6 +29,19 @@ use crate::screen::layout::{
     Emphasis,
     Line,
     Span,
+};
+/// What:
+///     `crate::screen::text::{ HIGHEST_PORT, LOWEST_PORT }` are the ends of the Windows port range.
+/// Why:
+///     A typed port answer is accepted only inside the same range the not-a-port screen names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { HIGHEST_PORT, LOWEST_PORT } from './text.ts';
+/// ```
+use crate::screen::text::{
+    HIGHEST_PORT,
+    LOWEST_PORT,
 };
 
 /// What:
@@ -47,7 +61,8 @@ use crate::screen::layout::{
 ///   | { kind: 'confirm' }
 ///   | { kind: 'choose'; index: number }
 ///   | { kind: 'delete' }
-///   | { kind: 'change' };
+///   | { kind: 'change' }
+///   | { kind: 'new_port'; port: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AnswerMeaning {
@@ -66,6 +81,29 @@ pub enum AnswerMeaning {
     Delete,
     /// Change the chosen rule.
     Change,
+    /// Use the typed port number for the change.
+    NewPort {
+        /// The valid port number the person typed.
+        port: u16,
+    },
+}
+
+/// What:
+///     `FreeAnswer` says which typed value a question accepts besides its listed answers.
+///     Its sibling is a numbered choice,
+///     which can list every answer as one string.
+/// Why:
+///     A new port is any number in a range,
+///     so the question records the range kind and parses the typed value into its meaning.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FreeAnswer = 'port';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum FreeAnswer {
+    /// Any port number from `LOWEST_PORT` through `HIGHEST_PORT`.
+    Port,
 }
 
 /// What:
@@ -98,7 +136,8 @@ pub struct AnswerOption {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class Question {
-///   constructor(readonly prompt: Line, readonly answers: AnswerOption[]) {}
+///   constructor(readonly prompt: Line, readonly answers: AnswerOption[],
+///     readonly freeAnswer?: FreeAnswer) {}
 ///   interpret(typed: string): AnswerMeaning | undefined;
 /// }
 /// ```
@@ -110,6 +149,9 @@ pub struct Question {
     /// Every accepted answer and its meaning,
     /// including the empty answer for Enter.
     pub answers: Vec<AnswerOption>,
+    /// A typed value kind accepted besides the listed answers,
+    /// such as a new port number.
+    pub free_answer: Option<FreeAnswer>,
 }
 
 /// Building and interpreting screen questions.
@@ -130,6 +172,28 @@ impl Question {
         return Self {
             prompt,
             answers,
+            free_answer: None,
+        };
+    }
+
+    /// What:
+    ///     `Question::new_with_free_answer` builds a question that also accepts one typed value kind.
+    /// Why:
+    ///     The new-port question accepts any valid port rather than a listed string.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static newWithFreeAnswer(prompt: Line, answers: AnswerOption[], free: FreeAnswer): Question
+    /// ```
+    pub(crate) fn new_with_free_answer(
+        prompt: Line,
+        answers: Vec<AnswerOption>,
+        free_answer: FreeAnswer,
+    ) -> Self {
+        return Self {
+            prompt,
+            answers,
+            free_answer: Some(free_answer),
         };
     }
 
@@ -162,6 +226,41 @@ impl Question {
             }
             if option.input == trimmed || option.input.eq_ignore_ascii_case(trimmed) {
                 return Some(option.meaning);
+            }
+        }
+        // `Option<FreeAnswer>` is either one free typed kind or nothing.
+        let free: Option<FreeAnswer> = self.free_answer;
+        if let Some(kind) = free {
+            // `match` handles each free answer kind exhaustively.
+            match kind {
+                FreeAnswer::Port => {
+                    if trimmed.is_empty() {
+                        return None;
+                    }
+                    // What: `trimmed.parse::<u16>()` returns a `Result`:
+                    // the parsed port on success or a parse error on failure.
+                    // Its sibling `Option` has no error value to report,
+                    // and `u16` is the width of a Windows port.
+                    // Why: only a typed whole number in the port range means a port.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const port = Number(trimmed);
+                    // if (!Number.isInteger(port) || port < 1 || port > 65535) return undefined;
+                    // return { kind: 'new_port', port };
+                    // ```
+                    let parsed: Result<u16, _> = trimmed.parse::<u16>();
+                    let port_number: u16 = match parsed {
+                        Ok(value) => value,
+                        Err(_) => return None,
+                    };
+                    if !(LOWEST_PORT..=HIGHEST_PORT).contains(&port_number) {
+                        return None;
+                    }
+                    return Some(AnswerMeaning::NewPort {
+                        port: port_number,
+                    });
+                }
             }
         }
         return None;
@@ -257,6 +356,22 @@ pub(crate) fn confirmation_anyway_question() -> Question {
 /// function programChoiceQuestion(count: number): Question
 /// ```
 pub(crate) fn program_choice_question(count: usize) -> Question {
+    return number_choice_question(count);
+}
+
+/// What:
+///     `numbered_question` builds a numbered choice question with the given prompt.
+/// Why:
+///     Program choices and change options share one answer list and only differ in their prompt words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function numberedQuestion(prompt: string, count: number): Question
+/// ```
+fn numbered_question(
+    prompt: &str,
+    count: usize,
+) -> Question {
     let mut answers: Vec<AnswerOption> = Vec::new();
     for line_number in 1..=count {
         // `line_number.to_string()` owns the number spelling the person types.
@@ -269,9 +384,37 @@ pub(crate) fn program_choice_question(count: usize) -> Question {
         ));
     }
     answers.push(answer_option("", AnswerMeaning::Leave));
-    return Question::new(
-        prompt_line("  Type a number, or press Enter to leave: "),
+    return Question::new(prompt_line(prompt), answers);
+}
+
+/// What:
+///     `number_choice_question` asks for a number from any numbered list of choices.
+/// Why:
+///     Program choices and the change-rule screens pick a list line the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function numberChoiceQuestion(count: number): Question
+/// ```
+pub(crate) fn number_choice_question(count: usize) -> Question {
+    return numbered_question("  Type a number, or press Enter to leave: ", count);
+}
+
+/// What:
+///     `port_question` asks for a new port number or Enter to leave.
+/// Why:
+///     Changing a rule's port takes any port number in the Windows range.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function portQuestion(): Question
+/// ```
+pub(crate) fn port_question() -> Question {
+    let answers: Vec<AnswerOption> = Vec::from([answer_option("", AnswerMeaning::Leave)]);
+    return Question::new_with_free_answer(
+        prompt_line("  Type the new port, or press Enter to leave: "),
         answers,
+        FreeAnswer::Port,
     );
 }
 
@@ -285,20 +428,9 @@ pub(crate) fn program_choice_question(count: usize) -> Question {
 /// function ruleChoiceQuestion(count: number): Question
 /// ```
 pub(crate) fn rule_choice_question(count: usize) -> Question {
-    let mut answers: Vec<AnswerOption> = Vec::new();
-    for line_number in 1..=count {
-        let input: String = line_number.to_string();
-        answers.push(answer_option(
-            &input,
-            AnswerMeaning::Choose {
-                index: line_number,
-            },
-        ));
-    }
-    answers.push(answer_option("", AnswerMeaning::Leave));
-    return Question::new(
-        prompt_line("  Type a number to change or delete one, or press Enter to leave: "),
-        answers,
+    return numbered_question(
+        "  Type a number to change or delete one, or press Enter to leave: ",
+        count,
     );
 }
 

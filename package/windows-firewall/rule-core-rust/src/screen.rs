@@ -46,6 +46,19 @@ mod question;
 ///     choice lists and rules lists share one column alignment that measures non-ASCII width.
 mod rows;
 /// What:
+///     `screen::rule_change_confirmation` builds the question before a rule change
+///     and the refusal for a managed rule.
+/// Why:
+///     Confirmation and refusal wording lives beside the rule-change choices.
+mod rule_change_confirmation;
+/// What:
+///     `screen::rule_changes` builds the screens for changing an existing rule,
+///     including its duration,
+///     port and audience choices.
+/// Why:
+///     What follows `c` for the person's rules and other rules lives in one screen place.
+mod rule_changes;
+/// What:
 ///     `screen::rule_choices` describes and lays out one existing firewall rule choice.
 /// Why:
 ///     Two same-named rules need their own descriptions and port details before either changes.
@@ -91,12 +104,14 @@ mod values;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { alreadyHoldsScreen, blockConflictScreen, folderBlockConfirmationScreen,
-///   openPortConfirmationScreen, programChangeConfirmationScreen, undoConfirmationScreen } from './changes.ts';
+/// export { alreadyHoldsScreen, blockConflictScreen, folderAllowConfirmationScreen,
+///   folderBlockConfirmationScreen, openPortConfirmationScreen,
+///   programChangeConfirmationScreen, undoConfirmationScreen } from './changes.ts';
 /// ```
 pub use changes::{
     already_holds_screen,
     block_conflict_screen,
+    folder_allow_confirmation_screen,
     folder_block_confirmation_screen,
     open_port_confirmation_screen,
     program_change_confirmation_screen,
@@ -154,12 +169,43 @@ pub use outcomes::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { AnswerMeaning, AnswerOption, Question } from './question.ts';
+/// export { AnswerMeaning, AnswerOption, FreeAnswer, Question } from './question.ts';
 /// ```
 pub use question::{
     AnswerMeaning,
     AnswerOption,
+    FreeAnswer,
     Question,
+};
+/// What:
+///     The rule-confirmation and refusal screen builders re-exported here.
+/// Why:
+///     Callers import the confirmation and managed-rule refusal from the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { managedRuleScreen, ruleChangeConfirmationScreen } from './rule_change_confirmation.ts';
+/// ```
+pub use rule_change_confirmation::{
+    managed_rule_screen,
+    rule_change_confirmation_screen,
+};
+/// What:
+///     The rule-change screen builders re-exported here.
+/// Why:
+///     Callers import every screen builder from the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { changeAudienceScreen, changeExpiryScreen, changePortScreen,
+///   otherRuleChangeScreen, ownRuleChangeScreen } from './rule_changes.ts';
+/// ```
+pub use rule_changes::{
+    change_audience_screen,
+    change_expiry_screen,
+    change_port_screen,
+    other_rule_change_screen,
+    own_rule_change_screen,
 };
 /// What:
 ///     The rules-list,
@@ -238,20 +284,27 @@ pub use text::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { AnswerAlreadyHolds, BlockConflict, BlockedFolder, BlockingRule, FolderBlockRequest,
-///   FolderSummary, OpenPortRequest, ProgramChange, RuleChoice, RuleChoiceList, RuleDeletion,
-///   RuleEntry, RulesList, StatusNotices, StoppedEntry, StoppedList, UndoConfirmation, UndoneChange,
-///   UpdateFollowed } from './values.ts';
+/// export { AnswerAlreadyHolds, AudienceChoice, BlockConflict, BlockedFolder, BlockingRule,
+///   ExpiryChoice, FolderAllowRequest, FolderBlockRequest, FolderSummary, OpenPortRequest,
+///   OtherRuleChange, OwnRuleChange, ProgramChange, RuleChangeConfirmation, RuleChoice,
+///   RuleChoiceList, RuleDeletion, RuleEntry, RulesList, StatusNotices, StoppedEntry, StoppedList,
+///   UndoConfirmation, UndoneChange, UpdateFollowed } from './values.ts';
 /// ```
 pub use values::{
     AnswerAlreadyHolds,
+    AudienceChoice,
     BlockConflict,
     BlockedFolder,
     BlockingRule,
+    ExpiryChoice,
+    FolderAllowRequest,
     FolderBlockRequest,
     FolderSummary,
     OpenPortRequest,
+    OtherRuleChange,
+    OwnRuleChange,
     ProgramChange,
+    RuleChangeConfirmation,
     RuleChoice,
     RuleChoiceList,
     RuleDeletion,
@@ -377,8 +430,33 @@ pub fn render_screen(
     return output;
 }
 
-/// The controls of this file,
+/// Added accepted screen controls,
 /// compiled only for a test run.
 #[cfg(test)]
-#[path = "screen_tests.rs"]
-mod tests;
+#[path = "screen_added_tests.rs"]
+mod added_tests;
+/// Approved recording screen controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_approved_tests.rs"]
+mod approved_tests;
+/// Shared helpers for the screen test files,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_fixture_support_tests.rs"]
+mod fixture_support;
+/// Screen format and width controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_format_tests.rs"]
+mod format_tests;
+/// Further accepted screen controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_further_tests.rs"]
+mod further_tests;
+/// Screen question controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_question_tests.rs"]
+mod question_tests;

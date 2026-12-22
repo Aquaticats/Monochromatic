@@ -199,8 +199,10 @@ so the command loop needs no words of its own.
 [`Question::interpret`](src/screen/question.rs) returns `Leave`,
 `Confirm`,
 `Choose`,
-`Delete` or `Change`,
+`Delete`,
+`Change` or `NewPort { port }`,
 and Enter alone always returns `Leave`.
+A lasting answer in the rules list shows no duration.
 
 Counts and times read like speech:
 `once`,
@@ -212,7 +214,9 @@ Names from other programs are escaped,
 so a control character or line break cannot change a screen or fake a line.
 A program is shown by its product name when it has one,
 otherwise by its file name;
-a question about a change always shows the file name and full path.
+a question about a change always shows the full path.
+A folder question carries the full folder path on its looking line,
+and undoing a program's answer puts its full path on a line of its own.
 
 The tests compare every accepted screen as whole text with
 [`testdata/approved-screens-from-the-recording.txt`](testdata/approved-screens-from-the-recording.txt)
@@ -304,15 +308,28 @@ The answer and emphasis helpers are `Question::interpret`,
   allowing or blocking one program,
   including the blocked-folder,
   signer and `svchost.exe` cases.
-- `folder_block_confirmation_screen(request)`:
-  blocking a whole folder.
+- `folder_block_confirmation_screen(request)` and `folder_allow_confirmation_screen(request)`:
+  blocking or allowing a whole folder,
+  with its full path and an empty-folder variant.
 - `open_port_confirmation_screen(request)`:
   opening a port,
   with or without a waiting program and blocking rule.
 - `already_holds_screen(value)` and `block_conflict_screen(value)`:
   answers that change nothing and the block-over-allow conflict.
 - `undo_confirmation_screen(undo, now)`:
-  the last change that `wfwc undo` would take back.
+  the last change that `wfwc undo` would take back,
+  with a program's full path on its own line.
+- `own_rule_change_screen(change, now)` and `other_rule_change_screen(change)`:
+  what follows `c` for the person's own rule or for a rule that came with Windows or another program.
+- `change_expiry_screen()`,
+  `change_port_screen()` and `change_audience_screen()`:
+  the duration,
+  port and audience choices,
+  where a protocol without a port offers no `change the port` choice.
+- `rule_change_confirmation_screen(change)`:
+  the question before changing an existing rule.
+- `managed_rule_screen(rule_name)`:
+  the refusal for a rule set by whoever manages this PC.
 - `permission_window_screen()`,
   `nothing_changed_screen()`,
   `permission_denied_screen()` and `change_failed_screen(message)`:

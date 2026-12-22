@@ -58,6 +58,12 @@
 //!   descriptions and rows for existing firewall rule choices.
 //! - `screen/rule_rows.rs`:
 //!   aligned stored rule rows and their details.
+//! - `screen/rule_changes.rs`:
+//!   changing an existing rule,
+//!   its duration,
+//!   port and audience choices.
+//! - `screen/rule_change_confirmation.rs`:
+//!   the question before a rule change and the refusal for a managed rule.
 //! - `screen/stopped.rs`:
 //!   the stopped list,
 //!   first notices and lookup words.

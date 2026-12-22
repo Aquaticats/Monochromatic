@@ -40,17 +40,20 @@ use crate::screen::rows::{
     stopped_rows,
 };
 /// What:
-///     `crate::screen::text::{ format_plural, sanitize_external }` speak counts
-///     and make typed or external words safe.
+///     `crate::screen::text` speaks counts,
+///     makes external words safe and names the Windows port range.
 /// Why:
 ///     Choice headings use singular or plural nouns,
-///     and a typed word may contain control characters.
+///     a typed word may contain control characters,
+///     and the not-a-port screen uses the shared range.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { formatPlural, sanitizeExternal } from './text.ts';
+/// import { formatPlural, sanitizeExternal, HIGHEST_PORT, LOWEST_PORT } from './text.ts';
 /// ```
 use crate::screen::text::{
+    HIGHEST_PORT,
+    LOWEST_PORT,
     format_plural,
     sanitize_external,
 };
@@ -103,11 +106,6 @@ use crate::windows_path::WindowsPath;
 /// import { ProgramMatch } from '../word_lookup_types.ts';
 /// ```
 use crate::word_lookup_types::ProgramMatch;
-
-/// The lowest port number a visitor rule can open.
-const LOWEST_PORT: u16 = 1;
-/// The highest port number a visitor rule can open.
-const HIGHEST_PORT: u16 = 65535;
 
 /// What:
 ///     `command_line` builds a line with a plain lead,
@@ -447,6 +445,13 @@ pub fn number_not_in_list_screen(
 ) -> Screen {
     let mut lines: Vec<Line> = Vec::new();
     let number_text: String = sanitize_external(typed);
+    if list_length == 0 {
+        let first: String =
+            format!("  You have not seen a list yet, so there is no {number_text}.");
+        lines.push(Line::plain(&first));
+        lines.push(command_line("  See what was stopped:  ", "wfwc", ""));
+        return Screen::new(lines, None);
+    }
     let first: String = format!(
         "  There is no {number_text} in the list you saw last. It went from 1 to {list_length}."
     );

@@ -49,6 +49,20 @@ const SECONDS_PER_HOUR: i64 = SECONDS_PER_MINUTE * 60;
 const SECONDS_PER_DAY: i64 = SECONDS_PER_HOUR * 24;
 
 /// What:
+///     `LOWEST_PORT` and `HIGHEST_PORT` are the ends of the port range Windows Firewall accepts.
+/// Why:
+///     Typed ports and the not-a-port screen share one named range instead of bare numbers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LOWEST_PORT = 1;
+/// const HIGHEST_PORT = 65535;
+/// ```
+pub(crate) const LOWEST_PORT: u16 = 1;
+/// The highest port number Windows Firewall accepts.
+pub(crate) const HIGHEST_PORT: u16 = 65535;
+
+/// What:
 ///     `sanitize_external` turns any control character in text from another program into visible escapes,
 ///     so one name stays on one line.
 /// Why:

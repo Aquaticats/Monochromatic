@@ -9,10 +9,11 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export type { AnswerAlreadyHolds, BlockConflict, BlockedFolder, BlockingRule, FolderBlockRequest,
-//!   FolderSummary, OpenPortRequest, ProgramChange, RuleChoice, RuleChoiceList, RuleDeletion,
-//!   RuleEntry, RulesList, StatusNotices, StoppedEntry, StoppedList, UndoConfirmation, UndoneChange,
-//!   UpdateFollowed } from './values.ts';
+//! export type { AnswerAlreadyHolds, AudienceChoice, BlockConflict, BlockedFolder, BlockingRule,
+//!   ExpiryChoice, FolderAllowRequest, FolderBlockRequest, FolderSummary, OpenPortRequest,
+//!   OtherRuleChange, OwnRuleChange, ProgramChange, RuleChangeConfirmation, RuleChoice,
+//!   RuleChoiceList, RuleDeletion, RuleEntry, RulesList, StatusNotices, StoppedEntry, StoppedList,
+//!   UndoConfirmation, UndoneChange, UpdateFollowed } from './values.ts';
 //! ```
 
 /// What:
@@ -441,16 +442,171 @@ pub struct ProgramChange {
 /// What:
 ///     `FolderBlockRequest` is the value for blocking a whole folder.
 /// Why:
-///     The screen says how many programs were found before the folder rule is added.
+///     The screen names the folder path and how many programs were found before the folder rule is added.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FolderBlockRequest = { program_count: number };
+/// type FolderBlockRequest = { path: WindowsPath; program_count: number };
 /// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct FolderBlockRequest {
+    /// The full folder path the change covers.
+    pub path: WindowsPath,
     /// How many programs the folder walk found.
     pub program_count: usize,
+}
+
+/// What:
+///     `FolderAllowRequest` is the value for allowing a whole folder.
+/// Why:
+///     The screen names the folder path and how many programs were found before the folder rule is added.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FolderAllowRequest = { path: WindowsPath; program_count: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct FolderAllowRequest {
+    /// The full folder path the change covers.
+    pub path: WindowsPath,
+    /// How many programs the folder walk found.
+    pub program_count: usize,
+}
+
+/// What:
+///     `OwnRuleChange` is the value for changing one of the person's own stored rules.
+/// Why:
+///     The change screen shows the rule's action,
+///     target and duration before offering allow or block instead and a new duration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OwnRuleChange = { rule: Rule };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OwnRuleChange {
+    /// The stored rule the person chose to change.
+    pub rule: Rule,
+}
+
+/// What:
+///     `OtherRuleChange` is the value for changing a rule that came with Windows or another program.
+/// Why:
+///     The change screen shows the rule name and what it does before offering its changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OtherRuleChange = { name: string; rule: RuleChoice };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OtherRuleChange {
+    /// The rule name Windows shows.
+    pub name: String,
+    /// The existing rule the person chose to change.
+    pub rule: RuleChoice,
+}
+
+/// What:
+///     `RuleChangeConfirmation` is the value for confirming a change to an existing firewall rule.
+/// Why:
+///     The question says what the rule will do after the change and what it did until now.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RuleChangeConfirmation = { name: string; old: RuleChoice; new: RuleChoice };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RuleChangeConfirmation {
+    /// The rule name Windows shows.
+    pub name: String,
+    /// The rule as it is before the change.
+    pub old: RuleChoice,
+    /// The rule as it will be after the change.
+    pub new: RuleChoice,
+}
+
+/// What:
+///     `ExpiryChoice` is one duration offered when changing how long a rule lasts.
+///     Its sibling is `Expiry`,
+///     which also carries the exact Unix time or boot id a choice becomes when applied.
+/// Why:
+///     The fixed choice list has names of its own,
+///     and the command loop maps its line number to one of these variants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ExpiryChoice = 'five_minutes' | 'one_hour' | 'twelve_hours'
+///   | 'until_restart' | 'forever';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ExpiryChoice {
+    /// Lasts five minutes from now.
+    FiveMinutes,
+    /// Lasts one hour from now.
+    OneHour,
+    /// Lasts twelve hours from now.
+    TwelveHours,
+    /// Lasts until the PC restarts.
+    UntilRestart,
+    /// Lasts until the person changes it again.
+    Forever,
+}
+
+/// The choices in the order the change-duration screen lists them.
+impl ExpiryChoice {
+    /// What:
+    ///     `ExpiryChoice::ALL` lists the offered durations in screen order.
+    /// Why:
+    ///     The screen rows and the line-number meaning share one order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static readonly ALL = ['five_minutes', 'one_hour', 'twelve_hours',
+    ///   'until_restart', 'forever'] as const;
+    /// ```
+    pub const ALL: &'static [Self] = &[
+        Self::FiveMinutes,
+        Self::OneHour,
+        Self::TwelveHours,
+        Self::UntilRestart,
+        Self::Forever,
+    ];
+}
+
+/// What:
+///     `AudienceChoice` is one audience offered when changing who a rule is for.
+///     Its sibling is `Networks`,
+///     which names Windows profiles and an address without the spoken audience words.
+/// Why:
+///     The fixed audience list has its own order,
+///     and the command loop maps its line number to one of these variants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AudienceChoice = 'home_network' | 'any_private_network' | 'everyone';
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum AudienceChoice {
+    /// People on this PC's home network.
+    HomeNetwork,
+    /// People on any private network.
+    AnyPrivateNetwork,
+    /// Everyone on every network.
+    Everyone,
+}
+
+/// The choices in the order the change-audience screen lists them.
+impl AudienceChoice {
+    /// What:
+    ///     `AudienceChoice::ALL` lists the offered audiences in screen order.
+    /// Why:
+    ///     The screen rows and the line-number meaning share one order.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static readonly ALL = ['home_network', 'any_private_network', 'everyone'] as const;
+    /// ```
+    pub const ALL: &'static [Self] = &[Self::HomeNetwork, Self::AnyPrivateNetwork, Self::Everyone];
 }
 
 /// What:

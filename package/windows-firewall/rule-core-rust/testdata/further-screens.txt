@@ -97,3 +97,81 @@
 === A port was opened, then undone
   30 seconds ago you let in visitors on port 25565. They will be turned away again.
   The rule "Java" comes back.
+
+# Added after piece 3's report
+
+=== Block a folder (replaces the first line of the approved screen, so the path is always there)
+  Looking for programs in C:\Program Files\Adobe ... 266 found.
+
+=== Allow a folder
+  Looking for programs in C:\Users\user\.rustup ... 31 found.
+
+  All of them will be able to use the internet.
+  Programs that appear in this folder later are allowed too, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== A folder without programs
+  Looking for programs in C:\Games\Empty ... none found.
+
+  Programs that appear in this folder later will be blocked, by themselves.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Undo a program's answer (the path is a line of its own, after the approved line)
+  20 seconds ago you allowed Acrobat.exe. It will be blocked again.
+  C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
+
+=== Block a program
+  ShareX.exe will not be able to use the internet.
+  C:\Program Files\ShareX\ShareX.exe
+
+=== A number, but no list was shown yet
+  You have not seen a list yet, so there is no 3.
+  See what was stopped:  wfwc
+
+=== Change one of your own rules, after c
+  Blocked: C:\Program Files\Adobe, until you change it
+
+    1  allow it instead
+    2  change how long it lasts
+
+  Type a number, or press Enter to leave: 
+
+=== Change how long an answer lasts
+    1  5 minutes
+    2  1 hour
+    3  12 hours
+    4  until the PC restarts
+    5  until you change it
+
+  Type a number, or press Enter to leave: 
+
+=== Change a rule that came with Windows or another program, after c
+  "File sharing" lets in any public network on port 445.
+
+    1  block it instead
+    2  change the port
+    3  change who it is for
+
+  Type a number, or press Enter to leave: 
+
+=== Change the port
+  Type the new port, or press Enter to leave: 
+
+=== Change who it is for
+    1  people on your home network
+    2  people on any private network
+    3  everyone
+
+  Type a number, or press Enter to leave: 
+
+=== The question before any of these changes is made
+  "File sharing" will let in people on your home network on port 445.
+  Until now it let in any public network.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== A rule that cannot be changed here
+  "Company VPN" was set by whoever manages this PC, so it cannot be changed here.
+  Nothing was changed.
