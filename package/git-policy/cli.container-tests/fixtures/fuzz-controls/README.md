@@ -58,11 +58,11 @@ in [`../fuzz-plan-inputs/README.md`](../fuzz-plan-inputs/README.md).
   plant name and the literal result or the exact `NativeVerificationError` name and sentence.
 - `outcome-cases.json`:
   cases for `controls` and its nextest result-line scan.
-  Each case records the fake cargo outcome (stdout,
+  Each case records the fake cargo input `outcome` (stdout,
   stderr,
   status or signal),
   whether the working directory exists,
-  the normalized `ControlsOutcome` or error,
+  the normalized expected `ControlsOutcome` or error under `expected`,
   and the recorded invocation record.
   Cases cover passing and failing lines,
   `FAIL + LEAK`,
