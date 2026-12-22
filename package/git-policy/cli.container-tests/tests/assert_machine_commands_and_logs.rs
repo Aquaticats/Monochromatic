@@ -368,6 +368,15 @@ fn build_archive_target_selects_every_target_the_btrfs_host_task_does() {
     assert_eq!(archive_selection, btrfs_selection);
     assert!(archive_selection.contains(&String::from("--all-targets")));
     assert!(btrfs_selection.contains(&String::from("--all-targets")));
+    let narrower_words: Vec<String> = vec![
+        String::from("cargo"),
+        String::from("nextest"),
+        String::from("run"),
+        String::from("--lib"),
+    ];
+    let narrower_selection: Vec<String> = target_selection_of(narrower_words.as_slice());
+    assert_eq!(narrower_selection, vec![String::from("--lib")]);
+    assert_ne!(narrower_selection, archive_selection);
 }
 
 #[test]
