@@ -1,0 +1,89 @@
+{
+  "suite": "mutation process identity",
+  "sourceRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "nodeVersion": "v26.15.1",
+  "sourceFiles": [
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/claim-record.ts",
+      "sha256": "df71b2609b19068596a256c1128bc3df102a81dff1c3d502c55ed3f45936b99b",
+      "bytes": 6356
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/process-identity.ts",
+      "sha256": "8461e5f9c357fc52326bc3034d2f1c54c90dbacadc3546f9e88185c251afce8d",
+      "bytes": 11751
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/foreign-process-scan.ts",
+      "sha256": "aa923fb90491747885f2209a6e45637a483e5f8f61d5867f96393f47e6596717",
+      "bytes": 9650
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/claim-liveness.ts",
+      "sha256": "46dfd045c50b30742c166aa290df6d03e7783ebecb9d06d04d60f69294445a9f",
+      "bytes": 5214
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/process-limits.ts",
+      "sha256": "7c22b36e91eacd4cd658db1b3d3fd906e7843b6c24c94689d6d588f7fa26a172",
+      "bytes": 9418
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/claim-liveness.unit.test.ts",
+      "sha256": "23700ec6e8fef85845d4196e30c0c3e73f5fc0ab2eb5f53cbbe406b588046d7b",
+      "bytes": 13917
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/process-identity.unit.test.ts",
+      "sha256": "48caead39b7bae7e725064a7e3614dbf43736f4cd64d32442ce17397de21c562",
+      "bytes": 8290
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/process-limits.unit.test.ts",
+      "sha256": "d6ed5ae51fbf67e481af9df81d86873c699b7c8bf9ca2169a8a0a452403d8e81",
+      "bytes": 3221
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/claim-test-support.ts",
+      "sha256": "f77f69174d8ad7b6f350be60277c87dc8821b82d3f589b4440cb30518ccdccff",
+      "bytes": 7491
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/error.ts",
+      "sha256": "61109bf532a224ad2fabceb0c27dcb7d4402493daa31d31fdd551b9e2dfc0586",
+      "bytes": 499
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/fs-guards.ts",
+      "sha256": "eaf9e12851cf6f55e20a3732d84f9005787f78f6aa867942c2021fdf2c315bb0",
+      "bytes": 719
+    }
+  ],
+  "fixtureFiles": [
+    {
+      "file": "claim-record.json",
+      "sha256": "760121645a99f74919adceae7054a41832416f005d7f14558138cad04f44e0d6",
+      "bytes": 15803
+    },
+    {
+      "file": "process-identity.json",
+      "sha256": "566307b7f31dbfb967a822b00631b285398bf20038a998c935d7560e33fc2196",
+      "bytes": 26744
+    },
+    {
+      "file": "foreign-process-scan.json",
+      "sha256": "92e55dc69b91a3b34651bb43abb51be17d682f9eb55a2cff360d3e00bf98f404",
+      "bytes": 16888
+    },
+    {
+      "file": "claim-liveness.json",
+      "sha256": "09e0e804c824992e9daca53fac7608be531be5deb46a12972e3c81c1c69d7c84",
+      "bytes": 23162
+    },
+    {
+      "file": "process-limits.json",
+      "sha256": "65841e42124e74d681af7b113a3fa84309012f025bbc1825ab5695b1ad86b8f9",
+      "bytes": 25833
+    }
+  ]
+}

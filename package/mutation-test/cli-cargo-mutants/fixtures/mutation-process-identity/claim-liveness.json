@@ -1,0 +1,752 @@
+{
+  "suite": "claim owner liveness decisions",
+  "source": "package/mutation-test/cli-cargo-mutants/src/claim-liveness.ts",
+  "capturedAtRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "cases": [
+    {
+      "id": "liveness-visible-alive",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n",
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n",
+          "claims/item.owner.1": ""
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]",
+          "fake-proc/4242/ns/pid": "pid:[4026539999]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "liveness-visible-alive-unreadable-link",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n",
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n",
+          "fake-proc/4242/ns/pid": ""
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "liveness-visible-reused-gone",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n",
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t77\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 999 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]",
+          "fake-proc/4242/ns/pid": "pid:[4026539999]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noLiveOwner"
+        }
+      }
+    },
+    {
+      "id": "liveness-visible-complete-none-gone",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n",
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t78\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]",
+          "fake-proc/4242/ns/pid": "pid:[4026539999]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noLiveOwner"
+        }
+      }
+    },
+    {
+      "id": "liveness-visible-incomplete-alive",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n",
+          "fake-proc/4242/status": "Name:\tcase\nNSpid:\t4242\t78\n",
+          "fake-proc/4242/stat": "4242 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n",
+          "fake-proc/4243/status": "Name:\tcase\nNSpid:\t4243\t79\n",
+          "fake-proc/4243/stat": "4243 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n",
+          "fake-proc/4243/ns/pid": ""
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]",
+          "fake-proc/4242/ns/pid": "pid:[4026539999]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "liveness-blind-alive",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "liveness-earlier-boot-gone",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@an-earlier-boot",
+          "namespace": "pid:[4026539999]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noLiveOwner"
+        }
+      }
+    },
+    {
+      "id": "liveness-nameless-blind-alive",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "liveness-nameless-reused-alive",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n",
+          "fake-proc/77/status": "Name:\tcase\nNSpid:\t77\n",
+          "fake-proc/77/stat": "77 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 999 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]",
+          "fake-proc/77/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "liveness-nameless-match-alive",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n",
+          "fake-proc/77/status": "Name:\tcase\nNSpid:\t77\n",
+          "fake-proc/77/stat": "77 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]",
+          "fake-proc/77/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "liveness-nameless-earlier-boot-gone",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@an-earlier-boot"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noLiveOwner"
+        }
+      }
+    },
+    {
+      "id": "liveness-self-unknown-alive",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n"
+        },
+        "symlinks": {}
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "liveness-released-no-owner",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "released"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noLiveOwner"
+        }
+      }
+    },
+    {
+      "id": "liveness-same-namespace-alive",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n",
+          "fake-proc/77/status": "Name:\tcase\nNSpid:\t77\n",
+          "fake-proc/77/stat": "77 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]",
+          "fake-proc/77/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026531836]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "liveness-same-namespace-reused-gone",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n",
+          "fake-proc/77/status": "Name:\tcase\nNSpid:\t77\n",
+          "fake-proc/77/stat": "77 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 999 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]",
+          "fake-proc/77/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026531836]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "noLiveOwner"
+        }
+      }
+    },
+    {
+      "id": "liveness-same-namespace-malformed-error",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 1 20\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/77/stat": "4321 node S 1\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026531836]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/claims/item.owner.1 names process 77, and whether it still runs cannot be decided (CargoMutantsToolingError: A Linux process record has no closing parenthesis after the command name, so its start time cannot be read.); nothing was changed. If it does not run, remove the file and run the command again."
+        }
+      }
+    },
+    {
+      "id": "liveness-same-namespace-stat-denied-error",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]"
+        },
+        "fsErrors": {
+          "<root>/fake-proc/77/stat": {
+            "code": "EACCES",
+            "message": "denied"
+          }
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026531836]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/claims/item.owner.1 names process 77, and whether it still runs cannot be decided (CargoMutantsToolingError: Whether process 77 runs cannot be decided: <root>/fake-proc/77/stat cannot be read (Error: denied).); nothing was changed. If it does not run, remove the file and run the command again."
+        }
+      }
+    },
+    {
+      "id": "liveness-same-namespace-boot-denied-error",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n",
+          "fake-proc/77/status": "Name:\tcase\nNSpid:\t77\n",
+          "fake-proc/77/stat": "77 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 123456 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]",
+          "fake-proc/77/ns/pid": "pid:[4026531836]"
+        },
+        "fsErrors": {
+          "<system-proc-root>/sys/kernel/random/boot_id": {
+            "code": "EACCES",
+            "message": "denied"
+          }
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026531836]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/claims/item.owner.1 names process 77, and whether it still runs cannot be decided (CargoMutantsToolingError: The boot id cannot be read from <system-proc-root>/sys/kernel/random/boot_id (Error: denied), so an owner of an earlier boot could not be told from one of this boot.); nothing was changed. If it does not run, remove the file and run the command again."
+        }
+      }
+    },
+    {
+      "id": "liveness-foreign-boot-denied-error",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]"
+        },
+        "fsErrors": {
+          "<system-proc-root>/sys/kernel/random/boot_id": {
+            "code": "EACCES",
+            "message": "denied"
+          }
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The boot id cannot be read from <system-proc-root>/sys/kernel/random/boot_id (Error: denied), so an owner of an earlier boot could not be told from one of this boot."
+        }
+      }
+    },
+    {
+      "id": "liveness-foreign-malformed-birth-skips-boot-read",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ],
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/9001/status": "Name:\tcase\nNSpid:\t9001\n",
+          "fake-proc/9001/stat": "9001 (case) S 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0\n"
+        },
+        "symlinks": {
+          "fake-proc/9001/ns/pid": "pid:[4026531836]"
+        },
+        "fsErrors": {
+          "<system-proc-root>/sys/kernel/random/boot_id": {
+            "code": "EACCES",
+            "message": "denied"
+          }
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "not-a-birth",
+          "namespace": "pid:[4026539999]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    },
+    {
+      "id": "liveness-foreign-scan-missing-proc-error",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026539999]"
+        },
+        "path": "<root>/claims/item.owner.1",
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        }
+      }
+    },
+    {
+      "id": "liveness-default-proc-root",
+      "operation": "liveOwnerPid",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "system-proc/77/stat": "77 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 123456 20\n"
+        },
+        "symlinks": {
+          "system-proc/9001/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "record": {
+          "kind": "owned",
+          "pid": 77,
+          "birth": "linux:123456@boot-fixture",
+          "namespace": "pid:[4026531836]"
+        },
+        "path": "<root>/claims/item.owner.1"
+      },
+      "expected": {
+        "ok": true,
+        "value": 77
+      }
+    }
+  ]
+}

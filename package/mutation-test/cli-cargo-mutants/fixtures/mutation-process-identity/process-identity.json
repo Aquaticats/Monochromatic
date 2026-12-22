@@ -1,0 +1,1034 @@
+{
+  "suite": "process identity reads: start ticks, birth, boot id and PID namespace",
+  "source": "package/mutation-test/cli-cargo-mutants/src/process-identity.ts",
+  "capturedAtRevision": "f87292823fbc2cbcbb2b0bcd235f6ab8b445d324",
+  "cases": [
+    {
+      "id": "error-code-of-system-error",
+      "operation": "errorCodeOf",
+      "input": {
+        "kind": "systemError",
+        "errorClass": "Error",
+        "code": "ENOENT",
+        "message": "x"
+      },
+      "expected": {
+        "ok": true,
+        "value": "ENOENT"
+      }
+    },
+    {
+      "id": "error-code-of-type-error",
+      "operation": "errorCodeOf",
+      "input": {
+        "kind": "systemError",
+        "errorClass": "TypeError",
+        "code": "ESRCH",
+        "message": "x"
+      },
+      "expected": {
+        "ok": true,
+        "value": "ESRCH"
+      }
+    },
+    {
+      "id": "error-code-of-no-code",
+      "operation": "errorCodeOf",
+      "input": {
+        "kind": "systemError",
+        "errorClass": "Error",
+        "code": null,
+        "message": "x"
+      },
+      "expected": {
+        "ok": true,
+        "value": ""
+      }
+    },
+    {
+      "id": "error-code-of-non-string-code",
+      "operation": "errorCodeOf",
+      "input": {
+        "kind": "systemError",
+        "errorClass": "Error",
+        "code": 7,
+        "message": "x"
+      },
+      "expected": {
+        "ok": true,
+        "value": ""
+      }
+    },
+    {
+      "id": "error-code-of-plain-object",
+      "operation": "errorCodeOf",
+      "input": {
+        "kind": "other",
+        "code": "ENOENT"
+      },
+      "expected": {
+        "ok": true,
+        "value": ""
+      }
+    },
+    {
+      "id": "stat-reads-after-last-parenthesis",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": "4321 (node a) b) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 275883698 20\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "275883698"
+      }
+    },
+    {
+      "id": "stat-zombie-z",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": "4321 (node) Z 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 5 20\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "processGone"
+        }
+      }
+    },
+    {
+      "id": "stat-dead-x",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": "4321 (node) X 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 5 20\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "processGone"
+        }
+      }
+    },
+    {
+      "id": "stat-lowercase-z-is-running",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": "4321 (node) z 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 9 20\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "9"
+      }
+    },
+    {
+      "id": "stat-malformed-no-parenthesis",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": "4321 node S 1\n"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A Linux process record has no closing parenthesis after the command name, so its start time cannot be read."
+        }
+      }
+    },
+    {
+      "id": "stat-malformed-short-record",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": "4321 (node) S 1 2 3\n"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A Linux process record ends before its start time field, so its start time cannot be read."
+        }
+      }
+    },
+    {
+      "id": "stat-malformed-empty-start",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": "4321 (node) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18  20\n"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A Linux process record ends before its start time field, so its start time cannot be read."
+        }
+      }
+    },
+    {
+      "id": "stat-empty-text",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": ""
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A Linux process record has no closing parenthesis after the command name, so its start time cannot be read."
+        }
+      }
+    },
+    {
+      "id": "stat-only-parenthesis",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": ")"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A Linux process record ends before its start time field, so its start time cannot be read."
+        }
+      }
+    },
+    {
+      "id": "stat-missing-space-after-command",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": "4321 (node)S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "20"
+      }
+    },
+    {
+      "id": "stat-double-space-shifts-fields",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": "4321 (node) S  1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "18"
+      }
+    },
+    {
+      "id": "stat-non-numeric-start-is-text",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": "4321 (node) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 abc 20\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "abc"
+      }
+    },
+    {
+      "id": "stat-zombie-short-record-gone",
+      "operation": "startTicksFromStat",
+      "input": {
+        "stat": "4321 (node) Z 1\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "processGone"
+        }
+      }
+    },
+    {
+      "id": "birth-parses-ticks-and-boot",
+      "operation": "parseBirth",
+      "input": {
+        "birth": "linux:4242@3f2a"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "startTicks": "4242",
+          "boot": "3f2a"
+        }
+      }
+    },
+    {
+      "id": "birth-rejects-other-prefix",
+      "operation": "parseBirth",
+      "input": {
+        "birth": "win:4242@3f2a"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "birthNotParsed"
+        }
+      }
+    },
+    {
+      "id": "birth-rejects-missing-separator",
+      "operation": "parseBirth",
+      "input": {
+        "birth": "linux:4242"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "birthNotParsed"
+        }
+      }
+    },
+    {
+      "id": "birth-rejects-empty-boot",
+      "operation": "parseBirth",
+      "input": {
+        "birth": "linux:123@"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "birthNotParsed"
+        }
+      }
+    },
+    {
+      "id": "birth-rejects-at-at-prefix-end",
+      "operation": "parseBirth",
+      "input": {
+        "birth": "linux:@b"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "birthNotParsed"
+        }
+      }
+    },
+    {
+      "id": "birth-rejects-only-at",
+      "operation": "parseBirth",
+      "input": {
+        "birth": "linux:@"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "birthNotParsed"
+        }
+      }
+    },
+    {
+      "id": "birth-parses-multiple-at-last-separator",
+      "operation": "parseBirth",
+      "input": {
+        "birth": "linux:1@a@b"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "startTicks": "1@a",
+          "boot": "b"
+        }
+      }
+    },
+    {
+      "id": "birth-rejects-leading-space",
+      "operation": "parseBirth",
+      "input": {
+        "birth": " linux:1@b"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "birthNotParsed"
+        }
+      }
+    },
+    {
+      "id": "birth-rejects-uppercase-prefix",
+      "operation": "parseBirth",
+      "input": {
+        "birth": "LINUX:1@b"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "birthNotParsed"
+        }
+      }
+    },
+    {
+      "id": "birth-rejects-empty-text",
+      "operation": "parseBirth",
+      "input": {
+        "birth": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "birthNotParsed"
+        }
+      }
+    },
+    {
+      "id": "birth-parses-space-ticks",
+      "operation": "parseBirth",
+      "input": {
+        "birth": "linux: @b"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "startTicks": " ",
+          "boot": "b"
+        }
+      }
+    },
+    {
+      "id": "birth-rejects-empty-both",
+      "operation": "parseBirth",
+      "input": {
+        "birth": "linux:"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "birthNotParsed"
+        }
+      }
+    },
+    {
+      "id": "birth-parses-space-boot",
+      "operation": "parseBirth",
+      "input": {
+        "birth": "linux:1@ "
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "startTicks": "1",
+          "boot": " "
+        }
+      }
+    },
+    {
+      "id": "boot-id-trims-whitespace",
+      "operation": "readBootId",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "  boot-fixture \n\t"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": "boot-fixture"
+      }
+    },
+    {
+      "id": "boot-id-empty-file",
+      "operation": "readBootId",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": ""
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": ""
+      }
+    },
+    {
+      "id": "boot-id-denied-error",
+      "operation": "readBootId",
+      "setup": {
+        "fsErrors": {
+          "<system-proc-root>/sys/kernel/random/boot_id": {
+            "code": "EACCES",
+            "message": "denied"
+          }
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The boot id cannot be read from <system-proc-root>/sys/kernel/random/boot_id (Error: denied), so an owner of an earlier boot could not be told from one of this boot."
+        }
+      }
+    },
+    {
+      "id": "boot-id-error-without-code",
+      "operation": "readBootId",
+      "setup": {
+        "fsErrors": {
+          "<system-proc-root>/sys/kernel/random/boot_id": {
+            "code": null,
+            "message": "refused"
+          }
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The boot id cannot be read from <system-proc-root>/sys/kernel/random/boot_id (Error: refused), so an owner of an earlier boot could not be told from one of this boot."
+        }
+      }
+    },
+    {
+      "id": "read-birth-success",
+      "operation": "readProcessBirth",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/123/stat": "123 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 42 20\n"
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "linux:42@boot-fixture"
+      }
+    },
+    {
+      "id": "read-birth-default-proc-root",
+      "operation": "readProcessBirth",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "system-proc/9001/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 7 20\n"
+        }
+      },
+      "input": {
+        "pid": 9001
+      },
+      "expected": {
+        "ok": true,
+        "value": "linux:7@boot-fixture"
+      }
+    },
+    {
+      "id": "read-birth-missing-process",
+      "operation": "readProcessBirth",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n"
+        },
+        "dirs": [
+          "fake-proc"
+        ]
+      },
+      "input": {
+        "pid": 999,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "processGone"
+        }
+      }
+    },
+    {
+      "id": "read-birth-zombie-process",
+      "operation": "readProcessBirth",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/123/stat": "123 (case) Z 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 42 20\n"
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "processGone"
+        }
+      }
+    },
+    {
+      "id": "read-birth-esrch-gone",
+      "operation": "readProcessBirth",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n"
+        },
+        "fsErrors": {
+          "<root>/fake-proc/123/stat": {
+            "code": "ESRCH",
+            "message": "gone"
+          }
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "processGone"
+        }
+      }
+    },
+    {
+      "id": "read-birth-enoent-gone",
+      "operation": "readProcessBirth",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n"
+        },
+        "fsErrors": {
+          "<root>/fake-proc/123/stat": {
+            "code": "ENOENT",
+            "message": "missing"
+          }
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "processGone"
+        }
+      }
+    },
+    {
+      "id": "read-birth-eacces-error",
+      "operation": "readProcessBirth",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n"
+        },
+        "fsErrors": {
+          "<root>/fake-proc/123/stat": {
+            "code": "EACCES",
+            "message": "denied"
+          }
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Whether process 123 runs cannot be decided: <root>/fake-proc/123/stat cannot be read (Error: denied)."
+        }
+      }
+    },
+    {
+      "id": "read-birth-malformed-no-parenthesis",
+      "operation": "readProcessBirth",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/123/stat": "4321 node S 1\n"
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A Linux process record has no closing parenthesis after the command name, so its start time cannot be read."
+        }
+      }
+    },
+    {
+      "id": "read-birth-malformed-short",
+      "operation": "readProcessBirth",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/123/stat": "4321 (case) S 1 2 3\n"
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A Linux process record ends before its start time field, so its start time cannot be read."
+        }
+      }
+    },
+    {
+      "id": "read-birth-empty-start-error",
+      "operation": "readProcessBirth",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/123/stat": "123 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18  20\n"
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A Linux process record ends before its start time field, so its start time cannot be read."
+        }
+      }
+    },
+    {
+      "id": "read-birth-boot-denied-error",
+      "operation": "readProcessBirth",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/123/stat": "123 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 42 20\n"
+        },
+        "fsErrors": {
+          "<system-proc-root>/sys/kernel/random/boot_id": {
+            "code": "EACCES",
+            "message": "denied"
+          }
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The boot id cannot be read from <system-proc-root>/sys/kernel/random/boot_id (Error: denied), so an owner of an earlier boot could not be told from one of this boot."
+        }
+      }
+    },
+    {
+      "id": "read-birth-non-numeric-start",
+      "operation": "readProcessBirth",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "fake-proc/123/stat": "123 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 abc 20\n"
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "linux:abc@boot-fixture"
+      }
+    },
+    {
+      "id": "namespace-reads-link",
+      "operation": "readPidNamespace",
+      "setup": {
+        "symlinks": {
+          "fake-proc/123/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": "pid:[4026531836]"
+      }
+    },
+    {
+      "id": "namespace-missing-process",
+      "operation": "readPidNamespace",
+      "setup": {
+        "dirs": [
+          "fake-proc"
+        ]
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "namespaceUnknown"
+        }
+      }
+    },
+    {
+      "id": "namespace-unreadable-regular-file",
+      "operation": "readPidNamespace",
+      "setup": {
+        "files": {
+          "fake-proc/123/ns/pid": ""
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "namespaceUnknown"
+        }
+      }
+    },
+    {
+      "id": "namespace-denied-error",
+      "operation": "readPidNamespace",
+      "setup": {
+        "fsErrors": {
+          "<root>/fake-proc/123/ns/pid": {
+            "code": "EACCES",
+            "message": "denied"
+          }
+        }
+      },
+      "input": {
+        "pid": 123,
+        "procRoot": "<root>/fake-proc"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "symbol": "namespaceUnknown"
+        }
+      }
+    },
+    {
+      "id": "namespace-default-proc-root",
+      "operation": "readPidNamespace",
+      "setup": {
+        "symlinks": {
+          "system-proc/9001/ns/pid": "pid:[self]"
+        }
+      },
+      "input": {
+        "pid": 9001
+      },
+      "expected": {
+        "ok": true,
+        "value": "pid:[self]"
+      }
+    },
+    {
+      "id": "current-identity-success",
+      "operation": "currentProcessIdentity",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "system-proc/self/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 1 20\n",
+          "system-proc/9001/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 123 20\n"
+        },
+        "symlinks": {
+          "system-proc/9001/ns/pid": "pid:[self]"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": {
+          "pid": 9001,
+          "birth": "linux:123@boot-fixture",
+          "namespace": "pid:[self]"
+        }
+      }
+    },
+    {
+      "id": "current-identity-no-namespace",
+      "operation": "currentProcessIdentity",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "system-proc/self/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 1 20\n",
+          "system-proc/9001/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 123 20\n",
+          "system-proc/9001/ns/pid": ""
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": {
+          "pid": 9001,
+          "birth": "linux:123@boot-fixture"
+        }
+      }
+    },
+    {
+      "id": "current-identity-namespace-gone",
+      "operation": "currentProcessIdentity",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "system-proc/self/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 1 20\n",
+          "system-proc/9001/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 123 20\n"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": {
+          "pid": 9001,
+          "birth": "linux:123@boot-fixture"
+        }
+      }
+    },
+    {
+      "id": "current-identity-mismatch",
+      "operation": "currentProcessIdentity",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "system-proc/self/stat": "999 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 1 20\n",
+          "system-proc/9001/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 123 20\n"
+        },
+        "symlinks": {
+          "system-proc/9001/ns/pid": "pid:[self]"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The /proc this process sees describes another PID namespace: it reports id 999 for the process that has id 9001."
+        }
+      }
+    },
+    {
+      "id": "current-identity-self-stat-non-numeric",
+      "operation": "currentProcessIdentity",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "system-proc/self/stat": "not-a-number (case) S 1\n",
+          "system-proc/9001/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 123 20\n"
+        },
+        "symlinks": {
+          "system-proc/9001/ns/pid": "pid:[self]"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The /proc this process sees describes another PID namespace: it reports id NaN for the process that has id 9001."
+        }
+      }
+    },
+    {
+      "id": "current-identity-birth-gone",
+      "operation": "currentProcessIdentity",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "system-proc/self/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 1 20\n",
+          "system-proc/9001/stat": "9001 (case) Z 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 123 20\n"
+        },
+        "symlinks": {
+          "system-proc/9001/ns/pid": "pid:[self]"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "This process (id 9001) cannot be identified, so it cannot own a claim."
+        }
+      }
+    },
+    {
+      "id": "current-identity-birth-malformed",
+      "operation": "currentProcessIdentity",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "system-proc/self/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 1 20\n",
+          "system-proc/9001/stat": "9001 node S 1\n"
+        },
+        "symlinks": {
+          "system-proc/9001/ns/pid": "pid:[self]"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A Linux process record has no closing parenthesis after the command name, so its start time cannot be read."
+        }
+      }
+    },
+    {
+      "id": "current-identity-boot-denied",
+      "operation": "currentProcessIdentity",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "system-proc/self/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 1 20\n",
+          "system-proc/9001/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 123 20\n"
+        },
+        "symlinks": {
+          "system-proc/9001/ns/pid": "pid:[self]"
+        },
+        "fsErrors": {
+          "<system-proc-root>/sys/kernel/random/boot_id": {
+            "code": "EACCES",
+            "message": "denied"
+          }
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The boot id cannot be read from <system-proc-root>/sys/kernel/random/boot_id (Error: denied), so an owner of an earlier boot could not be told from one of this boot."
+        }
+      }
+    },
+    {
+      "id": "current-identity-self-stat-missing",
+      "operation": "currentProcessIdentity",
+      "setup": {
+        "files": {
+          "system-proc/sys/kernel/random/boot_id": "boot-fixture\n",
+          "system-proc/9001/stat": "9001 (case) S 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 123 20\n"
+        },
+        "symlinks": {
+          "system-proc/9001/ns/pid": "pid:[4026531836]"
+        }
+      },
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        }
+      }
+    }
+  ]
+}
