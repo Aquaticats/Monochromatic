@@ -258,6 +258,8 @@
 //!   the plan of a plain remove,
 //!   and the worktree and force count a removal names in every form Git accepts.
 //!
+//! - `entry_forward_outside_a_worktree.rs`:
+//!   the slot check and delegated recording outside a checkout.
 //! - `entry_forward_action_planning.rs`:
 //!   plans what a forwarded Git command does once the wrapper has stripped its own controls:
 //!   plain forward,
@@ -325,6 +327,9 @@ pub mod deciding_what_one_git_command_does_the_endings_a_running_command_becomes
 
 /// The run of one invocation and the loop that drives every step it hands up.
 pub mod deciding_what_one_git_command_does_the_run_and_the_steps_it_drives;
+
+/// Forwarding and worktree checks in a Git directory without a checkout.
+pub(super) mod entry_forward_outside_a_worktree;
 
 /// Plans what a forwarded Git command does:
 /// plain forward,

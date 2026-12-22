@@ -231,7 +231,7 @@ pub(super) fn remove_by_subvolume(
             {
                 return Some(done);
             }
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_git_performs_takes(
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_deletions_when_git_removes_a_registered_worktree::record_the_entries_a_removal_git_performs_takes(
                 &context,
                 common_dir,
                 plan.target.as_path(),

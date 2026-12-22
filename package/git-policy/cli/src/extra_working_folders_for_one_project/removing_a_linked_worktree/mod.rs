@@ -158,6 +158,8 @@
 //! - `worktree_remove_registry.rs`:
 //!   which registration of the invoking repository a worktree directory belongs to,
 //!   and whether Git would pick that same worktree for the name the person typed.
+//! - `worktree_deletions_when_git_removes_a_registered_worktree.rs`:
+//!   resolve the registration for a deletion Git performs.
 //! - `worktree_removal_leftover_main_rules.rs`:
 //!   main's files and ignore rules,
 //!   read once and placed in a temporary work tree for Git's check-ignore.
@@ -487,6 +489,9 @@ pub mod worktree_remove_hand_over_service_removal;
 pub mod worktree_remove_hand_over_subvolume_delete;
 
 pub mod worktree_remove_registry;
+
+/// Delegated removal of a registered working directory.
+pub(crate) mod worktree_deletions_when_git_removes_a_registered_worktree;
 
 /// The proof that a removal may go,
 /// made again immediately before the destruction.

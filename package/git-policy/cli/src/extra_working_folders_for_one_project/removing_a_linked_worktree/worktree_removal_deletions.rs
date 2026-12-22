@@ -559,29 +559,3 @@ pub(crate) fn record_the_entries_a_removal_takes_for_service_work(
     }
     remember_recorded_deletions_for_work_item(common_dir, item, fingerprint.as_str());
 }
-
-/// What:
-///  Write the deletion record for a worktree whose removal this wrapper hands to Git.
-/// Why:
-///  A delegated removal deletes the entries Git ignores just as the wrapper's own destroy does,
-///  so it writes the same record immediately before Git starts.
-///  The administrative directory is resolved from the registration Git will remove,
-///  and a path no registration names is left to Git's own refusal without a record.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// recordTheEntriesARemovalGitPerformsTakes(context, commonDir, target); // resolve admin, append, never throws
-/// ```
-pub(crate) fn record_the_entries_a_removal_git_performs_takes(
-    context: &GitContext,
-    common_dir: &Path,
-    target: &Path,
-) {
-    let Ok(registration) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_registry::registered_worktree(
-        common_dir,
-        target,
-    ) else {
-        return;
-    };
-    record_the_entries_a_removal_takes(context, common_dir, registration.admin.as_path(), target);
-}

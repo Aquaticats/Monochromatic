@@ -145,15 +145,18 @@ fn identity_of(path: &Path) -> Result<(String, String), String> {
         classify_magic,
     };
     use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_folder_identity::StagedFolderIdentity;
-    let folder = open_root(path).map_err(|error| {
-        return format!("the directory {} cannot be opened ({error})", path.display());
-    })?;
-    let facts = StagedFolderIdentity::of(&folder).map_err(|error| {
-        return format!("the identity of {} cannot be read ({error:?})", path.display());
-    })?;
-    let mount = rustix::fs::fstatfs(&folder).map_err(|error| {
-        return format!("the filesystem of {} cannot be read ({error})", path.display());
-    })?;
+    let folder = match open_root(path) {
+        Ok(found) => found,
+        Err(error) => return Err(format!("the directory {} cannot be opened ({error})", path.display())),
+    };
+    let facts = match StagedFolderIdentity::of(&folder) {
+        Ok(found) => found,
+        Err(error) => return Err(format!("the identity of {} cannot be read ({error:?})", path.display())),
+    };
+    let mount = match rustix::fs::fstatfs(&folder) {
+        Ok(found) => found,
+        Err(error) => return Err(format!("the filesystem of {} cannot be read ({error})", path.display())),
+    };
     let filesystem = if classify_magic(mount.f_type as u64) == FilesystemKind::Zfs {
         let Some(dataset) = facts.filesystem_id else {
             return Err(format!("the ZFS dataset of {} has no readable identity", path.display()));

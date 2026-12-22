@@ -454,7 +454,7 @@ pub(super) fn record_the_removal_git_will_perform(
         common_dir: Some(common.to_path_buf()),
         step_record: CurrentStepRecord::nothing(),
     };
-    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_git_performs_takes(
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_deletions_when_git_removes_a_registered_worktree::record_the_entries_a_removal_git_performs_takes(
         &context,
         common,
         target,

@@ -221,67 +221,18 @@ pub(crate) fn forward_action(
         return ending;
     }
     if location.identity == WorktreeIdentity::OutsideWorktree {
-        // A command started inside a Git directory stands in no worktree, and Git still names the repository it belongs
-        //  to: the slot refusals run over that directory, whose records are the ones the command would endanger
-        //  (`SPEC.md`, "Removal of a ZFS worktree clone").
-        #[cfg(target_os = "linux")]
-        if let Some(read) = slot_command.as_ref()
-            && let Some(common) = common_dir.as_deref()
-            && let Some(ending) = crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_zfs_slot_commands::the_slot_endings(
-                read,
-                common,
-                &mut stderr,
-                slot_start.as_deref(),
-            )
-        {
-            return ending;
-        }
-        // A command started in the Git directory can still remove a clone.
-        // Keep the slot checks and the pending origins together for the single call to Git.
-        #[cfg(target_os = "linux")]
-        let copy =
-            super::entry_forward_action_planning_the_worktree_plans::removal_outside_a_worktree(
-                slot_command.as_ref(),
-                common_dir.clone(),
-                slot_start.as_deref(),
-            );
-        #[cfg(not(target_os = "linux"))]
-        let copy: Option<CopyFacts> = None;
-        if copy.is_none()
-            && let Some(common) = common_dir.as_deref()
-        {
-            let (target, _force) = plan_removal_target_and_force(
-                slot_command.as_ref(),
-                Some(common),
-                slot_start.as_deref(),
-            );
-            if let Some(removal_target) = target {
-                record_the_removal_git_will_perform(
-                    real_git.as_path(),
-                    &forwarded_arguments,
-                    overlay.as_slice(),
-                    common,
-                    removal_target.as_path(),
-                );
-            }
-        }
-        if copy.is_some() || origins.is_some() {
-            return Action::ForwardSettled {
+        return super::entry_forward_outside_a_worktree::outside(
+            super::entry_forward_outside_a_worktree::OutsideCommand {
                 real_git,
-                arguments: forwarded_arguments,
+                forwarded_arguments,
                 overlay,
-                copy: copy.map(Box::new),
-                origins,
-                outside_watch: None,
                 stderr,
-            };
-        }
-        return Action::Forward {
-            real_git,
-            arguments: forwarded_arguments,
-            overlay,
-            stderr,
-        };
+                slot_command,
+                common_dir,
+                slot_start,
+                origins,
+            },
+        );
     }
     // The wrapper refuses `git worktree move` for a slot a managed clone is bound to, mounted or not, restores the
     // pointer a prune would otherwise drop, and reports what a repair can restore

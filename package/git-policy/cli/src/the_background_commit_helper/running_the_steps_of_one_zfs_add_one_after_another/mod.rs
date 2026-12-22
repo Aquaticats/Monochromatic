@@ -28,14 +28,14 @@
 //!   and the two steps after it.
 //! - `add_fill_leave_outs.rs`:
 //!   the leave-out's trash and the record of what it holds.
+//! - `unfinished_add_finish.rs`:
+//!   finishing the exchange of an unfinished add whose restore already ran.
 //! - `add_fill.rs`:
 //!   the order the fill's steps hold:
 //!   the proof,
 //!   the marker,
 //!   the index,
 //!   the exchange and the end.
-//! - `unfinished_add_finish.rs`:
-//!   finishing the exchange of an unfinished add whose restore already ran.
 //! - `unfinished_add_rollback_checks.rs`:
 //!   the identity and tree proofs a retry or rollback makes under the slot's claim.
 //! - `add_route_steps_waiting.rs`:
