@@ -1,0 +1,548 @@
+{
+  "about": "Release smoke option parsing reference cases captured from the TypeScript commandLine function.",
+  "captureRevision": "a7c5042df5536aaa9debc6f8c26679c8d3376b61",
+  "sources": {
+    "package/git-policy/cli/bin/native-release-smoke-archive.ts": "3f983016e1d6c1a0df414befcd5c2154daa480a21dcadbafe4931f99e8334cf4",
+    "package/git-policy/cli/bin/native-release-smoke-arguments.ts": "d1db664d5c11184d03424b1bd9df946c038e665f2485fbcfdcc5ee5a43e64de2",
+    "package/git-policy/cli/bin/native-release-smoke-checks.ts": "bc0b279d60e21b8c95236bf34cedd3865fab6178652d9e37ffbc2418485e039b",
+    "package/git-policy/cli/bin/native-release-smoke-error.ts": "203e2a36a45005ba7907392850852f4fa549f945e69b49113c8f010ad457a3e8",
+    "package/git-policy/cli/bin/native-release-smoke-run.ts": "9432a163f13e8d62a07e0effa73e1470495a15e772172a54b93a0cd8671bbc5c"
+  },
+  "recordKind": "function cases",
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "accepted-binary",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "/w/bin/monochromatic-git-policy-cli"
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "value": {
+          "kind": "binary",
+          "path": "/w/bin/monochromatic-git-policy-cli"
+        }
+      }
+    },
+    {
+      "name": "accepted-archive",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--archive",
+          "/w/dist/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz"
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "value": {
+          "kind": "archive",
+          "path": "/w/dist/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz"
+        }
+      }
+    },
+    {
+      "name": "accepted-version-after-binary",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "/w/bin/monochromatic-git-policy-cli",
+          "--version",
+          "0.6.1-alpha.55"
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "value": {
+          "kind": "binary",
+          "path": "/w/bin/monochromatic-git-policy-cli",
+          "expectedVersion": "0.6.1-alpha.55"
+        }
+      }
+    },
+    {
+      "name": "accepted-version-before-binary",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--version",
+          "0.6.1-alpha.55",
+          "--binary",
+          "/w/bin/monochromatic-git-policy-cli"
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "value": {
+          "kind": "binary",
+          "path": "/w/bin/monochromatic-git-policy-cli",
+          "expectedVersion": "0.6.1-alpha.55"
+        }
+      }
+    },
+    {
+      "name": "accepted-version-after-archive",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--archive",
+          "/w/dist/a.tar.gz",
+          "--version",
+          "0.6.1-alpha.55"
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "value": {
+          "kind": "archive",
+          "path": "/w/dist/a.tar.gz",
+          "expectedVersion": "0.6.1-alpha.55"
+        }
+      }
+    },
+    {
+      "name": "accepted-equals-form",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary=/w/bin/monochromatic-git-policy-cli"
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "value": {
+          "kind": "binary",
+          "path": "/w/bin/monochromatic-git-policy-cli"
+        }
+      }
+    },
+    {
+      "name": "accepted-archive-equals-form",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--archive=/w/dist/a.tar.gz",
+          "--version=0.6.1-alpha.55"
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "value": {
+          "kind": "archive",
+          "path": "/w/dist/a.tar.gz",
+          "expectedVersion": "0.6.1-alpha.55"
+        }
+      }
+    },
+    {
+      "name": "rejected-neither-way-in",
+      "operation": "commandLine",
+      "input": {
+        "argv": []
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "name one of --binary and --archive, and one only\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-both-ways-in",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "/w/bin/monochromatic-git-policy-cli",
+          "--archive",
+          "/w/dist/a.tar.gz"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "name one of --binary and --archive, and one only\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-binary-twice",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "/w/bin/monochromatic-git-policy-cli",
+          "--binary",
+          "/w/bin/second"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "name one of --binary and --archive, and one only\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-archive-twice",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--archive",
+          "/w/dist/a.tar.gz",
+          "--archive",
+          "/w/dist/b.tar.gz"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "name one of --binary and --archive, and one only\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-version-twice",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "/w/bin/monochromatic-git-policy-cli",
+          "--version",
+          "0.6.1-alpha.55",
+          "--version",
+          "0.6.1-alpha.56"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "name --version at most once\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-unknown-option",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--exe",
+          "/w/bin/monochromatic-git-policy-cli"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Unknown option '--exe'\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-bare-word",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "/w/bin/monochromatic-git-policy-cli"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Unexpected argument '/w/bin/monochromatic-git-policy-cli'. This command does not take positional arguments\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-binary-missing-value",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Option '--binary <value>' argument missing\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-archive-missing-value",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--archive"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Option '--archive <value>' argument missing\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-version-missing-value",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "/a",
+          "--version"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Option '--version <value>' argument missing\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-option-like-value",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "-a"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Option '--binary' argument is ambiguous.\nDid you forget to specify the option argument for '--binary'?\nTo specify an option argument starting with a dash use '--binary=-XYZ'.\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-terminator-with-bare-word",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "/a",
+          "--",
+          "word"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Unexpected argument 'word'. This command does not take positional arguments\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-help-flag",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--help"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Unknown option '--help'\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-short-help",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "-h"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Unknown option '-h'\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "accepted-empty-equals-value",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary="
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "value": {
+          "kind": "binary",
+          "path": ""
+        }
+      }
+    },
+    {
+      "name": "accepted-single-dash-value",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "-"
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "value": {
+          "kind": "binary",
+          "path": "-"
+        }
+      }
+    },
+    {
+      "name": "rejected-option-like-archive-value",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--archive",
+          "-x"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Option '--archive' argument is ambiguous.\nDid you forget to specify the option argument for '--archive'?\nTo specify an option argument starting with a dash use '--archive=-XYZ'.\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-option-like-version-value",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "/a",
+          "--version",
+          "-1"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Option '--version' argument is ambiguous.\nDid you forget to specify the option argument for '--version'?\nTo specify an option argument starting with a dash use '--version=-XYZ'.\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "accepted-equals-dash-value",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary=-a"
+        ]
+      },
+      "expected": {
+        "accepted": true,
+        "value": {
+          "kind": "binary",
+          "path": "-a"
+        }
+      }
+    },
+    {
+      "name": "rejected-unknown-option-after-way-in",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "/a",
+          "--unknown"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Unknown option '--unknown'\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-version-alone",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--version",
+          "1"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "name one of --binary and --archive, and one only\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-terminator-alone",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "name one of --binary and --archive, and one only\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-archive-repeated-equals",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--archive",
+          "/a",
+          "--archive=/b"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "name one of --binary and --archive, and one only\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-binary-next-known-option",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "--archive",
+          "/b"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Option '--binary' argument is ambiguous.\nDid you forget to specify the option argument for '--binary'?\nTo specify an option argument starting with a dash use '--binary=-XYZ'.\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-binary-next-version-option",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "--version",
+          "1"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Option '--binary' argument is ambiguous.\nDid you forget to specify the option argument for '--binary'?\nTo specify an option argument starting with a dash use '--binary=-XYZ'.\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    },
+    {
+      "name": "rejected-binary-next-itself",
+      "operation": "commandLine",
+      "input": {
+        "argv": [
+          "--binary",
+          "--binary",
+          "/b"
+        ]
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeUsageError",
+        "message": "Option '--binary' argument is ambiguous.\nDid you forget to specify the option argument for '--binary'?\nTo specify an option argument starting with a dash use '--binary=-XYZ'.\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]"
+      }
+    }
+  ]
+}

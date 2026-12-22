@@ -1,0 +1,1363 @@
+{
+  "about": "Release smoke route checks, diagnostics and verdict reference cases captured from the TypeScript checks module.",
+  "captureRevision": "a7c5042df5536aaa9debc6f8c26679c8d3376b61",
+  "sources": {
+    "package/git-policy/cli/bin/native-release-smoke-archive.ts": "3f983016e1d6c1a0df414befcd5c2154daa480a21dcadbafe4931f99e8334cf4",
+    "package/git-policy/cli/bin/native-release-smoke-arguments.ts": "d1db664d5c11184d03424b1bd9df946c038e665f2485fbcfdcc5ee5a43e64de2",
+    "package/git-policy/cli/bin/native-release-smoke-checks.ts": "bc0b279d60e21b8c95236bf34cedd3865fab6178652d9e37ffbc2418485e039b",
+    "package/git-policy/cli/bin/native-release-smoke-error.ts": "203e2a36a45005ba7907392850852f4fa549f945e69b49113c8f010ad457a3e8",
+    "package/git-policy/cli/bin/native-release-smoke-run.ts": "9432a163f13e8d62a07e0effa73e1470495a15e772172a54b93a0cd8671bbc5c"
+  },
+  "recordKind": "function cases",
+  "normalizedFields": [
+    "The disposable fixture root path is replaced with <work-root>."
+  ],
+  "answerTextOfSource": "Captured alongside checks because check findings quote answerTextOf output.",
+  "cases": [
+    {
+      "name": "accepted-prefix-stdout-carriesLine",
+      "operation": "carriesLine",
+      "input": {
+        "outcome": {
+          "stdout": "Usage: git monochromatic-git-policy-cli <command> [options]\n",
+          "stderr": ""
+        },
+        "prefix": "Usage: git monochromatic-git-policy-cli"
+      },
+      "expected": true
+    },
+    {
+      "name": "accepted-prefix-stdout-carriesExactLine",
+      "operation": "carriesExactLine",
+      "input": {
+        "outcome": {
+          "stdout": "Usage: git monochromatic-git-policy-cli <command> [options]\n",
+          "stderr": ""
+        },
+        "line": "Usage: git monochromatic-git-policy-cli <command> [options]"
+      },
+      "expected": true
+    },
+    {
+      "name": "accepted-prefix-stderr-second-line-carriesLine",
+      "operation": "carriesLine",
+      "input": {
+        "outcome": {
+          "stdout": "",
+          "stderr": "a first line\nUsage: git monochromatic-git-policy-cli <command> [options]\n"
+        },
+        "prefix": "Usage: git monochromatic-git-policy-cli"
+      },
+      "expected": true
+    },
+    {
+      "name": "accepted-prefix-stderr-second-line-carriesExactLine",
+      "operation": "carriesExactLine",
+      "input": {
+        "outcome": {
+          "stdout": "",
+          "stderr": "a first line\nUsage: git monochromatic-git-policy-cli <command> [options]\n"
+        },
+        "line": "Usage: git monochromatic-git-policy-cli <command> [options]"
+      },
+      "expected": true
+    },
+    {
+      "name": "rejected-prefix-longer-word-carriesLine",
+      "operation": "carriesLine",
+      "input": {
+        "outcome": {
+          "stdout": "monochromatic-git-policy-cli zfs-root-other 0.6.1-alpha.55\n",
+          "stderr": ""
+        },
+        "prefix": "monochromatic-git-policy-cli zfs-root "
+      },
+      "expected": false
+    },
+    {
+      "name": "rejected-prefix-longer-word-carriesExactLine",
+      "operation": "carriesExactLine",
+      "input": {
+        "outcome": {
+          "stdout": "monochromatic-git-policy-cli zfs-root-other 0.6.1-alpha.55\n",
+          "stderr": ""
+        },
+        "line": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+      },
+      "expected": false
+    },
+    {
+      "name": "rejected-prefix-empty-carriesLine",
+      "operation": "carriesLine",
+      "input": {
+        "outcome": {
+          "stdout": "",
+          "stderr": ""
+        },
+        "prefix": "monochromatic-git-policy-cli zfs-root "
+      },
+      "expected": false
+    },
+    {
+      "name": "rejected-prefix-empty-carriesExactLine",
+      "operation": "carriesExactLine",
+      "input": {
+        "outcome": {
+          "stdout": "",
+          "stderr": ""
+        },
+        "line": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+      },
+      "expected": false
+    },
+    {
+      "name": "rejected-prefix-split-streams-carriesLine",
+      "operation": "carriesLine",
+      "input": {
+        "outcome": {
+          "stdout": "Usage: git ",
+          "stderr": "monochromatic-git-policy-cli <command> [options]\n"
+        },
+        "prefix": "Usage: git monochromatic-git-policy-cli"
+      },
+      "expected": false
+    },
+    {
+      "name": "rejected-prefix-split-streams-carriesExactLine",
+      "operation": "carriesExactLine",
+      "input": {
+        "outcome": {
+          "stdout": "Usage: git ",
+          "stderr": "monochromatic-git-policy-cli <command> [options]\n"
+        },
+        "line": "Usage: git monochromatic-git-policy-cli <command> [options]"
+      },
+      "expected": false
+    },
+    {
+      "name": "accepted-exact-stdout-carriesLine",
+      "operation": "carriesLine",
+      "input": {
+        "outcome": {
+          "stdout": "Usage: git monochromatic-git-policy-cli <command> [options]\n",
+          "stderr": ""
+        },
+        "prefix": "Usage: git monochromatic-git-policy-cli"
+      },
+      "expected": true
+    },
+    {
+      "name": "accepted-exact-stdout-carriesExactLine",
+      "operation": "carriesExactLine",
+      "input": {
+        "outcome": {
+          "stdout": "Usage: git monochromatic-git-policy-cli <command> [options]\n",
+          "stderr": ""
+        },
+        "line": "Usage: git monochromatic-git-policy-cli <command> [options]"
+      },
+      "expected": true
+    },
+    {
+      "name": "accepted-exact-stderr-carriesLine",
+      "operation": "carriesLine",
+      "input": {
+        "outcome": {
+          "stdout": "",
+          "stderr": "Usage: git monochromatic-git-policy-cli <command> [options]\n"
+        },
+        "prefix": "Usage: git monochromatic-git-policy-cli"
+      },
+      "expected": true
+    },
+    {
+      "name": "accepted-exact-stderr-carriesExactLine",
+      "operation": "carriesExactLine",
+      "input": {
+        "outcome": {
+          "stdout": "",
+          "stderr": "Usage: git monochromatic-git-policy-cli <command> [options]\n"
+        },
+        "line": "Usage: git monochromatic-git-policy-cli <command> [options]"
+      },
+      "expected": true
+    },
+    {
+      "name": "rejected-exact-split-streams-carriesLine",
+      "operation": "carriesLine",
+      "input": {
+        "outcome": {
+          "stdout": "Usage: git ",
+          "stderr": "monochromatic-git-policy-cli <command> [options]\n"
+        },
+        "prefix": "Usage: git monochromatic-git-policy-cli"
+      },
+      "expected": false
+    },
+    {
+      "name": "rejected-exact-split-streams-carriesExactLine",
+      "operation": "carriesExactLine",
+      "input": {
+        "outcome": {
+          "stdout": "Usage: git ",
+          "stderr": "monochromatic-git-policy-cli <command> [options]\n"
+        },
+        "line": "Usage: git monochromatic-git-policy-cli <command> [options]"
+      },
+      "expected": false
+    },
+    {
+      "name": "rejected-exact-line-plus-suffix-carriesLine",
+      "operation": "carriesLine",
+      "input": {
+        "outcome": {
+          "stdout": "Usage: git monochromatic-git-policy-cli <command> [options] extra\n",
+          "stderr": ""
+        },
+        "prefix": "Usage: git monochromatic-git-policy-cli"
+      },
+      "expected": true
+    },
+    {
+      "name": "rejected-exact-line-plus-suffix-carriesExactLine",
+      "operation": "carriesExactLine",
+      "input": {
+        "outcome": {
+          "stdout": "Usage: git monochromatic-git-policy-cli <command> [options] extra\n",
+          "stderr": ""
+        },
+        "line": "Usage: git monochromatic-git-policy-cli <command> [options]"
+      },
+      "expected": false
+    },
+    {
+      "name": "accepted-prefix-exact-empty-line-carriesLine",
+      "operation": "carriesLine",
+      "input": {
+        "outcome": {
+          "stdout": "\n",
+          "stderr": ""
+        },
+        "prefix": ""
+      },
+      "expected": true
+    },
+    {
+      "name": "accepted-prefix-exact-empty-line-carriesExactLine",
+      "operation": "carriesExactLine",
+      "input": {
+        "outcome": {
+          "stdout": "\n",
+          "stderr": ""
+        },
+        "line": ""
+      },
+      "expected": true
+    },
+    {
+      "name": "read-route-names",
+      "operation": "routeNames",
+      "input": {},
+      "expected": {
+        "help": "the wrapper answers --help with its own command",
+        "zedletName": "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+        "rootModeWords": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes"
+      }
+    },
+    {
+      "name": "read-constants",
+      "operation": "constants",
+      "input": {},
+      "expected": {
+        "commandWord": "monochromatic-git-policy-cli",
+        "rootModeGroupWord": "zfs-root",
+        "versionWord": "--version",
+        "helpWord": "--help",
+        "helpLinePrefix": "Usage: git monochromatic-git-policy-cli",
+        "rootModeVersionLinePrefix": "monochromatic-git-policy-cli zfs-root ",
+        "zedletStartName": "history_event-mount_git_worktree_clone_datasets"
+      }
+    },
+    {
+      "name": "smoke-checks-without-version",
+      "operation": "smokeChecks",
+      "input": {
+        "programPath": "/w/bin/monochromatic-git-policy-cli",
+        "linkPath": "/w/links/history_event-mount_git_worktree_clone_datasets"
+      },
+      "expected": [
+        {
+          "name": "the wrapper answers --help with its own command",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "--help"
+          ],
+          "requiredLinePrefix": "Usage: git monochromatic-git-policy-cli"
+        },
+        {
+          "name": "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+          "program": "/w/links/history_event-mount_git_worktree_clone_datasets",
+          "arguments": [
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root "
+        },
+        {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "zfs-root",
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root "
+        }
+      ]
+    },
+    {
+      "name": "smoke-checks-with-version",
+      "operation": "smokeChecks",
+      "input": {
+        "programPath": "/w/bin/monochromatic-git-policy-cli",
+        "linkPath": "/w/links/history_event-mount_git_worktree_clone_datasets",
+        "expectedVersion": "0.6.1-alpha.55"
+      },
+      "expected": [
+        {
+          "name": "the wrapper answers --help with its own command",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "--help"
+          ],
+          "requiredLinePrefix": "Usage: git monochromatic-git-policy-cli"
+        },
+        {
+          "name": "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+          "program": "/w/links/history_event-mount_git_worktree_clone_datasets",
+          "arguments": [
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root ",
+          "requiredLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "zfs-root",
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root ",
+          "requiredLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        }
+      ]
+    },
+    {
+      "name": "help-pass-stdout",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the wrapper answers --help with its own command",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "--help"
+          ],
+          "requiredLinePrefix": "Usage: git monochromatic-git-policy-cli"
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "Usage: git monochromatic-git-policy-cli <command> [options]\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "help-pass-stderr",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the wrapper answers --help with its own command",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "--help"
+          ],
+          "requiredLinePrefix": "Usage: git monochromatic-git-policy-cli"
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "",
+          "stderr": "a first line\nUsage: git monochromatic-git-policy-cli <command> [options]\n",
+          "timedOut": false
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "help-wrong-prefix",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the wrapper answers --help with its own command",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "--help"
+          ],
+          "requiredLinePrefix": "Usage: git monochromatic-git-policy-cli"
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "Usage: monochromatic-git-policy-cli <command> [options]\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "the wrapper answers --help with its own command",
+          "reason": "printed no line starting \"Usage: git monochromatic-git-policy-cli\": Usage: monochromatic-git-policy-cli <command> [options]"
+        }
+      ]
+    },
+    {
+      "name": "help-split-streams",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the wrapper answers --help with its own command",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "--help"
+          ],
+          "requiredLinePrefix": "Usage: git monochromatic-git-policy-cli"
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "Usage: git ",
+          "stderr": "monochromatic-git-policy-cli <command> [options]\n",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "the wrapper answers --help with its own command",
+          "reason": "printed no line starting \"Usage: git monochromatic-git-policy-cli\": Usage: git | monochromatic-git-policy-cli <command> [options]"
+        }
+      ]
+    },
+    {
+      "name": "help-nonzero-only",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the wrapper answers --help with its own command",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "--help"
+          ],
+          "requiredLinePrefix": "Usage: git monochromatic-git-policy-cli"
+        },
+        "outcome": {
+          "status": 1,
+          "stdout": "Usage: git monochromatic-git-policy-cli <command> [options]\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "the wrapper answers --help with its own command",
+          "reason": "exited with status 1: Usage: git monochromatic-git-policy-cli <command> [options]"
+        }
+      ]
+    },
+    {
+      "name": "help-nonzero-and-missing-line",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the wrapper answers --help with its own command",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "--help"
+          ],
+          "requiredLinePrefix": "Usage: git monochromatic-git-policy-cli"
+        },
+        "outcome": {
+          "status": 1,
+          "stdout": "other\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "the wrapper answers --help with its own command",
+          "reason": "exited with status 1: other"
+        },
+        {
+          "name": "the wrapper answers --help with its own command",
+          "reason": "printed no line starting \"Usage: git monochromatic-git-policy-cli\": other"
+        }
+      ]
+    },
+    {
+      "name": "root-mode-pass",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "zfs-root",
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root "
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "root-mode-other-word",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "zfs-root",
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root "
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root-other 0.6.1-alpha.55\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "reason": "printed no line starting \"monochromatic-git-policy-cli zfs-root \": monochromatic-git-policy-cli zfs-root-other 0.6.1-alpha.55"
+        }
+      ]
+    },
+    {
+      "name": "root-mode-wrapper-line",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "zfs-root",
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root "
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli 0.6.1-alpha.55, shadowing git at /usr/bin/git\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "reason": "printed no line starting \"monochromatic-git-policy-cli zfs-root \": monochromatic-git-policy-cli 0.6.1-alpha.55, shadowing git at /usr/bin/git"
+        }
+      ]
+    },
+    {
+      "name": "root-mode-no-version",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "zfs-root",
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root "
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "reason": "printed no line starting \"monochromatic-git-policy-cli zfs-root \": monochromatic-git-policy-cli zfs-root"
+        }
+      ]
+    },
+    {
+      "name": "root-mode-empty",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "zfs-root",
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root "
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "reason": "printed no line starting \"monochromatic-git-policy-cli zfs-root \": it printed nothing"
+        }
+      ]
+    },
+    {
+      "name": "root-mode-expected-other-release",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "zfs-root",
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root ",
+          "requiredLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "reason": "printed no line equal to \"monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\": monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release"
+        }
+      ]
+    },
+    {
+      "name": "root-mode-expected-exact",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "zfs-root",
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root ",
+          "requiredLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "problem-and-output",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the wrapper answers --help with its own command",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "--help"
+          ],
+          "requiredLinePrefix": "Usage: git monochromatic-git-policy-cli"
+        },
+        "outcome": {
+          "status": -1,
+          "stdout": " out \n",
+          "stderr": " err \n",
+          "timedOut": false,
+          "problem": "the start was refused"
+        }
+      },
+      "expected": [
+        {
+          "name": "the wrapper answers --help with its own command",
+          "reason": "exited with status -1: the start was refused | out | err"
+        },
+        {
+          "name": "the wrapper answers --help with its own command",
+          "reason": "printed no line starting \"Usage: git monochromatic-git-policy-cli\": the start was refused | out | err"
+        }
+      ]
+    },
+    {
+      "name": "empty-answer",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the wrapper answers --help with its own command",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "--help"
+          ],
+          "requiredLinePrefix": "Usage: git monochromatic-git-policy-cli"
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "\n",
+          "stderr": "  \n",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "the wrapper answers --help with its own command",
+          "reason": "printed no line starting \"Usage: git monochromatic-git-policy-cli\": it printed nothing"
+        }
+      ]
+    },
+    {
+      "name": "timed-out-answer",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the wrapper answers --help with its own command",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "--help"
+          ],
+          "requiredLinePrefix": "Usage: git monochromatic-git-policy-cli"
+        },
+        "outcome": {
+          "status": -1,
+          "stdout": "partial\n",
+          "stderr": "",
+          "timedOut": true
+        }
+      },
+      "expected": [
+        {
+          "name": "the wrapper answers --help with its own command",
+          "reason": "exited with status -1: partial"
+        },
+        {
+          "name": "the wrapper answers --help with its own command",
+          "reason": "printed no line starting \"Usage: git monochromatic-git-policy-cli\": partial"
+        }
+      ]
+    },
+    {
+      "name": "only-whitespace-answer",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the wrapper answers --help with its own command",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "--help"
+          ],
+          "requiredLinePrefix": "Usage: git monochromatic-git-policy-cli"
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "\n\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "the wrapper answers --help with its own command",
+          "reason": "printed no line starting \"Usage: git monochromatic-git-policy-cli\": it printed nothing"
+        }
+      ]
+    },
+    {
+      "name": "zedlet-pass",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+          "program": "/w/links/history_event-mount_git_worktree_clone_datasets",
+          "arguments": [
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root "
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "zedlet-answers-wrapper-version",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+          "program": "/w/links/history_event-mount_git_worktree_clone_datasets",
+          "arguments": [
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root "
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli 0.6.1-alpha.55, shadowing git at /usr/bin/git\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+          "reason": "printed no line starting \"monochromatic-git-policy-cli zfs-root \": monochromatic-git-policy-cli 0.6.1-alpha.55, shadowing git at /usr/bin/git"
+        }
+      ]
+    },
+    {
+      "name": "expected-version-mismatch",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "zfs-root",
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root ",
+          "requiredLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": [
+        {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "reason": "printed no line equal to \"monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\": monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release"
+        }
+      ]
+    },
+    {
+      "name": "expected-version-match",
+      "operation": "checkFindings",
+      "input": {
+        "check": {
+          "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+          "program": "/w/bin/monochromatic-git-policy-cli",
+          "arguments": [
+            "monochromatic-git-policy-cli",
+            "zfs-root",
+            "--version"
+          ],
+          "requiredLinePrefix": "monochromatic-git-policy-cli zfs-root ",
+          "requiredLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": []
+    },
+    {
+      "name": "answerTextOf-help-pass-stdout",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "Usage: git monochromatic-git-policy-cli <command> [options]\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": "Usage: git monochromatic-git-policy-cli <command> [options]"
+    },
+    {
+      "name": "answerTextOf-help-pass-stderr",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "",
+          "stderr": "a first line\nUsage: git monochromatic-git-policy-cli <command> [options]\n",
+          "timedOut": false
+        }
+      },
+      "expected": "a first line\nUsage: git monochromatic-git-policy-cli <command> [options]"
+    },
+    {
+      "name": "answerTextOf-help-wrong-prefix",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "Usage: monochromatic-git-policy-cli <command> [options]\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": "Usage: monochromatic-git-policy-cli <command> [options]"
+    },
+    {
+      "name": "answerTextOf-help-split-streams",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "Usage: git ",
+          "stderr": "monochromatic-git-policy-cli <command> [options]\n",
+          "timedOut": false
+        }
+      },
+      "expected": "Usage: git | monochromatic-git-policy-cli <command> [options]"
+    },
+    {
+      "name": "answerTextOf-help-nonzero-only",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 1,
+          "stdout": "Usage: git monochromatic-git-policy-cli <command> [options]\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": "Usage: git monochromatic-git-policy-cli <command> [options]"
+    },
+    {
+      "name": "answerTextOf-help-nonzero-and-missing-line",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 1,
+          "stdout": "other\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": "other"
+    },
+    {
+      "name": "answerTextOf-root-mode-pass",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+    },
+    {
+      "name": "answerTextOf-root-mode-other-word",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root-other 0.6.1-alpha.55\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": "monochromatic-git-policy-cli zfs-root-other 0.6.1-alpha.55"
+    },
+    {
+      "name": "answerTextOf-root-mode-wrapper-line",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli 0.6.1-alpha.55, shadowing git at /usr/bin/git\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": "monochromatic-git-policy-cli 0.6.1-alpha.55, shadowing git at /usr/bin/git"
+    },
+    {
+      "name": "answerTextOf-root-mode-no-version",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": "monochromatic-git-policy-cli zfs-root"
+    },
+    {
+      "name": "answerTextOf-root-mode-empty",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": "it printed nothing"
+    },
+    {
+      "name": "answerTextOf-root-mode-expected-other-release",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": "monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release"
+    },
+    {
+      "name": "answerTextOf-root-mode-expected-exact",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+    },
+    {
+      "name": "answerTextOf-problem-and-output",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": -1,
+          "stdout": " out \n",
+          "stderr": " err \n",
+          "timedOut": false,
+          "problem": "the start was refused"
+        }
+      },
+      "expected": "the start was refused | out | err"
+    },
+    {
+      "name": "answerTextOf-empty-answer",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "\n",
+          "stderr": "  \n",
+          "timedOut": false
+        }
+      },
+      "expected": "it printed nothing"
+    },
+    {
+      "name": "answerTextOf-timed-out-answer",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": -1,
+          "stdout": "partial\n",
+          "stderr": "",
+          "timedOut": true
+        }
+      },
+      "expected": "partial"
+    },
+    {
+      "name": "answerTextOf-only-whitespace-answer",
+      "operation": "answerTextOf",
+      "input": {
+        "outcome": {
+          "status": 0,
+          "stdout": "\n\n",
+          "stderr": "",
+          "timedOut": false
+        }
+      },
+      "expected": "it printed nothing"
+    },
+    {
+      "name": "routes-pass-good",
+      "operation": "runReleaseSmokeChecks",
+      "input": {
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "expectedVersion": null
+      },
+      "expected": {
+        "accepted": true,
+        "answered": [
+          "the wrapper answers --help with its own command",
+          "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+          "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes"
+        ],
+        "refused": []
+      }
+    },
+    {
+      "name": "routes-pass-stderr",
+      "operation": "runReleaseSmokeChecks",
+      "input": {
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stderr",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "expectedVersion": null
+      },
+      "expected": {
+        "accepted": true,
+        "answered": [
+          "the wrapper answers --help with its own command",
+          "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+          "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes"
+        ],
+        "refused": []
+      }
+    },
+    {
+      "name": "routes-pass-expected-version",
+      "operation": "runReleaseSmokeChecks",
+      "input": {
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "expectedVersion": "0.6.1-alpha.55"
+      },
+      "expected": {
+        "accepted": true,
+        "answered": [
+          "the wrapper answers --help with its own command",
+          "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+          "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes"
+        ],
+        "refused": []
+      }
+    },
+    {
+      "name": "routes-refuse-other-release",
+      "operation": "runReleaseSmokeChecks",
+      "input": {
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release"
+        },
+        "expectedVersion": "0.6.1-alpha.55"
+      },
+      "expected": {
+        "accepted": true,
+        "answered": [
+          "the wrapper answers --help with its own command"
+        ],
+        "refused": [
+          {
+            "name": "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+            "reason": "printed no line equal to \"monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\": monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release"
+          },
+          {
+            "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+            "reason": "printed no line equal to \"monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\": monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release"
+          }
+        ]
+      }
+    },
+    {
+      "name": "routes-refuse-help-without-git",
+      "operation": "runReleaseSmokeChecks",
+      "input": {
+        "answers": {
+          "helpLine": "Usage: monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "expectedVersion": null
+      },
+      "expected": {
+        "accepted": true,
+        "answered": [
+          "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+          "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes"
+        ],
+        "refused": [
+          {
+            "name": "the wrapper answers --help with its own command",
+            "reason": "printed no line starting \"Usage: git monochromatic-git-policy-cli\": Usage: monochromatic-git-policy-cli <command> [options]"
+          }
+        ]
+      }
+    },
+    {
+      "name": "routes-refuse-help-status",
+      "operation": "runReleaseSmokeChecks",
+      "input": {
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 1,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "expectedVersion": null
+      },
+      "expected": {
+        "accepted": true,
+        "answered": [
+          "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+          "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes"
+        ],
+        "refused": [
+          {
+            "name": "the wrapper answers --help with its own command",
+            "reason": "exited with status 1: Usage: git monochromatic-git-policy-cli <command> [options]"
+          }
+        ]
+      }
+    },
+    {
+      "name": "routes-refuse-zedlet-wrapper-version",
+      "operation": "runReleaseSmokeChecks",
+      "input": {
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli 0.6.1-alpha.55, shadowing git at /usr/bin/git",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "expectedVersion": null
+      },
+      "expected": {
+        "accepted": true,
+        "answered": [
+          "the wrapper answers --help with its own command",
+          "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes"
+        ],
+        "refused": [
+          {
+            "name": "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes",
+            "reason": "printed no line starting \"monochromatic-git-policy-cli zfs-root \": monochromatic-git-policy-cli 0.6.1-alpha.55, shadowing git at /usr/bin/git"
+          }
+        ]
+      }
+    },
+    {
+      "name": "routes-refuse-root-mode-no-version",
+      "operation": "runReleaseSmokeChecks",
+      "input": {
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root"
+        },
+        "expectedVersion": null
+      },
+      "expected": {
+        "accepted": true,
+        "answered": [
+          "the wrapper answers --help with its own command",
+          "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes"
+        ],
+        "refused": [
+          {
+            "name": "the words monochromatic-git-policy-cli zfs-root answer --version as the root modes",
+            "reason": "printed no line starting \"monochromatic-git-policy-cli zfs-root \": monochromatic-git-policy-cli zfs-root"
+          }
+        ]
+      }
+    },
+    {
+      "name": "routes-refuse-missing-file",
+      "operation": "runReleaseSmokeChecks",
+      "input": {
+        "binaryPath": "<work-root>/checks-missing/no-such-executable",
+        "linkDirectory": "<work-root>/checks-missing",
+        "runCommand": "never"
+      },
+      "expected": {
+        "accepted": false,
+        "errorName": "NativeReleaseSmokeError",
+        "message": "the smoke step was handed <work-root>/checks-missing/no-such-executable, which is not a file: a release archive holds one executable, and the build step leaves it at the path the step names"
+      }
+    }
+  ]
+}
