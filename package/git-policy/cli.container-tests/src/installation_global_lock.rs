@@ -246,15 +246,16 @@ pub fn global_lock_path(
 /// ```
 fn join_path_parts(parts: &[&str]) -> String {
     // What:
-    //  `normalized` is an owned `String` (sibling `&str` borrows) collecting path segments.
+    //  `segments` borrows the kept path segments into a `Vec<&str>`
+    //  (sibling `Vec<String>` would allocate a copy of every segment).
     // Why:
-    //  The normalized path must be returned independent of the input slices.
+    //  Node's POSIX join resolves dot segments while keeping the remaining text.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let normalized = '';
+    // const segments: string[] = [];
     // ```
-    let mut normalized: String = String::new();
+    let mut segments: Vec<&str> = Vec::new();
     // What:
     //  `absolute` records whether the joined path starts at the filesystem root.
     // Why:
@@ -289,7 +290,7 @@ fn join_path_parts(parts: &[&str]) -> String {
         // ```
         for segment in part.split('/') {
             // What: Empty and `.` segments are dropped by Node's POSIX normalization.
-            // Why:  The captured cases keep relative roots but normalize empty path pieces.
+            // Why:  The captured cases normalize empty and dot path pieces.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -298,30 +299,65 @@ fn join_path_parts(parts: &[&str]) -> String {
             if segment.is_empty() || segment == "." {
                 continue;
             }
-            // What:
-            //  `normalized.push('/')` adds one separator when the joined path already holds a segment.
+            // What: A `..` segment removes the previous kept segment when one exists.
             // Why:
-            //  The separators are exactly one per boundary.
+            //  Node's `path.join` resolves parent segments lexically.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (normalized !== '') normalized += '/';
+            // if (segment === '..') { ... continue; }
             // ```
-            if !normalized.is_empty() {
-                normalized.push('/');
+            if segment == ".." {
+                // What: `segments.last()` peeks at the previous kept segment.
+                // Why:
+                //  A non-parent segment can be removed by this parent segment.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const previous = segments.at(-1);
+                // ```
+                let previous: Option<&&str> = segments.last();
+                // What: Match whether a removable previous segment exists.
+                // Why:
+                //  At root or with no previous segment a parent segment is ignored,
+                //  while a relative path keeps leading parents.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (previous !== undefined && previous !== '..') segments.pop(); else if (!absolute) segments.push('..');
+                // ```
+                match previous {
+                    Some(value) if *value != ".." => {
+                        segments.pop();
+                    }
+                    _ if !absolute => {
+                        segments.push("..");
+                    }
+                    _ => {}
+                }
+                continue;
             }
-            // What:
-            //  `.push_str(segment)` copies the segment after the separator.
+            // What: Keep a normal segment after normalizing earlier ones.
             // Why:
-            //  The segment remains whole in the output path.
+            //  The normalized output contains the segment once.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // normalized += segment;
+            // segments.push(segment);
             // ```
-            normalized.push_str(segment);
+            segments.push(segment);
         }
     }
+    // What:
+    //  `.join("/")` places one slash between the kept segments in an owned `String`.
+    // Why:
+    //  The separators are exactly one per boundary.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const joined = segments.join('/');
+    // ```
+    let joined: String = segments.join("/");
     // What:
     //  A path that started at root gets its leading slash back.
     // Why:
@@ -329,7 +365,7 @@ fn join_path_parts(parts: &[&str]) -> String {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return absolute ? `/${normalized}` : normalized;
+    // return absolute ? `/${joined}` : joined;
     // ```
     if absolute {
         // What: `format!` puts one leading slash before the normalized segments.
@@ -338,19 +374,19 @@ fn join_path_parts(parts: &[&str]) -> String {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return `/${normalized}`;
+        // return `/${joined}`;
         // ```
-        return format!("/{normalized}");
+        return format!("/{joined}");
     }
-    // What: `normalized` is returned for paths that began with a relative segment.
+    // What: `joined` is returned for paths that began with a relative segment.
     // Why:
     //  The captured relative config home stays relative.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return normalized;
+    // return joined;
     // ```
-    return normalized;
+    return joined;
 }
 
 /// What:

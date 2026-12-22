@@ -1061,6 +1061,76 @@ fn names_the_machine_global_lock_from_the_config_home_or_the_home_folder_and_rea
 }
 
 /// What:
+///  `resolves_parent_and_dot_segments_in_lock_paths_like_node` checks path joining beyond the captured vectors.
+/// Why:
+///  Node's `path.join` also resolves parent and dot segments inside a folder value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(globalLockPath({ environment: { XDG_CONFIG_HOME: '/x/config/../other/./' } })).toBe('/x/other/monochromatic-dev/toolchain/chromapm.lock.json');
+/// ```
+#[test]
+fn resolves_parent_and_dot_segments_in_lock_paths_like_node() {
+    // What: `absolute_environment` names an absolute config home with parent and dot segments.
+    // Why:
+    //  Node's path.join resolves them lexically without touching the filesystem.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const env = { XDG_CONFIG_HOME: '/x/config/../other/./' };
+    // ```
+    let absolute_environment: MachineGlobalEnvironment = MachineGlobalEnvironment {
+        xdg_config_home: Some(String::from("/x/config/../other/./")),
+        home: None,
+    };
+    // What: `absolute_path` resolves the normalized lock path.
+    // Why:
+    //  It checks both parent and dot segment handling.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const absolutePath = globalLockPath({ environment: env });
+    // ```
+    let absolute_path: String = global_lock_path(&absolute_environment).expect("config home names a root");
+    // What: Compare the normalized absolute path.
+    // Why:
+    //  The parent segment must remove `config` and the dot segment must vanish.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(absolutePath).toBe('/x/other/monochromatic-dev/toolchain/chromapm.lock.json');
+    // ```
+    assert_eq!(
+        absolute_path,
+        "/x/other/monochromatic-dev/toolchain/chromapm.lock.json"
+    );
+    // What: `relative_environment` names a relative config home starting with a parent segment.
+    // Why:
+    //  A relative path keeps its leading parent when there is no previous segment.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const relative = { XDG_CONFIG_HOME: '../config' };
+    // ```
+    let relative_environment: MachineGlobalEnvironment = MachineGlobalEnvironment {
+        xdg_config_home: Some(String::from("../config")),
+        home: None,
+    };
+    // What: Compare the relative normalized path.
+    // Why:
+    //  Node keeps the leading parent segment on a relative path.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(globalLockPath({ environment: relative })).toBe('../config/monochromatic-dev/toolchain/chromapm.lock.json');
+    // ```
+    assert_eq!(
+        global_lock_path(&relative_environment).expect("relative config home names a root"),
+        "../config/monochromatic-dev/toolchain/chromapm.lock.json"
+    );
+}
+
+/// What:
 ///  `plans_an_older_global_lock_row_and_leaves_equal_newer_or_missing_rows_alone`
 ///  checks the captured repair planner cases and lock preservation.
 /// Why:
