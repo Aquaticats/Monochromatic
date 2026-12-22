@@ -48,6 +48,18 @@ pub mod seeded_random;
 pub mod seeded_schedule;
 
 /// What:
+///  The shared Git guest check child-home rule.
+/// Why:
+///  Every guest driver hands its real children the named check home paths and no session bus,
+///  or keeps their inherited environment when no check home is named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentAGuestDriversChildIsGiven } from './bin/the-home-a-check-gives-its-children-for-tests.ts';
+/// ```
+pub mod guest_check_home;
+
+/// What:
 ///  Declares the scenario service configuration records and constants.
 /// Why:
 ///  The lifecycle and its helpers share one mode word list,
@@ -2551,19 +2563,6 @@ pub mod check_guest_slot_move_cli;
 pub mod check_guest_shutdown_unmount_scripts;
 
 /// What:
-///  The child environment binding of the shutdown-unmount guest driver,
-///  including the `CHECK_HOME` check folder rule.
-/// Why:
-///  The driver's production children are handed the check home's variables
-///  through the shared supervisor runner.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { environmentAGuestDriversChildIsGiven } from '../bin/the-home-a-check-gives-its-children-for-tests.ts';
-/// ```
-pub mod check_guest_shutdown_unmount_environment;
-
-/// What:
 ///  The bridge from the shared guest program runner to the shared machine
 ///  listing runner.
 /// Why:
@@ -2947,17 +2946,6 @@ pub mod check_guest_forced_act_script_source;
 pub mod check_guest_zfs_step_21_constants;
 
 /// What:
-///  The child environment the step 21 guest driver gives each command.
-/// Why:
-///  `CHECK_HOME` selects a disposable home tree and the session places are removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// environmentAGuestDriversChildIsGiven();
-/// ```
-pub mod check_guest_zfs_step_21_environment;
-
-/// What:
 ///  The shell scripts of the step 21 guest arms.
 /// Why:
 ///  The tool install,
@@ -3046,14 +3034,14 @@ pub mod measure_guest_zfs_step_22_constants;
 pub mod measure_guest_zfs_step_22_host_shared_log;
 
 /// What:
-///  The step 22 driver's home,
-///  check-home child environment and backend hostname resolution.
+///  The step 22 driver's virtual provider record folder and backend hostname resolution.
 /// Why:
-///  Those facts decide where a guest share is read and what hostname the arms export.
+///  Those facts decide what hostname the virtual-provider arms export.
+///  The check-home child environment and share home live in `guest_check_home`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { theHomeAGuestDriverReadsTheShareUnder } from './bin/the-home-a-check-gives-its-children-for-tests.ts';
+/// import { recordedProviderOf } from './bin/mvm-guest-backend.ts';
 /// ```
 pub mod measure_guest_zfs_step_22_environment;
 

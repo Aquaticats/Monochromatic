@@ -9,10 +9,10 @@
 use crate::cli_fixture::CliFixture;
 use crate::support::object_of;
 use git_policy_cli_e2e::check_guest_cancel_and_settle::{
-    CHECK_HOME_ENV_VAR,
     guest_recipe_driver_path,
     package_root_from_manifest,
 };
+use git_policy_cli_e2e::guest_check_home::THE_HOME_A_CHECK_GIVES_ITS_CHILDREN_VARIABLE;
 use serde_json::Value;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -117,7 +117,10 @@ fn cli_check_home_runs_with_disposable_child_folders() {
         String::from("--log-dir"),
         log_dir.to_string_lossy().into_owned(),
     ];
-    let output: Output = fixture.run(args.as_slice(), &[(CHECK_HOME_ENV_VAR, check_home_text.as_str())]);
+    let output: Output = fixture.run(
+        args.as_slice(),
+        &[(THE_HOME_A_CHECK_GIVES_ITS_CHILDREN_VARIABLE, check_home_text.as_str())],
+    );
     assert_eq!(output.status.code(), Some(0));
     assert_eq!(fixture.calls().len(), 1);
     assert!(check_home.join("home").is_dir());

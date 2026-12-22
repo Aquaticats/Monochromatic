@@ -27,6 +27,7 @@ use git_policy_cli_e2e::check_guest_forced_act_cli_options::parse_forced_act_com
 use git_policy_cli_e2e::check_guest_forced_act_cli_options::unknown_step_error;
 use git_policy_cli_e2e::check_guest_forced_act_constants::DEFAULT_NAME;
 use git_policy_cli_e2e::check_guest_forced_act_step_dispatch::run_named_step;
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -83,8 +84,15 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    let mut guest_runner = SupervisorProgramRunner::new();
-    let mut build_runner = SupervisorProgramRunner::new();
+    let mut guest_runner: SupervisorProgramRunner =
+        match supervisor_runner_from_process_check_home() {
+            Ok(built) => built,
+            Err(error) => {
+                eprintln!("{}: {}", error.name(), error.message());
+                return ExitCode::from(1);
+            }
+        };
+    let mut build_runner: SupervisorProgramRunner = guest_runner.clone();
     return match run_named_step(
         options.step.as_str(),
         &mut guest_runner,

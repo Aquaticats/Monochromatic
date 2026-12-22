@@ -49,6 +49,7 @@ use git_policy_cli_e2e::check_guest_removal_force::{
     package_root_above_crate,
     run_removal_force_command,
 };
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 
 /// Import the production program supervisor runner.
 /// What:
@@ -154,7 +155,13 @@ fn main() -> ExitCode {
     // ```ts
     // // runStepCommand spawns mvm, node and tar
     // ```
-    let mut runner: SupervisorProgramRunner = SupervisorProgramRunner::new();
+    let mut runner: SupervisorProgramRunner = match supervisor_runner_from_process_check_home() {
+        Ok(built) => built,
+        Err(error) => {
+            eprintln!("{}: {}", error.name(), error.message());
+            return ExitCode::from(1);
+        }
+    };
     // What: Create the reporter that prints whole-run lines.
     // Why: The shared lifecycle reports kept guests and destruction failures.
     //
