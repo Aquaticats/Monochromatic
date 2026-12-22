@@ -1,0 +1,107 @@
+{
+  "name": "tree-subjects-declarers-and-paths",
+  "request": {
+    "operation": "placementTreeOf",
+    "input": {
+      "sourceRoot": "/repo/package/git-policy/cli/src",
+      "sources": [
+        {
+          "path": "/repo/package/git-policy/cli/src/alpha.rs",
+          "text": "#[path = \"alpha_tests.rs\"]\nmod tests;\n#[path=\"no_space.rs\"]\nmod no_space;\n#[path = \"\"]\nmod empty;\n"
+        },
+        {
+          "path": "/repo/package/git-policy/cli/src/alpha_tests.rs",
+          "text": "//! Alpha sidecar.\n"
+        },
+        {
+          "path": "/repo/package/git-policy/cli/src/declaring.rs",
+          "text": "// A comment carrying #[path = \"comment_tests.rs\"]\n#[path = \"first_tests.rs\"]\nmod first;\n#[path = \"first_tests.rs\"]\nmod second;\n"
+        },
+        {
+          "path": "/repo/package/git-policy/cli/src/first_tests.rs",
+          "text": "//! First sidecar.\n"
+        },
+        {
+          "path": "/repo/package/git-policy/cli/src/mod.rs",
+          "text": "mod index_tests;\nmod plain;\n"
+        },
+        {
+          "path": "/repo/package/git-policy/cli/src/index_tests.rs",
+          "text": "//! Index sidecar.\n"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "declarers": {
+        "alpha_tests.rs": [
+          "alpha.rs"
+        ],
+        "comment_tests.rs": [
+          "declaring.rs"
+        ],
+        "first_tests.rs": [
+          "declaring.rs",
+          "declaring.rs"
+        ]
+      },
+      "paths": [
+        "alpha.rs",
+        "alpha_tests.rs",
+        "declaring.rs",
+        "first_tests.rs",
+        "index_tests.rs",
+        "mod.rs"
+      ],
+      "sourceRoot": "/repo/package/git-policy/cli/src",
+      "sources": {
+        "files": [
+          "/repo/package/git-policy/cli/src/alpha.rs",
+          "/repo/package/git-policy/cli/src/alpha_tests.rs",
+          "/repo/package/git-policy/cli/src/declaring.rs",
+          "/repo/package/git-policy/cli/src/first_tests.rs",
+          "/repo/package/git-policy/cli/src/mod.rs",
+          "/repo/package/git-policy/cli/src/index_tests.rs"
+        ],
+        "sources": [
+          "/repo/package/git-policy/cli/src/alpha.rs",
+          "/repo/package/git-policy/cli/src/alpha_tests.rs",
+          "/repo/package/git-policy/cli/src/declaring.rs",
+          "/repo/package/git-policy/cli/src/first_tests.rs",
+          "/repo/package/git-policy/cli/src/mod.rs",
+          "/repo/package/git-policy/cli/src/index_tests.rs"
+        ],
+        "texts": {
+          "/repo/package/git-policy/cli/src/alpha.rs": "#[path = \"alpha_tests.rs\"]\nmod tests;\n#[path=\"no_space.rs\"]\nmod no_space;\n#[path = \"\"]\nmod empty;\n",
+          "/repo/package/git-policy/cli/src/alpha_tests.rs": "//! Alpha sidecar.\n",
+          "/repo/package/git-policy/cli/src/declaring.rs": "// A comment carrying #[path = \"comment_tests.rs\"]\n#[path = \"first_tests.rs\"]\nmod first;\n#[path = \"first_tests.rs\"]\nmod second;\n",
+          "/repo/package/git-policy/cli/src/first_tests.rs": "//! First sidecar.\n",
+          "/repo/package/git-policy/cli/src/index_tests.rs": "//! Index sidecar.\n",
+          "/repo/package/git-policy/cli/src/mod.rs": "mod index_tests;\nmod plain;\n"
+        }
+      },
+      "standing": {
+        "": [
+          "alpha",
+          "declaring"
+        ]
+      },
+      "subjects": {
+        "alpha_tests.rs": {
+          "declaringFile": "alpha.rs",
+          "module": "tests"
+        },
+        "first_tests.rs": {
+          "declaringFile": "declaring.rs",
+          "module": "first"
+        },
+        "index_tests.rs": {
+          "declaringFile": "mod.rs",
+          "module": "index_tests"
+        }
+      }
+    }
+  }
+}

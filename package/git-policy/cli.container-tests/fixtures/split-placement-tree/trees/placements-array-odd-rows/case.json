@@ -1,0 +1,60 @@
+{
+  "name": "placements-array-odd-rows",
+  "request": {
+    "base": "minimal",
+    "operation": "placementDataOf",
+    "directories": [
+      "package/git-policy/cli/src"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "decided": {},
+      "folded": [],
+      "folderTargets": {
+        "a_folder": [
+          "cli/a_folder",
+          "cli/extra"
+        ],
+        "array_holder": [
+          "cli/array_folder"
+        ]
+      },
+      "lifted": [],
+      "liftedLibrariesProblem": "no list of lifted libraries stands at package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "moverProblem": "The planning data's row for '1' is not [crate, folder, file].",
+      "placements": {
+        "0": {
+          "crate": "cli",
+          "file": "file_a",
+          "folder": "folder_a"
+        },
+        "1": {
+          "crate": "cli",
+          "file": "file_b",
+          "folder": "folder_b"
+        },
+        "4": {
+          "crate": "cli",
+          "file": "file_d",
+          "folder": "folder_d"
+        }
+      },
+      "standsProblem": "no file names the shelf of each target folder at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "testTargets": [],
+      "tree": {
+        "declarers": {},
+        "paths": [],
+        "sourceRoot": "<root>/package/git-policy/cli/src",
+        "sources": {
+          "files": [],
+          "sources": [],
+          "texts": {}
+        },
+        "standing": {},
+        "subjects": {}
+      }
+    }
+  }
+}

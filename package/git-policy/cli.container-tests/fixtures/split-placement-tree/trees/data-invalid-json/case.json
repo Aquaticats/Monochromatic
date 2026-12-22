@@ -1,0 +1,14 @@
+{
+  "name": "data-invalid-json",
+  "request": {
+    "base": "minimal",
+    "operation": "placementDataOf"
+  },
+  "expected": {
+    "error": {
+      "message": "<json-parse-error>",
+      "name": "SyntaxError"
+    },
+    "ok": false
+  }
+}

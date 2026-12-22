@@ -1,0 +1,17 @@
+{
+  "name": "decided-not-object-scalar",
+  "request": {
+    "base": "minimal",
+    "operation": "placementDataOf",
+    "directories": [
+      "package/git-policy/cli/src"
+    ]
+  },
+  "expected": {
+    "error": {
+      "message": "package/git-policy/cli/layout-placement/decided/native__bad.json holds no object",
+      "name": "Error"
+    },
+    "ok": false
+  }
+}

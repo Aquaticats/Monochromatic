@@ -1,0 +1,44 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "a_module": [
+        "cli",
+        "folder_a",
+        "file_a"
+      ]
+    },
+    "folder_placement": {
+      "a_folder": [
+        {
+          "target": "cli/folder_a",
+          "files": 1
+        },
+        {
+          "target": "cli/folder_b",
+          "files": 2
+        },
+        {
+          "target": 7,
+          "files": 1
+        },
+        {
+          "target": "cli/no_files"
+        },
+        {
+          "files": 1
+        }
+      ],
+      "not_array": {
+        "target": "cli/skipped"
+      },
+      "empty_list": [],
+      "array_holder": [
+        [],
+        {
+          "target": "cli/from_array_holder",
+          "files": 1
+        }
+      ]
+    }
+  }
+}

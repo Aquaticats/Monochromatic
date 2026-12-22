@@ -1,0 +1,14 @@
+{
+  "name": "data-null",
+  "request": {
+    "base": "minimal",
+    "operation": "placementDataOf"
+  },
+  "expected": {
+    "error": {
+      "message": "doc/planning/cli-git-source-layout-groups.json holds no object",
+      "name": "Error"
+    },
+    "ok": false
+  }
+}
