@@ -1,19 +1,14 @@
-//! Accepting loopback WebSocket connections and moving frames between TCP and the main thread.
+//! Accepting loopback WebSocket connections and passing their traffic to the main thread.
 //!
-//! The listener thread accepts on `127.0.0.1` and checks each opening handshake before a WebSocket is created:
-//! a request carrying an `Origin` header is refused with `403`,
-//! and a request whose target is not `/<secret>/session` is refused with `404`.
-//! Each accepted connection runs a reader thread that forwards messages to the compositor's
-//! event loop and a writer thread that sends responses,
-//! events,
-//! pongs,
-//! and close frames back.
+//! The listener thread accepts on `127.0.0.1`,
+//! and hands every connection to the tungstenite-backed connection thread,
+//! which refuses a wrong path with `404`,
+//! refuses any `Origin` header with `403`,
+//! and then moves complete messages and queued answers through the existing `AtDriverEvent`
+//! and `Outbound` boundary.
 
 /// The bounded channel between the main thread and one connection's writer thread.
-use std::sync::mpsc::{
-    SyncSender,
-    sync_channel,
-};
+use std::sync::mpsc::SyncSender;
 /// The atomic stop flag and its ordering.
 use std::sync::{
     Arc,
@@ -26,9 +21,8 @@ use std::sync::{
 use std::net::{
     Ipv4Addr,
     TcpListener,
-    TcpStream,
 };
-/// The duration and thread builder for connection timeouts and named threads.
+/// The duration for accept retry pauses and thread names.
 use std::time::Duration;
 /// Error context and the result channel.
 use anyhow::{
@@ -38,27 +32,14 @@ use anyhow::{
 /// The lazy error helper avoids a closure for the bind failure.
 use crate::lazy_error_text::with_message;
 
-/// Logging macros for connection and listener failures.
+/// Logging for listener and connection spawn failures.
 use tracing::warn;
 
 /// The calloop channel sender that carries connection events to the main thread.
 use smithay::reexports::calloop::channel::Sender as CalloopSender;
 
-/// The HTTP opening handshake helpers.
-use super::websocket_http_handshake::{
-    HttpRequest,
-    read_http_request,
-    websocket_accept,
-    write_http_refusal,
-    write_upgrade_accept,
-};
-/// The per-connection frame reader and writer loops.
-use super::websocket_connection_io::{
-    reader_loop,
-    writer_loop,
-};
-/// The constant-time path secret comparison.
-use super::random_secret_and_identifiers::constant_time_equal;
+/// The tungstenite-backed connection handshake and message loop.
+use super::websocket_connection::serve_connection;
 
 /// One message the main thread sends to a connection's writer thread.
 ///
@@ -68,7 +49,7 @@ use super::random_secret_and_identifiers::constant_time_equal;
 ///      The main thread never touches a client socket directly;
 ///  it queues response text,
 ///  pongs,
-///  or a close frame for the writer thread.
+///  or a close frame for the connection thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,20 +135,6 @@ pub enum AtDriverEvent {
 /// ```
 const ACCEPT_RETRY_PAUSE: Duration = Duration::from_millis(10);
 
-/// How long one connection's HTTP read or frame write may block.
-///
-/// What:
-///      `const CONNECTION_IO_TIMEOUT: Duration = Duration::from_secs(5);`.
-/// Why:
-///      A stalled local client must not hold a connection thread forever,
-///  and the handshake is a few hundred bytes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const CONNECTION_IO_TIMEOUT_MS = 5000;
-/// ```
-const CONNECTION_IO_TIMEOUT: Duration = Duration::from_secs(5);
-
 /// Binds the loopback listener and spawns the accept thread.
 ///
 /// What:
@@ -208,7 +175,8 @@ pub fn spawn_listener(
 /// What:
 ///      `fn accept_loop(listener, secret, events, stop)`.
 /// Why:
-///      One background thread accepts every loopback connection and starts its reader and writer.
+///      One background thread accepts every loopback connection,
+///  and starts its tungstenite owner thread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,175 +215,6 @@ fn accept_loop(
             }
         }
     }
-}
-
-/// Whether a `Connection` header names the WebSocket upgrade token.
-///
-/// What:
-///      `fn header_has_token(request: &HttpRequest, name: &str, token: &str) -> bool`.
-/// Why:
-///      RFC 6455 allows `Connection: keep-alive, Upgrade`,
-///  so the token must be matched in a comma-separated list.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const headerHasToken = (request, name, token) =>
-///   (request.header(name) ?? "").split(",").some(part => part.trim().toLowerCase() === token.toLowerCase());
-/// ```
-fn header_has_token(
-    request: &HttpRequest,
-    name: &str,
-    token: &str,
-) -> bool {
-    let Some(value) = request.header(name) else {
-        return false;
-    };
-    for part in value.split(',') {
-        if part.trim().eq_ignore_ascii_case(token) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// Validates the opening handshake against the secret and origin policy,
-///  returning the upgrade accept value or the refusal to send.
-///
-/// What:
-///      `fn validate_handshake(request, secret) -> Result<String, (&'static str, &'static str)>`.
-///  Refuses any request with an `Origin` header with `403`,
-///  and any request whose target is not `/<secret>/session` with `404`.
-/// Why:
-///      The accepted decision requires a secret in the URL and refuses browser origins.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function validateHandshake(request, secret): string | { status, body } { ... }
-/// ```
-fn validate_handshake(
-    request: &HttpRequest,
-    secret: &str,
-) -> std::result::Result<String, (&'static str, &'static str)> {
-    if request.header("origin").is_some() {
-        return Err(("403 Forbidden", "browser origins are refused"));
-    }
-    if request.method != "GET" {
-        return Err(("405 Method Not Allowed", "only GET is allowed"));
-    }
-    let expected_target = format!("/{secret}/session");
-    if !constant_time_equal(&request.target, &expected_target) {
-        return Err(("404 Not Found", "not found"));
-    }
-    let Some(upgrade) = request.header("upgrade") else {
-        return Err(("400 Bad Request", "missing Upgrade: websocket"));
-    };
-    if !upgrade.eq_ignore_ascii_case("websocket") {
-        return Err(("400 Bad Request", "Upgrade is not websocket"));
-    }
-    if !header_has_token(request, "connection", "upgrade") {
-        return Err(("400 Bad Request", "Connection does not name Upgrade"));
-    }
-    let Some(version) = request.header("sec-websocket-version") else {
-        return Err(("400 Bad Request", "missing Sec-WebSocket-Version"));
-    };
-    if version != "13" {
-        return Err(("400 Bad Request", "Sec-WebSocket-Version must be 13"));
-    }
-    let Some(key) = request.header("sec-websocket-key") else {
-        return Err(("400 Bad Request", "missing Sec-WebSocket-Key"));
-    };
-    if key.is_empty() {
-        return Err(("400 Bad Request", "empty Sec-WebSocket-Key"));
-    }
-    return Ok(websocket_accept(key));
-}
-
-/// Serves one accepted TCP connection from handshake through WebSocket close.
-///
-/// What:
-///      `fn serve_connection(stream, secret, connection, events)`.
-/// Why:
-///      The handshake refusal happens before the main thread hears about a connection,
-///  so refused probes never create a session or a writer thread.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function serveConnection(stream, secret, connection, events) {
-///   const request = readHttpRequest(stream);
-///   const accept = validateHandshake(request, secret);
-///   if (accept.error) { writeHttpRefusal(stream, accept.status, accept.body); return; }
-///   writeUpgradeAccept(stream, accept); spawnWriter(stream, outboundRx); events.send(...); readerLoop(stream);
-/// }
-/// ```
-fn serve_connection(
-    mut stream: TcpStream,
-    secret: String,
-    connection: u64,
-    events: CalloopSender<AtDriverEvent>,
-) {
-    if let Err(error) = stream.set_read_timeout(Some(CONNECTION_IO_TIMEOUT)) {
-        warn!("failed to bound the AT Driver handshake read: {error}");
-        return;
-    }
-    if let Err(error) = stream.set_write_timeout(Some(CONNECTION_IO_TIMEOUT)) {
-        warn!("failed to bound the AT Driver handshake write: {error}");
-        return;
-    }
-    let request = match read_http_request(&mut stream) {
-        Ok(parsed) => parsed,
-        Err(message) => {
-            let _ = write_http_refusal(&mut stream, "400 Bad Request", &message);
-            return;
-        }
-    };
-    let accept = match validate_handshake(&request, &secret) {
-        Ok(value) => value,
-        Err((status, body)) => {
-            let _ = write_http_refusal(&mut stream, status, body);
-            return;
-        }
-    };
-    if let Err(error) = write_upgrade_accept(&mut stream, &accept) {
-        warn!("failed to write the AT Driver WebSocket upgrade: {error}");
-        return;
-    }
-    if let Err(error) = stream.set_read_timeout(None) {
-        warn!("failed to clear the AT Driver read timeout: {error}");
-        return;
-    }
-    let write_stream = match stream.try_clone() {
-        Ok(cloned) => cloned,
-        Err(error) => {
-            warn!("failed to clone the AT Driver connection stream: {error}");
-            return;
-        }
-    };
-    let (outbound_sender, outbound_receiver) = sync_channel::<Outbound>(64);
-    let writer_spawn = std::thread::Builder::new()
-        .name(format!("nws-at-driver-{connection}-write"))
-        .spawn(move || writer_loop(write_stream, outbound_receiver));
-    if let Err(error) = writer_spawn {
-        warn!("failed to spawn the AT Driver writer thread: {error}");
-        return;
-    }
-    if events
-        .send(AtDriverEvent::Connected {
-            connection,
-            outbound: outbound_sender.clone(),
-        })
-        .is_err()
-    {
-        return;
-    }
-    reader_loop(
-        &mut stream,
-        &outbound_sender,
-        &events,
-        connection,
-    );
-    let _ = events.send(AtDriverEvent::Closed {
-        connection,
-    });
 }
 
 /// Binds the AT Driver listener on `127.0.0.1:port`.
