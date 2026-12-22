@@ -13,7 +13,11 @@ Run them through the package's test target:
 
 ```sh
 # package/git-policy/cli.container-tests/fixtures/split-rust-path-tokens/REPRODUCE.md
-pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.selected -- split_rust_path_tokens
+pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- \
+  --no-fail-fast \
+  --test split_rust_path_tokens_path_cases \
+  --test split_rust_path_tokens_brace_and_names_cases \
+  --test split_rust_path_tokens_helper_cases
 ```
 
 The package lint is:

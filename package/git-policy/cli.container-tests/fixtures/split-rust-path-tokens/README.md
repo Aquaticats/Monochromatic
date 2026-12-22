@@ -4,7 +4,7 @@ Status:
 unapproved and non-final.
 Captured from the live TypeScript path-token reading;
 open:
-the Rust port and its test binding.
+final binding to the library-use reader and the round-five command.
 
 ## Boundary and revision
 
