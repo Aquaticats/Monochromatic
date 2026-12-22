@@ -92,6 +92,9 @@ pub fn line_of_a_refusal(
     );
 }
 
+/// Later worktree commands can only process a readable, private cleanup record.
+const REPAIR_RECORD: &str = "Correct the reported problem with the record or its folder. A later successful worktree command can then retry the cleanup.";
+
 /// What:
 ///  The line for a destroyed snapshot whose cleanup record could not be removed.
 /// Why:
@@ -108,7 +111,7 @@ pub(crate) fn line_of_a_record_left_after_destruction(
     said: &str,
 ) -> String {
     return format!(
-        "the origin snapshot `{snapshot}` was destroyed, but its cleanup record at {} could not be removed ({said}); the record remains, and a later worktree command retries its removal without destroying the snapshot again.",
+        "the origin snapshot `{snapshot}` was destroyed, but its cleanup record at {} could not be removed ({said}). {REPAIR_RECORD}",
         path.display()
     );
 }
@@ -128,8 +131,20 @@ pub(crate) fn line_of_a_record_left_after_absence(
     said: &str,
 ) -> String {
     return format!(
-        "the origin cleanup found the snapshot it named already absent, but its cleanup record at {} could not be removed ({said}); the record remains, and a later worktree command retries its removal.",
+        "the origin cleanup found the snapshot it named already absent, but its cleanup record at {} could not be removed ({said}). {REPAIR_RECORD}",
         path.display()
+    );
+}
+
+/// State the observed blocker independently of whether this command could record it.
+pub(crate) fn the_blocked_attempt(
+    snapshot: &str,
+    reason: BlockReason,
+    detail: &str,
+) -> String {
+    return format!(
+        "the origin cleanup of the snapshot `{snapshot}` is not finished because {} ({detail}).",
+        reason.clause()
     );
 }
 
@@ -151,8 +166,8 @@ pub(crate) fn line_of_a_block_whose_record_could_not_be_written(
     said: &str,
 ) -> String {
     return format!(
-        "the origin cleanup of the snapshot `{snapshot}` is not finished: {} ({detail}); its updated record at {} could not be written ({said}), so the record stands as it was, a later worktree command tries it again, and nothing expires it.",
-        reason.clause(),
+        "{} Its updated record at {} could not be written ({said}). {REPAIR_RECORD}",
+        the_blocked_attempt(snapshot, reason, detail),
         path.display()
     );
 }

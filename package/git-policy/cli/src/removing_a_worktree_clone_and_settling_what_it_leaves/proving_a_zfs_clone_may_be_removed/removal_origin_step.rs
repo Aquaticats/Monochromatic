@@ -30,6 +30,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_wr
     line_of_a_block,
     line_of_a_destruction,
     line_of_an_absent_snapshot_attempt,
+    the_blocked_attempt,
     the_reason_changed,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::reading_and_writing_the_record_of_an_owed_snapshot_cleanup::origin_cleanup_publication::CleanupFolder;
@@ -211,8 +212,6 @@ fn a_refused_record_after_the_destroy(
     return super::a_stops_first_act::the_stop_carrying_the_lines(stop, lines.as_slice());
 }
 
-/// The record's own words about what refused,
-/// which name the field the reader refused and the value it held there.
 /// Whether a standing record names the same objects as the one this run wants.
 pub(crate) fn same_identity(
     standing: &OriginCleanupRecord,
@@ -350,12 +349,16 @@ pub(crate) fn attempt_the_origin_cleanup(
             record: next,
             detail,
         } => {
+            let reason: BlockReason = match next.block {
+                Some(held) => held.reason,
+                None => BlockReason::Unproved,
+            };
             let published: bool = match folder.publish_keeping_another(next.as_ref(), identity) {
                 Ok(published) => published,
                 Err(refusal) => {
-                    let blocked_line: String = line_of_a_block(
-                        next.as_ref(),
-                        folder.path().join(own_name).as_path(),
+                    let blocked_line: String = the_blocked_attempt(
+                        next.full_snapshot_name().as_str(),
+                        reason,
                         detail.as_str(),
                     );
                     return Err(a_refused_record_after_the_destroy(
@@ -364,10 +367,6 @@ pub(crate) fn attempt_the_origin_cleanup(
                         vec![blocked_line],
                     ));
                 }
-            };
-            let reason: BlockReason = match next.block {
-                Some(held) => held.reason,
-                None => BlockReason::Unproved,
             };
             let line: Option<String> = if published && the_reason_changed(Some(&record), &next) {
                 Some(line_of_a_block(
