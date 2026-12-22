@@ -1,0 +1,120 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "modules": [
+    "package/mutation-test/cli-cargo-mutants/src/gate-slot-command.ts"
+  ],
+  "cases": [
+    {
+      "id": "returns command exit status",
+      "operation": "runNicedCommand",
+      "command": [
+        "sh",
+        "-c",
+        "exit 7"
+      ],
+      "expected": {
+        "ok": true,
+        "value": 7
+      }
+    },
+    {
+      "id": "returns zero for success",
+      "operation": "runNicedCommand",
+      "command": [
+        "true"
+      ],
+      "expected": {
+        "ok": true,
+        "value": 0
+      }
+    },
+    {
+      "id": "returns 128 plus signal number",
+      "operation": "runNicedCommand",
+      "command": [
+        "sh",
+        "-c",
+        "kill -TERM $$"
+      ],
+      "expected": {
+        "ok": true,
+        "value": 143
+      }
+    },
+    {
+      "id": "returns 127 for command that cannot start",
+      "operation": "runNicedCommand",
+      "command": [
+        "/no/such/program"
+      ],
+      "expected": {
+        "ok": true,
+        "value": 127
+      }
+    },
+    {
+      "id": "runs command at nice 19",
+      "operation": "runNicedCommand",
+      "command": [
+        "sh",
+        "-c",
+        "test \"$(nice)\" = 19"
+      ],
+      "expected": {
+        "ok": true,
+        "value": 0
+      }
+    },
+    {
+      "id": "passes termination signal to direct command and waits for it",
+      "operation": "signalForwarding",
+      "command": [
+        "sh",
+        "-c",
+        "echo $$; exec sleep 30"
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 143,
+          "signal": null,
+          "commandAlive": false
+        }
+      }
+    },
+    {
+      "id": "passes termination signal to whole group and waits for workers",
+      "operation": "signalForwarding",
+      "command": [
+        "sh",
+        "-c",
+        "sleep 30 >/dev/null & echo $!; wait"
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 143,
+          "signal": null,
+          "workerAlive": false
+        }
+      }
+    },
+    {
+      "id": "ends when command leaves background worker after own exit",
+      "operation": "signalForwarding",
+      "command": [
+        "sh",
+        "-c",
+        "sleep 30 >/dev/null & echo $!; exit 0"
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "signal": null,
+          "workerAlive": true
+        }
+      }
+    }
+  ]
+}

@@ -1068,3 +1068,161 @@ pub mod campaign_files_watch;
 /// import { openCampaign, prepareAttempt } from './campaign-attempt.ts';
 /// ```
 pub mod campaign_files_attempt;
+
+/// What:
+///  Fixed defaults,
+///  protocol values and executable names of the gate slot limiter.
+/// Why:
+///  Options,
+///  notices and lock probes share one spelling of every flag and bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as constants from './constants.ts';
+/// ```
+pub mod gate_slot_constants;
+
+/// What:
+///  Exact usage text of the gate slot limiter.
+/// Why:
+///  Captured rejection messages include this text byte for byte.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gateSlotUsage } from './gate-slot.ts';
+/// ```
+pub mod gate_slot_usage;
+
+/// What:
+///  Typed failures of the gate slot limiter.
+/// Why:
+///  Rejected states and system errors render the captured diagnostics.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CargoMutantsToolingError } from './error.ts';
+/// ```
+pub mod gate_slot_errors;
+
+/// What:
+///  Clap option fields of the gate slot limiter.
+/// Why:
+///  The command-line contract is declared once as typed clap arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // parseArgs options table
+/// ```
+pub mod gate_slot_cli_flags;
+
+/// What:
+///  Parsing,
+///  defaults and slot naming helpers of the gate slot limiter.
+/// Why:
+///  Every option is validated before a slot is taken.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseGateSlotArguments } from './gate-slot.ts';
+/// ```
+pub mod gate_slot_arguments;
+
+/// What:
+///  Numbered claim file operations for gate slots.
+/// Why:
+///  Exclusive publication and atomic release decide slot ownership.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as claimFiles from './claim-files.ts';
+/// ```
+pub mod gate_slot_claim_files;
+
+/// What:
+///  Claim taking and live-owner lookup for gate slots.
+/// Why:
+///  A free slot is claimed and a dead holder is taken over without a person.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { takeClaim, liveOwnerOf } from './owner-claim.ts';
+/// ```
+pub mod gate_slot_claims;
+
+/// What:
+///  Shared legacy-lock probe calls.
+/// Why:
+///  Probing and holding the earlier release's lock share no-follow opening and flock status checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as legacyFlock from './legacy-flock.ts';
+/// ```
+pub mod gate_slot_legacy_common;
+
+/// What:
+///  One-time legacy-lock probe.
+/// Why:
+///  A gate asks whether an earlier-release gate holds a slot lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { probeLegacyLock } from './legacy-flock.ts';
+/// ```
+pub mod gate_slot_legacy_probe;
+
+/// What:
+///  Keeping the earlier release's kernel lock.
+/// Why:
+///  A waiting earlier-release gate sees a held lock while this gate's claim lives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdLegacyLock } from './legacy-flock.ts';
+/// ```
+pub mod gate_slot_legacy_hold;
+
+/// What:
+///  Taking one host-wide slot or reporting every holder.
+/// Why:
+///  The limiter takes the lowest free slot without waiting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { takeAnySlot } from './gate-slot-taking.ts';
+/// ```
+pub mod gate_slot_taking;
+
+/// What:
+///  Directory change watch for waiting gates.
+/// Why:
+///  A released slot wakes a waiting gate before the fallback poll interval.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { watchDirectoryChanges } from './directory-watch.ts';
+/// ```
+pub mod gate_slot_directory_watch;
+
+/// What:
+///  Running the gated command at the lowest priority.
+/// Why:
+///  Signals reach the command's whole process group and its status becomes the gate's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runNicedCommand } from './gate-slot-command.ts';
+/// ```
+pub mod gate_slot_command;
+
+/// What:
+///  Slot wait loop,
+///  notices and command execution.
+/// Why:
+///  The gate waits only while every slot is held and gives its slot back after the command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runInSlot } from './gate-slot-run.ts';
+/// ```
+pub mod gate_slot_run;
