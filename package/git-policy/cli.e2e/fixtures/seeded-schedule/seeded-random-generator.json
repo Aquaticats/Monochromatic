@@ -1,0 +1,3188 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "4f99689a7756fec443314b6917628f6f9f565143",
+    "files": [
+      "package/git-policy/cli/e2e/seeded-random-fixture.ts",
+      "package/git-policy/cli/e2e/seeded-schedule-fixture.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [],
+    "note": "No output field is normalized. Inputs are fixed seeds, labels, numbers, strings, and arrays; source references use repository-relative paths. No timing, duration, temporary path, runtime version, user, host, or machine identifier is recorded."
+  },
+  "encoding": {
+    "uint32": "decimal value plus zero-padded lowercase 8-hex-digit hex",
+    "float64": "JSON number value plus IEEE-754 binary64 big-endian 16-hex-digit bitsHex; next() also records exact rawUint32/rawHex = value * 2^32",
+    "integers": "JSON decimal integer values are exact within the safe-integer range used by these vectors"
+  },
+  "constants": {
+    "SEED_MODULUS": {
+      "value": 4294967296,
+      "hex": "100000000"
+    },
+    "algorithm": {
+      "fnvOffset": {
+        "value": 2166136261,
+        "hex": "811c9dc5"
+      },
+      "fnvPrime": {
+        "value": 16777619,
+        "hex": "01000193"
+      },
+      "mulberryIncrement": {
+        "value": 1831565813,
+        "hex": "6d2b79f5"
+      },
+      "mulberryShiftA": 15,
+      "mulberryShiftB": 7,
+      "mulberryShiftC": 14,
+      "mulberryMixMultiplier": 61
+    }
+  },
+  "errorClass": {
+    "name": "SeededRandomError",
+    "constructorCase": {
+      "inputMessage": "empty pick",
+      "name": "SeededRandomError",
+      "message": "empty pick",
+      "isError": true,
+      "isSeededRandomError": true
+    }
+  },
+  "createSeededRandom": {
+    "validSeeds": [
+      {
+        "input": 0,
+        "inputHex": "00000000",
+        "seedProperty": 0,
+        "seedPropertyHex": "00000000",
+        "firstNext": {
+          "value": 0.26642920868471265,
+          "bitsHex": "3fd10d2d18800000",
+          "rawUint32": 1144304738,
+          "rawHex": "4434b462"
+        }
+      },
+      {
+        "input": 1,
+        "inputHex": "00000001",
+        "seedProperty": 1,
+        "seedPropertyHex": "00000001",
+        "firstNext": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        }
+      },
+      {
+        "input": 42,
+        "inputHex": "0000002a",
+        "seedProperty": 42,
+        "seedPropertyHex": "0000002a",
+        "firstNext": {
+          "value": 0.6011037519201636,
+          "bitsHex": "3fe33c3def800000",
+          "rawUint32": 2581720956,
+          "rawHex": "99e1ef7c"
+        }
+      },
+      {
+        "input": 4294967295,
+        "inputHex": "ffffffff",
+        "seedProperty": 4294967295,
+        "seedPropertyHex": "ffffffff",
+        "firstNext": {
+          "value": 0.8964226141106337,
+          "bitsHex": "3fecaf7e7a600000",
+          "rawUint32": 3850105811,
+          "rawHex": "e57bf3d3"
+        }
+      },
+      {
+        "input": 0,
+        "inputIsNegativeZero": true,
+        "inputDescription": "-0",
+        "seedProperty": 0,
+        "seedPropertyIsNegativeZero": true,
+        "firstNext": {
+          "value": 0.26642920868471265,
+          "bitsHex": "3fd10d2d18800000",
+          "rawUint32": 1144304738,
+          "rawHex": "4434b462"
+        },
+        "matchesSeedZeroFirstNext": true
+      }
+    ],
+    "invalidSeeds": [
+      {
+        "input": -1,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be an unsigned 32-bit integer, got -1"
+        }
+      },
+      {
+        "input": 4294967296,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be an unsigned 32-bit integer, got 4294967296"
+        }
+      },
+      {
+        "input": 1.5,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be an unsigned 32-bit integer, got 1.5"
+        }
+      },
+      {
+        "input": 9007199254740992,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be an unsigned 32-bit integer, got 9007199254740992"
+        }
+      }
+    ],
+    "nextSequences": [
+      {
+        "seed": 0,
+        "seedHex": "00000000",
+        "draws": [
+          {
+            "value": 0.26642920868471265,
+            "bitsHex": "3fd10d2d18800000",
+            "rawUint32": 1144304738,
+            "rawHex": "4434b462"
+          },
+          {
+            "value": 0.0003297457005828619,
+            "bitsHex": "3f359c3700000000",
+            "rawUint32": 1416247,
+            "rawHex": "00159c37"
+          },
+          {
+            "value": 0.2232720274478197,
+            "bitsHex": "3fcc942d84000000",
+            "rawUint32": 958946056,
+            "rawHex": "39285b08"
+          },
+          {
+            "value": 0.1462021479383111,
+            "bitsHex": "3fc2b6c082000000",
+            "rawUint32": 627933444,
+            "rawHex": "256d8104"
+          },
+          {
+            "value": 0.46732782293111086,
+            "bitsHex": "3fdde8b2f5000000",
+            "rawUint32": 2007157716,
+            "rawHex": "77a2cbd4"
+          },
+          {
+            "value": 0.5450490827206522,
+            "bitsHex": "3fe1710ac6200000",
+            "rawUint32": 2340967985,
+            "rawHex": "8b885631"
+          },
+          {
+            "value": 0.6152513844426721,
+            "bitsHex": "3fe3b023abe00000",
+            "rawUint32": 2642484575,
+            "rawHex": "9d811d5f"
+          },
+          {
+            "value": 0.6489853798411787,
+            "bitsHex": "3fe4c47cfcc00000",
+            "rawUint32": 2787370982,
+            "rawHex": "a623e7e6"
+          },
+          {
+            "value": 0.45600721263326705,
+            "bitsHex": "3fdd2f38e0400000",
+            "rawUint32": 1958536065,
+            "rawHex": "74bce381"
+          },
+          {
+            "value": 0.581218967679888,
+            "bitsHex": "3fe2995885400000",
+            "rawUint32": 2496316458,
+            "rawHex": "94cac42a"
+          },
+          {
+            "value": 0.24625753005966544,
+            "bitsHex": "3fcf855de3000000",
+            "rawUint32": 1057668038,
+            "rawHex": "3f0abbc6"
+          },
+          {
+            "value": 0.09785169479437172,
+            "bitsHex": "3fb90ccf05000000",
+            "rawUint32": 420269829,
+            "rawHex": "190ccf05"
+          },
+          {
+            "value": 0.9034309543203562,
+            "bitsHex": "3fece8e808600000",
+            "rawUint32": 3880206403,
+            "rawHex": "e7474043"
+          },
+          {
+            "value": 0.40820372267626226,
+            "bitsHex": "3fda200281c00000",
+            "rawUint32": 1753221639,
+            "rawHex": "68800a07"
+          },
+          {
+            "value": 0.7202955442480743,
+            "bitsHex": "3fe70ca93dc00000",
+            "rawUint32": 3093645806,
+            "rawHex": "b86549ee"
+          },
+          {
+            "value": 0.6599067240022123,
+            "bitsHex": "3fe51df4b4c00000",
+            "rawUint32": 2834277798,
+            "rawHex": "a8efa5a6"
+          }
+        ]
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "draws": [
+          {
+            "value": 0.6270739405881613,
+            "bitsHex": "3fe410fd5e600000",
+            "rawUint32": 2693262067,
+            "rawHex": "a087eaf3"
+          },
+          {
+            "value": 0.002735721180215478,
+            "bitsHex": "3f66693920000000",
+            "rawUint32": 11749833,
+            "rawHex": "00b349c9"
+          },
+          {
+            "value": 0.5274470399599522,
+            "bitsHex": "3fe0e0d89d600000",
+            "rawUint32": 2265367787,
+            "rawHex": "8706c4eb"
+          },
+          {
+            "value": 0.9810509674716741,
+            "bitsHex": "3fef64c4ffa00000",
+            "rawUint32": 4213581821,
+            "rawHex": "fb2627fd"
+          },
+          {
+            "value": 0.9683778982143849,
+            "bitsHex": "3feefcf3a5600000",
+            "rawUint32": 4159151403,
+            "rawHex": "f7e79d2b"
+          },
+          {
+            "value": 0.281103502959013,
+            "bitsHex": "3fd1fd998c000000",
+            "rawUint32": 1207330352,
+            "rawHex": "47f66630"
+          },
+          {
+            "value": 0.6128388606011868,
+            "bitsHex": "3fe39c603e000000",
+            "rawUint32": 2632122864,
+            "rawHex": "9ce301f0"
+          },
+          {
+            "value": 0.7207431411370635,
+            "bitsHex": "3fe71053eb800000",
+            "rawUint32": 3095568220,
+            "rawHex": "b8829f5c"
+          },
+          {
+            "value": 0.425796952098608,
+            "bitsHex": "3fdb4041dc000000",
+            "rawUint32": 1828783984,
+            "rawHex": "6d010770"
+          },
+          {
+            "value": 0.9948229456786066,
+            "bitsHex": "3fefd596ee200000",
+            "rawUint32": 4272732017,
+            "rawHex": "feacb771"
+          },
+          {
+            "value": 0.45527112716808915,
+            "bitsHex": "3fdd232982800000",
+            "rawUint32": 1955374602,
+            "rawHex": "748ca60a"
+          },
+          {
+            "value": 0.48878831742331386,
+            "bitsHex": "3fdf484ecb800000",
+            "rawUint32": 2099329838,
+            "rawHex": "7d213b2e"
+          },
+          {
+            "value": 0.13893358339555562,
+            "bitsHex": "3fc1c8935e800000",
+            "rawUint32": 596715197,
+            "rawHex": "239126bd"
+          },
+          {
+            "value": 0.40374476509168744,
+            "bitsHex": "3fd9d6f448800000",
+            "rawUint32": 1734070562,
+            "rawHex": "675bd122"
+          },
+          {
+            "value": 0.24752389639616013,
+            "bitsHex": "3fcfaedcf0000000",
+            "rawUint32": 1063107040,
+            "rawHex": "3f5db9e0"
+          },
+          {
+            "value": 0.15449313493445516,
+            "bitsHex": "3fc3c66e59000000",
+            "rawUint32": 663542962,
+            "rawHex": "278cdcb2"
+          }
+        ]
+      },
+      {
+        "seed": 4294967295,
+        "seedHex": "ffffffff",
+        "draws": [
+          {
+            "value": 0.8964226141106337,
+            "bitsHex": "3fecaf7e7a600000",
+            "rawUint32": 3850105811,
+            "rawHex": "e57bf3d3"
+          },
+          {
+            "value": 0.189478256739676,
+            "bitsHex": "3fc840d2d2000000",
+            "rawUint32": 813802916,
+            "rawHex": "3081a5a4"
+          },
+          {
+            "value": 0.7156526781618595,
+            "bitsHex": "3fe6e6a072000000",
+            "rawUint32": 3073704848,
+            "rawHex": "b7350390"
+          },
+          {
+            "value": 0.9440599093213677,
+            "bitsHex": "3fee35bd20800000",
+            "rawUint32": 4054706436,
+            "rawHex": "f1ade904"
+          },
+          {
+            "value": 0.8452364315744489,
+            "bitsHex": "3feb0c2d45e00000",
+            "rawUint32": 3630262831,
+            "rawHex": "d8616a2f"
+          },
+          {
+            "value": 0.5391399988438934,
+            "bitsHex": "3fe140a286e00000",
+            "rawUint32": 2315588663,
+            "rawHex": "8a051437"
+          },
+          {
+            "value": 0.6804977387655526,
+            "bitsHex": "3fe5c6a331a00000",
+            "rawUint32": 2922715533,
+            "rawHex": "ae35198d"
+          },
+          {
+            "value": 0.4755720964167267,
+            "bitsHex": "3fde6fc5f2400000",
+            "rawUint32": 2042566601,
+            "rawHex": "79bf17c9"
+          },
+          {
+            "value": 0.13585773925296962,
+            "bitsHex": "3fc163c951800000",
+            "rawUint32": 583504547,
+            "rawHex": "22c792a3"
+          },
+          {
+            "value": 0.9884445976931602,
+            "bitsHex": "3fefa15690a00000",
+            "rawUint32": 4245337221,
+            "rawHex": "fd0ab485"
+          },
+          {
+            "value": 0.8714674517977983,
+            "bitsHex": "3febe30fb5a00000",
+            "rawUint32": 3742924205,
+            "rawHex": "df187dad"
+          },
+          {
+            "value": 0.18934845877811313,
+            "bitsHex": "3fc83c91ff000000",
+            "rawUint32": 813245438,
+            "rawHex": "307923fe"
+          },
+          {
+            "value": 0.3436866346746683,
+            "bitsHex": "3fd5fef63a000000",
+            "rawUint32": 1476122856,
+            "rawHex": "57fbd8e8"
+          },
+          {
+            "value": 0.7386848733294755,
+            "bitsHex": "3fe7a34e75a00000",
+            "rawUint32": 3172627373,
+            "rawHex": "bd1a73ad"
+          },
+          {
+            "value": 0.4759919897187501,
+            "bitsHex": "3fde76a71b400000",
+            "rawUint32": 2044370029,
+            "rawHex": "79da9c6d"
+          },
+          {
+            "value": 0.7567116804420948,
+            "bitsHex": "3fe836fb6a000000",
+            "rawUint32": 3250051920,
+            "rawHex": "c1b7db50"
+          }
+        ]
+      },
+      {
+        "seed": 42,
+        "seedHex": "0000002a",
+        "draws": [
+          {
+            "value": 0.6011037519201636,
+            "bitsHex": "3fe33c3def800000",
+            "rawUint32": 2581720956,
+            "rawHex": "99e1ef7c"
+          },
+          {
+            "value": 0.44829055899754167,
+            "bitsHex": "3fdcb0cae2800000",
+            "rawUint32": 1925393290,
+            "rawHex": "72c32b8a"
+          },
+          {
+            "value": 0.8524657934904099,
+            "bitsHex": "3feb476658000000",
+            "rawUint32": 3661312704,
+            "rawHex": "da3b32c0"
+          },
+          {
+            "value": 0.6697340414393693,
+            "bitsHex": "3fe56e7615a00000",
+            "rawUint32": 2876485805,
+            "rawHex": "ab73b0ad"
+          },
+          {
+            "value": 0.17481389874592423,
+            "bitsHex": "3fc6604d45000000",
+            "rawUint32": 750819978,
+            "rawHex": "2cc09a8a"
+          },
+          {
+            "value": 0.5265925421845168,
+            "bitsHex": "3fe0d9d89a600000",
+            "rawUint32": 2261697747,
+            "rawHex": "86cec4d3"
+          },
+          {
+            "value": 0.2732279943302274,
+            "bitsHex": "3fd17c9145000000",
+            "rawUint32": 1173505300,
+            "rawHex": "45f24514"
+          },
+          {
+            "value": 0.6247446539346129,
+            "bitsHex": "3fe3fde880200000",
+            "rawUint32": 2683257857,
+            "rawHex": "9fef4401"
+          },
+          {
+            "value": 0.8654746483080089,
+            "bitsHex": "3febb1f7e3c00000",
+            "rawUint32": 3717185310,
+            "rawHex": "dd8fbf1e"
+          },
+          {
+            "value": 0.4723170551005751,
+            "bitsHex": "3fde3a7150400000",
+            "rawUint32": 2028586305,
+            "rawHex": "78e9c541"
+          },
+          {
+            "value": 0.24992373422719538,
+            "bitsHex": "3fcffd803c800000",
+            "rawUint32": 1073414265,
+            "rawHex": "3ffb0079"
+          },
+          {
+            "value": 0.8820588334929198,
+            "bitsHex": "3fec39d372600000",
+            "rawUint32": 3788413843,
+            "rawHex": "e1ce9b93"
+          },
+          {
+            "value": 0.7457375649828464,
+            "bitsHex": "3fe7dd1506a00000",
+            "rawUint32": 3202918453,
+            "rawHex": "bee8a835"
+          },
+          {
+            "value": 0.3070015134289861,
+            "bitsHex": "3fd3a5e9ad000000",
+            "rawUint32": 1318561460,
+            "rawHex": "4e97a6b4"
+          },
+          {
+            "value": 0.19725383794866502,
+            "bitsHex": "3fc93f9d1f800000",
+            "rawUint32": 847198783,
+            "rawHex": "327f3a3f"
+          },
+          {
+            "value": 0.5007294877432287,
+            "bitsHex": "3fe005f9d8c00000",
+            "rawUint32": 2150616774,
+            "rawHex": "802fcec6"
+          }
+        ]
+      },
+      {
+        "seed": 43,
+        "seedHex": "0000002b",
+        "draws": [
+          {
+            "value": 0.9998110907617956,
+            "bitsHex": "3feffe73d4200000",
+            "rawUint32": 4294155937,
+            "rawHex": "fff39ea1"
+          },
+          {
+            "value": 0.2764023437630385,
+            "bitsHex": "3fd1b09374c00000",
+            "rawUint32": 1187139027,
+            "rawHex": "46c24dd3"
+          },
+          {
+            "value": 0.5294158514589071,
+            "bitsHex": "3fe0f0f983000000",
+            "rawUint32": 2273823768,
+            "rawHex": "8787cc18"
+          },
+          {
+            "value": 0.05911232368089259,
+            "bitsHex": "3fae43f872000000",
+            "rawUint32": 253885497,
+            "rawHex": "0f21fc39"
+          },
+          {
+            "value": 0.06335184047929943,
+            "bitsHex": "3fb037d383000000",
+            "rawUint32": 272094083,
+            "rawHex": "1037d383"
+          },
+          {
+            "value": 0.7444168063811958,
+            "bitsHex": "3fe7d24331c00000",
+            "rawUint32": 3197245838,
+            "rawHex": "be92198e"
+          },
+          {
+            "value": 0.04357191896997392,
+            "bitsHex": "3fa64f0efe000000",
+            "rawUint32": 187139967,
+            "rawHex": "0b27877f"
+          },
+          {
+            "value": 0.06202760012820363,
+            "bitsHex": "3fafc214e4000000",
+            "rawUint32": 266406514,
+            "rawHex": "0fe10a72"
+          },
+          {
+            "value": 0.8796317493543029,
+            "bitsHex": "3fec25f17b800000",
+            "rawUint32": 3777989596,
+            "rawHex": "e12f8bdc"
+          },
+          {
+            "value": 0.18985832459293306,
+            "bitsHex": "3fc84d470f800000",
+            "rawUint32": 815435295,
+            "rawHex": "309a8e1f"
+          },
+          {
+            "value": 0.2595462251920253,
+            "bitsHex": "3fd09c67c5400000",
+            "rawUint32": 1114742549,
+            "rawHex": "42719f15"
+          },
+          {
+            "value": 0.8531226750928909,
+            "bitsHex": "3feb4cc7eca00000",
+            "rawUint32": 3664133989,
+            "rawHex": "da663f65"
+          },
+          {
+            "value": 0.9349795780144632,
+            "bitsHex": "3fedeb5a4ac00000",
+            "rawUint32": 4015706710,
+            "rawHex": "ef5ad256"
+          },
+          {
+            "value": 0.056866421131417155,
+            "bitsHex": "3fad1d9876000000",
+            "rawUint32": 244239419,
+            "rawHex": "0e8ecc3b"
+          },
+          {
+            "value": 0.45619077794253826,
+            "bitsHex": "3fdd323ace000000",
+            "rawUint32": 1959324472,
+            "rawHex": "74c8eb38"
+          },
+          {
+            "value": 0.2724529686383903,
+            "bitsHex": "3fd16fde93800000",
+            "rawUint32": 1170176590,
+            "rawHex": "45bf7a4e"
+          }
+        ]
+      },
+      {
+        "seed": 7,
+        "seedHex": "00000007",
+        "draws": [
+          {
+            "value": 0.011704753153026104,
+            "bitsHex": "3f87f8a960000000",
+            "rawUint32": 50271532,
+            "rawHex": "02ff152c"
+          },
+          {
+            "value": 0.06195825757458806,
+            "bitsHex": "3fafb8fe24000000",
+            "rawUint32": 266108690,
+            "rawHex": "0fdc7f12"
+          },
+          {
+            "value": 0.97690763277933,
+            "bitsHex": "3fef42d3cbc00000",
+            "rawUint32": 4195786334,
+            "rawHex": "fa169e5e"
+          },
+          {
+            "value": 0.6990287057124078,
+            "bitsHex": "3fe65e7172c00000",
+            "rawUint32": 3002305430,
+            "rawHex": "b2f38b96"
+          },
+          {
+            "value": 0.5214452685322613,
+            "bitsHex": "3fe0afadfce00000",
+            "rawUint32": 2239590375,
+            "rawHex": "857d6fe7"
+          },
+          {
+            "value": 0.4055216880515218,
+            "bitsHex": "3fd9f4113d000000",
+            "rawUint32": 1741702388,
+            "rawHex": "67d044f4"
+          },
+          {
+            "value": 0.4662326325196773,
+            "bitsHex": "3fddd6c165400000",
+            "rawUint32": 2002453909,
+            "rawHex": "775b0595"
+          },
+          {
+            "value": 0.23992518591694534,
+            "bitsHex": "3fceb5de55800000",
+            "rawUint32": 1030470827,
+            "rawHex": "3d6bbcab"
+          },
+          {
+            "value": 0.5533256039489061,
+            "bitsHex": "3fe1b4d7e5a00000",
+            "rawUint32": 2376515373,
+            "rawHex": "8da6bf2d"
+          },
+          {
+            "value": 0.729822089895606,
+            "bitsHex": "3fe75ab3db000000",
+            "rawUint32": 3134562008,
+            "rawHex": "bad59ed8"
+          },
+          {
+            "value": 0.2578155610244721,
+            "bitsHex": "3fd0800cd6c00000",
+            "rawUint32": 1107309403,
+            "rawHex": "4200335b"
+          },
+          {
+            "value": 0.15594836394302547,
+            "bitsHex": "3fc3f61db1800000",
+            "rawUint32": 669793123,
+            "rawHex": "27ec3b63"
+          },
+          {
+            "value": 0.7640898865647614,
+            "bitsHex": "3fe8736ca2400000",
+            "rawUint32": 3281741074,
+            "rawHex": "c39b6512"
+          },
+          {
+            "value": 0.5184025457128882,
+            "bitsHex": "3fe096c0ef800000",
+            "rawUint32": 2226521980,
+            "rawHex": "84b6077c"
+          },
+          {
+            "value": 0.19713726011104882,
+            "bitsHex": "3fc93bcb32800000",
+            "rawUint32": 846698085,
+            "rawHex": "32779665"
+          },
+          {
+            "value": 0.3679585934150964,
+            "bitsHex": "3fd78ca233400000",
+            "rawUint32": 1580370125,
+            "rawHex": "5e3288cd"
+          }
+        ]
+      }
+    ],
+    "integer": {
+      "accepted": [
+        {
+          "id": "zero-width-zero-seed-0",
+          "seed": 0,
+          "seedHex": "00000000",
+          "range": {
+            "min": 0,
+            "max": 0
+          },
+          "draws": [
+            0,
+            0,
+            0
+          ],
+          "nextAfter": {
+            "value": 0.1462021479383111,
+            "bitsHex": "3fc2b6c082000000",
+            "rawUint32": 627933444,
+            "rawHex": "256d8104"
+          }
+        },
+        {
+          "id": "unit-range-seed-3",
+          "seed": 3,
+          "seedHex": "00000003",
+          "range": {
+            "min": 2,
+            "max": 4
+          },
+          "draws": [
+            4,
+            2,
+            3,
+            2,
+            4,
+            3,
+            3,
+            2,
+            2,
+            3,
+            2,
+            2,
+            4,
+            3,
+            4,
+            4
+          ],
+          "nextAfter": {
+            "value": 0.3236236663069576,
+            "bitsHex": "3fd4b64009c00000",
+            "rawUint32": 1389953063,
+            "rawHex": "52d90027"
+          }
+        },
+        {
+          "id": "negative-range-seed-4294967295",
+          "seed": 4294967295,
+          "seedHex": "ffffffff",
+          "range": {
+            "min": -5,
+            "max": 5
+          },
+          "draws": [
+            4,
+            -3,
+            2,
+            5,
+            4,
+            0,
+            2,
+            0
+          ],
+          "nextAfter": {
+            "value": 0.13585773925296962,
+            "bitsHex": "3fc163c951800000",
+            "rawUint32": 583504547,
+            "rawHex": "22c792a3"
+          }
+        },
+        {
+          "id": "u32-boundary-range-seed-0",
+          "seed": 0,
+          "seedHex": "00000000",
+          "range": {
+            "min": 0,
+            "max": 4294967295
+          },
+          "draws": [
+            1144304738,
+            1416247,
+            958946056,
+            627933444
+          ],
+          "nextAfter": {
+            "value": 0.46732782293111086,
+            "bitsHex": "3fdde8b2f5000000",
+            "rawUint32": 2007157716,
+            "rawHex": "77a2cbd4"
+          }
+        },
+        {
+          "id": "single-value-seed-1",
+          "seed": 1,
+          "seedHex": "00000001",
+          "range": {
+            "min": 10,
+            "max": 10
+          },
+          "draws": [
+            10,
+            10
+          ],
+          "nextAfter": {
+            "value": 0.5274470399599522,
+            "bitsHex": "3fe0e0d89d600000",
+            "rawUint32": 2265367787,
+            "rawHex": "8706c4eb"
+          }
+        },
+        {
+          "id": "negative-bounds-seed-1",
+          "seed": 1,
+          "seedHex": "00000001",
+          "range": {
+            "min": -10,
+            "max": -1
+          },
+          "draws": [
+            -4,
+            -10,
+            -5,
+            -1
+          ],
+          "nextAfter": {
+            "value": 0.9683778982143849,
+            "bitsHex": "3feefcf3a5600000",
+            "rawUint32": 4159151403,
+            "rawHex": "f7e79d2b"
+          }
+        }
+      ],
+      "rejected": [
+        {
+          "id": "inverted-range-seed-1",
+          "seed": 1,
+          "seedHex": "00000001",
+          "range": {
+            "min": 3,
+            "max": 2
+          },
+          "error": {
+            "isSeededRandomError": true,
+            "isError": true,
+            "name": "SeededRandomError",
+            "message": "invalid integer range 3..2"
+          },
+          "nextAfterError": {
+            "value": 0.6270739405881613,
+            "bitsHex": "3fe410fd5e600000",
+            "rawUint32": 2693262067,
+            "rawHex": "a087eaf3"
+          },
+          "controlNext": {
+            "value": 0.6270739405881613,
+            "bitsHex": "3fe410fd5e600000",
+            "rawUint32": 2693262067,
+            "rawHex": "a087eaf3"
+          }
+        },
+        {
+          "id": "fractional-min-seed-1",
+          "seed": 1,
+          "seedHex": "00000001",
+          "range": {
+            "min": 1.5,
+            "max": 2
+          },
+          "error": {
+            "isSeededRandomError": true,
+            "isError": true,
+            "name": "SeededRandomError",
+            "message": "invalid integer range 1.5..2"
+          },
+          "nextAfterError": {
+            "value": 0.6270739405881613,
+            "bitsHex": "3fe410fd5e600000",
+            "rawUint32": 2693262067,
+            "rawHex": "a087eaf3"
+          },
+          "controlNext": {
+            "value": 0.6270739405881613,
+            "bitsHex": "3fe410fd5e600000",
+            "rawUint32": 2693262067,
+            "rawHex": "a087eaf3"
+          }
+        },
+        {
+          "id": "fractional-max-seed-4294967295",
+          "seed": 4294967295,
+          "seedHex": "ffffffff",
+          "range": {
+            "min": 2,
+            "max": 1.5
+          },
+          "error": {
+            "isSeededRandomError": true,
+            "isError": true,
+            "name": "SeededRandomError",
+            "message": "invalid integer range 2..1.5"
+          },
+          "nextAfterError": {
+            "value": 0.8964226141106337,
+            "bitsHex": "3fecaf7e7a600000",
+            "rawUint32": 3850105811,
+            "rawHex": "e57bf3d3"
+          },
+          "controlNext": {
+            "value": 0.8964226141106337,
+            "bitsHex": "3fecaf7e7a600000",
+            "rawUint32": 3850105811,
+            "rawHex": "e57bf3d3"
+          }
+        },
+        {
+          "id": "unsafe-max-seed-1",
+          "seed": 1,
+          "seedHex": "00000001",
+          "range": {
+            "min": 0,
+            "max": 9007199254740992
+          },
+          "error": {
+            "isSeededRandomError": true,
+            "isError": true,
+            "name": "SeededRandomError",
+            "message": "invalid integer range 0..9007199254740992"
+          },
+          "nextAfterError": {
+            "value": 0.6270739405881613,
+            "bitsHex": "3fe410fd5e600000",
+            "rawUint32": 2693262067,
+            "rawHex": "a087eaf3"
+          },
+          "controlNext": {
+            "value": 0.6270739405881613,
+            "bitsHex": "3fe410fd5e600000",
+            "rawUint32": 2693262067,
+            "rawHex": "a087eaf3"
+          }
+        }
+      ]
+    },
+    "pick": {
+      "accepted": [
+        {
+          "id": "strings-seed-1",
+          "seed": 1,
+          "seedHex": "00000001",
+          "items": [
+            "alpha",
+            "beta",
+            "gamma"
+          ],
+          "selected": "beta",
+          "selectedIndex": 1,
+          "nextAfter": {
+            "value": 0.002735721180215478,
+            "bitsHex": "3f66693920000000",
+            "rawUint32": 11749833,
+            "rawHex": "00b349c9"
+          }
+        },
+        {
+          "id": "numbers-seed-2",
+          "seed": 2,
+          "seedHex": "00000002",
+          "items": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "selected": 3,
+          "selectedIndex": 3,
+          "nextAfter": {
+            "value": 0.32499843230471015,
+            "bitsHex": "3fd4ccc639800000",
+            "rawUint32": 1395857638,
+            "rawHex": "533318e6"
+          }
+        },
+        {
+          "id": "single-seed-5",
+          "seed": 5,
+          "seedHex": "00000005",
+          "items": [
+            "only"
+          ],
+          "selected": "only",
+          "selectedIndex": 0,
+          "nextAfter": {
+            "value": 0.7727432732935995,
+            "bitsHex": "3fe8ba5019e00000",
+            "rawUint32": 3318907087,
+            "rawHex": "c5d280cf"
+          }
+        },
+        {
+          "id": "two-items-seed-4294967295",
+          "seed": 4294967295,
+          "seedHex": "ffffffff",
+          "items": [
+            "a",
+            "b"
+          ],
+          "selected": "b",
+          "selectedIndex": 1,
+          "nextAfter": {
+            "value": 0.189478256739676,
+            "bitsHex": "3fc840d2d2000000",
+            "rawUint32": 813802916,
+            "rawHex": "3081a5a4"
+          }
+        }
+      ],
+      "rejected": [
+        {
+          "id": "empty-array-seed-1",
+          "seed": 1,
+          "seedHex": "00000001",
+          "items": [],
+          "error": {
+            "isSeededRandomError": true,
+            "isError": true,
+            "name": "SeededRandomError",
+            "message": "cannot pick from an empty array"
+          },
+          "nextAfterError": {
+            "value": 0.6270739405881613,
+            "bitsHex": "3fe410fd5e600000",
+            "rawUint32": 2693262067,
+            "rawHex": "a087eaf3"
+          },
+          "controlNext": {
+            "value": 0.6270739405881613,
+            "bitsHex": "3fe410fd5e600000",
+            "rawUint32": 2693262067,
+            "rawHex": "a087eaf3"
+          }
+        },
+        {
+          "id": "undefined-element-seed-1",
+          "seed": 1,
+          "seedHex": "00000001",
+          "items": [
+            null
+          ],
+          "itemsAreUndefined": true,
+          "note": "Input is the JavaScript array [undefined]. JSON encodes undefined as null and itemsAreUndefined records the original value.",
+          "error": {
+            "isSeededRandomError": true,
+            "isError": true,
+            "name": "SeededRandomError",
+            "message": "cannot pick from an empty array"
+          },
+          "nextAfterError": {
+            "value": 0.002735721180215478,
+            "bitsHex": "3f66693920000000",
+            "rawUint32": 11749833,
+            "rawHex": "00b349c9"
+          },
+          "controlNext": {
+            "value": 0.6270739405881613,
+            "bitsHex": "3fe410fd5e600000",
+            "rawUint32": 2693262067,
+            "rawHex": "a087eaf3"
+          }
+        }
+      ]
+    },
+    "shuffle": [
+      {
+        "id": "six-numbers-seed-9",
+        "seed": 9,
+        "seedHex": "00000009",
+        "input": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "output": [
+          3,
+          1,
+          6,
+          5,
+          4,
+          2
+        ],
+        "inputAfter": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "inputUnchanged": true,
+        "nextAfter": {
+          "value": 0.2627184335142374,
+          "bitsHex": "3fd0d060fa000000",
+          "rawUint32": 1128367080,
+          "rawHex": "434183e8"
+        }
+      },
+      {
+        "id": "four-strings-seed-1",
+        "seed": 1,
+        "seedHex": "00000001",
+        "input": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "output": [
+          "b",
+          "c",
+          "a",
+          "d"
+        ],
+        "inputAfter": [
+          "a",
+          "b",
+          "c",
+          "d"
+        ],
+        "inputUnchanged": true,
+        "nextAfter": {
+          "value": 0.9683778982143849,
+          "bitsHex": "3feefcf3a5600000",
+          "rawUint32": 4159151403,
+          "rawHex": "f7e79d2b"
+        }
+      },
+      {
+        "id": "empty-seed-0",
+        "seed": 0,
+        "seedHex": "00000000",
+        "input": [],
+        "output": [],
+        "inputAfter": [],
+        "inputUnchanged": true,
+        "nextAfter": {
+          "value": 0.26642920868471265,
+          "bitsHex": "3fd10d2d18800000",
+          "rawUint32": 1144304738,
+          "rawHex": "4434b462"
+        }
+      },
+      {
+        "id": "single-seed-1",
+        "seed": 1,
+        "seedHex": "00000001",
+        "input": [
+          "only"
+        ],
+        "output": [
+          "only"
+        ],
+        "inputAfter": [
+          "only"
+        ],
+        "inputUnchanged": true,
+        "nextAfter": {
+          "value": 0.002735721180215478,
+          "bitsHex": "3f66693920000000",
+          "rawUint32": 11749833,
+          "rawHex": "00b349c9"
+        }
+      },
+      {
+        "id": "duplicates-seed-4294967295",
+        "seed": 4294967295,
+        "seedHex": "ffffffff",
+        "input": [
+          1,
+          1,
+          2,
+          2,
+          3
+        ],
+        "output": [
+          1,
+          2,
+          3,
+          1,
+          2
+        ],
+        "inputAfter": [
+          1,
+          1,
+          2,
+          2,
+          3
+        ],
+        "inputUnchanged": true,
+        "nextAfter": {
+          "value": 0.5391399988438934,
+          "bitsHex": "3fe140a286e00000",
+          "rawUint32": 2315588663,
+          "rawHex": "8a051437"
+        }
+      }
+    ],
+    "fork": {
+      "labelled": [
+        {
+          "parentSeed": 0,
+          "parentSeedHex": "00000000",
+          "label": "x",
+          "derivedSeed": 2712849109,
+          "derivedSeedHex": "a1b2cad5",
+          "childSeedProperty": 2712849109,
+          "childSeedPropertyHex": "a1b2cad5",
+          "childNext": [
+            {
+              "value": 0.31371327629312873,
+              "bitsHex": "3fd413e0d9800000",
+              "rawUint32": 1347388262,
+              "rawHex": "504f8366"
+            },
+            {
+              "value": 0.26241697440855205,
+              "bitsHex": "3fd0cb7090c00000",
+              "rawUint32": 1127072323,
+              "rawHex": "432dc243"
+            },
+            {
+              "value": 0.648355319397524,
+              "bitsHex": "3fe4bf53a7a00000",
+              "rawUint32": 2784664893,
+              "rawHex": "a5fa9d3d"
+            },
+            {
+              "value": 0.16774358204565942,
+              "bitsHex": "3fc5789f27800000",
+              "rawUint32": 720453199,
+              "rawHex": "2af13e4f"
+            }
+          ]
+        },
+        {
+          "parentSeed": 1,
+          "parentSeedHex": "00000001",
+          "label": "x",
+          "derivedSeed": 723807134,
+          "derivedSeedHex": "2b246b9e",
+          "childSeedProperty": 723807134,
+          "childSeedPropertyHex": "2b246b9e",
+          "childNext": [
+            {
+              "value": 0.003248227760195732,
+              "bitsHex": "3f6a9c0700000000",
+              "rawUint32": 13951032,
+              "rawHex": "00d4e038"
+            },
+            {
+              "value": 0.33700343780219555,
+              "bitsHex": "3fd59176de000000",
+              "rawUint32": 1447418744,
+              "rawHex": "5645db78"
+            },
+            {
+              "value": 0.050127404276281595,
+              "bitsHex": "3fa9aa4c94000000",
+              "rawUint32": 215295562,
+              "rawHex": "0cd5264a"
+            },
+            {
+              "value": 0.18663148768246174,
+              "bitsHex": "3fc7e38a64000000",
+              "rawUint32": 801576136,
+              "rawHex": "2fc714c8"
+            }
+          ]
+        },
+        {
+          "parentSeed": 1,
+          "parentSeedHex": "00000001",
+          "label": "y",
+          "derivedSeed": 740584753,
+          "derivedSeedHex": "2c246d31",
+          "childSeedProperty": 740584753,
+          "childSeedPropertyHex": "2c246d31",
+          "childNext": [
+            {
+              "value": 0.8196380997542292,
+              "bitsHex": "3fea3a79ae200000",
+              "rawUint32": 3520318833,
+              "rawHex": "d1d3cd71"
+            },
+            {
+              "value": 0.6765834647230804,
+              "bitsHex": "3fe5a6925dc00000",
+              "rawUint32": 2905903854,
+              "rawHex": "ad3492ee"
+            },
+            {
+              "value": 0.5707507482729852,
+              "bitsHex": "3fe2439712c00000",
+              "rawUint32": 2451355798,
+              "rawHex": "921cb896"
+            },
+            {
+              "value": 0.7841475792229176,
+              "bitsHex": "3fe917bcaa000000",
+              "rawUint32": 3367888208,
+              "rawHex": "c8bde550"
+            }
+          ]
+        },
+        {
+          "parentSeed": 1,
+          "parentSeedHex": "00000001",
+          "label": "",
+          "derivedSeed": 367730898,
+          "derivedSeedHex": "15eb20d2",
+          "childSeedProperty": 367730898,
+          "childSeedPropertyHex": "15eb20d2",
+          "childNext": [
+            {
+              "value": 0.03223643754608929,
+              "bitsHex": "3fa0814b5a000000",
+              "rawUint32": 138454445,
+              "rawHex": "0840a5ad"
+            },
+            {
+              "value": 0.276390315964818,
+              "bitsHex": "3fd1b06102000000",
+              "rawUint32": 1187087368,
+              "rawHex": "46c18408"
+            },
+            {
+              "value": 0.3380463470239192,
+              "bitsHex": "3fd5a28d25400000",
+              "rawUint32": 1451898005,
+              "rawHex": "568a3495"
+            },
+            {
+              "value": 0.012943176319822669,
+              "bitsHex": "3f8a81f3b8000000",
+              "rawUint32": 55590519,
+              "rawHex": "03503e77"
+            }
+          ]
+        },
+        {
+          "parentSeed": 1,
+          "parentSeedHex": "00000001",
+          "label": "repository",
+          "derivedSeed": 1710386706,
+          "derivedSeedHex": "65f26e12",
+          "childSeedProperty": 1710386706,
+          "childSeedPropertyHex": "65f26e12",
+          "childNext": [
+            {
+              "value": 0.38332401937805116,
+              "bitsHex": "3fd8886177c00000",
+              "rawUint32": 1646364127,
+              "rawHex": "622185df"
+            },
+            {
+              "value": 0.9778740971814841,
+              "bitsHex": "3fef4abe9e600000",
+              "rawUint32": 4199937267,
+              "rawHex": "fa55f4f3"
+            },
+            {
+              "value": 0.7163534972351044,
+              "bitsHex": "3fe6ec5e2b600000",
+              "rawUint32": 3076714843,
+              "rawHex": "b762f15b"
+            },
+            {
+              "value": 0.3123724639881402,
+              "bitsHex": "3fd3fde913400000",
+              "rawUint32": 1341629517,
+              "rawHex": "4ff7a44d"
+            }
+          ]
+        },
+        {
+          "parentSeed": 1,
+          "parentSeedHex": "00000001",
+          "label": "workload",
+          "derivedSeed": 2555770223,
+          "derivedSeedHex": "9855f56f",
+          "childSeedProperty": 2555770223,
+          "childSeedPropertyHex": "9855f56f",
+          "childNext": [
+            {
+              "value": 0.4091467789839953,
+              "bitsHex": "3fda2f75f8c00000",
+              "rawUint32": 1757272035,
+              "rawHex": "68bdd7e3"
+            },
+            {
+              "value": 0.34639229089953005,
+              "bitsHex": "3fd62b4a92400000",
+              "rawUint32": 1487743561,
+              "rawHex": "58ad2a49"
+            },
+            {
+              "value": 0.04706662707030773,
+              "bitsHex": "3fa8191df0000000",
+              "rawUint32": 202149624,
+              "rawHex": "0c0c8ef8"
+            },
+            {
+              "value": 0.6194685066584498,
+              "bitsHex": "3fe3d2af9e200000",
+              "rawUint32": 2660596977,
+              "rawHex": "9e957cf1"
+            }
+          ]
+        },
+        {
+          "parentSeed": 4294967295,
+          "parentSeedHex": "ffffffff",
+          "label": "kill",
+          "derivedSeed": 440472904,
+          "derivedSeedHex": "1a411548",
+          "childSeedProperty": 440472904,
+          "childSeedPropertyHex": "1a411548",
+          "childNext": [
+            {
+              "value": 0.9634139025583863,
+              "bitsHex": "3feed44964800000",
+              "rawUint32": 4137831204,
+              "rawHex": "f6a24b24"
+            },
+            {
+              "value": 0.05137995583936572,
+              "bitsHex": "3faa4e793c000000",
+              "rawUint32": 220675230,
+              "rawHex": "0d273c9e"
+            },
+            {
+              "value": 0.008964806329458952,
+              "bitsHex": "3f825c23f0000000",
+              "rawUint32": 38503550,
+              "rawHex": "024b847e"
+            },
+            {
+              "value": 0.8411300303414464,
+              "bitsHex": "3feaea8986800000",
+              "rawUint32": 3612625972,
+              "rawHex": "d7544c34"
+            }
+          ]
+        }
+      ],
+      "parentStateIndependence": {
+        "parentSeed": 42,
+        "parentSeedHex": "0000002a",
+        "label": "x",
+        "firstNextBeforeFork": {
+          "value": 0.6011037519201636,
+          "bitsHex": "3fe33c3def800000",
+          "rawUint32": 2581720956,
+          "rawHex": "99e1ef7c"
+        },
+        "derivedSeed": 3011383161,
+        "derivedSeedHex": "b37e0f79",
+        "childFirstNext": {
+          "value": 0.7743483053054661,
+          "bitsHex": "3fe8c77618e00000",
+          "rawUint32": 3325800647,
+          "rawHex": "c63bb0c7"
+        },
+        "parentNextAfterFork": {
+          "value": 0.44829055899754167,
+          "bitsHex": "3fdcb0cae2800000",
+          "rawUint32": 1925393290,
+          "rawHex": "72c32b8a"
+        },
+        "controlFirstNext": {
+          "value": 0.6011037519201636,
+          "bitsHex": "3fe33c3def800000",
+          "rawUint32": 2581720956,
+          "rawHex": "99e1ef7c"
+        },
+        "controlSecondNext": {
+          "value": 0.44829055899754167,
+          "bitsHex": "3fdcb0cae2800000",
+          "rawUint32": 1925393290,
+          "rawHex": "72c32b8a"
+        },
+        "forkUsesInitialSeedNotCurrentState": true
+      },
+      "nested": {
+        "rootSeed": 1,
+        "rootSeedHex": "00000001",
+        "firstLabel": "workload",
+        "firstDerivedSeed": 2555770223,
+        "firstDerivedSeedHex": "9855f56f",
+        "secondLabel": "interleave",
+        "secondDerivedSeed": 1234399856,
+        "secondDerivedSeedHex": "49937270",
+        "nestedNext": [
+          {
+            "value": 0.8640932992566377,
+            "bitsHex": "3feba6a6fda00000",
+            "rawUint32": 3711252461,
+            "rawHex": "dd3537ed"
+          },
+          {
+            "value": 0.6784188004676253,
+            "bitsHex": "3fe5b59b58200000",
+            "rawUint32": 2913786561,
+            "rawHex": "adacdac1"
+          },
+          {
+            "value": 0.8461629012599587,
+            "bitsHex": "3feb13c438800000",
+            "rawUint32": 3634241988,
+            "rawHex": "d89e21c4"
+          },
+          {
+            "value": 0.43811076297424734,
+            "bitsHex": "3fdc0a01b9c00000",
+            "rawUint32": 1881671399,
+            "rawHex": "702806e7"
+          }
+        ],
+        "controlNext": [
+          {
+            "value": 0.8640932992566377,
+            "bitsHex": "3feba6a6fda00000",
+            "rawUint32": 3711252461,
+            "rawHex": "dd3537ed"
+          },
+          {
+            "value": 0.6784188004676253,
+            "bitsHex": "3fe5b59b58200000",
+            "rawUint32": 2913786561,
+            "rawHex": "adacdac1"
+          },
+          {
+            "value": 0.8461629012599587,
+            "bitsHex": "3feb13c438800000",
+            "rawUint32": 3634241988,
+            "rawHex": "d89e21c4"
+          },
+          {
+            "value": 0.43811076297424734,
+            "bitsHex": "3fdc0a01b9c00000",
+            "rawUint32": 1881671399,
+            "rawHex": "702806e7"
+          }
+        ]
+      }
+    }
+  },
+  "deriveSeed": {
+    "ascii": [
+      {
+        "seed": 42,
+        "seedHex": "0000002a",
+        "label": "scenario:baseline",
+        "text": "42:scenario:baseline",
+        "derivedSeed": 1349832686,
+        "derivedSeedHex": "5074cfee"
+      },
+      {
+        "seed": 0,
+        "seedHex": "00000000",
+        "label": "x",
+        "text": "0:x",
+        "derivedSeed": 2712849109,
+        "derivedSeedHex": "a1b2cad5"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "x",
+        "text": "1:x",
+        "derivedSeed": 723807134,
+        "derivedSeedHex": "2b246b9e"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "y",
+        "text": "1:y",
+        "derivedSeed": 740584753,
+        "derivedSeedHex": "2c246d31"
+      },
+      {
+        "seed": 2,
+        "seedHex": "00000002",
+        "label": "x",
+        "text": "2:x",
+        "derivedSeed": 2013296543,
+        "derivedSeedHex": "7800779f"
+      },
+      {
+        "seed": 4294967295,
+        "seedHex": "ffffffff",
+        "label": "x",
+        "text": "4294967295:x",
+        "derivedSeed": 1634563344,
+        "derivedSeedHex": "616d7510"
+      },
+      {
+        "seed": 0,
+        "seedHex": "00000000",
+        "label": "",
+        "text": "0:",
+        "derivedSeed": 401433231,
+        "derivedSeedHex": "17ed628f"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "",
+        "text": "1:",
+        "derivedSeed": 367730898,
+        "derivedSeedHex": "15eb20d2"
+      },
+      {
+        "seed": 4294967295,
+        "seedHex": "ffffffff",
+        "label": "",
+        "text": "4294967295:",
+        "derivedSeed": 3055427784,
+        "derivedSeedHex": "b61e20c8"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "concurrent-disjoint-paths@2.56.0",
+        "text": "1:concurrent-disjoint-paths@2.56.0",
+        "derivedSeed": 470825460,
+        "derivedSeedHex": "1c1039f4"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "interleaved-index-writers@2.56.0",
+        "text": "1:interleaved-index-writers@2.56.0",
+        "derivedSeed": 455961158,
+        "derivedSeedHex": "1b2d6a46"
+      },
+      {
+        "seed": 0,
+        "seedHex": "00000000",
+        "label": "sigkill-service-offset@2.56.0",
+        "text": "0:sigkill-service-offset@2.56.0",
+        "derivedSeed": 368426051,
+        "derivedSeedHex": "15f5bc43"
+      },
+      {
+        "seed": 4294967295,
+        "seedHex": "ffffffff",
+        "label": "hooks-config-concurrent@2.56.0",
+        "text": "4294967295:hooks-config-concurrent@2.56.0",
+        "derivedSeed": 437689738,
+        "derivedSeedHex": "1a169d8a"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "a:b/c.txt",
+        "text": "1:a:b/c.txt",
+        "derivedSeed": 520317405,
+        "derivedSeedHex": "1f0369dd"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "repository",
+        "text": "1:repository",
+        "derivedSeed": 1710386706,
+        "derivedSeedHex": "65f26e12"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "workload",
+        "text": "1:workload",
+        "derivedSeed": 2555770223,
+        "derivedSeedHex": "9855f56f"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "kill",
+        "text": "1:kill",
+        "derivedSeed": 2502501446,
+        "derivedSeedHex": "95292446"
+      }
+    ],
+    "unicode": [
+      {
+        "seed": 0,
+        "seedHex": "00000000",
+        "label": "é",
+        "labelUtf8BytesHex": "c3a9",
+        "labelUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 233,
+            "hex": "00e9"
+          }
+        ],
+        "text": "0:é",
+        "textUtf8BytesHex": "303ac3a9",
+        "textUtf16Length": 3,
+        "textUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 48,
+            "hex": "0030"
+          },
+          {
+            "index": 1,
+            "value": 58,
+            "hex": "003a"
+          },
+          {
+            "index": 2,
+            "value": 233,
+            "hex": "00e9"
+          }
+        ],
+        "hashedUnits": [
+          {
+            "index": 0,
+            "codePointAt": 48,
+            "hex": "0030",
+            "lowByte": 48,
+            "lowByteHex": "30"
+          },
+          {
+            "index": 1,
+            "codePointAt": 58,
+            "hex": "003a",
+            "lowByte": 58,
+            "lowByteHex": "3a"
+          },
+          {
+            "index": 2,
+            "codePointAt": 233,
+            "hex": "00e9",
+            "lowByte": 233,
+            "lowByteHex": "e9"
+          }
+        ],
+        "hashedUnitLowBytes": [
+          48,
+          58,
+          233
+        ],
+        "derivedSeed": 280094354,
+        "derivedSeedHex": "10b1e692"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "€",
+        "labelUtf8BytesHex": "e282ac",
+        "labelUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 8364,
+            "hex": "20ac"
+          }
+        ],
+        "text": "1:€",
+        "textUtf8BytesHex": "313ae282ac",
+        "textUtf16Length": 3,
+        "textUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 49,
+            "hex": "0031"
+          },
+          {
+            "index": 1,
+            "value": 58,
+            "hex": "003a"
+          },
+          {
+            "index": 2,
+            "value": 8364,
+            "hex": "20ac"
+          }
+        ],
+        "hashedUnits": [
+          {
+            "index": 0,
+            "codePointAt": 49,
+            "hex": "0031",
+            "lowByte": 49,
+            "lowByteHex": "31"
+          },
+          {
+            "index": 1,
+            "codePointAt": 58,
+            "hex": "003a",
+            "lowByte": 58,
+            "lowByteHex": "3a"
+          },
+          {
+            "index": 2,
+            "codePointAt": 8364,
+            "hex": "20ac",
+            "lowByte": 172,
+            "lowByteHex": "ac"
+          }
+        ],
+        "hashedUnitLowBytes": [
+          49,
+          58,
+          172
+        ],
+        "derivedSeed": 4277257818,
+        "derivedSeedHex": "fef1c65a"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "Ā",
+        "labelUtf8BytesHex": "c480",
+        "labelUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 256,
+            "hex": "0100"
+          }
+        ],
+        "text": "1:Ā",
+        "textUtf8BytesHex": "313ac480",
+        "textUtf16Length": 3,
+        "textUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 49,
+            "hex": "0031"
+          },
+          {
+            "index": 1,
+            "value": 58,
+            "hex": "003a"
+          },
+          {
+            "index": 2,
+            "value": 256,
+            "hex": "0100"
+          }
+        ],
+        "hashedUnits": [
+          {
+            "index": 0,
+            "codePointAt": 49,
+            "hex": "0031",
+            "lowByte": 49,
+            "lowByteHex": "31"
+          },
+          {
+            "index": 1,
+            "codePointAt": 58,
+            "hex": "003a",
+            "lowByte": 58,
+            "lowByteHex": "3a"
+          },
+          {
+            "index": 2,
+            "codePointAt": 256,
+            "hex": "0100",
+            "lowByte": 0,
+            "lowByteHex": "00"
+          }
+        ],
+        "hashedUnitLowBytes": [
+          49,
+          58,
+          0
+        ],
+        "derivedSeed": 1395015062,
+        "derivedSeedHex": "53263d96"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "\u0000",
+        "labelUtf8BytesHex": "00",
+        "labelUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 0,
+            "hex": "0000"
+          }
+        ],
+        "text": "1:\u0000",
+        "textUtf8BytesHex": "313a00",
+        "textUtf16Length": 3,
+        "textUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 49,
+            "hex": "0031"
+          },
+          {
+            "index": 1,
+            "value": 58,
+            "hex": "003a"
+          },
+          {
+            "index": 2,
+            "value": 0,
+            "hex": "0000"
+          }
+        ],
+        "hashedUnits": [
+          {
+            "index": 0,
+            "codePointAt": 49,
+            "hex": "0031",
+            "lowByte": 49,
+            "lowByteHex": "31"
+          },
+          {
+            "index": 1,
+            "codePointAt": 58,
+            "hex": "003a",
+            "lowByte": 58,
+            "lowByteHex": "3a"
+          },
+          {
+            "index": 2,
+            "codePointAt": 0,
+            "hex": "0000",
+            "lowByte": 0,
+            "lowByteHex": "00"
+          }
+        ],
+        "hashedUnitLowBytes": [
+          49,
+          58,
+          0
+        ],
+        "derivedSeed": 1394911894,
+        "derivedSeedHex": "5324aa96"
+      },
+      {
+        "seed": 4294967295,
+        "seedHex": "ffffffff",
+        "label": "😀",
+        "labelUtf8BytesHex": "f09f9880",
+        "labelUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 55357,
+            "hex": "d83d"
+          },
+          {
+            "index": 1,
+            "value": 56832,
+            "hex": "de00"
+          }
+        ],
+        "text": "4294967295:😀",
+        "textUtf8BytesHex": "343239343936373239353af09f9880",
+        "textUtf16Length": 13,
+        "textUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 52,
+            "hex": "0034"
+          },
+          {
+            "index": 1,
+            "value": 50,
+            "hex": "0032"
+          },
+          {
+            "index": 2,
+            "value": 57,
+            "hex": "0039"
+          },
+          {
+            "index": 3,
+            "value": 52,
+            "hex": "0034"
+          },
+          {
+            "index": 4,
+            "value": 57,
+            "hex": "0039"
+          },
+          {
+            "index": 5,
+            "value": 54,
+            "hex": "0036"
+          },
+          {
+            "index": 6,
+            "value": 55,
+            "hex": "0037"
+          },
+          {
+            "index": 7,
+            "value": 50,
+            "hex": "0032"
+          },
+          {
+            "index": 8,
+            "value": 57,
+            "hex": "0039"
+          },
+          {
+            "index": 9,
+            "value": 53,
+            "hex": "0035"
+          },
+          {
+            "index": 10,
+            "value": 58,
+            "hex": "003a"
+          },
+          {
+            "index": 11,
+            "value": 55357,
+            "hex": "d83d"
+          },
+          {
+            "index": 12,
+            "value": 56832,
+            "hex": "de00"
+          }
+        ],
+        "hashedUnits": [
+          {
+            "index": 0,
+            "codePointAt": 52,
+            "hex": "0034",
+            "lowByte": 52,
+            "lowByteHex": "34"
+          },
+          {
+            "index": 1,
+            "codePointAt": 50,
+            "hex": "0032",
+            "lowByte": 50,
+            "lowByteHex": "32"
+          },
+          {
+            "index": 2,
+            "codePointAt": 57,
+            "hex": "0039",
+            "lowByte": 57,
+            "lowByteHex": "39"
+          },
+          {
+            "index": 3,
+            "codePointAt": 52,
+            "hex": "0034",
+            "lowByte": 52,
+            "lowByteHex": "34"
+          },
+          {
+            "index": 4,
+            "codePointAt": 57,
+            "hex": "0039",
+            "lowByte": 57,
+            "lowByteHex": "39"
+          },
+          {
+            "index": 5,
+            "codePointAt": 54,
+            "hex": "0036",
+            "lowByte": 54,
+            "lowByteHex": "36"
+          },
+          {
+            "index": 6,
+            "codePointAt": 55,
+            "hex": "0037",
+            "lowByte": 55,
+            "lowByteHex": "37"
+          },
+          {
+            "index": 7,
+            "codePointAt": 50,
+            "hex": "0032",
+            "lowByte": 50,
+            "lowByteHex": "32"
+          },
+          {
+            "index": 8,
+            "codePointAt": 57,
+            "hex": "0039",
+            "lowByte": 57,
+            "lowByteHex": "39"
+          },
+          {
+            "index": 9,
+            "codePointAt": 53,
+            "hex": "0035",
+            "lowByte": 53,
+            "lowByteHex": "35"
+          },
+          {
+            "index": 10,
+            "codePointAt": 58,
+            "hex": "003a",
+            "lowByte": 58,
+            "lowByteHex": "3a"
+          },
+          {
+            "index": 11,
+            "codePointAt": 128512,
+            "hex": "1f600",
+            "lowByte": 0,
+            "lowByteHex": "00"
+          },
+          {
+            "index": 12,
+            "codePointAt": 56832,
+            "hex": "de00",
+            "lowByte": 0,
+            "lowByteHex": "00"
+          }
+        ],
+        "hashedUnitLowBytes": [
+          52,
+          50,
+          57,
+          52,
+          57,
+          54,
+          55,
+          50,
+          57,
+          53,
+          58,
+          0,
+          0
+        ],
+        "derivedSeed": 1040169480,
+        "derivedSeedHex": "3dffba08"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "a😀b",
+        "labelUtf8BytesHex": "61f09f988062",
+        "labelUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 97,
+            "hex": "0061"
+          },
+          {
+            "index": 1,
+            "value": 55357,
+            "hex": "d83d"
+          },
+          {
+            "index": 2,
+            "value": 56832,
+            "hex": "de00"
+          },
+          {
+            "index": 3,
+            "value": 98,
+            "hex": "0062"
+          }
+        ],
+        "text": "1:a😀b",
+        "textUtf8BytesHex": "313a61f09f988062",
+        "textUtf16Length": 6,
+        "textUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 49,
+            "hex": "0031"
+          },
+          {
+            "index": 1,
+            "value": 58,
+            "hex": "003a"
+          },
+          {
+            "index": 2,
+            "value": 97,
+            "hex": "0061"
+          },
+          {
+            "index": 3,
+            "value": 55357,
+            "hex": "d83d"
+          },
+          {
+            "index": 4,
+            "value": 56832,
+            "hex": "de00"
+          },
+          {
+            "index": 5,
+            "value": 98,
+            "hex": "0062"
+          }
+        ],
+        "hashedUnits": [
+          {
+            "index": 0,
+            "codePointAt": 49,
+            "hex": "0031",
+            "lowByte": 49,
+            "lowByteHex": "31"
+          },
+          {
+            "index": 1,
+            "codePointAt": 58,
+            "hex": "003a",
+            "lowByte": 58,
+            "lowByteHex": "3a"
+          },
+          {
+            "index": 2,
+            "codePointAt": 97,
+            "hex": "0061",
+            "lowByte": 97,
+            "lowByteHex": "61"
+          },
+          {
+            "index": 3,
+            "codePointAt": 128512,
+            "hex": "1f600",
+            "lowByte": 0,
+            "lowByteHex": "00"
+          },
+          {
+            "index": 4,
+            "codePointAt": 56832,
+            "hex": "de00",
+            "lowByte": 0,
+            "lowByteHex": "00"
+          },
+          {
+            "index": 5,
+            "codePointAt": 98,
+            "hex": "0062",
+            "lowByte": 98,
+            "lowByteHex": "62"
+          }
+        ],
+        "hashedUnitLowBytes": [
+          49,
+          58,
+          97,
+          0,
+          0,
+          98
+        ],
+        "derivedSeed": 2065626345,
+        "derivedSeedHex": "7b1ef4e9"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "😀é",
+        "labelUtf8BytesHex": "f09f9880c3a9",
+        "labelUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 55357,
+            "hex": "d83d"
+          },
+          {
+            "index": 1,
+            "value": 56832,
+            "hex": "de00"
+          },
+          {
+            "index": 2,
+            "value": 233,
+            "hex": "00e9"
+          }
+        ],
+        "text": "1:😀é",
+        "textUtf8BytesHex": "313af09f9880c3a9",
+        "textUtf16Length": 5,
+        "textUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 49,
+            "hex": "0031"
+          },
+          {
+            "index": 1,
+            "value": 58,
+            "hex": "003a"
+          },
+          {
+            "index": 2,
+            "value": 55357,
+            "hex": "d83d"
+          },
+          {
+            "index": 3,
+            "value": 56832,
+            "hex": "de00"
+          },
+          {
+            "index": 4,
+            "value": 233,
+            "hex": "00e9"
+          }
+        ],
+        "hashedUnits": [
+          {
+            "index": 0,
+            "codePointAt": 49,
+            "hex": "0031",
+            "lowByte": 49,
+            "lowByteHex": "31"
+          },
+          {
+            "index": 1,
+            "codePointAt": 58,
+            "hex": "003a",
+            "lowByte": 58,
+            "lowByteHex": "3a"
+          },
+          {
+            "index": 2,
+            "codePointAt": 128512,
+            "hex": "1f600",
+            "lowByte": 0,
+            "lowByteHex": "00"
+          },
+          {
+            "index": 3,
+            "codePointAt": 56832,
+            "hex": "de00",
+            "lowByte": 0,
+            "lowByteHex": "00"
+          },
+          {
+            "index": 4,
+            "codePointAt": 233,
+            "hex": "00e9",
+            "lowByte": 233,
+            "lowByteHex": "e9"
+          }
+        ],
+        "hashedUnitLowBytes": [
+          49,
+          58,
+          0,
+          0,
+          233
+        ],
+        "derivedSeed": 274466193,
+        "derivedSeedHex": "105c0591"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "\ud83d",
+        "labelUtf8BytesHex": "efbfbd",
+        "labelUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 55357,
+            "hex": "d83d"
+          }
+        ],
+        "text": "1:\ud83d",
+        "textUtf8BytesHex": "313aefbfbd",
+        "textUtf16Length": 3,
+        "textUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 49,
+            "hex": "0031"
+          },
+          {
+            "index": 1,
+            "value": 58,
+            "hex": "003a"
+          },
+          {
+            "index": 2,
+            "value": 55357,
+            "hex": "d83d"
+          }
+        ],
+        "hashedUnits": [
+          {
+            "index": 0,
+            "codePointAt": 49,
+            "hex": "0031",
+            "lowByte": 49,
+            "lowByteHex": "31"
+          },
+          {
+            "index": 1,
+            "codePointAt": 58,
+            "hex": "003a",
+            "lowByte": 58,
+            "lowByteHex": "3a"
+          },
+          {
+            "index": 2,
+            "codePointAt": 55357,
+            "hex": "d83d",
+            "lowByte": 61,
+            "lowByteHex": "3d"
+          }
+        ],
+        "hashedUnitLowBytes": [
+          49,
+          58,
+          61
+        ],
+        "derivedSeed": 1903747133,
+        "derivedSeedHex": "7178e03d"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "\ude00",
+        "labelUtf8BytesHex": "efbfbd",
+        "labelUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 56832,
+            "hex": "de00"
+          }
+        ],
+        "text": "1:\ude00",
+        "textUtf8BytesHex": "313aefbfbd",
+        "textUtf16Length": 3,
+        "textUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 49,
+            "hex": "0031"
+          },
+          {
+            "index": 1,
+            "value": 58,
+            "hex": "003a"
+          },
+          {
+            "index": 2,
+            "value": 56832,
+            "hex": "de00"
+          }
+        ],
+        "hashedUnits": [
+          {
+            "index": 0,
+            "codePointAt": 49,
+            "hex": "0031",
+            "lowByte": 49,
+            "lowByteHex": "31"
+          },
+          {
+            "index": 1,
+            "codePointAt": 58,
+            "hex": "003a",
+            "lowByte": 58,
+            "lowByteHex": "3a"
+          },
+          {
+            "index": 2,
+            "codePointAt": 56832,
+            "hex": "de00",
+            "lowByte": 0,
+            "lowByteHex": "00"
+          }
+        ],
+        "hashedUnitLowBytes": [
+          49,
+          58,
+          0
+        ],
+        "derivedSeed": 1417815190,
+        "derivedSeedHex": "54822496"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "Ａ",
+        "labelUtf8BytesHex": "efbca1",
+        "labelUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 65313,
+            "hex": "ff21"
+          }
+        ],
+        "text": "1:Ａ",
+        "textUtf8BytesHex": "313aefbca1",
+        "textUtf16Length": 3,
+        "textUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 49,
+            "hex": "0031"
+          },
+          {
+            "index": 1,
+            "value": 58,
+            "hex": "003a"
+          },
+          {
+            "index": 2,
+            "value": 65313,
+            "hex": "ff21"
+          }
+        ],
+        "hashedUnits": [
+          {
+            "index": 0,
+            "codePointAt": 49,
+            "hex": "0031",
+            "lowByte": 49,
+            "lowByteHex": "31"
+          },
+          {
+            "index": 1,
+            "codePointAt": 58,
+            "hex": "003a",
+            "lowByte": 58,
+            "lowByteHex": "3a"
+          },
+          {
+            "index": 2,
+            "codePointAt": 65313,
+            "hex": "ff21",
+            "lowByte": 33,
+            "lowByteHex": "21"
+          }
+        ],
+        "hashedUnitLowBytes": [
+          49,
+          58,
+          33
+        ],
+        "derivedSeed": 1968278409,
+        "derivedSeedHex": "75518b89"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "a\nb",
+        "labelUtf8BytesHex": "610a62",
+        "labelUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 97,
+            "hex": "0061"
+          },
+          {
+            "index": 1,
+            "value": 10,
+            "hex": "000a"
+          },
+          {
+            "index": 2,
+            "value": 98,
+            "hex": "0062"
+          }
+        ],
+        "text": "1:a\nb",
+        "textUtf8BytesHex": "313a610a62",
+        "textUtf16Length": 5,
+        "textUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 49,
+            "hex": "0031"
+          },
+          {
+            "index": 1,
+            "value": 58,
+            "hex": "003a"
+          },
+          {
+            "index": 2,
+            "value": 97,
+            "hex": "0061"
+          },
+          {
+            "index": 3,
+            "value": 10,
+            "hex": "000a"
+          },
+          {
+            "index": 4,
+            "value": 98,
+            "hex": "0062"
+          }
+        ],
+        "hashedUnits": [
+          {
+            "index": 0,
+            "codePointAt": 49,
+            "hex": "0031",
+            "lowByte": 49,
+            "lowByteHex": "31"
+          },
+          {
+            "index": 1,
+            "codePointAt": 58,
+            "hex": "003a",
+            "lowByte": 58,
+            "lowByteHex": "3a"
+          },
+          {
+            "index": 2,
+            "codePointAt": 97,
+            "hex": "0061",
+            "lowByte": 97,
+            "lowByteHex": "61"
+          },
+          {
+            "index": 3,
+            "codePointAt": 10,
+            "hex": "000a",
+            "lowByte": 10,
+            "lowByteHex": "0a"
+          },
+          {
+            "index": 4,
+            "codePointAt": 98,
+            "hex": "0062",
+            "lowByte": 98,
+            "lowByteHex": "62"
+          }
+        ],
+        "hashedUnitLowBytes": [
+          49,
+          58,
+          97,
+          10,
+          98
+        ],
+        "derivedSeed": 1283607297,
+        "derivedSeedHex": "4c824b01"
+      },
+      {
+        "seed": 1,
+        "seedHex": "00000001",
+        "label": "１２",
+        "labelUtf8BytesHex": "efbc91efbc92",
+        "labelUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 65297,
+            "hex": "ff11"
+          },
+          {
+            "index": 1,
+            "value": 65298,
+            "hex": "ff12"
+          }
+        ],
+        "text": "1:１２",
+        "textUtf8BytesHex": "313aefbc91efbc92",
+        "textUtf16Length": 4,
+        "textUtf16CodeUnits": [
+          {
+            "index": 0,
+            "value": 49,
+            "hex": "0031"
+          },
+          {
+            "index": 1,
+            "value": 58,
+            "hex": "003a"
+          },
+          {
+            "index": 2,
+            "value": 65297,
+            "hex": "ff11"
+          },
+          {
+            "index": 3,
+            "value": 65298,
+            "hex": "ff12"
+          }
+        ],
+        "hashedUnits": [
+          {
+            "index": 0,
+            "codePointAt": 49,
+            "hex": "0031",
+            "lowByte": 49,
+            "lowByteHex": "31"
+          },
+          {
+            "index": 1,
+            "codePointAt": 58,
+            "hex": "003a",
+            "lowByte": 58,
+            "lowByteHex": "3a"
+          },
+          {
+            "index": 2,
+            "codePointAt": 65297,
+            "hex": "ff11",
+            "lowByte": 17,
+            "lowByteHex": "11"
+          },
+          {
+            "index": 3,
+            "codePointAt": 65298,
+            "hex": "ff12",
+            "lowByte": 18,
+            "lowByteHex": "12"
+          }
+        ],
+        "hashedUnitLowBytes": [
+          49,
+          58,
+          17,
+          18
+        ],
+        "derivedSeed": 179483121,
+        "derivedSeedHex": "0ab2b1f1"
+      }
+    ]
+  },
+  "parseSeed": {
+    "accepted": [
+      {
+        "input": {
+          "text": "",
+          "freshValue": 11
+        },
+        "freshCalls": 1,
+        "output": {
+          "seed": 11,
+          "seedHex": "0000000b",
+          "generated": true
+        }
+      },
+      {
+        "input": {
+          "text": " ",
+          "freshValue": 11
+        },
+        "freshCalls": 1,
+        "output": {
+          "seed": 11,
+          "seedHex": "0000000b",
+          "generated": true
+        }
+      },
+      {
+        "input": {
+          "text": "\t\n",
+          "freshValue": 4294967295
+        },
+        "freshCalls": 1,
+        "output": {
+          "seed": 4294967295,
+          "seedHex": "ffffffff",
+          "generated": true
+        }
+      },
+      {
+        "input": {
+          "text": "0",
+          "freshValue": 11
+        },
+        "freshCalls": 0,
+        "output": {
+          "seed": 0,
+          "seedHex": "00000000",
+          "generated": false
+        }
+      },
+      {
+        "input": {
+          "text": "1",
+          "freshValue": 11
+        },
+        "freshCalls": 0,
+        "output": {
+          "seed": 1,
+          "seedHex": "00000001",
+          "generated": false
+        }
+      },
+      {
+        "input": {
+          "text": "42",
+          "freshValue": 11
+        },
+        "freshCalls": 0,
+        "output": {
+          "seed": 42,
+          "seedHex": "0000002a",
+          "generated": false
+        }
+      },
+      {
+        "input": {
+          "text": "4294967295",
+          "freshValue": 11
+        },
+        "freshCalls": 0,
+        "output": {
+          "seed": 4294967295,
+          "seedHex": "ffffffff",
+          "generated": false
+        }
+      },
+      {
+        "input": {
+          "text": " 42 ",
+          "freshValue": 11
+        },
+        "freshCalls": 0,
+        "output": {
+          "seed": 42,
+          "seedHex": "0000002a",
+          "generated": false
+        }
+      },
+      {
+        "input": {
+          "text": " 42",
+          "freshValue": 11
+        },
+        "freshCalls": 0,
+        "output": {
+          "seed": 42,
+          "seedHex": "0000002a",
+          "generated": false
+        }
+      },
+      {
+        "input": {
+          "text": "00042",
+          "freshValue": 11
+        },
+        "freshCalls": 0,
+        "output": {
+          "seed": 42,
+          "seedHex": "0000002a",
+          "generated": false
+        }
+      },
+      {
+        "input": {
+          "text": "\n000\n",
+          "freshValue": 11
+        },
+        "freshCalls": 0,
+        "output": {
+          "seed": 0,
+          "seedHex": "00000000",
+          "generated": false
+        }
+      }
+    ],
+    "rejected": [
+      {
+        "input": {
+          "text": "abc",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got abc"
+        }
+      },
+      {
+        "input": {
+          "text": "0x2a",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got 0x2a"
+        }
+      },
+      {
+        "input": {
+          "text": "0b101",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got 0b101"
+        }
+      },
+      {
+        "input": {
+          "text": "0o17",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got 0o17"
+        }
+      },
+      {
+        "input": {
+          "text": "1e3",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got 1e3"
+        }
+      },
+      {
+        "input": {
+          "text": "4.0",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got 4.0"
+        }
+      },
+      {
+        "input": {
+          "text": "+5",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got +5"
+        }
+      },
+      {
+        "input": {
+          "text": "-0",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got -0"
+        }
+      },
+      {
+        "input": {
+          "text": "-1",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got -1"
+        }
+      },
+      {
+        "input": {
+          "text": "1_0",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got 1_0"
+        }
+      },
+      {
+        "input": {
+          "text": "4294967296",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got 4294967296"
+        }
+      },
+      {
+        "input": {
+          "text": "999999999999999999999",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got 999999999999999999999"
+        }
+      },
+      {
+        "input": {
+          "text": "12a",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got 12a"
+        }
+      },
+      {
+        "input": {
+          "text": "1 2",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got 1 2"
+        }
+      },
+      {
+        "input": {
+          "text": "１２",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got １２"
+        }
+      },
+      {
+        "input": {
+          "text": "😀",
+          "freshValue": 0
+        },
+        "freshCalls": 0,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "seed must be a decimal unsigned 32-bit integer, got 😀"
+        }
+      }
+    ],
+    "freshUnvalidated": [
+      {
+        "input": {
+          "text": "",
+          "freshValue": -1
+        },
+        "freshCalls": 1,
+        "output": {
+          "seed": -1,
+          "generated": true
+        },
+        "note": "A fresh seed returned by the callback is passed through without validation."
+      },
+      {
+        "input": {
+          "text": "",
+          "freshValue": 4294967296
+        },
+        "freshCalls": 1,
+        "output": {
+          "seed": 4294967296,
+          "generated": true
+        },
+        "note": "A fresh seed returned by the callback is passed through without validation."
+      }
+    ]
+  }
+}
