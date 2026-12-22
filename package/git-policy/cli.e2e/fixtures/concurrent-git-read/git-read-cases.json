@@ -1,0 +1,1120 @@
+{
+  "schemaVersion": 1,
+  "repository": {
+    "identity": {
+      "name": "e2e",
+      "email": "e2e@example.invalid"
+    },
+    "defaultBranch": "main",
+    "operations": [
+      {
+        "kind": "config",
+        "key": "user.name",
+        "value": "e2e"
+      },
+      {
+        "kind": "config",
+        "key": "user.email",
+        "value": "e2e@example.invalid"
+      },
+      {
+        "kind": "config",
+        "key": "commit.gpgsign",
+        "value": "false"
+      },
+      {
+        "kind": "config",
+        "key": "core.autocrlf",
+        "value": "false"
+      },
+      {
+        "kind": "write",
+        "path": "a.txt",
+        "bytes": [
+          98,
+          101,
+          102,
+          111,
+          114,
+          101,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "write",
+        "path": "binary.bin",
+        "bytes": [
+          0,
+          255,
+          1,
+          128,
+          10,
+          0,
+          254,
+          13,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "write",
+        "path": "empty.txt",
+        "bytes": [],
+        "mode": "100644"
+      },
+      {
+        "kind": "write",
+        "path": "nested/dir/file.txt",
+        "bytes": [
+          110,
+          101,
+          115,
+          116,
+          101,
+          100,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "write",
+        "path": "script.sh",
+        "bytes": [
+          35,
+          33,
+          47,
+          98,
+          105,
+          110,
+          47,
+          115,
+          104,
+          10
+        ],
+        "mode": "100755"
+      },
+      {
+        "kind": "write",
+        "path": "link",
+        "bytes": [
+          97,
+          46,
+          116,
+          120,
+          116
+        ],
+        "mode": "120000"
+      },
+      {
+        "kind": "write",
+        "path": "rename-old.txt",
+        "bytes": [
+          111,
+          108,
+          100,
+          32,
+          99,
+          111,
+          110,
+          116,
+          101,
+          110,
+          116,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "write",
+        "path": "unicode-é.txt",
+        "bytes": [
+          99,
+          97,
+          102,
+          195,
+          169,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "write",
+        "path": "space name.txt",
+        "bytes": [
+          115,
+          112,
+          97,
+          99,
+          101,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "commit",
+        "name": "root",
+        "message": "root subject\n\nroot body line\n",
+        "allowEmpty": false
+      },
+      {
+        "kind": "write",
+        "path": "a.txt",
+        "bytes": [
+          115,
+          101,
+          99,
+          111,
+          110,
+          100,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "delete",
+        "path": "rename-old.txt"
+      },
+      {
+        "kind": "write",
+        "path": "rename-new.txt",
+        "bytes": [
+          111,
+          108,
+          100,
+          32,
+          99,
+          111,
+          110,
+          116,
+          101,
+          110,
+          116,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "write",
+        "path": "added.txt",
+        "bytes": [
+          97,
+          100,
+          100,
+          101,
+          100,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "commit",
+        "name": "second",
+        "message": "\nleading newline message [second]\n",
+        "allowEmpty": false
+      },
+      {
+        "kind": "branch",
+        "name": "feature"
+      },
+      {
+        "kind": "checkout",
+        "branch": "feature"
+      },
+      {
+        "kind": "write",
+        "path": "feature.txt",
+        "bytes": [
+          102,
+          101,
+          97,
+          116,
+          117,
+          114,
+          101,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "commit",
+        "name": "feature",
+        "message": "feature commit [found] [t(1)+x]\n",
+        "allowEmpty": false
+      },
+      {
+        "kind": "checkout",
+        "branch": "main"
+      },
+      {
+        "kind": "write",
+        "path": "main-only.txt",
+        "bytes": [
+          109,
+          97,
+          105,
+          110,
+          10
+        ],
+        "mode": "100644"
+      },
+      {
+        "kind": "commit",
+        "name": "mainOnly",
+        "message": "main only [twice]\n",
+        "allowEmpty": false
+      },
+      {
+        "kind": "commit",
+        "name": "emptyCommit",
+        "message": "empty commit [empty]\n",
+        "allowEmpty": true
+      },
+      {
+        "kind": "merge",
+        "name": "merge",
+        "branch": "feature",
+        "message": "merge feature [twice]\n\nmerge body\n"
+      },
+      {
+        "kind": "bareRemote",
+        "path": "remote.git"
+      }
+    ]
+  },
+  "cases": {
+    "readHistory": [
+      {
+        "name": "reads every commit reachable from local branches",
+        "worktree": "main",
+        "expected": [
+          {
+            "oid": "commit:merge",
+            "parent": "commit:emptyCommit",
+            "message": "merge feature [twice]\n\nmerge body\n"
+          },
+          {
+            "oid": "commit:emptyCommit",
+            "parent": "commit:mainOnly",
+            "message": "empty commit [empty]\n"
+          },
+          {
+            "oid": "commit:mainOnly",
+            "parent": "commit:second",
+            "message": "main only [twice]\n"
+          },
+          {
+            "oid": "commit:feature",
+            "parent": "commit:second",
+            "message": "feature commit [found] [t(1)+x]\n"
+          },
+          {
+            "oid": "commit:second",
+            "parent": "commit:root",
+            "message": "\nleading newline message [second]\n"
+          },
+          {
+            "oid": "commit:root",
+            "message": "root subject\n\nroot body line\n"
+          }
+        ]
+      },
+      {
+        "name": "empty repository has no history",
+        "worktree": "empty",
+        "expected": []
+      },
+      {
+        "name": "log in a non-repository is rejected",
+        "worktree": "not-a-repo",
+        "expectedError": {
+          "name": "FixtureCommandError",
+          "message": "/usr/bin/git log --branches --format=%H%x00%P%x00%B%x1e exited 128\nfatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n"
+        }
+      }
+    ],
+    "stateOf": [
+      {
+        "name": "absent content",
+        "input": {
+          "present": false
+        },
+        "expected": {
+          "state": "absent"
+        }
+      },
+      {
+        "name": "empty bytes",
+        "input": {
+          "present": true,
+          "bytes": []
+        },
+        "expected": {
+          "state": "present",
+          "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "text bytes",
+        "input": {
+          "present": true,
+          "bytes": [
+            104,
+            101,
+            108,
+            108,
+            111,
+            10
+          ]
+        },
+        "expected": {
+          "state": "present",
+          "digest": "5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03"
+        }
+      },
+      {
+        "name": "binary bytes with zero and invalid utf8",
+        "input": {
+          "present": true,
+          "bytes": [
+            0,
+            255,
+            254,
+            1,
+            128,
+            10
+          ]
+        },
+        "expected": {
+          "state": "present",
+          "digest": "d71188fbf4cd09556f6d34d0ed55f41b8da79ec499381f63275b51ee27735e5e"
+        }
+      }
+    ],
+    "treeBytes": [
+      {
+        "name": "reads exact text file bytes",
+        "worktree": "main",
+        "commit": "commit:root",
+        "path": "a.txt",
+        "expected": {
+          "kind": "bytes",
+          "bytes": [
+            98,
+            101,
+            102,
+            111,
+            114,
+            101,
+            10
+          ]
+        }
+      },
+      {
+        "name": "reads exact binary bytes with nul and invalid utf8",
+        "worktree": "main",
+        "commit": "commit:root",
+        "path": "binary.bin",
+        "expected": {
+          "kind": "bytes",
+          "bytes": [
+            0,
+            255,
+            1,
+            128,
+            10,
+            0,
+            254,
+            13,
+            10
+          ]
+        }
+      },
+      {
+        "name": "reads zero bytes for an empty file",
+        "worktree": "main",
+        "commit": "commit:root",
+        "path": "empty.txt",
+        "expected": {
+          "kind": "bytes",
+          "bytes": []
+        }
+      },
+      {
+        "name": "reads nested file bytes",
+        "worktree": "main",
+        "commit": "commit:root",
+        "path": "nested/dir/file.txt",
+        "expected": {
+          "kind": "bytes",
+          "bytes": [
+            110,
+            101,
+            115,
+            116,
+            101,
+            100,
+            10
+          ]
+        }
+      },
+      {
+        "name": "reads executable file bytes",
+        "worktree": "main",
+        "commit": "commit:root",
+        "path": "script.sh",
+        "expected": {
+          "kind": "bytes",
+          "bytes": [
+            35,
+            33,
+            47,
+            98,
+            105,
+            110,
+            47,
+            115,
+            104,
+            10
+          ]
+        }
+      },
+      {
+        "name": "reads symlink target blob bytes",
+        "worktree": "main",
+        "commit": "commit:root",
+        "path": "link",
+        "expected": {
+          "kind": "bytes",
+          "bytes": [
+            97,
+            46,
+            116,
+            120,
+            116
+          ]
+        }
+      },
+      {
+        "name": "reads unicode path bytes",
+        "worktree": "main",
+        "commit": "commit:root",
+        "path": "unicode-é.txt",
+        "expected": {
+          "kind": "bytes",
+          "bytes": [
+            99,
+            97,
+            102,
+            195,
+            169,
+            10
+          ]
+        }
+      },
+      {
+        "name": "reads path with space bytes",
+        "worktree": "main",
+        "commit": "commit:root",
+        "path": "space name.txt",
+        "expected": {
+          "kind": "bytes",
+          "bytes": [
+            115,
+            112,
+            97,
+            99,
+            101,
+            10
+          ]
+        }
+      },
+      {
+        "name": "reads updated file bytes at a later commit",
+        "worktree": "main",
+        "commit": "commit:second",
+        "path": "a.txt",
+        "expected": {
+          "kind": "bytes",
+          "bytes": [
+            115,
+            101,
+            99,
+            111,
+            110,
+            100,
+            10
+          ]
+        }
+      },
+      {
+        "name": "reads root file bytes at an earlier commit",
+        "worktree": "main",
+        "commit": "commit:root",
+        "path": "a.txt",
+        "expected": {
+          "kind": "bytes",
+          "bytes": [
+            98,
+            101,
+            102,
+            111,
+            114,
+            101,
+            10
+          ]
+        }
+      },
+      {
+        "name": "missing path is absent",
+        "worktree": "main",
+        "commit": "commit:root",
+        "path": "missing.txt",
+        "expected": {
+          "kind": "absent"
+        }
+      },
+      {
+        "name": "path absent from earlier commit is absent",
+        "worktree": "main",
+        "commit": "commit:root",
+        "path": "added.txt",
+        "expected": {
+          "kind": "absent"
+        }
+      },
+      {
+        "name": "deleted path is absent from later commit",
+        "worktree": "main",
+        "commit": "commit:second",
+        "path": "rename-old.txt",
+        "expected": {
+          "kind": "absent"
+        }
+      },
+      {
+        "name": "directory path blob read is rejected",
+        "worktree": "main",
+        "commit": "commit:root",
+        "path": "nested",
+        "expectedError": {
+          "name": "FixtureCommandError",
+          "message": "/usr/bin/git cat-file blob 83f0d5155e9e4f91905301f12bd2f4462ad77d17 exited 128\nfatal: git cat-file 83f0d5155e9e4f91905301f12bd2f4462ad77d17: bad file\n"
+        }
+      },
+      {
+        "name": "unknown commit is rejected before reading a blob",
+        "worktree": "main",
+        "commit": "no-such-commit",
+        "path": "a.txt",
+        "expectedError": {
+          "name": "FixtureCommandError",
+          "message": "/usr/bin/git ls-tree -z no-such-commit -- a.txt exited 128\nfatal: Not a valid object name no-such-commit\n"
+        }
+      },
+      {
+        "name": "tree read in a non-repository is rejected",
+        "worktree": "not-a-repo",
+        "commit": "HEAD",
+        "path": "a.txt",
+        "expectedError": {
+          "name": "FixtureCommandError",
+          "message": "/usr/bin/git ls-tree -z HEAD -- a.txt exited 128\nfatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n"
+        }
+      },
+      {
+        "name": "unstartable git program is rejected",
+        "worktree": "main",
+        "realGit": "no-git-program",
+        "commit": "HEAD",
+        "path": "a.txt",
+        "expectedError": {
+          "name": "FixtureCommandError",
+          "message": "could not start <root>/no-git-program"
+        }
+      }
+    ],
+    "isAncestor": [
+      {
+        "name": "root is ancestor of main",
+        "worktree": "main",
+        "oid": "commit:root",
+        "ref": "refs/heads/main",
+        "expected": true
+      },
+      {
+        "name": "merged feature is ancestor of main",
+        "worktree": "main",
+        "oid": "commit:feature",
+        "ref": "refs/heads/main",
+        "expected": true
+      },
+      {
+        "name": "main commit is not ancestor of feature",
+        "worktree": "main",
+        "oid": "commit:mainOnly",
+        "ref": "refs/heads/feature",
+        "expected": false
+      },
+      {
+        "name": "commit is ancestor of itself",
+        "worktree": "main",
+        "oid": "commit:merge",
+        "ref": "refs/heads/main",
+        "expected": true
+      },
+      {
+        "name": "merge first parent is ancestor of main",
+        "worktree": "main",
+        "oid": "commit:emptyCommit",
+        "ref": "refs/heads/main",
+        "expected": true
+      },
+      {
+        "name": "missing ref answers false",
+        "worktree": "main",
+        "oid": "commit:root",
+        "ref": "refs/heads/nope",
+        "expected": false
+      },
+      {
+        "name": "unknown oid answers false",
+        "worktree": "main",
+        "oid": "not-an-oid",
+        "ref": "refs/heads/main",
+        "expected": false
+      },
+      {
+        "name": "asks a separate git directory with --git-dir",
+        "worktree": "main",
+        "gitDir": "remote.git",
+        "oid": "commit:root",
+        "ref": "refs/heads/main",
+        "expected": true
+      },
+      {
+        "name": "missing separate git directory answers false",
+        "worktree": "main",
+        "gitDir": "no-such-git-dir",
+        "oid": "commit:root",
+        "ref": "refs/heads/main",
+        "expected": false
+      },
+      {
+        "name": "unstartable git program is rejected",
+        "worktree": "main",
+        "realGit": "no-git-program",
+        "oid": "commit:root",
+        "ref": "refs/heads/main",
+        "expectedError": {
+          "name": "FixtureCommandError",
+          "message": "could not start <root>/no-git-program"
+        }
+      }
+    ],
+    "changedPaths": [
+      {
+        "name": "changed paths of commit:merge against its first parent",
+        "worktree": "main",
+        "commit": "commit:merge",
+        "expected": [
+          "feature.txt"
+        ]
+      },
+      {
+        "name": "changed paths of commit:emptyCommit against its first parent",
+        "worktree": "main",
+        "commit": "commit:emptyCommit",
+        "expected": []
+      },
+      {
+        "name": "changed paths of commit:mainOnly against its first parent",
+        "worktree": "main",
+        "commit": "commit:mainOnly",
+        "expected": [
+          "main-only.txt"
+        ]
+      },
+      {
+        "name": "changed paths of commit:feature against its first parent",
+        "worktree": "main",
+        "commit": "commit:feature",
+        "expected": [
+          "feature.txt"
+        ]
+      },
+      {
+        "name": "changed paths of commit:second against its first parent",
+        "worktree": "main",
+        "commit": "commit:second",
+        "expected": [
+          "a.txt",
+          "added.txt",
+          "rename-new.txt",
+          "rename-old.txt"
+        ]
+      },
+      {
+        "name": "changed paths of commit:root against its first parent",
+        "worktree": "main",
+        "commit": "commit:root",
+        "expected": [
+          "a.txt",
+          "binary.bin",
+          "empty.txt",
+          "link",
+          "nested/dir/file.txt",
+          "rename-old.txt",
+          "script.sh",
+          "space name.txt",
+          "unicode-é.txt"
+        ]
+      },
+      {
+        "name": "unknown commit is rejected when listing changes",
+        "worktree": "main",
+        "commit": "no-such-commit",
+        "expectedError": {
+          "name": "FixtureCommandError",
+          "message": "/usr/bin/git diff-tree --root --no-commit-id --name-only --no-renames -r -z no-such-commit exited 128\nfatal: ambiguous argument 'no-such-commit': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n"
+        }
+      }
+    ],
+    "firstParentChain": [
+      {
+        "name": "first-parent chain from merge to root includes both ends",
+        "worktree": "main",
+        "newest": "commit:merge",
+        "oldest": "commit:root",
+        "expected": [
+          "commit:merge",
+          "commit:emptyCommit",
+          "commit:mainOnly",
+          "commit:second",
+          "commit:root"
+        ]
+      },
+      {
+        "name": "first-parent chain from feature to second includes both ends",
+        "worktree": "main",
+        "newest": "commit:feature",
+        "oldest": "commit:second",
+        "expected": [
+          "commit:feature",
+          "commit:second"
+        ]
+      },
+      {
+        "name": "first-parent chain with equal ends is the one commit",
+        "worktree": "main",
+        "newest": "commit:merge",
+        "oldest": "commit:merge",
+        "expected": [
+          "commit:merge"
+        ]
+      },
+      {
+        "name": "first-parent chain from empty commit to root",
+        "worktree": "main",
+        "newest": "commit:emptyCommit",
+        "oldest": "commit:root",
+        "expected": [
+          "commit:emptyCommit",
+          "commit:mainOnly",
+          "commit:second",
+          "commit:root"
+        ]
+      },
+      {
+        "name": "unknown newest revision is rejected",
+        "worktree": "main",
+        "newest": "no-such-ref",
+        "oldest": "commit:root",
+        "expectedError": {
+          "name": "FixtureCommandError",
+          "message": "/usr/bin/git rev-list --first-parent --max-count=64 commit:root..no-such-ref exited 128\nfatal: ambiguous argument 'commit:root..no-such-ref': unknown revision or path not in the working tree.\nUse '--' to separate paths from revisions, like this:\n'git <command> [<revision>...] -- [<file>...]'\n"
+        }
+      }
+    ],
+    "mergeOnto": [
+      {
+        "name": "merges disjoint edits into combined bytes",
+        "worktree": "main",
+        "current": [
+          97,
+          108,
+          112,
+          104,
+          97,
+          10,
+          98,
+          101,
+          116,
+          97,
+          10,
+          103,
+          97,
+          109,
+          109,
+          97,
+          10
+        ],
+        "base": [
+          97,
+          108,
+          112,
+          104,
+          97,
+          10,
+          98,
+          101,
+          116,
+          97,
+          10,
+          103,
+          97,
+          109,
+          109,
+          97,
+          10
+        ],
+        "other": [
+          97,
+          108,
+          112,
+          104,
+          97,
+          10,
+          66,
+          69,
+          84,
+          65,
+          10,
+          103,
+          97,
+          109,
+          109,
+          97,
+          10
+        ],
+        "expected": {
+          "kind": "merged",
+          "bytes": [
+            97,
+            108,
+            112,
+            104,
+            97,
+            10,
+            66,
+            69,
+            84,
+            65,
+            10,
+            103,
+            97,
+            109,
+            109,
+            97,
+            10
+          ]
+        }
+      },
+      {
+        "name": "merges unicode lines byte for byte",
+        "worktree": "main",
+        "current": [
+          108,
+          105,
+          110,
+          101,
+          32,
+          111,
+          110,
+          101,
+          10,
+          99,
+          97,
+          102,
+          195,
+          169,
+          10
+        ],
+        "base": [
+          108,
+          105,
+          110,
+          101,
+          32,
+          111,
+          110,
+          101,
+          10,
+          99,
+          97,
+          102,
+          195,
+          169,
+          10
+        ],
+        "other": [
+          108,
+          105,
+          110,
+          101,
+          32,
+          111,
+          110,
+          101,
+          10,
+          99,
+          97,
+          102,
+          195,
+          169,
+          32,
+          99,
+          104,
+          97,
+          110,
+          103,
+          101,
+          100,
+          10
+        ],
+        "expected": {
+          "kind": "merged",
+          "bytes": [
+            108,
+            105,
+            110,
+            101,
+            32,
+            111,
+            110,
+            101,
+            10,
+            99,
+            97,
+            102,
+            195,
+            169,
+            32,
+            99,
+            104,
+            97,
+            110,
+            103,
+            101,
+            100,
+            10
+          ]
+        }
+      },
+      {
+        "name": "conflicting edits answer conflict",
+        "worktree": "main",
+        "current": [
+          111,
+          110,
+          101,
+          10,
+          67,
+          85,
+          82,
+          82,
+          69,
+          78,
+          84,
+          10
+        ],
+        "base": [
+          111,
+          110,
+          101,
+          10,
+          116,
+          119,
+          111,
+          10
+        ],
+        "other": [
+          111,
+          110,
+          101,
+          10,
+          84,
+          87,
+          79,
+          10
+        ],
+        "expected": {
+          "kind": "conflict"
+        }
+      },
+      {
+        "name": "binary inputs answer conflict",
+        "worktree": "main",
+        "current": [
+          0,
+          255,
+          10
+        ],
+        "base": [
+          0,
+          1,
+          10
+        ],
+        "other": [
+          0,
+          2,
+          10
+        ],
+        "expected": {
+          "kind": "conflict"
+        }
+      }
+    ],
+    "landedCommit": [
+      {
+        "name": "finds one commit by token",
+        "worktree": "main",
+        "token": "found",
+        "expected": "commit:feature"
+      },
+      {
+        "name": "finds two commits by token",
+        "worktree": "main",
+        "token": "twice",
+        "expected": "commit:merge\ncommit:mainOnly"
+      },
+      {
+        "name": "returns empty when no commit carries the token",
+        "worktree": "main",
+        "token": "missing",
+        "expected": ""
+      },
+      {
+        "name": "treats token punctuation as fixed text",
+        "worktree": "main",
+        "token": "t(1)+x",
+        "expected": "commit:feature"
+      },
+      {
+        "name": "empty token searches the literal empty brackets",
+        "worktree": "main",
+        "token": "",
+        "expected": ""
+      },
+      {
+        "name": "landed lookup in a non-repository is rejected",
+        "worktree": "not-a-repo",
+        "token": "found",
+        "expectedError": {
+          "name": "FixtureCommandError",
+          "message": "/usr/bin/git log --branches --format=%H --fixed-strings --grep=[found] exited 128\nfatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n"
+        }
+      }
+    ]
+  }
+}

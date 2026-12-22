@@ -1,0 +1,491 @@
+{
+  "cases": [
+    "entry-names-sorted",
+    "folders-under-lists-source-folders",
+    "folders-used-old-folder-skipped",
+    "folders-used-reads-paths",
+    "is-a-link-broken-symlink",
+    "is-a-link-file",
+    "is-a-link-folder",
+    "is-a-link-missing",
+    "is-a-link-symlink",
+    "link-moves-leaving-files",
+    "link-moves-leaving-no-uses-folder",
+    "link-moves-whole-folder",
+    "link-moves-whole-folder-level-take",
+    "link-moves-whole-folder-no-target-use",
+    "links-already-aimed-different-target",
+    "links-already-aimed-folder-path-fallback",
+    "links-already-aimed-kept-inside-move",
+    "links-already-aimed-not-links",
+    "links-already-aimed-outside-level-take",
+    "links-already-aimed-outside-no-level",
+    "links-already-aimed-same-path",
+    "narrow-items-all-shapes",
+    "narrow-items-values-and-modifiers",
+    "refuse-collisions-broken-symlink-target-allowed",
+    "refuse-collisions-existing-target-file",
+    "refuse-collisions-index-and-file-same-target",
+    "refuse-collisions-index-onto-index-skips",
+    "refuse-collisions-same-source-target-skips",
+    "refuse-collisions-symlink-to-existing-target",
+    "refuse-collisions-two-indexes-allowed",
+    "refuse-collisions-two-sources-same-target",
+    "refuse-taken-link-names-duplicate-targets",
+    "refuse-taken-link-names-existing-broken-symlink",
+    "refuse-taken-link-names-existing-file",
+    "refuse-taken-link-names-freed-target",
+    "refuse-taken-link-names-non-link-from",
+    "refuse-taken-link-names-ok",
+    "refuse-taken-link-names-same-path",
+    "restricted-fields-all-types",
+    "retired-index-child-files-placed",
+    "retired-index-child-folder-missing",
+    "retired-index-child-still-stands",
+    "retired-index-multiple-first-leaves-second-stands",
+    "uses-folder-fallback-target-and-boundary",
+    "uses-folder-false-without-match",
+    "uses-folder-matches-module-path",
+    "widened-text-fields-already-wide-type",
+    "widened-text-fields-narrow-type-kept",
+    "widened-text-fields-only-wide-type-no-narrow",
+    "widened-text-fields-type-widened",
+    "widened-text-indented-declaration",
+    "widened-text-missing-line-in-current-text",
+    "widened-text-moved-sources-other-old-folder",
+    "widened-text-moved-sources-same-old-folder",
+    "widened-text-no-narrow-items",
+    "widened-text-other-folder-user",
+    "widened-text-root-file-default-folder",
+    "widened-text-same-folder-user",
+    "widened-text-sorts-and-skips",
+    "widened-text-word-boundary",
+    "widening-of-the-move-tree",
+    "widening-summary-counts",
+    "widenings-of-tree",
+    "widenings-of-tree-moved-sources",
+    "widenings-of-tree-moved-sources-same-folder"
+  ],
+  "fixtures": [
+    {
+      "bytes": 62,
+      "path": "bases/empty/Cargo.toml.fixture",
+      "sha256": "51f4ea832b4236bf98619d138ae915c48eb5e00c23c4734c32156a5c4bfdadfa"
+    },
+    {
+      "bytes": 62,
+      "path": "bases/links/Cargo.toml.fixture",
+      "sha256": "51f4ea832b4236bf98619d138ae915c48eb5e00c23c4734c32156a5c4bfdadfa"
+    },
+    {
+      "bytes": 16,
+      "path": "bases/links/src/lib.rs.fixture",
+      "sha256": "cf38556459d8b8ede4f96d49148e2b8746eb9dda54394e45a3b12396f22a141e"
+    },
+    {
+      "bytes": 11,
+      "path": "bases/links/src/native/a_group/mod.rs.fixture",
+      "sha256": "dee3867981ce8fc7743495ee2cb3cf94b2981f7a34562070dc1258cf53762228"
+    },
+    {
+      "bytes": 7,
+      "path": "bases/links/src/native/entry_names/.hidden",
+      "sha256": "e084a3683ef795d1cdbf5e9b253f2ca1f783ae0d0d6e47e419acbbc4fc80bbfa"
+    },
+    {
+      "bytes": 2,
+      "path": "bases/links/src/native/entry_names/a.txt",
+      "sha256": "87428fc522803d31065e7bce3cf03fe475096631e5e07bbd7a0fde60c4cf25c7"
+    },
+    {
+      "path": "bases/links/src/native/entry_names/link",
+      "symlink": "a.txt"
+    },
+    {
+      "bytes": 7,
+      "path": "bases/links/src/native/entry_names/middle/inside.txt",
+      "sha256": "7b2441693c861bf6969869d8b6f45f098bc8ef07b78ca043a1cb663159aabb10"
+    },
+    {
+      "bytes": 2,
+      "path": "bases/links/src/native/entry_names/z.txt",
+      "sha256": "c865f6c5ab8d1b0bcd383a5e1e3879d22681c96bf462c269b7581d523fbe70ab"
+    },
+    {
+      "bytes": 31,
+      "path": "bases/links/src/native/helper_folder/mod.rs.fixture",
+      "sha256": "7bb9e1177f86606454c87c2df5ebc06e06dc01a5d35aafb066b2b37ff26d20c7"
+    },
+    {
+      "path": "bases/links/src/native/linked_top",
+      "symlink": "reader_folder"
+    },
+    {
+      "bytes": 68,
+      "path": "bases/links/src/native/mod.rs.fixture",
+      "sha256": "19044ca7b79407d248cc5023741cea132d987881ad4e80a661f4463b358f262e"
+    },
+    {
+      "bytes": 5,
+      "path": "bases/links/src/native/nested_parent/empty_child/note.txt",
+      "sha256": "389ed6887e49a315f706f6c2b931b1dcf0d797c91437124f32eb98555c669758"
+    },
+    {
+      "bytes": 22,
+      "path": "bases/links/src/native/nested_parent/mod.rs.fixture",
+      "sha256": "6518d927b39d2928300d98dbdec7454e53b8f0a64d806198abd16823c072451a"
+    },
+    {
+      "bytes": 5,
+      "path": "bases/links/src/native/nested_parent/nested_child/child_without_rs.txt",
+      "sha256": "389ed6887e49a315f706f6c2b931b1dcf0d797c91437124f32eb98555c669758"
+    },
+    {
+      "bytes": 29,
+      "path": "bases/links/src/native/other_folder/mod.rs.fixture",
+      "sha256": "c391e767f00e8a9740b404f54c45513d7c796273e386e9472905c7cefb660a3d"
+    },
+    {
+      "bytes": 36,
+      "path": "bases/links/src/native/parent_folder/child_folder/child_module.rs.fixture",
+      "sha256": "917de338b4ed0d87964b646f18147b2fc031345c174390dd84e96ace8d668cc7"
+    },
+    {
+      "bytes": 22,
+      "path": "bases/links/src/native/parent_folder/child_folder/mod.rs.fixture",
+      "sha256": "0e3a0d52c38c73dab0722c642be603345eda778442f32184f5037aaada912f13"
+    },
+    {
+      "bytes": 5,
+      "path": "bases/links/src/native/parent_folder/child_folder/note.txt",
+      "sha256": "389ed6887e49a315f706f6c2b931b1dcf0d797c91437124f32eb98555c669758"
+    },
+    {
+      "bytes": 22,
+      "path": "bases/links/src/native/parent_folder/mod.rs.fixture",
+      "sha256": "8d1cc7cec45819a4c34d5edf7c02fb2e77883dbaa3941f145b9d6e66ffd9833b"
+    },
+    {
+      "bytes": 11,
+      "path": "bases/links/src/native/plain_folder/mod.rs.fixture",
+      "sha256": "32eec2c5b9557686b07173c7cfe52165dbcb500913859c7f690e28bdd0ba9240"
+    },
+    {
+      "bytes": 16,
+      "path": "bases/links/src/native/reader_folder/mod.rs.fixture",
+      "sha256": "1f96dd5beb7b1d93d57e42ba5595830749caa5ac14f5bdbc5eee0c89f0d02111"
+    },
+    {
+      "bytes": 52,
+      "path": "bases/links/src/native/reader_folder/reader.rs.fixture",
+      "sha256": "33db346e484756362f27bd9730254a80426ea4c71fac7cb7d7b784381b198331"
+    },
+    {
+      "path": "bases/links/src/native/reader_folder/uses/other_folder",
+      "symlink": "../../other_folder"
+    },
+    {
+      "path": "bases/links/src/native/reader_folder/uses/source_folder",
+      "symlink": "../../source_folder"
+    },
+    {
+      "path": "bases/links/src/native/reader_folder/uses/split_folder",
+      "symlink": "../../split_folder"
+    },
+    {
+      "path": "bases/links/src/native/reader_folder/uses/testing",
+      "symlink": "../../testing"
+    },
+    {
+      "bytes": 16,
+      "path": "bases/links/src/native/second_reader/mod.rs.fixture",
+      "sha256": "1f96dd5beb7b1d93d57e42ba5595830749caa5ac14f5bdbc5eee0c89f0d02111"
+    },
+    {
+      "bytes": 57,
+      "path": "bases/links/src/native/second_reader/reader.rs.fixture",
+      "sha256": "e0eca1d0f5b1be731e2f30748c73a6d52b2c40bd939e242be5cb19a8895fb48b"
+    },
+    {
+      "path": "bases/links/src/native/second_reader/uses/source_folder",
+      "symlink": "../../source_folder"
+    },
+    {
+      "path": "bases/links/src/native/second_reader/uses/split_folder",
+      "symlink": "../../split_folder"
+    },
+    {
+      "bytes": 57,
+      "path": "bases/links/src/native/source_folder/alpha.rs.fixture",
+      "sha256": "8389b0362e63044ff195bc54c35959b4ca680d972e354c7e56f5f6c57bd813e1"
+    },
+    {
+      "bytes": 59,
+      "path": "bases/links/src/native/source_folder/beta.rs.fixture",
+      "sha256": "448a689d32ab9c525b2fcfc828ff233f604494a5c6928c907e34bc4ea88f7203"
+    },
+    {
+      "bytes": 29,
+      "path": "bases/links/src/native/source_folder/mod.rs.fixture",
+      "sha256": "c83a3e4a5b7f5e5c0e2791a035f133fb68d58d234f596b593eec612fb362d3a6"
+    },
+    {
+      "path": "bases/links/src/native/source_folder/uses/other_folder",
+      "symlink": "../../other_folder"
+    },
+    {
+      "path": "bases/links/src/native/source_folder/uses/source_folder",
+      "symlink": "../../source_folder"
+    },
+    {
+      "path": "bases/links/src/native/source_folder/uses/target_folder",
+      "symlink": "../../target_folder"
+    },
+    {
+      "path": "bases/links/src/native/source_folder/uses/testing",
+      "symlink": "../../testing"
+    },
+    {
+      "bytes": 63,
+      "path": "bases/links/src/native/split_folder/alpha.rs.fixture",
+      "sha256": "86609c5c2dfea7eca23d323e22df480ffd397c604d10350b9f78744e2a28866e"
+    },
+    {
+      "bytes": 61,
+      "path": "bases/links/src/native/split_folder/beta.rs.fixture",
+      "sha256": "4bb4306d6139d0c2a30e6a28ec8eba5884cda8e27e51f243c687adf0e718c76c"
+    },
+    {
+      "bytes": 29,
+      "path": "bases/links/src/native/split_folder/mod.rs.fixture",
+      "sha256": "c83a3e4a5b7f5e5c0e2791a035f133fb68d58d234f596b593eec612fb362d3a6"
+    },
+    {
+      "path": "bases/links/src/native/split_folder/uses/helper_folder",
+      "symlink": "../../helper_folder"
+    },
+    {
+      "path": "bases/links/src/native/split_folder/uses/unused_folder",
+      "symlink": "../../unused_folder"
+    },
+    {
+      "bytes": 12,
+      "path": "bases/links/src/native/target_folder/mod.rs.fixture",
+      "sha256": "936f1e84c6f95a22b4b9ef5ea860fc698445677a10753c06f7921d29d2e0b93e"
+    },
+    {
+      "bytes": 16,
+      "path": "bases/links/src/native/target_one/mod.rs.fixture",
+      "sha256": "2bb206b54a9ffcf8ae7966140a36ac61190c1c8b255506b948fc3d2406601f50"
+    },
+    {
+      "bytes": 16,
+      "path": "bases/links/src/native/target_two/mod.rs.fixture",
+      "sha256": "a4fdc61ce28202b10d6d79b4026eee8415c5590f807139ac72e26186ac7c6966"
+    },
+    {
+      "bytes": 32,
+      "path": "bases/links/src/native/testing/mod.rs.fixture",
+      "sha256": "c2895f6e8945c3133b58fbe9f2a1a2ebbaf17d6ece358b443733041d21ef926c"
+    },
+    {
+      "bytes": 12,
+      "path": "bases/links/src/native/unused_folder/mod.rs.fixture",
+      "sha256": "2a8141678ade3cdc8ccf96c493b94ba8316948770059e10f75e40c5a110ad2eb"
+    },
+    {
+      "bytes": 62,
+      "path": "bases/widening/Cargo.toml.fixture",
+      "sha256": "51f4ea832b4236bf98619d138ae915c48eb5e00c23c4734c32156a5c4bfdadfa"
+    },
+    {
+      "bytes": 16,
+      "path": "bases/widening/src/lib.rs.fixture",
+      "sha256": "cf38556459d8b8ede4f96d49148e2b8746eb9dda54394e45a3b12396f22a141e"
+    },
+    {
+      "bytes": 45,
+      "path": "bases/widening/src/native/mod.rs.fixture",
+      "sha256": "42bdc8bb45eb2104a1d9d89e1870e8ee6802077186e04bee6b4b22a9af006e54"
+    },
+    {
+      "bytes": 37,
+      "path": "bases/widening/src/native/reader_folder/mod.rs.fixture",
+      "sha256": "74ed921be3bd45909a8455ca0fd5680017ecb2b09905af8c8bd81407cbc82010"
+    },
+    {
+      "bytes": 198,
+      "path": "bases/widening/src/native/reader_folder/reader.rs.fixture",
+      "sha256": "0427742e1f29e01b7e019ed4047f3943591164900c48e4899191d000ab08f8e5"
+    },
+    {
+      "bytes": 270,
+      "path": "bases/widening/src/native/reader_folder/reader_five.rs.fixture",
+      "sha256": "fdd322931b89a722e6331528bc57955f305d6319ab2bb98aeb2017e22cb1cd49"
+    },
+    {
+      "bytes": 228,
+      "path": "bases/widening/src/native/split_folder/alpha.rs.fixture",
+      "sha256": "a0356b49eb97d950974b482acaefe801edcabaa6d356f447a5b33821e466e56c"
+    },
+    {
+      "bytes": 718,
+      "path": "bases/widening/src/native/split_folder/beta.rs.fixture",
+      "sha256": "95c0ba63a7c8f57f76b43fa397aad89d30a951ead96360c84b8eb12f1672aa08"
+    },
+    {
+      "bytes": 239,
+      "path": "bases/widening/src/native/split_folder/gamma.rs.fixture",
+      "sha256": "47cac0238b96bf66d7f0554ab48571cd03f8405801bf7b6a20dbe7d8a48942cf"
+    },
+    {
+      "bytes": 44,
+      "path": "bases/widening/src/native/split_folder/mod.rs.fixture",
+      "sha256": "ea1c61ff693ae53b95efac1a9e1d2ba807b6a394a2caccf6bf283a8149f079b1"
+    },
+    {
+      "path": "cases/is-a-link-broken-symlink/files/src/native/broken_link",
+      "symlink": "nowhere_at_all"
+    },
+    {
+      "path": "cases/links-already-aimed-different-target/files/src/native/reader_folder/uses/target_one",
+      "symlink": "../../testing"
+    },
+    {
+      "path": "cases/links-already-aimed-folder-path-fallback/files/src/native/reader_folder/uses/target_one",
+      "symlink": "../../../target_one"
+    },
+    {
+      "path": "cases/links-already-aimed-kept-inside-move/files/src/native/reader_folder/uses/target_one",
+      "symlink": "../../target_one"
+    },
+    {
+      "path": "cases/links-already-aimed-outside-level-take/files/src/native/reader_folder/uses/target_other",
+      "symlink": "../../../other_folder"
+    },
+    {
+      "path": "cases/links-already-aimed-outside-no-level/files/src/native/reader_folder/uses/target_other",
+      "symlink": "../../other_folder"
+    },
+    {
+      "path": "cases/refuse-collisions-broken-symlink-target-allowed/files/src/native/target_one/alpha.rs.fixture",
+      "symlink": "missing_target.rs"
+    },
+    {
+      "bytes": 14,
+      "path": "cases/refuse-collisions-existing-target-file/files/src/native/target_one/alpha.rs.fixture",
+      "sha256": "73cf8434c47b8876af031a6c00fca114fb97bb8da61275a6501eb6881452523e"
+    },
+    {
+      "bytes": 20,
+      "path": "cases/refuse-collisions-index-onto-index-skips/files/src/native/target_one/mod.rs.fixture",
+      "sha256": "20502c1741e3539abd21bf59a6e8ee14d4a09eba66353f5fc826fe725b031424"
+    },
+    {
+      "path": "cases/refuse-collisions-symlink-to-existing-target/files/src/native/target_one/alpha.rs.fixture",
+      "symlink": "beta.rs"
+    },
+    {
+      "bytes": 12,
+      "path": "cases/refuse-collisions-symlink-to-existing-target/files/src/native/target_one/beta.rs.fixture",
+      "sha256": "936f1e84c6f95a22b4b9ef5ea860fc698445677a10753c06f7921d29d2e0b93e"
+    },
+    {
+      "path": "cases/refuse-taken-link-names-existing-broken-symlink/files/src/native/reader_folder/uses/taken",
+      "symlink": "missing_target"
+    },
+    {
+      "bytes": 20,
+      "path": "cases/retired-index-multiple-first-leaves-second-stands/files/src/native/other_parent/child_folder/standing.rs.fixture",
+      "sha256": "fafc0d6b1fb2967c5f32cf7e3353811077e512d3f0cb6ec871f85bdd1bedcb17"
+    },
+    {
+      "bytes": 77,
+      "path": "cases/widenings-of-tree-moved-sources-same-folder/files/src/native/split_folder/alpha.rs.fixture",
+      "sha256": "c2d17e03b0a216a7df8317398f3ea55786724618ae4fc2b13f2b10f5dbe78eae"
+    },
+    {
+      "bytes": 88,
+      "path": "cases/widenings-of-tree-moved-sources/files/src/native/moved_reader/reader.rs.fixture",
+      "sha256": "0f08261faa593b77e799784de1f2ca30e79e49f3cad990c62ad798c14d62aba5"
+    }
+  ],
+  "sourceCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    {
+      "bytes": 12168,
+      "path": "package/git-policy/cli/bin/native-gate-paths.ts",
+      "sha256": "5b30132f90b288bc01e5de6addca7a8f7630fd2baba69ec793166e529f58b3be"
+    },
+    {
+      "bytes": 10556,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-a-user-in-another-folder.ts",
+      "sha256": "97caecc148d73bd15d15b56dfaea27e2c86f329b5a73c73620c83bf4d5da18bc"
+    },
+    {
+      "bytes": 3246,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-applying-a-move-the-folders-a-write-needs.ts",
+      "sha256": "f2b1de5bf72f7cdb7b229efd909ee1cf2eb7a74be8eb5db03ebe018fbc6ca3a0"
+    },
+    {
+      "bytes": 8387,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-refusing-a-taken-target-the-link-targets.ts",
+      "sha256": "0969914d1119dfe6da7aafeea7ecbd3a0bd80a3414eee09f95f60e2207e0211b"
+    },
+    {
+      "bytes": 11771,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-refusing-a-taken-target.ts",
+      "sha256": "9ff0ab3c385027e2897f79681f936cbd92924314f1ae82aff665eac3691dd779"
+    },
+    {
+      "bytes": 13840,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-rewriting-a-files-text.ts",
+      "sha256": "99671e4cf5b8f7f4b644a8549c42d24c54e74f45189d0c1a8a5536414658e427"
+    },
+    {
+      "bytes": 8106,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-files-a-folder-keeps.ts",
+      "sha256": "1aee190ba3c9bc0bb449913edcbac9ccff382216cf71798aee195e955f178e19"
+    },
+    {
+      "bytes": 13413,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-link-moves-of-a-move.ts",
+      "sha256": "6fe015340fc2be73c44396ac1f3b1489ca07b5d55dee43c6879df6ba58ecaf8f"
+    },
+    {
+      "bytes": 7152,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-links-of-a-move.ts",
+      "sha256": "b80744ee3b79e0ef147e1e3e9ac617e82cb7e4627541eb30936efb4a732ea6c4"
+    },
+    {
+      "bytes": 7478,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-path-of-each-move.ts",
+      "sha256": "3b7e3a41a02422777b1fd2b6e129ed8a3b14390a5fe7a08f5e588189f48232e1"
+    },
+    {
+      "bytes": 5468,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-the-widenings-of-a-move.ts",
+      "sha256": "f6579640d04fff1af17ef3e3cc081e6d078a07d38cc5e73e376dc2489f98c7d3"
+    },
+    {
+      "bytes": 27026,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-types.ts",
+      "sha256": "c052e3c2d123364950ea664df478019b770897e7b5e7dfc42d9e53153b8320f1"
+    },
+    {
+      "bytes": 6840,
+      "path": "package/git-policy/cli/bin/native-source-folder-move-widening-the-visibility.ts",
+      "sha256": "e06c64faabc1e2ea639142649dce3a00b7e5a35ec58795930f5303941199e102"
+    },
+    {
+      "bytes": 1394,
+      "path": "package/git-policy/cli/bin/source-root-paths.ts",
+      "sha256": "67b81614098f7f91179029ae5866b4f878beddcefcfd06e3d64074ffc4dda288"
+    },
+    {
+      "bytes": 3345,
+      "path": "package/git-policy/cli/bin/source-tree-files.ts",
+      "sha256": "074c3a78097e2fff2b2644fcd6e8cdcf30bc9e8f80fd828d8a083759384cc451"
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "about": "gateRunContainersOf names both containers from the evidence directory and records IDs by role.",
+  "captureCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-run-containers.ts",
+    "package/git-policy/cli/bin/native-gate-container-identity.ts"
+  ],
+  "normalizedFields": [
+    "The disposable case root is recorded as <root> in cidFile paths.",
+    "Naming values (run id and container identities) are recorded as inputs captured from the live identity module."
+  ],
+  "cases": [
+    {
+      "name": "names both checks and records without an ID",
+      "input": {
+        "evidenceDirectory": "<root>",
+        "evidenceTail": "",
+        "actions": [],
+        "naming": {
+          "runId": "case-007",
+          "suite": {
+            "role": "suite",
+            "name": "gpc-gate-case-007-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=case-007"
+          },
+          "clippy": {
+            "role": "clippy",
+            "name": "gpc-gate-case-007-clippy",
+            "label": "dev.monochromatic.git-policy.gate-run=case-007"
+          }
+        }
+      },
+      "expected": {
+        "observations": [
+          {
+            "runId": "case-007",
+            "label": "dev.monochromatic.git-policy.gate-run=case-007",
+            "suite": {
+              "identity": {
+                "role": "suite",
+                "name": "gpc-gate-case-007-suite",
+                "label": "dev.monochromatic.git-policy.gate-run=case-007"
+              },
+              "cidFile": "<root>/suite.cid"
+            },
+            "clippy": {
+              "identity": {
+                "role": "clippy",
+                "name": "gpc-gate-case-007-clippy",
+                "label": "dev.monochromatic.git-policy.gate-run=case-007"
+              },
+              "cidFile": "<root>/clippy.cid"
+            }
+          }
+        ],
+        "recordsAfterEachAction": [
+          [
+            {
+              "role": "suite",
+              "name": "gpc-gate-case-007-suite",
+              "label": "dev.monochromatic.git-policy.gate-run=case-007",
+              "cidFile": "<root>/suite.cid"
+            },
+            {
+              "role": "clippy",
+              "name": "gpc-gate-case-007-clippy",
+              "label": "dev.monochromatic.git-policy.gate-run=case-007",
+              "cidFile": "<root>/clippy.cid"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "keeps each reported ID beside its role",
+      "input": {
+        "evidenceDirectory": "<root>",
+        "evidenceTail": "",
+        "actions": [
+          {
+            "role": "suite",
+            "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+          },
+          {
+            "role": "clippy",
+            "id": "9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a"
+          },
+          {
+            "role": "suite",
+            "id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+          }
+        ],
+        "naming": {
+          "runId": "case-008",
+          "suite": {
+            "role": "suite",
+            "name": "gpc-gate-case-008-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=case-008"
+          },
+          "clippy": {
+            "role": "clippy",
+            "name": "gpc-gate-case-008-clippy",
+            "label": "dev.monochromatic.git-policy.gate-run=case-008"
+          }
+        }
+      },
+      "expected": {
+        "observations": [
+          {
+            "runId": "case-008",
+            "label": "dev.monochromatic.git-policy.gate-run=case-008",
+            "suite": {
+              "identity": {
+                "role": "suite",
+                "name": "gpc-gate-case-008-suite",
+                "label": "dev.monochromatic.git-policy.gate-run=case-008"
+              },
+              "cidFile": "<root>/suite.cid"
+            },
+            "clippy": {
+              "identity": {
+                "role": "clippy",
+                "name": "gpc-gate-case-008-clippy",
+                "label": "dev.monochromatic.git-policy.gate-run=case-008"
+              },
+              "cidFile": "<root>/clippy.cid"
+            }
+          }
+        ],
+        "recordsAfterEachAction": [
+          [
+            {
+              "role": "suite",
+              "name": "gpc-gate-case-008-suite",
+              "label": "dev.monochromatic.git-policy.gate-run=case-008",
+              "cidFile": "<root>/suite.cid"
+            },
+            {
+              "role": "clippy",
+              "name": "gpc-gate-case-008-clippy",
+              "label": "dev.monochromatic.git-policy.gate-run=case-008",
+              "cidFile": "<root>/clippy.cid"
+            }
+          ],
+          [
+            {
+              "role": "suite",
+              "name": "gpc-gate-case-008-suite",
+              "label": "dev.monochromatic.git-policy.gate-run=case-008",
+              "cidFile": "<root>/suite.cid",
+              "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+            },
+            {
+              "role": "clippy",
+              "name": "gpc-gate-case-008-clippy",
+              "label": "dev.monochromatic.git-policy.gate-run=case-008",
+              "cidFile": "<root>/clippy.cid"
+            }
+          ],
+          [
+            {
+              "role": "suite",
+              "name": "gpc-gate-case-008-suite",
+              "label": "dev.monochromatic.git-policy.gate-run=case-008",
+              "cidFile": "<root>/suite.cid",
+              "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+            },
+            {
+              "role": "clippy",
+              "name": "gpc-gate-case-008-clippy",
+              "label": "dev.monochromatic.git-policy.gate-run=case-008",
+              "cidFile": "<root>/clippy.cid",
+              "id": "9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a"
+            }
+          ],
+          [
+            {
+              "role": "suite",
+              "name": "gpc-gate-case-008-suite",
+              "label": "dev.monochromatic.git-policy.gate-run=case-008",
+              "cidFile": "<root>/suite.cid",
+              "id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            },
+            {
+              "role": "clippy",
+              "name": "gpc-gate-case-008-clippy",
+              "label": "dev.monochromatic.git-policy.gate-run=case-008",
+              "cidFile": "<root>/clippy.cid",
+              "id": "9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "name": "keeps a trailing slash evidence directory normalized",
+      "input": {
+        "evidenceDirectory": "<root>/",
+        "evidenceTail": "/",
+        "actions": [],
+        "naming": {
+          "runId": "case-009",
+          "suite": {
+            "role": "suite",
+            "name": "gpc-gate-case-009-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=case-009"
+          },
+          "clippy": {
+            "role": "clippy",
+            "name": "gpc-gate-case-009-clippy",
+            "label": "dev.monochromatic.git-policy.gate-run=case-009"
+          }
+        }
+      },
+      "expected": {
+        "observations": [
+          {
+            "runId": "case-009",
+            "label": "dev.monochromatic.git-policy.gate-run=case-009",
+            "suite": {
+              "identity": {
+                "role": "suite",
+                "name": "gpc-gate-case-009-suite",
+                "label": "dev.monochromatic.git-policy.gate-run=case-009"
+              },
+              "cidFile": "<root>/suite.cid"
+            },
+            "clippy": {
+              "identity": {
+                "role": "clippy",
+                "name": "gpc-gate-case-009-clippy",
+                "label": "dev.monochromatic.git-policy.gate-run=case-009"
+              },
+              "cidFile": "<root>/clippy.cid"
+            }
+          }
+        ],
+        "recordsAfterEachAction": [
+          [
+            {
+              "role": "suite",
+              "name": "gpc-gate-case-009-suite",
+              "label": "dev.monochromatic.git-policy.gate-run=case-009",
+              "cidFile": "<root>/suite.cid"
+            },
+            {
+              "role": "clippy",
+              "name": "gpc-gate-case-009-clippy",
+              "label": "dev.monochromatic.git-policy.gate-run=case-009",
+              "cidFile": "<root>/clippy.cid"
+            }
+          ]
+        ]
+      }
+    }
+  ]
+}

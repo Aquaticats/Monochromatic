@@ -1,0 +1,4 @@
+uses src/native/chain_one -> src/native/chain_two
+uses src/native/chain_two -> src/native/chain_three
+uses src/native/chain_three -> src/native/chain_one
+missing-link src/native/chain_one -> src/native/chain_three

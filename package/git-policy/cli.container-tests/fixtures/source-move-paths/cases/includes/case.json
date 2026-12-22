@@ -1,0 +1,75 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [],
+      [
+        [
+          "b.rs",
+          "../target/b.rs"
+        ]
+      ],
+      [
+        [
+          "../shared/t.bin",
+          "../../x/t.bin"
+        ]
+      ],
+      [
+        [
+          "stay.txt",
+          "../lock/stay.txt"
+        ]
+      ]
+    ]
+  },
+  "name": "includes",
+  "request": {
+    "inputs": [
+      {
+        "movedPaths": [
+          [
+            "src/native/lock/b.rs",
+            "src/native/the_lock/b.rs"
+          ]
+        ],
+        "newSource": "src/native/the_lock/a.rs",
+        "source": "src/native/lock/a.rs",
+        "text": "include_str!(\"b.rs\")"
+      },
+      {
+        "movedPaths": [
+          [
+            "src/native/lock/b.rs",
+            "src/native/target/b.rs"
+          ]
+        ],
+        "newSource": "src/native/other/a.rs",
+        "source": "src/native/lock/a.rs",
+        "text": "const T: &str = include_str!(\n    \"b.rs\"\n);"
+      },
+      {
+        "movedPaths": [
+          [
+            "src/native/shared/t.bin",
+            "src/x/t.bin"
+          ],
+          [
+            "src/native/lock/c.rs",
+            "src/native/the_lock/c.rs"
+          ]
+        ],
+        "newSource": "src/native/the_lock/a.rs",
+        "source": "src/native/lock/a.rs",
+        "text": "include_bytes!(\"../shared/t.bin\"); include!(\"c.rs\"); include_str!(\"/abs/x\");"
+      },
+      {
+        "movedPaths": [],
+        "newSource": "src/native/the_lock/a.rs",
+        "source": "src/native/lock/a.rs",
+        "text": "include_str!(\"stay.txt\")"
+      }
+    ],
+    "operation": "includes"
+  }
+}

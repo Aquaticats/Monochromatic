@@ -1,0 +1,1277 @@
+{
+  "cases": [
+    {
+      "name": "build-test-image-rejects-extra-arguments",
+      "args": [
+        "extra",
+        "words"
+      ],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 1,
+      "stdout": "",
+      "stderr": "",
+      "calls": [],
+      "error": {
+        "name": "NativeVerificationError",
+        "message": "Only --memory <size>, --cpus <count> and --pids-limit <count> are accepted, got extra words."
+      }
+    },
+    {
+      "name": "build-test-image-builds-absent-derived-image-with-limits",
+      "args": [
+        "--memory",
+        "4g",
+        "--cpus",
+        "1.5",
+        "--pids-limit",
+        "200"
+      ],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": [
+            {
+              "stdout": "",
+              "stderr": "Error: image not known",
+              "status": 125
+            },
+            {
+              "stdout": "sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+              "stderr": "",
+              "status": 0
+            }
+          ]
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 0,
+      "stdout": "Built the gate base localhost/git-policy-native-test-base:f13681d171c4-951e68909188 (4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78) on <cachyos-image> (f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41); rustc 1.95.0-nightly (abc 2026-11-30); git version 2.50.0; git 2.50.0-1, git-lfs 3.8.0-1, nodejs 25.0.0-1, pnpm 10.0.0-1, strace 6.12-1, cargo-nextest 0.9.99-1; evidence <evidence>\n",
+      "stderr": "",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "build",
+          "--pull=never",
+          "--build-arg",
+          "CACHYOS_IMAGE=<cachyos-image>",
+          "--build-arg",
+          "BROWSERSLIST_DATA_LOCK={\n  \"caniuse-lite\": {\n    \"integrity\": \"sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==\",\n    \"version\": \"1.0.30001835\"\n  },\n  \"firefoxEsr\": \"153.9.0esr\",\n  \"lockVersion\": 1,\n  \"node-releases\": {\n    \"integrity\": \"sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==\",\n    \"version\": \"2.0.69\"\n  }\n}\n",
+          "--build-arg",
+          "BROWSERSLIST_DATA_DOWNLOAD=# What:  the download step of the gate image's build: every pinned npm package of the repository's browserslist data\n#        lock, fetched from the npm registry into the cache an offline `file-enforcer check` resolves a\n#        `.browserslistrc` against, each verified against the lock's own sha512.\n# Why:   `bin/native-test-base.ts` hands this program's text to `native-test-base.Containerfile` as the\n#        BROWSERSLIST_DATA_DOWNLOAD build argument, and the image runs it from standard input on the Python it installs,\n#        because the Containerfile copies nothing from its build context. It lives in a file of its own so a control can\n#        run it against a registry of the control's own (`browserslist-data-download-control.py`).\n# Bounds: the reader's own, from package/browserslist/core-rust/src/source.rs and src/fetch.rs: a body of at most\n#        MAX_TARBALL_BYTES, no redirect, a status of exactly 200, and one REQUEST_TIMEOUT_SECONDS on the whole request.\n#        The build's own sentence at that bound is `<name> <version>: no complete answer within <bound> seconds`.\nimport base64\nimport binascii\nimport errno\nimport hashlib\nimport http.client\nimport itertools\nimport json\nimport os\nimport pathlib\nimport selectors\nimport socket\nimport string\nimport threading\nimport time\nimport urllib.error\nimport urllib.request\n\n# The lock's keys that hold no pinned package: the format version and the Firefox ESR value, which the reader validates\n# itself (package/browserslist/core-rust/src/lock.rs, DataLock::from_json). Every other key pins one npm tarball, so a\n# lock that gains or renames a package is followed here without an edit.\nNOT_PACKAGES = (\"lockVersion\", \"firefoxEsr\")\nREGISTRY = \"https://registry.npmjs.org\"\n# The bounds the reader puts on the same download: a body of at most MAX_TARBALL_BYTES\n# (package/browserslist/core-rust/src/source.rs), and no redirect, a status of exactly 200 and one\n# REQUEST_TIMEOUT_SECONDS bound on the whole request (package/browserslist/core-rust/src/fetch.rs, get_bytes).\nREQUEST_TIMEOUT_SECONDS = 60\nMAX_TARBALL_BYTES = 64 * 1024 * 1024\n# The bytes a version may hold so it stays safe in a URL path; the reader refuses others (lock.rs, valid_version).\nVERSION_BYTES = frozenset(string.ascii_letters + string.digits + \".-_\")\n# How long one address may answer nothing before the next address is tried, which is RFC 8305's \"Connection Attempt\n# Delay\": \"One recommended value for a default delay is 250 milliseconds\" (section 5). With it, a name whose first\n# addresses never answer costs this much per address and then reaches the one that does, instead of spending the whole\n# request bound on the first address.\nCONNECTION_ATTEMPT_DELAY_SECONDS = 0.25\n# Owner of the unprivileged home the wrapper's gate image runs from.\nTESTER = 1000\n\n\n# A registry download that refuses a redirect, because the reader refuses one too (fetch.rs, get_bytes)\nclass RefuseRedirects(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        raise urllib.error.HTTPError(\n            req.full_url, code, f\"redirected to {newurl}, and this build follows no redirect\", headers, fp\n        )\n\n\n# Whether every byte of a version may appear in a URL path (lock.rs, valid_version)\ndef url_safe(version):\n    for byte in version:\n        if byte not in VERSION_BYTES:\n            return False\n    return True\n\n\n# The version, the integrity text and the digest bytes of one lock entry, validated as the reader validates them\n# (lock.rs, read_package, and integrity.rs, parse_sha512)\ndef pinned(name, entry):\n    if not isinstance(entry, dict) or set(entry) != {\"version\", \"integrity\"}:\n        raise SystemExit(f\"{name}: a lock entry holds exactly version and integrity\")\n    version = entry[\"version\"]\n    integrity = entry[\"integrity\"]\n    if not isinstance(version, str) or not version or not url_safe(version):\n        raise SystemExit(\n            f\"{name}: version {version!r} holds characters outside letters, digits, dot, dash and underscore\"\n        )\n    if not isinstance(integrity, str) or not integrity.startswith(\"sha512-\"):\n        raise SystemExit(f\"{name}: integrity {integrity!r} is not sha512-<base64>\")\n    try:\n        expected = base64.b64decode(integrity.removeprefix(\"sha512-\"), validate=True)\n    except binascii.Error as error:\n        raise SystemExit(f\"{name}: integrity {integrity} is not base64: {error}\") from error\n    if len(expected) != hashlib.sha512().digest_size:\n        raise SystemExit(f\"{name}: integrity {integrity} decodes to {len(expected)} bytes, not a sha512 digest\")\n    return version, integrity, expected\n\n\n# The addresses of one name, interleaved by family as RFC 8305 section 4 asks: \"Whichever address family is first in the\n# list should be followed by an address of the other address family\", so a family that answers nothing never costs the\n# whole run of its own addresses. This is the reordering `asyncio`'s happy eyeballs makes before it races the addresses\n# (asyncio/base_events.py, _interleave_addrinfos, whose default First Address Family Count of one this keeps).\ndef interleaved_by_family(infos):\n    by_family = {}\n    for info in infos:\n        by_family.setdefault(info[0], []).append(info)\n    interleaved = []\n    for candidates in itertools.zip_longest(*by_family.values()):\n        interleaved.extend(info for info in candidates if info is not None)\n    return interleaved\n\n\n# The attempt that answered, with the timeout its caller asked for and the attempts still in flight closed, because\n# nobody wants what they would have answered now.\n#\n# The absent-timeout sentinel is the one socket.create_connection and urllib.request.urlopen take (socket.py,\n# create_connection, and urllib/request.py, urlopen), so an absent timeout stays absent here too: the whole request's\n# bound, and not this socket, is what ends a request that trickles bytes.\ndef answered(attempt, timeout, waiting):\n    if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:\n        attempt.settimeout(socket.getdefaulttimeout())\n    else:\n        attempt.settimeout(timeout)\n    for other in waiting:\n        other.close()\n    waiting.clear()\n    return attempt\n\n\n# One connection, to the first address that answers, instead of socket.create_connection's address after address: that\n# function tries each address in turn with the caller's whole timeout (socket.py, create_connection), so one address\n# that answers nothing spends the whole bound this program has. This starts a further attempt every\n# CONNECTION_ATTEMPT_DELAY_SECONDS while none has answered, keeps the earlier attempts standing, and answers with the\n# first that connects, which is the scheduler RFC 8305 section 5 describes. It takes no attempt's own deadline, as\n# neither the RFC nor asyncio's staggered_race gives one (asyncio/staggered.py): the whole request's bound ends a name\n# no address of which answers.\ndef connect_to_the_first_answering_address(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):\n    host, port = address\n    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)\n    if not infos:\n        raise OSError(f\"getaddrinfo returned no address for {host}\")\n    candidates = interleaved_by_family(infos)\n    selector = selectors.DefaultSelector()\n    waiting = []\n    failure = None\n    next_candidate = 0\n    start_the_next_at = time.monotonic()\n    try:\n        while True:\n            now = time.monotonic()\n            if next_candidate < len(candidates) and (not waiting or now >= start_the_next_at):\n                family, socktype, proto, _canonical, sockaddr = candidates[next_candidate]\n                next_candidate += 1\n                attempt = socket.socket(family, socktype, proto)\n                attempt.setblocking(False)\n                if source_address:\n                    attempt.bind(source_address)\n                error = attempt.connect_ex(sockaddr)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                if error not in (errno.EINPROGRESS, errno.EWOULDBLOCK, errno.EALREADY, errno.EINTR):\n                    failure = OSError(error, os.strerror(error))\n                    attempt.close()\n                    start_the_next_at = time.monotonic()\n                    continue\n                selector.register(attempt, selectors.EVENT_WRITE)\n                waiting.append(attempt)\n                start_the_next_at = time.monotonic() + CONNECTION_ATTEMPT_DELAY_SECONDS\n                continue\n            if not waiting:\n                raise failure if failure is not None else OSError(f\"no address of {host} was attempted\")\n            until_the_next_start = None\n            if next_candidate < len(candidates):\n                until_the_next_start = max(0.0, start_the_next_at - time.monotonic())\n            for key, _events in selector.select(until_the_next_start):\n                attempt = key.fileobj\n                selector.unregister(attempt)\n                waiting.remove(attempt)\n                error = attempt.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                failure = OSError(error, os.strerror(error))\n                attempt.close()\n                start_the_next_at = time.monotonic()\n    finally:\n        for attempt in waiting:\n            attempt.close()\n        selector.close()\n\n\n# The connections urllib builds take their socket from the scheduler above: http.client's HTTPConnection.connect makes\n# its own with self._create_connection, which defaults to socket.create_connection (http/client.py, connect).\nclass ConnectToTheFirstAnsweringAddress:\n    def __init__(self, *arguments, **keywords):\n        super().__init__(*arguments, **keywords)\n        self._create_connection = connect_to_the_first_answering_address\n\n\nclass PlainConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPConnection):\n    pass\n\n\nclass SecureConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPSConnection):\n    pass\n\n\n# The handlers that hand urllib those connections, which its own two build http.client's (urllib/request.py, http_open\n# and https_open).\nclass RequestsOverEveryAddress(urllib.request.HTTPHandler):\n    def http_open(self, req):\n        return self.do_open(PlainConnection, req)\n\n\nclass SecureRequestsOverEveryAddress(urllib.request.HTTPSHandler):\n    def https_open(self, req):\n        return self.do_open(SecureConnection, req, context=self._context)\n\n\n# One download, refusing any non-200 answer, redirect, transport failure or oversized body with a named line\ndef fetch_tarball(name, version):\n    url = f\"{REGISTRY}/{name}/-/{name}-{version}.tgz\"\n    # The opener that refuses a redirect and takes each connection's socket from the scheduler above\n    opener = urllib.request.build_opener(RefuseRedirects, RequestsOverEveryAddress, SecureRequestsOverEveryAddress)\n    try:\n        with opener.open(url) as answer:\n            if answer.status != 200:\n                raise SystemExit(f\"{name} {version}: {url} answered HTTP {answer.status}, not 200\")\n            tarball = answer.read(MAX_TARBALL_BYTES + 1)\n    except (urllib.error.HTTPError, urllib.error.URLError) as error:\n        raise SystemExit(f\"{name} {version}: {url}: {error}\") from error\n    if len(tarball) > MAX_TARBALL_BYTES:\n        raise SystemExit(f\"{name} {version}: the download is longer than the reader's {MAX_TARBALL_BYTES} bytes\")\n    return tarball\n\n\n# The tarball bytes of one pinned package, the whole request bounded as the reader bounds it: a registry that trickles\n# bytes cannot hold this build past REQUEST_TIMEOUT_SECONDS, and one that stalls speaks the reader's own sentence.\ndef download(name, version):\n    outcome = {}\n\n    def attempt():\n        try:\n            outcome[\"tarball\"] = fetch_tarball(name, version)\n        except BaseException as error:\n            outcome[\"error\"] = error\n\n    worker = threading.Thread(target=attempt, name=f\"download {name} {version}\", daemon=True)\n    worker.start()\n    worker.join(REQUEST_TIMEOUT_SECONDS)\n    if worker.is_alive():\n        raise SystemExit(f\"{name} {version}: no complete answer within {REQUEST_TIMEOUT_SECONDS} seconds\")\n    if \"error\" in outcome:\n        raise outcome[\"error\"]\n    return outcome[\"tarball\"]\n\n\ndef main():\n    lock_text = os.environ.get(\"BROWSERSLIST_DATA_LOCK\", \"\")\n    if not lock_text.strip():\n        raise SystemExit(\n            \"BROWSERSLIST_DATA_LOCK is empty: build with the text of browserslist-data.lock.json as that argument\"\n        )\n    lock = json.loads(lock_text)\n    tester_home = pathlib.Path(\"/opt/tester-home\")\n    cache = tester_home / \".cache\" / \"browserslist\"\n    cache.mkdir(parents=True, exist_ok=True)\n    for directory in (tester_home, cache.parent, cache):\n        os.chown(directory, TESTER, TESTER)\n    for name, entry in lock.items():\n        if name in NOT_PACKAGES:\n            continue\n        version, integrity, expected = pinned(name, entry)\n        tarball = download(name, version)\n        actual = hashlib.sha512(tarball).digest()\n        if actual != expected:\n            raise SystemExit(\n                f\"{name} {version}: the download is sha512-{base64.b64encode(actual).decode()}, \"\n                f\"the lock pins {integrity}\"\n            )\n        cached = cache / f\"{actual.hex()}.tgz\"\n        cached.write_bytes(tarball)\n        os.chown(cached, TESTER, TESTER)\n        print(f\"{name} {version}: {cached} matches the lock\")\n    root_cache = pathlib.Path(\"/root/.cache/browserslist\")\n    root_cache.parent.mkdir(parents=True, exist_ok=True)\n    if not root_cache.exists():\n        root_cache.symlink_to(cache, target_is_directory=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "--build-arg",
+          "RUST_TOOLCHAIN=nightly-2026-12-21",
+          "--memory=4g",
+          "--cpu-period=100000",
+          "--cpu-quota=150000",
+          "--tag",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--file",
+          "<repo>/package/git-policy/cli/native-test-base.Containerfile",
+          "<build-context>"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=4g",
+          "--cpus=1.5",
+          "--pids-limit=200",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "pacman",
+          "--query",
+          "git",
+          "git-lfs",
+          "nodejs",
+          "pnpm",
+          "strace",
+          "cargo-nextest"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=4g",
+          "--cpus=1.5",
+          "--pids-limit=200",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "/usr/bin/git",
+          "--version"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=4g",
+          "--cpus=1.5",
+          "--pids-limit=200",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "rustc",
+          "--version"
+        ]
+      ],
+      "evidenceResultJson": "{\n  \"cachyosImage\": \"<cachyos-image>\",\n  \"cachyosImageId\": \"f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41\",\n  \"id\": \"4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78\",\n  \"tag\": \"localhost/git-policy-native-test-base:f13681d171c4-951e68909188\",\n  \"built\": true,\n  \"version\": \"git version 2.50.0\",\n  \"compiler\": \"rustc 1.95.0-nightly (abc 2026-11-30)\",\n  \"packages\": [\n    \"git 2.50.0-1\",\n    \"git-lfs 3.8.0-1\",\n    \"nodejs 25.0.0-1\",\n    \"pnpm 10.0.0-1\",\n    \"strace 6.12-1\",\n    \"cargo-nextest 0.9.99-1\"\n  ]\n}\n"
+    },
+    {
+      "name": "build-test-image-uses-cached-derived-image",
+      "args": [],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 0,
+      "stdout": "Found the gate base localhost/git-policy-native-test-base:f13681d171c4-951e68909188 (4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78) on <cachyos-image> (f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41); rustc 1.95.0-nightly (abc 2026-11-30); git version 2.50.0; git 2.50.0-1, git-lfs 3.8.0-1, nodejs 25.0.0-1, pnpm 10.0.0-1, strace 6.12-1, cargo-nextest 0.9.99-1; evidence <evidence>\n",
+      "stderr": "",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "pacman",
+          "--query",
+          "git",
+          "git-lfs",
+          "nodejs",
+          "pnpm",
+          "strace",
+          "cargo-nextest"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "/usr/bin/git",
+          "--version"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "rustc",
+          "--version"
+        ]
+      ],
+      "evidenceResultJson": "{\n  \"cachyosImage\": \"<cachyos-image>\",\n  \"cachyosImageId\": \"f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41\",\n  \"id\": \"4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78\",\n  \"tag\": \"localhost/git-policy-native-test-base:f13681d171c4-951e68909188\",\n  \"built\": false,\n  \"version\": \"git version 2.50.0\",\n  \"compiler\": \"rustc 1.95.0-nightly (abc 2026-11-30)\",\n  \"packages\": [\n    \"git 2.50.0-1\",\n    \"git-lfs 3.8.0-1\",\n    \"nodejs 25.0.0-1\",\n    \"pnpm 10.0.0-1\",\n    \"strace 6.12-1\",\n    \"cargo-nextest 0.9.99-1\"\n  ]\n}\n"
+    },
+    {
+      "name": "build-test-image-continues-when-pull-fails-and-copy-is-held",
+      "args": [],
+      "config": {
+        "pull": {
+          "stdout": "",
+          "stderr": "Error: registry refused the pull",
+          "status": 125
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 0,
+      "stdout": "Found the gate base localhost/git-policy-native-test-base:f13681d171c4-951e68909188 (4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78) on <cachyos-image> (f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41); rustc 1.95.0-nightly (abc 2026-11-30); git version 2.50.0; git 2.50.0-1, git-lfs 3.8.0-1, nodejs 25.0.0-1, pnpm 10.0.0-1, strace 6.12-1, cargo-nextest 0.9.99-1; evidence <evidence>\n",
+      "stderr": "Pulling <cachyos-image> failed (status 125); continuing with the copy the host holds, which may not be the registry's latest. Error: registry refused the pull\n\n",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "pacman",
+          "--query",
+          "git",
+          "git-lfs",
+          "nodejs",
+          "pnpm",
+          "strace",
+          "cargo-nextest"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "/usr/bin/git",
+          "--version"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "rustc",
+          "--version"
+        ]
+      ],
+      "evidenceResultJson": "{\n  \"cachyosImage\": \"<cachyos-image>\",\n  \"cachyosImageId\": \"f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41\",\n  \"id\": \"4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78\",\n  \"tag\": \"localhost/git-policy-native-test-base:f13681d171c4-951e68909188\",\n  \"built\": false,\n  \"version\": \"git version 2.50.0\",\n  \"compiler\": \"rustc 1.95.0-nightly (abc 2026-11-30)\",\n  \"packages\": [\n    \"git 2.50.0-1\",\n    \"git-lfs 3.8.0-1\",\n    \"nodejs 25.0.0-1\",\n    \"pnpm 10.0.0-1\",\n    \"strace 6.12-1\",\n    \"cargo-nextest 0.9.99-1\"\n  ]\n}\n"
+    },
+    {
+      "name": "build-test-image-refuses-when-pull-fails-and-no-copy-is-held",
+      "args": [],
+      "config": {
+        "pull": {
+          "stdout": "",
+          "stderr": "Error: registry refused the pull",
+          "status": 125
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 1,
+      "stdout": "",
+      "stderr": "",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ]
+      ],
+      "error": {
+        "name": "NativeVerificationError",
+        "message": "Pulling <cachyos-image> failed (status 125) and the host holds no copy. Error: registry refused the pull"
+      }
+    },
+    {
+      "name": "build-test-image-refuses-when-build-fails",
+      "args": [],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "build failed",
+          "status": 1
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 1,
+      "stdout": "",
+      "stderr": "build failed\n",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "build",
+          "--pull=never",
+          "--build-arg",
+          "CACHYOS_IMAGE=<cachyos-image>",
+          "--build-arg",
+          "BROWSERSLIST_DATA_LOCK={\n  \"caniuse-lite\": {\n    \"integrity\": \"sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==\",\n    \"version\": \"1.0.30001835\"\n  },\n  \"firefoxEsr\": \"153.9.0esr\",\n  \"lockVersion\": 1,\n  \"node-releases\": {\n    \"integrity\": \"sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==\",\n    \"version\": \"2.0.69\"\n  }\n}\n",
+          "--build-arg",
+          "BROWSERSLIST_DATA_DOWNLOAD=# What:  the download step of the gate image's build: every pinned npm package of the repository's browserslist data\n#        lock, fetched from the npm registry into the cache an offline `file-enforcer check` resolves a\n#        `.browserslistrc` against, each verified against the lock's own sha512.\n# Why:   `bin/native-test-base.ts` hands this program's text to `native-test-base.Containerfile` as the\n#        BROWSERSLIST_DATA_DOWNLOAD build argument, and the image runs it from standard input on the Python it installs,\n#        because the Containerfile copies nothing from its build context. It lives in a file of its own so a control can\n#        run it against a registry of the control's own (`browserslist-data-download-control.py`).\n# Bounds: the reader's own, from package/browserslist/core-rust/src/source.rs and src/fetch.rs: a body of at most\n#        MAX_TARBALL_BYTES, no redirect, a status of exactly 200, and one REQUEST_TIMEOUT_SECONDS on the whole request.\n#        The build's own sentence at that bound is `<name> <version>: no complete answer within <bound> seconds`.\nimport base64\nimport binascii\nimport errno\nimport hashlib\nimport http.client\nimport itertools\nimport json\nimport os\nimport pathlib\nimport selectors\nimport socket\nimport string\nimport threading\nimport time\nimport urllib.error\nimport urllib.request\n\n# The lock's keys that hold no pinned package: the format version and the Firefox ESR value, which the reader validates\n# itself (package/browserslist/core-rust/src/lock.rs, DataLock::from_json). Every other key pins one npm tarball, so a\n# lock that gains or renames a package is followed here without an edit.\nNOT_PACKAGES = (\"lockVersion\", \"firefoxEsr\")\nREGISTRY = \"https://registry.npmjs.org\"\n# The bounds the reader puts on the same download: a body of at most MAX_TARBALL_BYTES\n# (package/browserslist/core-rust/src/source.rs), and no redirect, a status of exactly 200 and one\n# REQUEST_TIMEOUT_SECONDS bound on the whole request (package/browserslist/core-rust/src/fetch.rs, get_bytes).\nREQUEST_TIMEOUT_SECONDS = 60\nMAX_TARBALL_BYTES = 64 * 1024 * 1024\n# The bytes a version may hold so it stays safe in a URL path; the reader refuses others (lock.rs, valid_version).\nVERSION_BYTES = frozenset(string.ascii_letters + string.digits + \".-_\")\n# How long one address may answer nothing before the next address is tried, which is RFC 8305's \"Connection Attempt\n# Delay\": \"One recommended value for a default delay is 250 milliseconds\" (section 5). With it, a name whose first\n# addresses never answer costs this much per address and then reaches the one that does, instead of spending the whole\n# request bound on the first address.\nCONNECTION_ATTEMPT_DELAY_SECONDS = 0.25\n# Owner of the unprivileged home the wrapper's gate image runs from.\nTESTER = 1000\n\n\n# A registry download that refuses a redirect, because the reader refuses one too (fetch.rs, get_bytes)\nclass RefuseRedirects(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        raise urllib.error.HTTPError(\n            req.full_url, code, f\"redirected to {newurl}, and this build follows no redirect\", headers, fp\n        )\n\n\n# Whether every byte of a version may appear in a URL path (lock.rs, valid_version)\ndef url_safe(version):\n    for byte in version:\n        if byte not in VERSION_BYTES:\n            return False\n    return True\n\n\n# The version, the integrity text and the digest bytes of one lock entry, validated as the reader validates them\n# (lock.rs, read_package, and integrity.rs, parse_sha512)\ndef pinned(name, entry):\n    if not isinstance(entry, dict) or set(entry) != {\"version\", \"integrity\"}:\n        raise SystemExit(f\"{name}: a lock entry holds exactly version and integrity\")\n    version = entry[\"version\"]\n    integrity = entry[\"integrity\"]\n    if not isinstance(version, str) or not version or not url_safe(version):\n        raise SystemExit(\n            f\"{name}: version {version!r} holds characters outside letters, digits, dot, dash and underscore\"\n        )\n    if not isinstance(integrity, str) or not integrity.startswith(\"sha512-\"):\n        raise SystemExit(f\"{name}: integrity {integrity!r} is not sha512-<base64>\")\n    try:\n        expected = base64.b64decode(integrity.removeprefix(\"sha512-\"), validate=True)\n    except binascii.Error as error:\n        raise SystemExit(f\"{name}: integrity {integrity} is not base64: {error}\") from error\n    if len(expected) != hashlib.sha512().digest_size:\n        raise SystemExit(f\"{name}: integrity {integrity} decodes to {len(expected)} bytes, not a sha512 digest\")\n    return version, integrity, expected\n\n\n# The addresses of one name, interleaved by family as RFC 8305 section 4 asks: \"Whichever address family is first in the\n# list should be followed by an address of the other address family\", so a family that answers nothing never costs the\n# whole run of its own addresses. This is the reordering `asyncio`'s happy eyeballs makes before it races the addresses\n# (asyncio/base_events.py, _interleave_addrinfos, whose default First Address Family Count of one this keeps).\ndef interleaved_by_family(infos):\n    by_family = {}\n    for info in infos:\n        by_family.setdefault(info[0], []).append(info)\n    interleaved = []\n    for candidates in itertools.zip_longest(*by_family.values()):\n        interleaved.extend(info for info in candidates if info is not None)\n    return interleaved\n\n\n# The attempt that answered, with the timeout its caller asked for and the attempts still in flight closed, because\n# nobody wants what they would have answered now.\n#\n# The absent-timeout sentinel is the one socket.create_connection and urllib.request.urlopen take (socket.py,\n# create_connection, and urllib/request.py, urlopen), so an absent timeout stays absent here too: the whole request's\n# bound, and not this socket, is what ends a request that trickles bytes.\ndef answered(attempt, timeout, waiting):\n    if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:\n        attempt.settimeout(socket.getdefaulttimeout())\n    else:\n        attempt.settimeout(timeout)\n    for other in waiting:\n        other.close()\n    waiting.clear()\n    return attempt\n\n\n# One connection, to the first address that answers, instead of socket.create_connection's address after address: that\n# function tries each address in turn with the caller's whole timeout (socket.py, create_connection), so one address\n# that answers nothing spends the whole bound this program has. This starts a further attempt every\n# CONNECTION_ATTEMPT_DELAY_SECONDS while none has answered, keeps the earlier attempts standing, and answers with the\n# first that connects, which is the scheduler RFC 8305 section 5 describes. It takes no attempt's own deadline, as\n# neither the RFC nor asyncio's staggered_race gives one (asyncio/staggered.py): the whole request's bound ends a name\n# no address of which answers.\ndef connect_to_the_first_answering_address(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):\n    host, port = address\n    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)\n    if not infos:\n        raise OSError(f\"getaddrinfo returned no address for {host}\")\n    candidates = interleaved_by_family(infos)\n    selector = selectors.DefaultSelector()\n    waiting = []\n    failure = None\n    next_candidate = 0\n    start_the_next_at = time.monotonic()\n    try:\n        while True:\n            now = time.monotonic()\n            if next_candidate < len(candidates) and (not waiting or now >= start_the_next_at):\n                family, socktype, proto, _canonical, sockaddr = candidates[next_candidate]\n                next_candidate += 1\n                attempt = socket.socket(family, socktype, proto)\n                attempt.setblocking(False)\n                if source_address:\n                    attempt.bind(source_address)\n                error = attempt.connect_ex(sockaddr)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                if error not in (errno.EINPROGRESS, errno.EWOULDBLOCK, errno.EALREADY, errno.EINTR):\n                    failure = OSError(error, os.strerror(error))\n                    attempt.close()\n                    start_the_next_at = time.monotonic()\n                    continue\n                selector.register(attempt, selectors.EVENT_WRITE)\n                waiting.append(attempt)\n                start_the_next_at = time.monotonic() + CONNECTION_ATTEMPT_DELAY_SECONDS\n                continue\n            if not waiting:\n                raise failure if failure is not None else OSError(f\"no address of {host} was attempted\")\n            until_the_next_start = None\n            if next_candidate < len(candidates):\n                until_the_next_start = max(0.0, start_the_next_at - time.monotonic())\n            for key, _events in selector.select(until_the_next_start):\n                attempt = key.fileobj\n                selector.unregister(attempt)\n                waiting.remove(attempt)\n                error = attempt.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                failure = OSError(error, os.strerror(error))\n                attempt.close()\n                start_the_next_at = time.monotonic()\n    finally:\n        for attempt in waiting:\n            attempt.close()\n        selector.close()\n\n\n# The connections urllib builds take their socket from the scheduler above: http.client's HTTPConnection.connect makes\n# its own with self._create_connection, which defaults to socket.create_connection (http/client.py, connect).\nclass ConnectToTheFirstAnsweringAddress:\n    def __init__(self, *arguments, **keywords):\n        super().__init__(*arguments, **keywords)\n        self._create_connection = connect_to_the_first_answering_address\n\n\nclass PlainConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPConnection):\n    pass\n\n\nclass SecureConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPSConnection):\n    pass\n\n\n# The handlers that hand urllib those connections, which its own two build http.client's (urllib/request.py, http_open\n# and https_open).\nclass RequestsOverEveryAddress(urllib.request.HTTPHandler):\n    def http_open(self, req):\n        return self.do_open(PlainConnection, req)\n\n\nclass SecureRequestsOverEveryAddress(urllib.request.HTTPSHandler):\n    def https_open(self, req):\n        return self.do_open(SecureConnection, req, context=self._context)\n\n\n# One download, refusing any non-200 answer, redirect, transport failure or oversized body with a named line\ndef fetch_tarball(name, version):\n    url = f\"{REGISTRY}/{name}/-/{name}-{version}.tgz\"\n    # The opener that refuses a redirect and takes each connection's socket from the scheduler above\n    opener = urllib.request.build_opener(RefuseRedirects, RequestsOverEveryAddress, SecureRequestsOverEveryAddress)\n    try:\n        with opener.open(url) as answer:\n            if answer.status != 200:\n                raise SystemExit(f\"{name} {version}: {url} answered HTTP {answer.status}, not 200\")\n            tarball = answer.read(MAX_TARBALL_BYTES + 1)\n    except (urllib.error.HTTPError, urllib.error.URLError) as error:\n        raise SystemExit(f\"{name} {version}: {url}: {error}\") from error\n    if len(tarball) > MAX_TARBALL_BYTES:\n        raise SystemExit(f\"{name} {version}: the download is longer than the reader's {MAX_TARBALL_BYTES} bytes\")\n    return tarball\n\n\n# The tarball bytes of one pinned package, the whole request bounded as the reader bounds it: a registry that trickles\n# bytes cannot hold this build past REQUEST_TIMEOUT_SECONDS, and one that stalls speaks the reader's own sentence.\ndef download(name, version):\n    outcome = {}\n\n    def attempt():\n        try:\n            outcome[\"tarball\"] = fetch_tarball(name, version)\n        except BaseException as error:\n            outcome[\"error\"] = error\n\n    worker = threading.Thread(target=attempt, name=f\"download {name} {version}\", daemon=True)\n    worker.start()\n    worker.join(REQUEST_TIMEOUT_SECONDS)\n    if worker.is_alive():\n        raise SystemExit(f\"{name} {version}: no complete answer within {REQUEST_TIMEOUT_SECONDS} seconds\")\n    if \"error\" in outcome:\n        raise outcome[\"error\"]\n    return outcome[\"tarball\"]\n\n\ndef main():\n    lock_text = os.environ.get(\"BROWSERSLIST_DATA_LOCK\", \"\")\n    if not lock_text.strip():\n        raise SystemExit(\n            \"BROWSERSLIST_DATA_LOCK is empty: build with the text of browserslist-data.lock.json as that argument\"\n        )\n    lock = json.loads(lock_text)\n    tester_home = pathlib.Path(\"/opt/tester-home\")\n    cache = tester_home / \".cache\" / \"browserslist\"\n    cache.mkdir(parents=True, exist_ok=True)\n    for directory in (tester_home, cache.parent, cache):\n        os.chown(directory, TESTER, TESTER)\n    for name, entry in lock.items():\n        if name in NOT_PACKAGES:\n            continue\n        version, integrity, expected = pinned(name, entry)\n        tarball = download(name, version)\n        actual = hashlib.sha512(tarball).digest()\n        if actual != expected:\n            raise SystemExit(\n                f\"{name} {version}: the download is sha512-{base64.b64encode(actual).decode()}, \"\n                f\"the lock pins {integrity}\"\n            )\n        cached = cache / f\"{actual.hex()}.tgz\"\n        cached.write_bytes(tarball)\n        os.chown(cached, TESTER, TESTER)\n        print(f\"{name} {version}: {cached} matches the lock\")\n    root_cache = pathlib.Path(\"/root/.cache/browserslist\")\n    root_cache.parent.mkdir(parents=True, exist_ok=True)\n    if not root_cache.exists():\n        root_cache.symlink_to(cache, target_is_directory=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "--build-arg",
+          "RUST_TOOLCHAIN=nightly-2026-12-21",
+          "--memory=2g",
+          "--cpu-period=100000",
+          "--cpu-quota=200000",
+          "--tag",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--file",
+          "<repo>/package/git-policy/cli/native-test-base.Containerfile",
+          "<build-context>"
+        ]
+      ],
+      "error": {
+        "name": "NativeVerificationError",
+        "message": "podman build failed (status 1, signal none). "
+      }
+    },
+    {
+      "name": "build-test-image-reports-built-after-build",
+      "args": [],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": [
+            {
+              "stdout": "",
+              "stderr": "Error: image not known",
+              "status": 125
+            },
+            {
+              "stdout": "sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+              "stderr": "",
+              "status": 0
+            }
+          ]
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 0,
+      "stdout": "Built the gate base localhost/git-policy-native-test-base:f13681d171c4-951e68909188 (4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78) on <cachyos-image> (f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41); rustc 1.95.0-nightly (abc 2026-11-30); git version 2.50.0; git 2.50.0-1, git-lfs 3.8.0-1, nodejs 25.0.0-1, pnpm 10.0.0-1, strace 6.12-1, cargo-nextest 0.9.99-1; evidence <evidence>\n",
+      "stderr": "",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "build",
+          "--pull=never",
+          "--build-arg",
+          "CACHYOS_IMAGE=<cachyos-image>",
+          "--build-arg",
+          "BROWSERSLIST_DATA_LOCK={\n  \"caniuse-lite\": {\n    \"integrity\": \"sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==\",\n    \"version\": \"1.0.30001835\"\n  },\n  \"firefoxEsr\": \"153.9.0esr\",\n  \"lockVersion\": 1,\n  \"node-releases\": {\n    \"integrity\": \"sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==\",\n    \"version\": \"2.0.69\"\n  }\n}\n",
+          "--build-arg",
+          "BROWSERSLIST_DATA_DOWNLOAD=# What:  the download step of the gate image's build: every pinned npm package of the repository's browserslist data\n#        lock, fetched from the npm registry into the cache an offline `file-enforcer check` resolves a\n#        `.browserslistrc` against, each verified against the lock's own sha512.\n# Why:   `bin/native-test-base.ts` hands this program's text to `native-test-base.Containerfile` as the\n#        BROWSERSLIST_DATA_DOWNLOAD build argument, and the image runs it from standard input on the Python it installs,\n#        because the Containerfile copies nothing from its build context. It lives in a file of its own so a control can\n#        run it against a registry of the control's own (`browserslist-data-download-control.py`).\n# Bounds: the reader's own, from package/browserslist/core-rust/src/source.rs and src/fetch.rs: a body of at most\n#        MAX_TARBALL_BYTES, no redirect, a status of exactly 200, and one REQUEST_TIMEOUT_SECONDS on the whole request.\n#        The build's own sentence at that bound is `<name> <version>: no complete answer within <bound> seconds`.\nimport base64\nimport binascii\nimport errno\nimport hashlib\nimport http.client\nimport itertools\nimport json\nimport os\nimport pathlib\nimport selectors\nimport socket\nimport string\nimport threading\nimport time\nimport urllib.error\nimport urllib.request\n\n# The lock's keys that hold no pinned package: the format version and the Firefox ESR value, which the reader validates\n# itself (package/browserslist/core-rust/src/lock.rs, DataLock::from_json). Every other key pins one npm tarball, so a\n# lock that gains or renames a package is followed here without an edit.\nNOT_PACKAGES = (\"lockVersion\", \"firefoxEsr\")\nREGISTRY = \"https://registry.npmjs.org\"\n# The bounds the reader puts on the same download: a body of at most MAX_TARBALL_BYTES\n# (package/browserslist/core-rust/src/source.rs), and no redirect, a status of exactly 200 and one\n# REQUEST_TIMEOUT_SECONDS bound on the whole request (package/browserslist/core-rust/src/fetch.rs, get_bytes).\nREQUEST_TIMEOUT_SECONDS = 60\nMAX_TARBALL_BYTES = 64 * 1024 * 1024\n# The bytes a version may hold so it stays safe in a URL path; the reader refuses others (lock.rs, valid_version).\nVERSION_BYTES = frozenset(string.ascii_letters + string.digits + \".-_\")\n# How long one address may answer nothing before the next address is tried, which is RFC 8305's \"Connection Attempt\n# Delay\": \"One recommended value for a default delay is 250 milliseconds\" (section 5). With it, a name whose first\n# addresses never answer costs this much per address and then reaches the one that does, instead of spending the whole\n# request bound on the first address.\nCONNECTION_ATTEMPT_DELAY_SECONDS = 0.25\n# Owner of the unprivileged home the wrapper's gate image runs from.\nTESTER = 1000\n\n\n# A registry download that refuses a redirect, because the reader refuses one too (fetch.rs, get_bytes)\nclass RefuseRedirects(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        raise urllib.error.HTTPError(\n            req.full_url, code, f\"redirected to {newurl}, and this build follows no redirect\", headers, fp\n        )\n\n\n# Whether every byte of a version may appear in a URL path (lock.rs, valid_version)\ndef url_safe(version):\n    for byte in version:\n        if byte not in VERSION_BYTES:\n            return False\n    return True\n\n\n# The version, the integrity text and the digest bytes of one lock entry, validated as the reader validates them\n# (lock.rs, read_package, and integrity.rs, parse_sha512)\ndef pinned(name, entry):\n    if not isinstance(entry, dict) or set(entry) != {\"version\", \"integrity\"}:\n        raise SystemExit(f\"{name}: a lock entry holds exactly version and integrity\")\n    version = entry[\"version\"]\n    integrity = entry[\"integrity\"]\n    if not isinstance(version, str) or not version or not url_safe(version):\n        raise SystemExit(\n            f\"{name}: version {version!r} holds characters outside letters, digits, dot, dash and underscore\"\n        )\n    if not isinstance(integrity, str) or not integrity.startswith(\"sha512-\"):\n        raise SystemExit(f\"{name}: integrity {integrity!r} is not sha512-<base64>\")\n    try:\n        expected = base64.b64decode(integrity.removeprefix(\"sha512-\"), validate=True)\n    except binascii.Error as error:\n        raise SystemExit(f\"{name}: integrity {integrity} is not base64: {error}\") from error\n    if len(expected) != hashlib.sha512().digest_size:\n        raise SystemExit(f\"{name}: integrity {integrity} decodes to {len(expected)} bytes, not a sha512 digest\")\n    return version, integrity, expected\n\n\n# The addresses of one name, interleaved by family as RFC 8305 section 4 asks: \"Whichever address family is first in the\n# list should be followed by an address of the other address family\", so a family that answers nothing never costs the\n# whole run of its own addresses. This is the reordering `asyncio`'s happy eyeballs makes before it races the addresses\n# (asyncio/base_events.py, _interleave_addrinfos, whose default First Address Family Count of one this keeps).\ndef interleaved_by_family(infos):\n    by_family = {}\n    for info in infos:\n        by_family.setdefault(info[0], []).append(info)\n    interleaved = []\n    for candidates in itertools.zip_longest(*by_family.values()):\n        interleaved.extend(info for info in candidates if info is not None)\n    return interleaved\n\n\n# The attempt that answered, with the timeout its caller asked for and the attempts still in flight closed, because\n# nobody wants what they would have answered now.\n#\n# The absent-timeout sentinel is the one socket.create_connection and urllib.request.urlopen take (socket.py,\n# create_connection, and urllib/request.py, urlopen), so an absent timeout stays absent here too: the whole request's\n# bound, and not this socket, is what ends a request that trickles bytes.\ndef answered(attempt, timeout, waiting):\n    if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:\n        attempt.settimeout(socket.getdefaulttimeout())\n    else:\n        attempt.settimeout(timeout)\n    for other in waiting:\n        other.close()\n    waiting.clear()\n    return attempt\n\n\n# One connection, to the first address that answers, instead of socket.create_connection's address after address: that\n# function tries each address in turn with the caller's whole timeout (socket.py, create_connection), so one address\n# that answers nothing spends the whole bound this program has. This starts a further attempt every\n# CONNECTION_ATTEMPT_DELAY_SECONDS while none has answered, keeps the earlier attempts standing, and answers with the\n# first that connects, which is the scheduler RFC 8305 section 5 describes. It takes no attempt's own deadline, as\n# neither the RFC nor asyncio's staggered_race gives one (asyncio/staggered.py): the whole request's bound ends a name\n# no address of which answers.\ndef connect_to_the_first_answering_address(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):\n    host, port = address\n    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)\n    if not infos:\n        raise OSError(f\"getaddrinfo returned no address for {host}\")\n    candidates = interleaved_by_family(infos)\n    selector = selectors.DefaultSelector()\n    waiting = []\n    failure = None\n    next_candidate = 0\n    start_the_next_at = time.monotonic()\n    try:\n        while True:\n            now = time.monotonic()\n            if next_candidate < len(candidates) and (not waiting or now >= start_the_next_at):\n                family, socktype, proto, _canonical, sockaddr = candidates[next_candidate]\n                next_candidate += 1\n                attempt = socket.socket(family, socktype, proto)\n                attempt.setblocking(False)\n                if source_address:\n                    attempt.bind(source_address)\n                error = attempt.connect_ex(sockaddr)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                if error not in (errno.EINPROGRESS, errno.EWOULDBLOCK, errno.EALREADY, errno.EINTR):\n                    failure = OSError(error, os.strerror(error))\n                    attempt.close()\n                    start_the_next_at = time.monotonic()\n                    continue\n                selector.register(attempt, selectors.EVENT_WRITE)\n                waiting.append(attempt)\n                start_the_next_at = time.monotonic() + CONNECTION_ATTEMPT_DELAY_SECONDS\n                continue\n            if not waiting:\n                raise failure if failure is not None else OSError(f\"no address of {host} was attempted\")\n            until_the_next_start = None\n            if next_candidate < len(candidates):\n                until_the_next_start = max(0.0, start_the_next_at - time.monotonic())\n            for key, _events in selector.select(until_the_next_start):\n                attempt = key.fileobj\n                selector.unregister(attempt)\n                waiting.remove(attempt)\n                error = attempt.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                failure = OSError(error, os.strerror(error))\n                attempt.close()\n                start_the_next_at = time.monotonic()\n    finally:\n        for attempt in waiting:\n            attempt.close()\n        selector.close()\n\n\n# The connections urllib builds take their socket from the scheduler above: http.client's HTTPConnection.connect makes\n# its own with self._create_connection, which defaults to socket.create_connection (http/client.py, connect).\nclass ConnectToTheFirstAnsweringAddress:\n    def __init__(self, *arguments, **keywords):\n        super().__init__(*arguments, **keywords)\n        self._create_connection = connect_to_the_first_answering_address\n\n\nclass PlainConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPConnection):\n    pass\n\n\nclass SecureConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPSConnection):\n    pass\n\n\n# The handlers that hand urllib those connections, which its own two build http.client's (urllib/request.py, http_open\n# and https_open).\nclass RequestsOverEveryAddress(urllib.request.HTTPHandler):\n    def http_open(self, req):\n        return self.do_open(PlainConnection, req)\n\n\nclass SecureRequestsOverEveryAddress(urllib.request.HTTPSHandler):\n    def https_open(self, req):\n        return self.do_open(SecureConnection, req, context=self._context)\n\n\n# One download, refusing any non-200 answer, redirect, transport failure or oversized body with a named line\ndef fetch_tarball(name, version):\n    url = f\"{REGISTRY}/{name}/-/{name}-{version}.tgz\"\n    # The opener that refuses a redirect and takes each connection's socket from the scheduler above\n    opener = urllib.request.build_opener(RefuseRedirects, RequestsOverEveryAddress, SecureRequestsOverEveryAddress)\n    try:\n        with opener.open(url) as answer:\n            if answer.status != 200:\n                raise SystemExit(f\"{name} {version}: {url} answered HTTP {answer.status}, not 200\")\n            tarball = answer.read(MAX_TARBALL_BYTES + 1)\n    except (urllib.error.HTTPError, urllib.error.URLError) as error:\n        raise SystemExit(f\"{name} {version}: {url}: {error}\") from error\n    if len(tarball) > MAX_TARBALL_BYTES:\n        raise SystemExit(f\"{name} {version}: the download is longer than the reader's {MAX_TARBALL_BYTES} bytes\")\n    return tarball\n\n\n# The tarball bytes of one pinned package, the whole request bounded as the reader bounds it: a registry that trickles\n# bytes cannot hold this build past REQUEST_TIMEOUT_SECONDS, and one that stalls speaks the reader's own sentence.\ndef download(name, version):\n    outcome = {}\n\n    def attempt():\n        try:\n            outcome[\"tarball\"] = fetch_tarball(name, version)\n        except BaseException as error:\n            outcome[\"error\"] = error\n\n    worker = threading.Thread(target=attempt, name=f\"download {name} {version}\", daemon=True)\n    worker.start()\n    worker.join(REQUEST_TIMEOUT_SECONDS)\n    if worker.is_alive():\n        raise SystemExit(f\"{name} {version}: no complete answer within {REQUEST_TIMEOUT_SECONDS} seconds\")\n    if \"error\" in outcome:\n        raise outcome[\"error\"]\n    return outcome[\"tarball\"]\n\n\ndef main():\n    lock_text = os.environ.get(\"BROWSERSLIST_DATA_LOCK\", \"\")\n    if not lock_text.strip():\n        raise SystemExit(\n            \"BROWSERSLIST_DATA_LOCK is empty: build with the text of browserslist-data.lock.json as that argument\"\n        )\n    lock = json.loads(lock_text)\n    tester_home = pathlib.Path(\"/opt/tester-home\")\n    cache = tester_home / \".cache\" / \"browserslist\"\n    cache.mkdir(parents=True, exist_ok=True)\n    for directory in (tester_home, cache.parent, cache):\n        os.chown(directory, TESTER, TESTER)\n    for name, entry in lock.items():\n        if name in NOT_PACKAGES:\n            continue\n        version, integrity, expected = pinned(name, entry)\n        tarball = download(name, version)\n        actual = hashlib.sha512(tarball).digest()\n        if actual != expected:\n            raise SystemExit(\n                f\"{name} {version}: the download is sha512-{base64.b64encode(actual).decode()}, \"\n                f\"the lock pins {integrity}\"\n            )\n        cached = cache / f\"{actual.hex()}.tgz\"\n        cached.write_bytes(tarball)\n        os.chown(cached, TESTER, TESTER)\n        print(f\"{name} {version}: {cached} matches the lock\")\n    root_cache = pathlib.Path(\"/root/.cache/browserslist\")\n    root_cache.parent.mkdir(parents=True, exist_ok=True)\n    if not root_cache.exists():\n        root_cache.symlink_to(cache, target_is_directory=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "--build-arg",
+          "RUST_TOOLCHAIN=nightly-2026-12-21",
+          "--memory=2g",
+          "--cpu-period=100000",
+          "--cpu-quota=200000",
+          "--tag",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--file",
+          "<repo>/package/git-policy/cli/native-test-base.Containerfile",
+          "<build-context>"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "pacman",
+          "--query",
+          "git",
+          "git-lfs",
+          "nodejs",
+          "pnpm",
+          "strace",
+          "cargo-nextest"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "/usr/bin/git",
+          "--version"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "rustc",
+          "--version"
+        ]
+      ],
+      "evidenceResultJson": "{\n  \"cachyosImage\": \"<cachyos-image>\",\n  \"cachyosImageId\": \"f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41\",\n  \"id\": \"4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78\",\n  \"tag\": \"localhost/git-policy-native-test-base:f13681d171c4-951e68909188\",\n  \"built\": true,\n  \"version\": \"git version 2.50.0\",\n  \"compiler\": \"rustc 1.95.0-nightly (abc 2026-11-30)\",\n  \"packages\": [\n    \"git 2.50.0-1\",\n    \"git-lfs 3.8.0-1\",\n    \"nodejs 25.0.0-1\",\n    \"pnpm 10.0.0-1\",\n    \"strace 6.12-1\",\n    \"cargo-nextest 0.9.99-1\"\n  ]\n}\n"
+    },
+    {
+      "name": "build-test-image-refuses-when-build-leaves-no-image",
+      "args": [],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "",
+            "stderr": "Error: image not known",
+            "status": 125
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 1,
+      "stdout": "",
+      "stderr": "",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "build",
+          "--pull=never",
+          "--build-arg",
+          "CACHYOS_IMAGE=<cachyos-image>",
+          "--build-arg",
+          "BROWSERSLIST_DATA_LOCK={\n  \"caniuse-lite\": {\n    \"integrity\": \"sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==\",\n    \"version\": \"1.0.30001835\"\n  },\n  \"firefoxEsr\": \"153.9.0esr\",\n  \"lockVersion\": 1,\n  \"node-releases\": {\n    \"integrity\": \"sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==\",\n    \"version\": \"2.0.69\"\n  }\n}\n",
+          "--build-arg",
+          "BROWSERSLIST_DATA_DOWNLOAD=# What:  the download step of the gate image's build: every pinned npm package of the repository's browserslist data\n#        lock, fetched from the npm registry into the cache an offline `file-enforcer check` resolves a\n#        `.browserslistrc` against, each verified against the lock's own sha512.\n# Why:   `bin/native-test-base.ts` hands this program's text to `native-test-base.Containerfile` as the\n#        BROWSERSLIST_DATA_DOWNLOAD build argument, and the image runs it from standard input on the Python it installs,\n#        because the Containerfile copies nothing from its build context. It lives in a file of its own so a control can\n#        run it against a registry of the control's own (`browserslist-data-download-control.py`).\n# Bounds: the reader's own, from package/browserslist/core-rust/src/source.rs and src/fetch.rs: a body of at most\n#        MAX_TARBALL_BYTES, no redirect, a status of exactly 200, and one REQUEST_TIMEOUT_SECONDS on the whole request.\n#        The build's own sentence at that bound is `<name> <version>: no complete answer within <bound> seconds`.\nimport base64\nimport binascii\nimport errno\nimport hashlib\nimport http.client\nimport itertools\nimport json\nimport os\nimport pathlib\nimport selectors\nimport socket\nimport string\nimport threading\nimport time\nimport urllib.error\nimport urllib.request\n\n# The lock's keys that hold no pinned package: the format version and the Firefox ESR value, which the reader validates\n# itself (package/browserslist/core-rust/src/lock.rs, DataLock::from_json). Every other key pins one npm tarball, so a\n# lock that gains or renames a package is followed here without an edit.\nNOT_PACKAGES = (\"lockVersion\", \"firefoxEsr\")\nREGISTRY = \"https://registry.npmjs.org\"\n# The bounds the reader puts on the same download: a body of at most MAX_TARBALL_BYTES\n# (package/browserslist/core-rust/src/source.rs), and no redirect, a status of exactly 200 and one\n# REQUEST_TIMEOUT_SECONDS bound on the whole request (package/browserslist/core-rust/src/fetch.rs, get_bytes).\nREQUEST_TIMEOUT_SECONDS = 60\nMAX_TARBALL_BYTES = 64 * 1024 * 1024\n# The bytes a version may hold so it stays safe in a URL path; the reader refuses others (lock.rs, valid_version).\nVERSION_BYTES = frozenset(string.ascii_letters + string.digits + \".-_\")\n# How long one address may answer nothing before the next address is tried, which is RFC 8305's \"Connection Attempt\n# Delay\": \"One recommended value for a default delay is 250 milliseconds\" (section 5). With it, a name whose first\n# addresses never answer costs this much per address and then reaches the one that does, instead of spending the whole\n# request bound on the first address.\nCONNECTION_ATTEMPT_DELAY_SECONDS = 0.25\n# Owner of the unprivileged home the wrapper's gate image runs from.\nTESTER = 1000\n\n\n# A registry download that refuses a redirect, because the reader refuses one too (fetch.rs, get_bytes)\nclass RefuseRedirects(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        raise urllib.error.HTTPError(\n            req.full_url, code, f\"redirected to {newurl}, and this build follows no redirect\", headers, fp\n        )\n\n\n# Whether every byte of a version may appear in a URL path (lock.rs, valid_version)\ndef url_safe(version):\n    for byte in version:\n        if byte not in VERSION_BYTES:\n            return False\n    return True\n\n\n# The version, the integrity text and the digest bytes of one lock entry, validated as the reader validates them\n# (lock.rs, read_package, and integrity.rs, parse_sha512)\ndef pinned(name, entry):\n    if not isinstance(entry, dict) or set(entry) != {\"version\", \"integrity\"}:\n        raise SystemExit(f\"{name}: a lock entry holds exactly version and integrity\")\n    version = entry[\"version\"]\n    integrity = entry[\"integrity\"]\n    if not isinstance(version, str) or not version or not url_safe(version):\n        raise SystemExit(\n            f\"{name}: version {version!r} holds characters outside letters, digits, dot, dash and underscore\"\n        )\n    if not isinstance(integrity, str) or not integrity.startswith(\"sha512-\"):\n        raise SystemExit(f\"{name}: integrity {integrity!r} is not sha512-<base64>\")\n    try:\n        expected = base64.b64decode(integrity.removeprefix(\"sha512-\"), validate=True)\n    except binascii.Error as error:\n        raise SystemExit(f\"{name}: integrity {integrity} is not base64: {error}\") from error\n    if len(expected) != hashlib.sha512().digest_size:\n        raise SystemExit(f\"{name}: integrity {integrity} decodes to {len(expected)} bytes, not a sha512 digest\")\n    return version, integrity, expected\n\n\n# The addresses of one name, interleaved by family as RFC 8305 section 4 asks: \"Whichever address family is first in the\n# list should be followed by an address of the other address family\", so a family that answers nothing never costs the\n# whole run of its own addresses. This is the reordering `asyncio`'s happy eyeballs makes before it races the addresses\n# (asyncio/base_events.py, _interleave_addrinfos, whose default First Address Family Count of one this keeps).\ndef interleaved_by_family(infos):\n    by_family = {}\n    for info in infos:\n        by_family.setdefault(info[0], []).append(info)\n    interleaved = []\n    for candidates in itertools.zip_longest(*by_family.values()):\n        interleaved.extend(info for info in candidates if info is not None)\n    return interleaved\n\n\n# The attempt that answered, with the timeout its caller asked for and the attempts still in flight closed, because\n# nobody wants what they would have answered now.\n#\n# The absent-timeout sentinel is the one socket.create_connection and urllib.request.urlopen take (socket.py,\n# create_connection, and urllib/request.py, urlopen), so an absent timeout stays absent here too: the whole request's\n# bound, and not this socket, is what ends a request that trickles bytes.\ndef answered(attempt, timeout, waiting):\n    if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:\n        attempt.settimeout(socket.getdefaulttimeout())\n    else:\n        attempt.settimeout(timeout)\n    for other in waiting:\n        other.close()\n    waiting.clear()\n    return attempt\n\n\n# One connection, to the first address that answers, instead of socket.create_connection's address after address: that\n# function tries each address in turn with the caller's whole timeout (socket.py, create_connection), so one address\n# that answers nothing spends the whole bound this program has. This starts a further attempt every\n# CONNECTION_ATTEMPT_DELAY_SECONDS while none has answered, keeps the earlier attempts standing, and answers with the\n# first that connects, which is the scheduler RFC 8305 section 5 describes. It takes no attempt's own deadline, as\n# neither the RFC nor asyncio's staggered_race gives one (asyncio/staggered.py): the whole request's bound ends a name\n# no address of which answers.\ndef connect_to_the_first_answering_address(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):\n    host, port = address\n    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)\n    if not infos:\n        raise OSError(f\"getaddrinfo returned no address for {host}\")\n    candidates = interleaved_by_family(infos)\n    selector = selectors.DefaultSelector()\n    waiting = []\n    failure = None\n    next_candidate = 0\n    start_the_next_at = time.monotonic()\n    try:\n        while True:\n            now = time.monotonic()\n            if next_candidate < len(candidates) and (not waiting or now >= start_the_next_at):\n                family, socktype, proto, _canonical, sockaddr = candidates[next_candidate]\n                next_candidate += 1\n                attempt = socket.socket(family, socktype, proto)\n                attempt.setblocking(False)\n                if source_address:\n                    attempt.bind(source_address)\n                error = attempt.connect_ex(sockaddr)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                if error not in (errno.EINPROGRESS, errno.EWOULDBLOCK, errno.EALREADY, errno.EINTR):\n                    failure = OSError(error, os.strerror(error))\n                    attempt.close()\n                    start_the_next_at = time.monotonic()\n                    continue\n                selector.register(attempt, selectors.EVENT_WRITE)\n                waiting.append(attempt)\n                start_the_next_at = time.monotonic() + CONNECTION_ATTEMPT_DELAY_SECONDS\n                continue\n            if not waiting:\n                raise failure if failure is not None else OSError(f\"no address of {host} was attempted\")\n            until_the_next_start = None\n            if next_candidate < len(candidates):\n                until_the_next_start = max(0.0, start_the_next_at - time.monotonic())\n            for key, _events in selector.select(until_the_next_start):\n                attempt = key.fileobj\n                selector.unregister(attempt)\n                waiting.remove(attempt)\n                error = attempt.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                failure = OSError(error, os.strerror(error))\n                attempt.close()\n                start_the_next_at = time.monotonic()\n    finally:\n        for attempt in waiting:\n            attempt.close()\n        selector.close()\n\n\n# The connections urllib builds take their socket from the scheduler above: http.client's HTTPConnection.connect makes\n# its own with self._create_connection, which defaults to socket.create_connection (http/client.py, connect).\nclass ConnectToTheFirstAnsweringAddress:\n    def __init__(self, *arguments, **keywords):\n        super().__init__(*arguments, **keywords)\n        self._create_connection = connect_to_the_first_answering_address\n\n\nclass PlainConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPConnection):\n    pass\n\n\nclass SecureConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPSConnection):\n    pass\n\n\n# The handlers that hand urllib those connections, which its own two build http.client's (urllib/request.py, http_open\n# and https_open).\nclass RequestsOverEveryAddress(urllib.request.HTTPHandler):\n    def http_open(self, req):\n        return self.do_open(PlainConnection, req)\n\n\nclass SecureRequestsOverEveryAddress(urllib.request.HTTPSHandler):\n    def https_open(self, req):\n        return self.do_open(SecureConnection, req, context=self._context)\n\n\n# One download, refusing any non-200 answer, redirect, transport failure or oversized body with a named line\ndef fetch_tarball(name, version):\n    url = f\"{REGISTRY}/{name}/-/{name}-{version}.tgz\"\n    # The opener that refuses a redirect and takes each connection's socket from the scheduler above\n    opener = urllib.request.build_opener(RefuseRedirects, RequestsOverEveryAddress, SecureRequestsOverEveryAddress)\n    try:\n        with opener.open(url) as answer:\n            if answer.status != 200:\n                raise SystemExit(f\"{name} {version}: {url} answered HTTP {answer.status}, not 200\")\n            tarball = answer.read(MAX_TARBALL_BYTES + 1)\n    except (urllib.error.HTTPError, urllib.error.URLError) as error:\n        raise SystemExit(f\"{name} {version}: {url}: {error}\") from error\n    if len(tarball) > MAX_TARBALL_BYTES:\n        raise SystemExit(f\"{name} {version}: the download is longer than the reader's {MAX_TARBALL_BYTES} bytes\")\n    return tarball\n\n\n# The tarball bytes of one pinned package, the whole request bounded as the reader bounds it: a registry that trickles\n# bytes cannot hold this build past REQUEST_TIMEOUT_SECONDS, and one that stalls speaks the reader's own sentence.\ndef download(name, version):\n    outcome = {}\n\n    def attempt():\n        try:\n            outcome[\"tarball\"] = fetch_tarball(name, version)\n        except BaseException as error:\n            outcome[\"error\"] = error\n\n    worker = threading.Thread(target=attempt, name=f\"download {name} {version}\", daemon=True)\n    worker.start()\n    worker.join(REQUEST_TIMEOUT_SECONDS)\n    if worker.is_alive():\n        raise SystemExit(f\"{name} {version}: no complete answer within {REQUEST_TIMEOUT_SECONDS} seconds\")\n    if \"error\" in outcome:\n        raise outcome[\"error\"]\n    return outcome[\"tarball\"]\n\n\ndef main():\n    lock_text = os.environ.get(\"BROWSERSLIST_DATA_LOCK\", \"\")\n    if not lock_text.strip():\n        raise SystemExit(\n            \"BROWSERSLIST_DATA_LOCK is empty: build with the text of browserslist-data.lock.json as that argument\"\n        )\n    lock = json.loads(lock_text)\n    tester_home = pathlib.Path(\"/opt/tester-home\")\n    cache = tester_home / \".cache\" / \"browserslist\"\n    cache.mkdir(parents=True, exist_ok=True)\n    for directory in (tester_home, cache.parent, cache):\n        os.chown(directory, TESTER, TESTER)\n    for name, entry in lock.items():\n        if name in NOT_PACKAGES:\n            continue\n        version, integrity, expected = pinned(name, entry)\n        tarball = download(name, version)\n        actual = hashlib.sha512(tarball).digest()\n        if actual != expected:\n            raise SystemExit(\n                f\"{name} {version}: the download is sha512-{base64.b64encode(actual).decode()}, \"\n                f\"the lock pins {integrity}\"\n            )\n        cached = cache / f\"{actual.hex()}.tgz\"\n        cached.write_bytes(tarball)\n        os.chown(cached, TESTER, TESTER)\n        print(f\"{name} {version}: {cached} matches the lock\")\n    root_cache = pathlib.Path(\"/root/.cache/browserslist\")\n    root_cache.parent.mkdir(parents=True, exist_ok=True)\n    if not root_cache.exists():\n        root_cache.symlink_to(cache, target_is_directory=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+          "--build-arg",
+          "RUST_TOOLCHAIN=nightly-2026-12-21",
+          "--memory=2g",
+          "--cpu-period=100000",
+          "--cpu-quota=200000",
+          "--tag",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--file",
+          "<repo>/package/git-policy/cli/native-test-base.Containerfile",
+          "<build-context>"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ]
+      ],
+      "error": {
+        "name": "NativeVerificationError",
+        "message": "The build of localhost/git-policy-native-test-base:f13681d171c4-951e68909188 finished but the host holds no such image."
+      }
+    },
+    {
+      "name": "build-test-image-refuses-wrong-package-count",
+      "args": [],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 1,
+      "stdout": "",
+      "stderr": "",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "pacman",
+          "--query",
+          "git",
+          "git-lfs",
+          "nodejs",
+          "pnpm",
+          "strace",
+          "cargo-nextest"
+        ]
+      ],
+      "error": {
+        "name": "NativeVerificationError",
+        "message": "The base image reported 2 packages, not the 6 asked for: git 2.50.0-1\ngit-lfs 3.8.0-1"
+      }
+    },
+    {
+      "name": "build-test-image-refuses-unexpected-git-version",
+      "args": [],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "Git 2.50",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.95.0-nightly (abc 2026-11-30)",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 1,
+      "stdout": "",
+      "stderr": "",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "pacman",
+          "--query",
+          "git",
+          "git-lfs",
+          "nodejs",
+          "pnpm",
+          "strace",
+          "cargo-nextest"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "/usr/bin/git",
+          "--version"
+        ]
+      ],
+      "error": {
+        "name": "NativeVerificationError",
+        "message": "The base image returned an unexpected Git version line: Git 2.50"
+      }
+    },
+    {
+      "name": "build-test-image-refuses-non-nightly-compiler",
+      "args": [],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "rustc 1.80.0",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 1,
+      "stdout": "",
+      "stderr": "",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "pacman",
+          "--query",
+          "git",
+          "git-lfs",
+          "nodejs",
+          "pnpm",
+          "strace",
+          "cargo-nextest"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "/usr/bin/git",
+          "--version"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "rustc",
+          "--version"
+        ]
+      ],
+      "error": {
+        "name": "NativeVerificationError",
+        "message": "The base image's compiler answered rustc 1.80.0, which is no nightly toolchain; it installs the name chromapm.lock.json records and nothing else."
+      }
+    },
+    {
+      "name": "build-test-image-refuses-empty-compiler-answer",
+      "args": [],
+      "config": {
+        "pull": {
+          "stdout": "f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+          "stderr": "",
+          "status": 0
+        },
+        "inspect": {
+          "docker.io/cachyos/cachyos-v4:latest": {
+            "stdout": "sha256:f13681d171c4a484c9acb93c13eedb815ebaa6eefe3158d632d47bb668052e41",
+            "stderr": "",
+            "status": 0
+          },
+          "default": {
+            "stdout": "sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+            "stderr": "",
+            "status": 0
+          }
+        },
+        "build": {
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        },
+        "run": {
+          "pacman": {
+            "stdout": "git 2.50.0-1\ngit-lfs 3.8.0-1\nnodejs 25.0.0-1\npnpm 10.0.0-1\nstrace 6.12-1\ncargo-nextest 0.9.99-1",
+            "stderr": "",
+            "status": 0
+          },
+          "/usr/bin/git": {
+            "stdout": "git version 2.50.0",
+            "stderr": "",
+            "status": 0
+          },
+          "rustc": {
+            "stdout": "",
+            "stderr": "",
+            "status": 0
+          }
+        }
+      },
+      "status": 1,
+      "stdout": "",
+      "stderr": "",
+      "calls": [
+        [
+          "pull",
+          "--quiet",
+          "--policy=newer",
+          "<cachyos-image>"
+        ],
+        [
+          "image",
+          "inspect",
+          "<cachyos-image>",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "image",
+          "inspect",
+          "localhost/git-policy-native-test-base:f13681d171c4-951e68909188",
+          "--format",
+          "{{.Id}}"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "pacman",
+          "--query",
+          "git",
+          "git-lfs",
+          "nodejs",
+          "pnpm",
+          "strace",
+          "cargo-nextest"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "/usr/bin/git",
+          "--version"
+        ],
+        [
+          "run",
+          "--rm",
+          "--init",
+          "--network=none",
+          "--memory=2g",
+          "--cpus=2",
+          "--pids-limit=512",
+          "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+          "rustc",
+          "--version"
+        ]
+      ],
+      "error": {
+        "name": "NativeVerificationError",
+        "message": "The base image's compiler answered nothing, which is no nightly toolchain; it installs the name chromapm.lock.json records and nothing else."
+      }
+    }
+  ]
+}

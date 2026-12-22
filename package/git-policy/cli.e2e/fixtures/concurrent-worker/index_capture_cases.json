@@ -1,0 +1,404 @@
+{
+  "cases": [
+    {
+      "name": "untracked",
+      "input": {
+        "setup": [
+          {
+            "kind": "git",
+            "args": [
+              "init",
+              "--quiet",
+              "--initial-branch=main"
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "a.txt",
+            "bytes": [
+              97,
+              10
+            ]
+          }
+        ],
+        "path": "a.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "path": "a.txt"
+        }
+      }
+    },
+    {
+      "name": "staged-file",
+      "input": {
+        "setup": [
+          {
+            "kind": "git",
+            "args": [
+              "init",
+              "--quiet",
+              "--initial-branch=main"
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "a.txt",
+            "bytes": [
+              97,
+              10
+            ]
+          },
+          {
+            "kind": "git",
+            "args": [
+              "add",
+              "--",
+              "a.txt"
+            ]
+          }
+        ],
+        "path": "a.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "path": "a.txt",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              97,
+              10
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "staged-then-worktree-changed",
+      "input": {
+        "setup": [
+          {
+            "kind": "git",
+            "args": [
+              "init",
+              "--quiet",
+              "--initial-branch=main"
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "a.txt",
+            "bytes": [
+              97,
+              10
+            ]
+          },
+          {
+            "kind": "git",
+            "args": [
+              "add",
+              "--",
+              "a.txt"
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "a.txt",
+            "bytes": [
+              99,
+              104,
+              97,
+              110,
+              103,
+              101,
+              100,
+              10
+            ]
+          }
+        ],
+        "path": "a.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "path": "a.txt",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              97,
+              10
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "staged-empty",
+      "input": {
+        "setup": [
+          {
+            "kind": "git",
+            "args": [
+              "init",
+              "--quiet",
+              "--initial-branch=main"
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "a.txt",
+            "bytes": []
+          },
+          {
+            "kind": "git",
+            "args": [
+              "add",
+              "--",
+              "a.txt"
+            ]
+          }
+        ],
+        "path": "a.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "path": "a.txt",
+          "bytes": {
+            "type": "Buffer",
+            "data": []
+          }
+        }
+      }
+    },
+    {
+      "name": "staged-binary",
+      "input": {
+        "setup": [
+          {
+            "kind": "git",
+            "args": [
+              "init",
+              "--quiet",
+              "--initial-branch=main"
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "bin.dat",
+            "bytes": [
+              0,
+              255,
+              10,
+              13,
+              128
+            ]
+          },
+          {
+            "kind": "git",
+            "args": [
+              "add",
+              "--",
+              "bin.dat"
+            ]
+          }
+        ],
+        "path": "bin.dat"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "path": "bin.dat",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              0,
+              255,
+              10,
+              13,
+              128
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "staged-nested",
+      "input": {
+        "setup": [
+          {
+            "kind": "git",
+            "args": [
+              "init",
+              "--quiet",
+              "--initial-branch=main"
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "dir/sub.txt",
+            "bytes": [
+              110,
+              10
+            ]
+          },
+          {
+            "kind": "git",
+            "args": [
+              "add",
+              "--",
+              "dir/sub.txt"
+            ]
+          }
+        ],
+        "path": "dir/sub.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "path": "dir/sub.txt",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              110,
+              10
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "staged-space-unicode",
+      "input": {
+        "setup": [
+          {
+            "kind": "git",
+            "args": [
+              "init",
+              "--quiet",
+              "--initial-branch=main"
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "a b ü.txt",
+            "bytes": [
+              117,
+              10
+            ]
+          },
+          {
+            "kind": "git",
+            "args": [
+              "add",
+              "--",
+              "a b ü.txt"
+            ]
+          }
+        ],
+        "path": "a b ü.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "path": "a b ü.txt",
+          "bytes": {
+            "type": "Buffer",
+            "data": [
+              117,
+              10
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "staged-deletion-cached",
+      "input": {
+        "setup": [
+          {
+            "kind": "git",
+            "args": [
+              "init",
+              "--quiet",
+              "--initial-branch=main"
+            ]
+          },
+          {
+            "kind": "write",
+            "path": "gone.txt",
+            "bytes": [
+              103,
+              10
+            ]
+          },
+          {
+            "kind": "git",
+            "args": [
+              "add",
+              "--",
+              "gone.txt"
+            ]
+          },
+          {
+            "kind": "git",
+            "args": [
+              "rm",
+              "--cached",
+              "--quiet",
+              "--",
+              "gone.txt"
+            ]
+          }
+        ],
+        "path": "gone.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "path": "gone.txt"
+        }
+      }
+    },
+    {
+      "name": "read-absent-in-repo",
+      "input": {
+        "setup": [
+          {
+            "kind": "git",
+            "args": [
+              "init",
+              "--quiet",
+              "--initial-branch=main"
+            ]
+          }
+        ],
+        "path": "missing.txt"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "path": "missing.txt"
+        }
+      }
+    },
+    {
+      "name": "not-a-repository",
+      "input": {
+        "setup": [],
+        "path": "a.txt"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "FixtureCommandError",
+          "code": null,
+          "errno": null,
+          "message": "git ls-files --stage -z -- a.txt exited 128\nfatal: not a git repository (or any of the parent directories): .git\n"
+        }
+      }
+    }
+  ]
+}

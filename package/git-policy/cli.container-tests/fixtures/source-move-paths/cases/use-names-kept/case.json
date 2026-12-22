@@ -1,0 +1,161 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      "use crate::a::b as b;\n",
+      "use super::b as b;\nfn f() { let _ = b::item(); }\n",
+      "use crate::a::mod;\n",
+      "use crate::a::b_names as b_names;\n"
+    ]
+  },
+  "name": "use-names-kept",
+  "request": {
+    "inputs": [
+      {
+        "folder": "a",
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "b",
+            "modulePath": "m",
+            "rule": "row",
+            "source": "a/b.rs",
+            "target": "m/c.rs",
+            "targetFolder": "m",
+            "targetModule": "c"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "m",
+            "rule": "row",
+            "source": "a/mod.rs",
+            "target": "m/mod.rs",
+            "targetFolder": "m",
+            "targetModule": "renamed_index"
+          },
+          {
+            "crate": "cli",
+            "module": "b_names",
+            "modulePath": "m",
+            "rule": "row",
+            "source": "a/b_names.rs",
+            "target": "m/b_other.rs",
+            "targetFolder": "m",
+            "targetModule": "b_other"
+          }
+        ],
+        "text": "use crate::a::b;\n"
+      },
+      {
+        "folder": "x",
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "b",
+            "modulePath": "m",
+            "rule": "row",
+            "source": "a/b.rs",
+            "target": "m/c.rs",
+            "targetFolder": "m",
+            "targetModule": "c"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "m",
+            "rule": "row",
+            "source": "a/mod.rs",
+            "target": "m/mod.rs",
+            "targetFolder": "m",
+            "targetModule": "renamed_index"
+          },
+          {
+            "crate": "cli",
+            "module": "b_names",
+            "modulePath": "m",
+            "rule": "row",
+            "source": "a/b_names.rs",
+            "target": "m/b_other.rs",
+            "targetFolder": "m",
+            "targetModule": "b_other"
+          }
+        ],
+        "text": "use super::b;\nfn f() { let _ = b::item(); }\n"
+      },
+      {
+        "folder": "a",
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "b",
+            "modulePath": "m",
+            "rule": "row",
+            "source": "a/b.rs",
+            "target": "m/c.rs",
+            "targetFolder": "m",
+            "targetModule": "c"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "m",
+            "rule": "row",
+            "source": "a/mod.rs",
+            "target": "m/mod.rs",
+            "targetFolder": "m",
+            "targetModule": "renamed_index"
+          },
+          {
+            "crate": "cli",
+            "module": "b_names",
+            "modulePath": "m",
+            "rule": "row",
+            "source": "a/b_names.rs",
+            "target": "m/b_other.rs",
+            "targetFolder": "m",
+            "targetModule": "b_other"
+          }
+        ],
+        "text": "use crate::a::mod;\n"
+      },
+      {
+        "folder": "a",
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "b",
+            "modulePath": "m",
+            "rule": "row",
+            "source": "a/b.rs",
+            "target": "m/c.rs",
+            "targetFolder": "m",
+            "targetModule": "c"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "m",
+            "rule": "row",
+            "source": "a/mod.rs",
+            "target": "m/mod.rs",
+            "targetFolder": "m",
+            "targetModule": "renamed_index"
+          },
+          {
+            "crate": "cli",
+            "module": "b_names",
+            "modulePath": "m",
+            "rule": "row",
+            "source": "a/b_names.rs",
+            "target": "m/b_other.rs",
+            "targetFolder": "m",
+            "targetModule": "b_other"
+          }
+        ],
+        "text": "use crate::a::b_names;\n"
+      }
+    ],
+    "operation": "use-names-kept"
+  }
+}

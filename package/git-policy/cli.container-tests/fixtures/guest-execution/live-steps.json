@@ -1,0 +1,167 @@
+{
+  "about": "Live step watch lifecycle and signal interruption of running step groups",
+  "captureRevision": "unknown",
+  "cases": [
+    {
+      "name": "watch-kept-while-starting-and-holding",
+      "operation": "watchLifecycle",
+      "input": {
+        "signals": [
+          "SIGHUP",
+          "SIGINT",
+          "SIGTERM"
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "stderr": "",
+        "reading": {
+          "start": "0,0,0",
+          "keptStart": "1,1,1",
+          "keptHold": "1,1,1",
+          "afterHold": "1,1,1",
+          "afterStart": "0,0,0"
+        }
+      }
+    },
+    {
+      "name": "interrupt-one-step-sighup",
+      "operation": "interrupt",
+      "input": {
+        "signal": "SIGHUP",
+        "answer": {
+          "status": 0,
+          "sleep_ms": 600000
+        },
+        "pids": "one"
+      },
+      "expected": {
+        "ending": {
+          "code": null,
+          "signal": "SIGHUP"
+        },
+        "stdout": "",
+        "stderr": "git-policy guest step: SIGHUP, so this run stopped every step command it had started and still had running: stand-in-sleeper 600 (process group <pid-1>)\n",
+        "pidsGone": [
+          true
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    },
+    {
+      "name": "interrupt-one-step-sigint",
+      "operation": "interrupt",
+      "input": {
+        "signal": "SIGINT",
+        "answer": {
+          "status": 0,
+          "sleep_ms": 600000
+        },
+        "pids": "one"
+      },
+      "expected": {
+        "ending": {
+          "code": null,
+          "signal": "SIGINT"
+        },
+        "stdout": "",
+        "stderr": "git-policy guest step: SIGINT, so this run stopped every step command it had started and still had running: stand-in-sleeper 600 (process group <pid-1>)\n",
+        "pidsGone": [
+          true
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    },
+    {
+      "name": "interrupt-one-step-sigterm",
+      "operation": "interrupt",
+      "input": {
+        "signal": "SIGTERM",
+        "answer": {
+          "status": 0,
+          "sleep_ms": 600000
+        },
+        "pids": "one"
+      },
+      "expected": {
+        "ending": {
+          "code": null,
+          "signal": "SIGTERM"
+        },
+        "stdout": "",
+        "stderr": "git-policy guest step: SIGTERM, so this run stopped every step command it had started and still had running: stand-in-sleeper 600 (process group <pid-1>)\n",
+        "pidsGone": [
+          true
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    },
+    {
+      "name": "interrupt-two-steps",
+      "operation": "interrupt",
+      "input": {
+        "signal": "SIGTERM",
+        "answer": {
+          "status": 0,
+          "sleep_ms": 600000
+        },
+        "pids": "two"
+      },
+      "expected": {
+        "ending": {
+          "code": null,
+          "signal": "SIGTERM"
+        },
+        "stdout": "",
+        "stderr": "git-policy guest step: SIGTERM, so this run stopped every step command it had started and still had running: step one (process group <pid-1>); step two (process group <pid-2>)\n",
+        "pidsGone": [
+          true,
+          true
+        ],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": false
+        }
+      }
+    },
+    {
+      "name": "interrupt-after-step-ended",
+      "operation": "interrupt",
+      "input": {
+        "signal": "SIGINT",
+        "pids": "none"
+      },
+      "expected": {
+        "ending": {
+          "code": null,
+          "signal": "SIGINT"
+        },
+        "stdout": "",
+        "stderr": "",
+        "pidsGone": [],
+        "logFile": {
+          "path": "<case>/logs/step.log",
+          "exists": true,
+          "mode": 384,
+          "content": ""
+        }
+      }
+    }
+  ]
+}

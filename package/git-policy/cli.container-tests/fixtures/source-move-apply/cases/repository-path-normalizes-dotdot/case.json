@@ -1,0 +1,13 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": "package/git-policy/cli/src/a.rs"
+  },
+  "input": {
+    "crateRelative": "package/git-policy/cli",
+    "path": "src/../src/a.rs"
+  },
+  "name": "repository-path-normalizes-dotdot",
+  "operation": "repositoryPath"
+}

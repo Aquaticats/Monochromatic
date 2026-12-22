@@ -1,0 +1,15 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": {
+      "kind": "nothing"
+    }
+  },
+  "input": {
+    "path": "src/missing.txt",
+    "tree": {}
+  },
+  "name": "text-or-nothing-missing",
+  "operation": "textOrNothing"
+}

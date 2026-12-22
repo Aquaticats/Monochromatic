@@ -1,0 +1,632 @@
+{
+  "about": "Gate path constants, path kind checks, checkout search and environment/option path resolution.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-paths.ts",
+    "package/git-policy/cli/bin/native-gate-error.ts"
+  ],
+  "normalizedFields": [
+    "The disposable case root in inputs and outputs is written as <root>.",
+    "A pathKindOf NativeGateError keeps its sentence up to the colon and replaces the runtime error text with <runtime-error>.",
+    "checkout-none uses the fixed nonexistent path /no-such-checkout-gate-fixture/repo/package."
+  ],
+  "cases": [
+    {
+      "name": "accepted-path-kind-folder",
+      "operation": "path-kind-of",
+      "input": {
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "repo"
+          }
+        ],
+        "path": "<root>/repo"
+      },
+      "expected": "folder"
+    },
+    {
+      "name": "accepted-path-kind-file-is-other",
+      "operation": "path-kind-of",
+      "input": {
+        "setup": [
+          {
+            "action": "writeFile",
+            "path": "repo/file",
+            "text": "x"
+          }
+        ],
+        "path": "<root>/repo/file"
+      },
+      "expected": "other"
+    },
+    {
+      "name": "accepted-path-kind-missing",
+      "operation": "path-kind-of",
+      "input": {
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "repo"
+          }
+        ],
+        "path": "<root>/repo/nothing"
+      },
+      "expected": "missing"
+    },
+    {
+      "name": "accepted-path-kind-parent-is-file-is-missing",
+      "operation": "path-kind-of",
+      "input": {
+        "setup": [
+          {
+            "action": "writeFile",
+            "path": "repo/file",
+            "text": "x"
+          }
+        ],
+        "path": "<root>/repo/file/child"
+      },
+      "expected": "missing"
+    },
+    {
+      "name": "accepted-path-kind-symlink-to-folder",
+      "operation": "path-kind-of",
+      "input": {
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "repo/real"
+          },
+          {
+            "action": "symlink",
+            "path": "repo/link",
+            "target": "real"
+          }
+        ],
+        "path": "<root>/repo/link"
+      },
+      "expected": "folder"
+    },
+    {
+      "name": "accepted-path-kind-symlink-to-file",
+      "operation": "path-kind-of",
+      "input": {
+        "setup": [
+          {
+            "action": "writeFile",
+            "path": "repo/real",
+            "text": "x"
+          },
+          {
+            "action": "symlink",
+            "path": "repo/link",
+            "target": "real"
+          }
+        ],
+        "path": "<root>/repo/link"
+      },
+      "expected": "other"
+    },
+    {
+      "name": "accepted-path-kind-broken-symlink-is-missing",
+      "operation": "path-kind-of",
+      "input": {
+        "setup": [
+          {
+            "action": "symlink",
+            "path": "repo/link",
+            "target": "missing-target"
+          }
+        ],
+        "path": "<root>/repo/link"
+      },
+      "expected": "missing"
+    },
+    {
+      "name": "rejected-path-kind-symlink-loop",
+      "operation": "path-kind-of",
+      "input": {
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "repo"
+          },
+          {
+            "action": "symlink",
+            "path": "repo/a",
+            "target": "b"
+          },
+          {
+            "action": "symlink",
+            "path": "repo/b",
+            "target": "a"
+          }
+        ],
+        "path": "<root>/repo/a"
+      },
+      "expected": {
+        "name": "NativeGateError",
+        "message": "the path <root>/repo/a could not be looked at, so what it is stays unknown: <runtime-error>"
+      }
+    },
+    {
+      "name": "accepted-is-missing-enoent",
+      "operation": "is-missing-path-error",
+      "input": {
+        "error": {
+          "code": "ENOENT"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "accepted-is-missing-enotdir",
+      "operation": "is-missing-path-error",
+      "input": {
+        "error": {
+          "code": "ENOTDIR"
+        }
+      },
+      "expected": true
+    },
+    {
+      "name": "rejected-is-missing-eacces",
+      "operation": "is-missing-path-error",
+      "input": {
+        "error": {
+          "code": "EACCES"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "rejected-is-missing-eloop",
+      "operation": "is-missing-path-error",
+      "input": {
+        "error": {
+          "code": "ELOOP"
+        }
+      },
+      "expected": false
+    },
+    {
+      "name": "rejected-is-missing-no-code",
+      "operation": "is-missing-path-error",
+      "input": {
+        "error": {}
+      },
+      "expected": false
+    },
+    {
+      "name": "accepted-checkout-nearest-above",
+      "operation": "repository-holding-checkout",
+      "input": {
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "repo/.git"
+          },
+          {
+            "action": "mkdir",
+            "path": "repo/package/git-policy/cli"
+          }
+        ],
+        "from": "<root>/repo/package/git-policy/cli"
+      },
+      "expected": {
+        "kind": "found",
+        "checkout": "<root>/repo"
+      }
+    },
+    {
+      "name": "accepted-checkout-skips-worktree-file-marker",
+      "operation": "repository-holding-checkout",
+      "input": {
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "repo/.git"
+          },
+          {
+            "action": "mkdir",
+            "path": "repo/.claude/worktrees/gate-under-test"
+          },
+          {
+            "action": "writeFile",
+            "path": "repo/.claude/worktrees/gate-under-test/.git",
+            "text": "gitdir: /repo/.git/worktrees/w\n"
+          }
+        ],
+        "from": "<root>/repo/.claude/worktrees/gate-under-test"
+      },
+      "expected": {
+        "kind": "found",
+        "checkout": "<root>/repo"
+      }
+    },
+    {
+      "name": "accepted-checkout-symlink-marker-to-folder",
+      "operation": "repository-holding-checkout",
+      "input": {
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "real-git"
+          },
+          {
+            "action": "mkdir",
+            "path": "repo"
+          },
+          {
+            "action": "symlink",
+            "path": "repo/.git",
+            "target": "../real-git"
+          }
+        ],
+        "from": "<root>/repo"
+      },
+      "expected": {
+        "kind": "found",
+        "checkout": "<root>/repo"
+      }
+    },
+    {
+      "name": "rejected-checkout-none",
+      "operation": "repository-holding-checkout",
+      "input": {
+        "setup": [],
+        "from": "/no-such-checkout-gate-fixture/repo/package"
+      },
+      "expected": {
+        "kind": "none"
+      }
+    },
+    {
+      "name": "rejected-checkout-marker-symlink-loop",
+      "operation": "repository-holding-checkout",
+      "input": {
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "repo"
+          },
+          {
+            "action": "symlink",
+            "path": "repo/.git",
+            "target": ".git-loop"
+          },
+          {
+            "action": "symlink",
+            "path": "repo/.git-loop",
+            "target": ".git"
+          }
+        ],
+        "from": "<root>/repo"
+      },
+      "expected": {
+        "name": "NativeGateError",
+        "message": "the path <root>/repo/.git could not be looked at, so what it is stays unknown: <runtime-error>"
+      }
+    },
+    {
+      "name": "accepted-repository-named-wins-over-environment",
+      "operation": "gate-repository-of",
+      "input": {
+        "setup": [],
+        "environment": {
+          "GIT_POLICY_GATE_REPOSITORY": "<root>/from/env"
+        },
+        "named": "<root>/given/repo",
+        "from": "<root>/unused"
+      },
+      "expected": "<root>/given/repo"
+    },
+    {
+      "name": "accepted-repository-environment-wins-over-tree",
+      "operation": "gate-repository-of",
+      "input": {
+        "setup": [],
+        "environment": {
+          "GIT_POLICY_GATE_REPOSITORY": "<root>/from/env"
+        },
+        "from": "/no-such-checkout-gate-fixture/repo"
+      },
+      "expected": "<root>/from/env"
+    },
+    {
+      "name": "accepted-repository-empty-named-suppresses-environment",
+      "operation": "gate-repository-of",
+      "input": {
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "repo/.git"
+          },
+          {
+            "action": "mkdir",
+            "path": "repo/package"
+          }
+        ],
+        "environment": {
+          "GIT_POLICY_GATE_REPOSITORY": "<root>/from/env"
+        },
+        "named": "",
+        "from": "<root>/repo/package"
+      },
+      "expected": "<root>/repo"
+    },
+    {
+      "name": "accepted-repository-empty-environment-falls-to-tree",
+      "operation": "gate-repository-of",
+      "input": {
+        "setup": [
+          {
+            "action": "mkdir",
+            "path": "repo/.git"
+          },
+          {
+            "action": "mkdir",
+            "path": "repo/package"
+          }
+        ],
+        "environment": {
+          "GIT_POLICY_GATE_REPOSITORY": ""
+        },
+        "from": "<root>/repo/package"
+      },
+      "expected": "<root>/repo"
+    },
+    {
+      "name": "rejected-repository-no-name-and-no-checkout",
+      "operation": "gate-repository-of",
+      "input": {
+        "setup": [],
+        "environment": {},
+        "from": "/no-such-checkout-gate-fixture/repo/package"
+      },
+      "expected": {
+        "name": "NativeGateError",
+        "message": "no folder above /no-such-checkout-gate-fixture/repo/package holds a .git folder, so the checkout a gate worktree belongs to is unknown; pass --repository <path> or set GIT_POLICY_GATE_REPOSITORY."
+      }
+    },
+    {
+      "name": "accepted-log-directory-named-wins-and-resolves",
+      "operation": "gate-log-directory-of",
+      "input": {
+        "setup": [],
+        "environment": {
+          "GIT_POLICY_GATE_LOG_DIRECTORY": "<root>/from/env"
+        },
+        "home": "<root>/home",
+        "named": "<root>/named/../logs"
+      },
+      "expected": "<root>/logs"
+    },
+    {
+      "name": "accepted-log-directory-environment-wins",
+      "operation": "gate-log-directory-of",
+      "input": {
+        "setup": [],
+        "environment": {
+          "GIT_POLICY_GATE_LOG_DIRECTORY": "<root>/from/env/"
+        },
+        "home": "<root>/home"
+      },
+      "expected": "<root>/from/env"
+    },
+    {
+      "name": "accepted-log-directory-empty-named-suppresses-environment",
+      "operation": "gate-log-directory-of",
+      "input": {
+        "setup": [],
+        "environment": {
+          "GIT_POLICY_GATE_LOG_DIRECTORY": "<root>/from/env"
+        },
+        "home": "<root>/home",
+        "named": ""
+      },
+      "expected": "<root>/home/temp/agent/gate"
+    },
+    {
+      "name": "accepted-log-directory-empty-environment-uses-default",
+      "operation": "gate-log-directory-of",
+      "input": {
+        "setup": [],
+        "environment": {
+          "GIT_POLICY_GATE_LOG_DIRECTORY": ""
+        },
+        "home": "<root>/home/"
+      },
+      "expected": "<root>/home/temp/agent/gate"
+    },
+    {
+      "name": "accepted-log-directory-default-from-home",
+      "operation": "gate-log-directory-of",
+      "input": {
+        "setup": [],
+        "environment": {},
+        "home": "<root>/home/../home"
+      },
+      "expected": "<root>/home/temp/agent/gate"
+    },
+    {
+      "name": "accepted-worktree-name-default",
+      "operation": "gate-worktree-name-of",
+      "input": {
+        "environment": {}
+      },
+      "expected": "gate-wrapper-next-alpha"
+    },
+    {
+      "name": "accepted-worktree-name-empty-uses-default",
+      "operation": "gate-worktree-name-of",
+      "input": {
+        "environment": {
+          "GIT_POLICY_GATE_WORKTREE": ""
+        }
+      },
+      "expected": "gate-wrapper-next-alpha"
+    },
+    {
+      "name": "accepted-worktree-name-custom",
+      "operation": "gate-worktree-name-of",
+      "input": {
+        "environment": {
+          "GIT_POLICY_GATE_WORKTREE": "my-worktree"
+        }
+      },
+      "expected": "my-worktree"
+    },
+    {
+      "name": "accepted-worktree-path-bare-name",
+      "operation": "gate-worktree-path",
+      "input": {
+        "setup": [],
+        "repository": "/repo",
+        "worktree": "gate-wrapper-next-alpha"
+      },
+      "expected": "/repo/.claude/worktrees/gate-wrapper-next-alpha"
+    },
+    {
+      "name": "accepted-worktree-path-absolute-outside-repository",
+      "operation": "gate-worktree-path",
+      "input": {
+        "setup": [],
+        "repository": "/repo",
+        "worktree": "/elsewhere/w"
+      },
+      "expected": "/elsewhere/w"
+    },
+    {
+      "name": "accepted-worktree-path-absolute-normalized",
+      "operation": "gate-worktree-path",
+      "input": {
+        "setup": [],
+        "repository": "/repo",
+        "worktree": "<root>/x/../elsewhere/w/"
+      },
+      "expected": "<root>/elsewhere/w"
+    },
+    {
+      "name": "accepted-worktree-path-bare-parent-segment",
+      "operation": "gate-worktree-path",
+      "input": {
+        "setup": [],
+        "repository": "/repo",
+        "worktree": "../w"
+      },
+      "expected": "/repo/.claude/w"
+    },
+    {
+      "name": "accepted-worktree-path-empty-name",
+      "operation": "gate-worktree-path",
+      "input": {
+        "setup": [],
+        "repository": "/repo",
+        "worktree": ""
+      },
+      "expected": "/repo/.claude/worktrees"
+    },
+    {
+      "name": "accepted-worktree-path-repository-normalized",
+      "operation": "gate-worktree-path",
+      "input": {
+        "setup": [],
+        "repository": "/repo/package/..",
+        "worktree": "w"
+      },
+      "expected": "/repo/.claude/worktrees/w"
+    },
+    {
+      "name": "accepted-worktree-path-double-slash-absolute",
+      "operation": "gate-worktree-path",
+      "input": {
+        "setup": [],
+        "repository": "/repo",
+        "worktree": "//elsewhere//w"
+      },
+      "expected": "/elsewhere/w"
+    },
+    {
+      "name": "accepted-log-path-named-after-unit",
+      "operation": "gate-log-path",
+      "input": {
+        "setup": [],
+        "logDirectory": "/l",
+        "unitName": "gpc-gate-a-20261110T180203-0500"
+      },
+      "expected": "/l/gpc-gate-a-20261110T180203-0500.log"
+    },
+    {
+      "name": "accepted-log-path-directory-resolved",
+      "operation": "gate-log-path",
+      "input": {
+        "setup": [],
+        "logDirectory": "/l/../m/",
+        "unitName": "u"
+      },
+      "expected": "/m/u.log"
+    },
+    {
+      "name": "accepted-log-path-unit-with-slash",
+      "operation": "gate-log-path",
+      "input": {
+        "setup": [],
+        "logDirectory": "/l",
+        "unitName": "nested/u"
+      },
+      "expected": "/l/nested/u.log"
+    },
+    {
+      "name": "accepted-log-path-empty-unit",
+      "operation": "gate-log-path",
+      "input": {
+        "setup": [],
+        "logDirectory": "/l",
+        "unitName": ""
+      },
+      "expected": "/l/.log"
+    },
+    {
+      "name": "accepted-default-log-directory-empty-home",
+      "operation": "default-gate-log-directory",
+      "input": {
+        "home": ""
+      },
+      "expected": "temp/agent/gate"
+    },
+    {
+      "name": "accepted-default-log-directory-root-home",
+      "operation": "default-gate-log-directory",
+      "input": {
+        "home": "/"
+      },
+      "expected": "/temp/agent/gate"
+    },
+    {
+      "name": "accepted-default-log-directory-normalized-home",
+      "operation": "default-gate-log-directory",
+      "input": {
+        "home": "/h/../x/"
+      },
+      "expected": "/x/temp/agent/gate"
+    },
+    {
+      "name": "accepted-default-log-directory-relative-home",
+      "operation": "default-gate-log-directory",
+      "input": {
+        "home": "home"
+      },
+      "expected": "home/temp/agent/gate"
+    },
+    {
+      "name": "accepted-default-log-directory-inner-dots",
+      "operation": "default-gate-log-directory",
+      "input": {
+        "home": "/h//a/./b"
+      },
+      "expected": "/h/a/b/temp/agent/gate"
+    }
+  ]
+}

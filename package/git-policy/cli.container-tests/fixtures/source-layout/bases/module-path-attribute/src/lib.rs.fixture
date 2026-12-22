@@ -1,0 +1,2 @@
+#[path = "the_module_a_move_keeps_tests.rs"]
+mod the_module_a_move_keeps;

@@ -1,0 +1,331 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        {
+          "from": "super::beta_extra",
+          "to": "crate::two::a"
+        },
+        {
+          "from": "super::gamma",
+          "to": "super::the_gamma"
+        },
+        {
+          "from": "super::delta",
+          "to": "super::a"
+        },
+        {
+          "from": "super::beta",
+          "to": "crate::two::beta"
+        }
+      ],
+      [],
+      [],
+      [
+        {
+          "from": "super::beta_extra",
+          "to": "crate::two::a"
+        },
+        {
+          "from": "super::delta",
+          "to": "super::a"
+        },
+        {
+          "from": "super::beta",
+          "to": "crate::two::beta"
+        }
+      ]
+    ]
+  },
+  "name": "super-rewrites",
+  "request": {
+    "inputs": [
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/alpha.rs",
+            "target": "one/alpha.rs",
+            "targetFolder": "one",
+            "targetModule": "alpha"
+          },
+          {
+            "crate": "cli",
+            "module": "beta",
+            "modulePath": "two",
+            "rule": "row",
+            "shelf": "two",
+            "source": "split/beta.rs",
+            "target": "two/beta.rs",
+            "targetFolder": "two",
+            "targetModule": "beta"
+          },
+          {
+            "crate": "cli",
+            "module": "gamma",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/gamma.rs",
+            "target": "one/the_gamma.rs",
+            "targetFolder": "one",
+            "targetModule": "the_gamma"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/mod.rs",
+            "target": "one/mod.rs",
+            "targetFolder": "one",
+            "targetModule": "a"
+          },
+          {
+            "crate": "cli",
+            "module": "delta",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/delta.rs",
+            "target": "one/delta.rs",
+            "targetFolder": "one",
+            "targetModule": "a"
+          },
+          {
+            "crate": "cli",
+            "module": "beta_extra",
+            "modulePath": "two",
+            "rule": "row",
+            "shelf": "two",
+            "source": "split/beta_extra.rs",
+            "target": "two/beta_extra.rs",
+            "targetFolder": "two",
+            "targetModule": "a"
+          }
+        ],
+        "source": "src/native/split/alpha.rs"
+      },
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/alpha.rs",
+            "target": "one/alpha.rs",
+            "targetFolder": "one",
+            "targetModule": "alpha"
+          },
+          {
+            "crate": "cli",
+            "module": "beta",
+            "modulePath": "two",
+            "rule": "row",
+            "shelf": "two",
+            "source": "split/beta.rs",
+            "target": "two/beta.rs",
+            "targetFolder": "two",
+            "targetModule": "beta"
+          },
+          {
+            "crate": "cli",
+            "module": "gamma",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/gamma.rs",
+            "target": "one/the_gamma.rs",
+            "targetFolder": "one",
+            "targetModule": "the_gamma"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/mod.rs",
+            "target": "one/mod.rs",
+            "targetFolder": "one",
+            "targetModule": "a"
+          },
+          {
+            "crate": "cli",
+            "module": "delta",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/delta.rs",
+            "target": "one/delta.rs",
+            "targetFolder": "one",
+            "targetModule": "a"
+          },
+          {
+            "crate": "cli",
+            "module": "beta_extra",
+            "modulePath": "two",
+            "rule": "row",
+            "shelf": "two",
+            "source": "split/beta_extra.rs",
+            "target": "two/beta_extra.rs",
+            "targetFolder": "two",
+            "targetModule": "a"
+          }
+        ],
+        "source": "src/native/other/alpha.rs"
+      },
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/alpha.rs",
+            "target": "one/alpha.rs",
+            "targetFolder": "one",
+            "targetModule": "alpha"
+          },
+          {
+            "crate": "cli",
+            "module": "beta",
+            "modulePath": "two",
+            "rule": "row",
+            "shelf": "two",
+            "source": "split/beta.rs",
+            "target": "two/beta.rs",
+            "targetFolder": "two",
+            "targetModule": "beta"
+          },
+          {
+            "crate": "cli",
+            "module": "gamma",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/gamma.rs",
+            "target": "one/the_gamma.rs",
+            "targetFolder": "one",
+            "targetModule": "the_gamma"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/mod.rs",
+            "target": "one/mod.rs",
+            "targetFolder": "one",
+            "targetModule": "a"
+          },
+          {
+            "crate": "cli",
+            "module": "delta",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/delta.rs",
+            "target": "one/delta.rs",
+            "targetFolder": "one",
+            "targetModule": "a"
+          },
+          {
+            "crate": "cli",
+            "module": "beta_extra",
+            "modulePath": "two",
+            "rule": "row",
+            "shelf": "two",
+            "source": "split/beta_extra.rs",
+            "target": "two/beta_extra.rs",
+            "targetFolder": "two",
+            "targetModule": "a"
+          }
+        ],
+        "source": "src/native/split/mod.rs"
+      },
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/alpha.rs",
+            "target": "one/alpha.rs",
+            "targetFolder": "one",
+            "targetModule": "alpha"
+          },
+          {
+            "crate": "cli",
+            "module": "beta",
+            "modulePath": "two",
+            "rule": "row",
+            "shelf": "two",
+            "source": "split/beta.rs",
+            "target": "two/beta.rs",
+            "targetFolder": "two",
+            "targetModule": "beta"
+          },
+          {
+            "crate": "cli",
+            "module": "gamma",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/gamma.rs",
+            "target": "one/the_gamma.rs",
+            "targetFolder": "one",
+            "targetModule": "the_gamma"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/mod.rs",
+            "target": "one/mod.rs",
+            "targetFolder": "one",
+            "targetModule": "a"
+          },
+          {
+            "crate": "cli",
+            "module": "delta",
+            "modulePath": "one",
+            "rule": "row",
+            "shelf": "one",
+            "source": "split/delta.rs",
+            "target": "one/delta.rs",
+            "targetFolder": "one",
+            "targetModule": "a"
+          },
+          {
+            "crate": "cli",
+            "module": "beta_extra",
+            "modulePath": "two",
+            "rule": "row",
+            "shelf": "two",
+            "source": "split/beta_extra.rs",
+            "target": "two/beta_extra.rs",
+            "targetFolder": "two",
+            "targetModule": "a"
+          }
+        ],
+        "source": "src/native/split/gamma.rs"
+      }
+    ],
+    "operation": "super-rewrites"
+  }
+}

@@ -1,0 +1,2 @@
+#[path = "split_file.rs"]
+pub mod split_decl;

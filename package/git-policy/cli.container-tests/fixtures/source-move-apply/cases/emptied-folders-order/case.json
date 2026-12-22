@@ -1,0 +1,35 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": [
+      "src/native/lock/a",
+      "src/native/lock/uses",
+      "src/native/lock",
+      "src/other"
+    ]
+  },
+  "input": {
+    "moved": [
+      {
+        "from": "src/native/lock/a/deep.rs",
+        "to": "src/x/a.rs"
+      },
+      {
+        "from": "src/native/lock/top.rs",
+        "to": "src/y/top.rs"
+      },
+      {
+        "from": "src/native/lock/a/deep.rs",
+        "to": "src/z/deep.rs"
+      },
+      {
+        "from": "src/other/b.rs",
+        "to": "src/w/b.rs"
+      }
+    ],
+    "sourceFolder": "native/lock"
+  },
+  "name": "emptied-folders-order",
+  "operation": "emptiedFolders"
+}

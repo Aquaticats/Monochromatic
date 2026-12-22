@@ -1,0 +1,15 @@
+{
+  "request": {
+    "operation": "sourceFolder",
+    "childRequest": {
+      "paths": [
+        "src/native/lib.rs",
+        "src/native/main.rs"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": "native"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "name": "write-target-ancestor-refused",
+  "topic": "links",
+  "request": {
+    "operation": "link.writeUsesLinks",
+    "dryRun": false,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "report": {
+        "allowList": "layout-allow-list/folder-rule.txt",
+        "dryRun": false,
+        "entriesRead": 1,
+        "answered": [
+          {
+            "kind": "refused",
+            "line": 1,
+            "text": "missing-link src/native/team/one -> src/native/team",
+            "decidedBy": 1,
+            "reason": "src/native/team is an ancestor of src/native/team/one, so the link would point up its own tree"
+          }
+        ],
+        "summaryLinks": 0,
+        "groupFolders": 0,
+        "exitCode": 0
+      },
+      "lines": [
+        "native-write-uses-links: write run of layout-allow-list/folder-rule.txt",
+        "line 1: REFUSED missing-link src/native/team/one -> src/native/team, decided by line 1: src/native/team is an ancestor of src/native/team/one, so the link would point up its own tree",
+        "totals: entries read: 1, this tool's: 1, writes: 0, refusals: 1, faults: 0"
+      ],
+      "after": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "missing-link src/native/team/one -> src/native/team\n"
+        },
+        "src/native/team/one/one.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        }
+      }
+    }
+  }
+}

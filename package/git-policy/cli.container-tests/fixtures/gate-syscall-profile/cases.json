@@ -1,0 +1,1342 @@
+{
+  "about": "Reference corpus for the gate syscall profile derivation, the profile rule readers and the container profile writer.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "nodeVersion": "v26.15.1",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-syscall-profile.ts",
+    "package/git-policy/cli/bin/native-gate-syscall-profile-the-profile-rules.ts",
+    "package/git-policy/cli/bin/native-gate-syscall-profile.unit.test.ts"
+  ],
+  "normalizedFields": [
+    "A JSON parse error message is recorded as <json-error>; the Rust reader records its own parser message.",
+    "The disposable fixture root in paths, arguments, lines, messages and mentions is recorded as <root>.",
+    "A filesystem error message from readFile, copyFile or writeFile is not frozen; only the error name Error and the normalized paths its message mentions are recorded.",
+    "The temporary capture probe is not committed."
+  ],
+  "cases": [
+    {
+      "name": "parsed-json-accepted-object",
+      "operation": "parsed-json",
+      "input": {
+        "text": "{\"syscalls\":[]}"
+      },
+      "expected": {
+        "kind": "read",
+        "text": "{\n\t\"syscalls\": []\n}\n"
+      }
+    },
+    {
+      "name": "parsed-json-accepted-array",
+      "operation": "parsed-json",
+      "input": {
+        "text": "[1,2]"
+      },
+      "expected": {
+        "kind": "read",
+        "text": "[\n\t1,\n\t2\n]\n"
+      }
+    },
+    {
+      "name": "parsed-json-accepted-string",
+      "operation": "parsed-json",
+      "input": {
+        "text": "\"value\""
+      },
+      "expected": {
+        "kind": "read",
+        "text": "\"value\"\n"
+      }
+    },
+    {
+      "name": "parsed-json-accepted-null",
+      "operation": "parsed-json",
+      "input": {
+        "text": "null"
+      },
+      "expected": {
+        "kind": "read",
+        "text": "null\n"
+      }
+    },
+    {
+      "name": "parsed-json-accepted-number",
+      "operation": "parsed-json",
+      "input": {
+        "text": "38.0"
+      },
+      "expected": {
+        "kind": "read",
+        "text": "38\n"
+      }
+    },
+    {
+      "name": "parsed-json-accepted-exponent",
+      "operation": "parsed-json",
+      "input": {
+        "text": "1e2"
+      },
+      "expected": {
+        "kind": "read",
+        "text": "100\n"
+      }
+    },
+    {
+      "name": "parsed-json-rejected-invalid-text",
+      "operation": "parsed-json",
+      "input": {
+        "text": "defaultAction: allow\n"
+      },
+      "expected": {
+        "kind": "unread",
+        "said": "<json-error>"
+      }
+    },
+    {
+      "name": "parsed-json-rejected-trailing-text",
+      "operation": "parsed-json",
+      "input": {
+        "text": "{\"a\":1} x"
+      },
+      "expected": {
+        "kind": "unread",
+        "said": "<json-error>"
+      }
+    },
+    {
+      "name": "parsed-json-rejected-empty-text",
+      "operation": "parsed-json",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "kind": "unread",
+        "said": "<json-error>"
+      }
+    },
+    {
+      "name": "is-reported-security-accepted-both-fields",
+      "operation": "is-reported-security",
+      "input": {
+        "value": {
+          "seccompEnabled": true,
+          "seccompProfilePath": "/usr/share/containers/seccomp.json"
+        }
+      },
+      "expected": {
+        "result": true
+      }
+    },
+    {
+      "name": "is-reported-security-accepted-empty-object",
+      "operation": "is-reported-security",
+      "input": {
+        "value": {}
+      },
+      "expected": {
+        "result": true
+      }
+    },
+    {
+      "name": "is-reported-security-accepted-disabled",
+      "operation": "is-reported-security",
+      "input": {
+        "value": {
+          "seccompEnabled": false,
+          "seccompProfilePath": ""
+        }
+      },
+      "expected": {
+        "result": true
+      }
+    },
+    {
+      "name": "is-reported-security-accepted-array-record",
+      "operation": "is-reported-security",
+      "input": {
+        "value": []
+      },
+      "expected": {
+        "result": true
+      }
+    },
+    {
+      "name": "is-reported-security-rejected-null",
+      "operation": "is-reported-security",
+      "input": {
+        "value": null
+      },
+      "expected": {
+        "result": false
+      }
+    },
+    {
+      "name": "is-reported-security-rejected-string",
+      "operation": "is-reported-security",
+      "input": {
+        "value": "text"
+      },
+      "expected": {
+        "result": false
+      }
+    },
+    {
+      "name": "is-reported-security-rejected-enabled-not-bool",
+      "operation": "is-reported-security",
+      "input": {
+        "value": {
+          "seccompEnabled": "yes"
+        }
+      },
+      "expected": {
+        "result": false
+      }
+    },
+    {
+      "name": "is-reported-security-rejected-path-not-string",
+      "operation": "is-reported-security",
+      "input": {
+        "value": {
+          "seccompProfilePath": 1
+        }
+      },
+      "expected": {
+        "result": false
+      }
+    },
+    {
+      "name": "parsed-profile-accepted-host-profile",
+      "operation": "parsed-profile",
+      "input": {
+        "profileFile": "profiles/host-seccomp.json",
+        "profilePath": "/usr/share/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n"
+      }
+    },
+    {
+      "name": "parsed-profile-accepted-absent-syscalls",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "{\"defaultAction\":\"SCMP_ACT_ERRNO\"}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\"\n}\n"
+      }
+    },
+    {
+      "name": "parsed-profile-accepted-array-record",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "[]",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "[]\n"
+      }
+    },
+    {
+      "name": "parsed-profile-accepted-rule-shape-array",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "{\"syscalls\":[[]]}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "parsed-profile-accepted-empty-syscalls",
+      "operation": "parsed-profile",
+      "input": {
+        "profileFile": "profiles/empty-syscalls.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"syscalls\": []\n}\n"
+      }
+    },
+    {
+      "name": "parsed-profile-rejected-not-json",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "defaultAction: allow\n",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not JSON this gate can read: <json-error>"
+      }
+    },
+    {
+      "name": "parsed-profile-rejected-null",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "null",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "parsed-profile-rejected-string",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "\"text\"",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "parsed-profile-rejected-syscalls-not-list",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "{\"syscalls\":{}}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "parsed-profile-rejected-rule-not-record",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "{\"syscalls\":[null]}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "parsed-profile-rejected-action-not-string",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "{\"syscalls\":[{\"action\":1}]}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "parsed-profile-rejected-names-not-list",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "{\"syscalls\":[{\"names\":\"mount\"}]}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "parsed-profile-rejected-names-not-strings",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "{\"syscalls\":[{\"names\":[\"mount\",1]}]}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "parsed-profile-rejected-names-null",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "{\"syscalls\":[{\"names\":null}]}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "parsed-profile-rejected-includes-not-record",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "{\"syscalls\":[{\"includes\":null}]}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "parsed-profile-rejected-excludes-not-record",
+      "operation": "parsed-profile",
+      "input": {
+        "profileText": "{\"syscalls\":[{\"excludes\":\"caps\"}]}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "mount-family-rule-accepted-host-profile",
+      "operation": "mount-family-rule",
+      "input": {
+        "profileFile": "profiles/host-seccomp.json",
+        "profilePath": "/usr/share/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "{\n\t\"names\": [\n\t\t\"mknodat\",\n\t\t\"mount\",\n\t\t\"mount_setattr\",\n\t\t\"move_mount\",\n\t\t\"mprotect\"\n\t],\n\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\"args\": [],\n\t\"includes\": {},\n\t\"excludes\": {}\n}\n"
+      }
+    },
+    {
+      "name": "mount-family-rule-accepted-second-unconditional",
+      "operation": "mount-family-rule",
+      "input": {
+        "profileFile": "profiles/second-unconditional.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "{\n\t\"names\": [\n\t\t\"clone\",\n\t\t\"mount\",\n\t\t\"openat\"\n\t],\n\t\"action\": \"SCMP_ACT_ALLOW\"\n}\n"
+      }
+    },
+    {
+      "name": "mount-family-rule-rejected-narrowed-mount",
+      "operation": "mount-family-rule",
+      "input": {
+        "profileFile": "profiles/narrowed-mount.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json holds no unconditional SCMP_ACT_ALLOW rule that names mount, so this gate cannot tell where to allow listmount and statmount; give the host's podman a containers-common profile, or teach bin/native-gate-syscall-profile.ts where the mount family's rule is."
+      }
+    },
+    {
+      "name": "mount-family-rule-rejected-excluded-mount",
+      "operation": "mount-family-rule",
+      "input": {
+        "profileFile": "profiles/excludes-mount.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json holds no unconditional SCMP_ACT_ALLOW rule that names mount, so this gate cannot tell where to allow listmount and statmount; give the host's podman a containers-common profile, or teach bin/native-gate-syscall-profile.ts where the mount family's rule is."
+      }
+    },
+    {
+      "name": "mount-family-rule-rejected-action-not-allow",
+      "operation": "mount-family-rule",
+      "input": {
+        "profileFile": "profiles/action-not-allow.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json holds no unconditional SCMP_ACT_ALLOW rule that names mount, so this gate cannot tell where to allow listmount and statmount; give the host's podman a containers-common profile, or teach bin/native-gate-syscall-profile.ts where the mount family's rule is."
+      }
+    },
+    {
+      "name": "mount-family-rule-rejected-empty-syscalls",
+      "operation": "mount-family-rule",
+      "input": {
+        "profileFile": "profiles/empty-syscalls.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json holds no unconditional SCMP_ACT_ALLOW rule that names mount, so this gate cannot tell where to allow listmount and statmount; give the host's podman a containers-common profile, or teach bin/native-gate-syscall-profile.ts where the mount family's rule is."
+      }
+    },
+    {
+      "name": "mount-family-rule-rejected-absent-syscalls",
+      "operation": "mount-family-rule",
+      "input": {
+        "profileFile": "profiles/no-syscalls.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json holds no unconditional SCMP_ACT_ALLOW rule that names mount, so this gate cannot tell where to allow listmount and statmount; give the host's podman a containers-common profile, or teach bin/native-gate-syscall-profile.ts where the mount family's rule is."
+      }
+    },
+    {
+      "name": "added-to-rule-accepted-host-names",
+      "operation": "added-to-rule",
+      "input": {
+        "profileFile": "profiles/host-seccomp.json",
+        "profilePath": "/usr/share/containers/seccomp.json",
+        "names": [
+          "listmount",
+          "mknodat",
+          "mount",
+          "mount_setattr",
+          "move_mount",
+          "mprotect",
+          "statmount"
+        ]
+      },
+      "expected": {
+        "text": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n"
+      }
+    },
+    {
+      "name": "added-to-rule-accepted-second-rule-names",
+      "operation": "added-to-rule",
+      "input": {
+        "profileFile": "profiles/second-unconditional.json",
+        "profilePath": "/host/containers/seccomp.json",
+        "names": [
+          "clone",
+          "listmount",
+          "mount",
+          "openat",
+          "statmount"
+        ]
+      },
+      "expected": {
+        "text": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_SYS_ADMIN\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"clone\",\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"openat\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\"\n\t\t}\n\t]\n}\n"
+      }
+    },
+    {
+      "name": "added-to-rule-rejected-no-mount-rule",
+      "operation": "added-to-rule",
+      "input": {
+        "profileFile": "profiles/empty-syscalls.json",
+        "profilePath": "/host/containers/seccomp.json",
+        "names": [
+          "listmount",
+          "mount",
+          "statmount"
+        ]
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json holds no unconditional SCMP_ACT_ALLOW rule that names mount, so this gate cannot tell where to allow listmount and statmount; give the host's podman a containers-common profile, or teach bin/native-gate-syscall-profile.ts where the mount family's rule is."
+      }
+    },
+    {
+      "name": "in-alphabetical-order-accepted-sample",
+      "operation": "in-alphabetical-order",
+      "input": {
+        "names": [
+          "mount",
+          "mount_setattr",
+          "move_mount",
+          "mprotect"
+        ],
+        "name": "listmount"
+      },
+      "expected": {
+        "names": [
+          "listmount",
+          "mount",
+          "mount_setattr",
+          "move_mount",
+          "mprotect"
+        ]
+      }
+    },
+    {
+      "name": "in-alphabetical-order-accepted-ascii-collation",
+      "operation": "in-alphabetical-order",
+      "input": {
+        "names": [
+          "clock_gettime",
+          "io_uring_enter",
+          "a_b",
+          "a1",
+          "a-b",
+          "A",
+          "ab"
+        ],
+        "name": "a_0"
+      },
+      "expected": {
+        "names": [
+          "A",
+          "a_0",
+          "a_b",
+          "a-b",
+          "a1",
+          "ab",
+          "clock_gettime",
+          "io_uring_enter"
+        ]
+      }
+    },
+    {
+      "name": "in-alphabetical-order-accepted-duplicates",
+      "operation": "in-alphabetical-order",
+      "input": {
+        "names": [
+          "mount",
+          "mount"
+        ],
+        "name": "mount"
+      },
+      "expected": {
+        "names": [
+          "mount",
+          "mount",
+          "mount"
+        ]
+      }
+    },
+    {
+      "name": "in-alphabetical-order-accepted-empty",
+      "operation": "in-alphabetical-order",
+      "input": {
+        "names": [],
+        "name": "statmount"
+      },
+      "expected": {
+        "names": [
+          "statmount"
+        ]
+      }
+    },
+    {
+      "name": "in-alphabetical-order-accepted-existing",
+      "operation": "in-alphabetical-order",
+      "input": {
+        "names": [
+          "statmount"
+        ],
+        "name": "statmount"
+      },
+      "expected": {
+        "names": [
+          "statmount",
+          "statmount"
+        ]
+      }
+    },
+    {
+      "name": "in-alphabetical-order-accepted-case",
+      "operation": "in-alphabetical-order",
+      "input": {
+        "names": [
+          "Z",
+          "A",
+          "a",
+          "b"
+        ],
+        "name": "B"
+      },
+      "expected": {
+        "names": [
+          "a",
+          "A",
+          "b",
+          "B",
+          "Z"
+        ]
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-accepted-adds-both-host-profile",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileFile": "profiles/host-seccomp.json",
+        "profilePath": "/usr/share/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+        "added": [
+          "listmount",
+          "statmount"
+        ]
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-accepted-already-allows",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileFile": "profiles/already-allows.json",
+        "profilePath": "/usr/share/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"listmount\",\n\t\t\t\t\t\"mount\",\n\t\t\t\t\t\"statmount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+        "added": []
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-accepted-adds-one",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileFile": "profiles/one-call-allowed.json",
+        "profilePath": "/usr/share/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+        "added": [
+          "statmount"
+        ]
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-accepted-sorts-host-names",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileFile": "profiles/unsorted-names.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {},\n\t\t\t\"comment\": \"quoted \\\"x\\\"\\nline\\tend\\u0001\"\n\t\t}\n\t],\n\t\"meta\": {\n\t\t\"note\": \"top-level unknown field\"\n\t}\n}\n",
+        "added": [
+          "listmount",
+          "statmount"
+        ]
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-accepted-normalizes-numbers",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileFile": "profiles/number-formatting.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "{\n\t\"defaultAction\": \"SCMP_ACT_ALLOW\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\"\n\t\t}\n\t]\n}\n",
+        "added": [
+          "listmount",
+          "statmount"
+        ]
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-accepted-empty-includes-excludes",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileText": "{\"syscalls\":[{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"includes\":{},\"excludes\":{}}]}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "{\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+        "added": [
+          "listmount",
+          "statmount"
+        ]
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-accepted-array-includes-excludes",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileText": "{\"syscalls\":[{\"names\":[\"mount\"],\"action\":\"SCMP_ACT_ALLOW\",\"includes\":[],\"excludes\":[]}]}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "text": "{\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"includes\": [],\n\t\t\t\"excludes\": []\n\t\t}\n\t]\n}\n",
+        "added": [
+          "listmount",
+          "statmount"
+        ]
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-rejected-narrowed-mount",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileFile": "profiles/narrowed-mount.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json holds no unconditional SCMP_ACT_ALLOW rule that names mount, so this gate cannot tell where to allow listmount and statmount; give the host's podman a containers-common profile, or teach bin/native-gate-syscall-profile.ts where the mount family's rule is."
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-rejected-excluded-mount",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileFile": "profiles/excludes-mount.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json holds no unconditional SCMP_ACT_ALLOW rule that names mount, so this gate cannot tell where to allow listmount and statmount; give the host's podman a containers-common profile, or teach bin/native-gate-syscall-profile.ts where the mount family's rule is."
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-rejected-not-profile-text",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileText": "defaultAction: allow\n",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not JSON this gate can read: <json-error>"
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-rejected-null-profile",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileText": "null",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-rejected-no-mount-rule",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileFile": "profiles/no-syscalls.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json holds no unconditional SCMP_ACT_ALLOW rule that names mount, so this gate cannot tell where to allow listmount and statmount; give the host's podman a containers-common profile, or teach bin/native-gate-syscall-profile.ts where the mount family's rule is."
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-rejected-empty-syscalls",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileFile": "profiles/empty-syscalls.json",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json holds no unconditional SCMP_ACT_ALLOW rule that names mount, so this gate cannot tell where to allow listmount and statmount; give the host's podman a containers-common profile, or teach bin/native-gate-syscall-profile.ts where the mount family's rule is."
+      }
+    },
+    {
+      "name": "derived-seccomp-profile-rejected-syscalls-not-list",
+      "operation": "derived-seccomp-profile",
+      "input": {
+        "profileText": "{\"syscalls\":{}}",
+        "profilePath": "/host/containers/seccomp.json"
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile /host/containers/seccomp.json is not a seccomp profile this gate can read"
+      }
+    },
+    {
+      "name": "constants-match",
+      "operation": "constants",
+      "input": {},
+      "expected": {
+        "theCallsTheMountSweepAsks": [
+          "listmount",
+          "statmount"
+        ],
+        "statmountAllowedVariable": "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS",
+        "theCallsAsOneLineNamesThem": "listmount and statmount",
+        "podmanQueryDeadlineMilliseconds": 60000,
+        "thisFile": "bin/native-gate-syscall-profile.ts"
+      }
+    },
+    {
+      "name": "syscall-profile-accepted-seccomp-disabled",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "{\"seccompEnabled\":false,\"seccompProfilePath\":\"\"}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": null,
+        "evidenceExists": true
+      },
+      "expected": {
+        "arguments": [
+          "--env",
+          "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"
+        ],
+        "lines": [
+          "This host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount."
+        ],
+        "evidenceFiles": {},
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-accepted-seccomp-enabled-adds",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "{\"seccompEnabled\":true,\"seccompProfilePath\":\"<root>/host/containers/seccomp.json\"}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": "profiles/host-seccomp.json",
+        "hostProfilePath": "host/containers/seccomp.json",
+        "evidenceExists": true
+      },
+      "expected": {
+        "arguments": [
+          "--security-opt",
+          "seccomp=<root>/evidence/gate-container-seccomp.json",
+          "--env",
+          "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"
+        ],
+        "lines": [
+          "The gate's containers allow listmount and statmount through <root>/evidence/gate-container-seccomp.json, which is the host's seccomp profile <root>/host/containers/seccomp.json with listmount and statmount added to the rule that names mount."
+        ],
+        "evidenceFiles": {
+          "gate-container-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+          "host-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n"
+        },
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-accepted-seccomp-enabled-already-allows",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "{\"seccompEnabled\":true,\"seccompProfilePath\":\"<root>/host/containers/seccomp.json\"}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": "profiles/already-allows.json",
+        "hostProfilePath": "host/containers/seccomp.json",
+        "evidenceExists": true
+      },
+      "expected": {
+        "arguments": [
+          "--security-opt",
+          "seccomp=<root>/host/containers/seccomp.json",
+          "--env",
+          "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"
+        ],
+        "lines": [
+          "The host's seccomp profile <root>/host/containers/seccomp.json already allows listmount and statmount, so the gate's containers are given it as it is."
+        ],
+        "evidenceFiles": {
+          "host-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"listmount\",\n\t\t\t\t\t\"mount\",\n\t\t\t\t\t\"statmount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n"
+        },
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-accepted-seccomp-enabled-adds-one",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "{\"seccompEnabled\":true,\"seccompProfilePath\":\"<root>/host/containers/seccomp.json\"}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": "profiles/one-call-allowed.json",
+        "hostProfilePath": "host/containers/seccomp.json",
+        "evidenceExists": true
+      },
+      "expected": {
+        "arguments": [
+          "--security-opt",
+          "seccomp=<root>/evidence/gate-container-seccomp.json",
+          "--env",
+          "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"
+        ],
+        "lines": [
+          "The gate's containers allow listmount and statmount through <root>/evidence/gate-container-seccomp.json, which is the host's seccomp profile <root>/host/containers/seccomp.json with statmount added to the rule that names mount."
+        ],
+        "evidenceFiles": {
+          "gate-container-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+          "host-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"listmount\",\n\t\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n"
+        },
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-accepted-whitespace-output",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": " \n\t{\"seccompEnabled\":false,\"seccompProfilePath\":\"\"} \n\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": null,
+        "evidenceExists": true
+      },
+      "expected": {
+        "arguments": [
+          "--env",
+          "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"
+        ],
+        "lines": [
+          "This host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount."
+        ],
+        "evidenceFiles": {},
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-rejected-seccomp-enabled-no-profile-path",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "{\"seccompEnabled\":true}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": null,
+        "evidenceExists": true
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "podman reports that it applies a seccomp filter and names no profile file, so this gate cannot derive one that allows listmount and statmount; state the profile in the host's containers.conf, or teach bin/native-gate-syscall-profile.ts where podman keeps it.",
+        "evidenceFiles": {},
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-rejected-seccomp-enabled-empty-profile-path",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "{\"seccompEnabled\":true,\"seccompProfilePath\":\"\"}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": null,
+        "evidenceExists": true
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "podman reports that it applies a seccomp filter and names no profile file, so this gate cannot derive one that allows listmount and statmount; state the profile in the host's containers.conf, or teach bin/native-gate-syscall-profile.ts where podman keeps it.",
+        "evidenceFiles": {},
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-rejected-podman-report-not-json",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "not json\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": null,
+        "evidenceExists": true
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "podman reported its security settings in a form this gate cannot read: not json (<json-error>)",
+        "evidenceFiles": {},
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-rejected-podman-report-wrong-shape",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "{\"seccompEnabled\":\"yes\"}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": null,
+        "evidenceExists": true
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "podman reported its security settings in a form this gate cannot read: {\"seccompEnabled\":\"yes\"}",
+        "evidenceFiles": {},
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-rejected-podman-report-null",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "null\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": null,
+        "evidenceExists": true
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "podman reported its security settings in a form this gate cannot read: null",
+        "evidenceFiles": {},
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-rejected-podman-command-failed",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "",
+          "stderr": "cannot connect to podman\n",
+          "status": 1
+        },
+        "profileFile": null,
+        "evidenceExists": true
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "podman info failed (status 1, signal none). cannot connect to podman\n",
+        "evidenceFiles": {},
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-rejected-podman-command-missing",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podmanMissing": true,
+        "profileFile": null,
+        "evidenceExists": true
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "podman info could not start or its output could not be read.",
+        "evidenceFiles": {}
+      }
+    },
+    {
+      "name": "syscall-profile-rejected-host-profile-missing",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "{\"seccompEnabled\":true,\"seccompProfilePath\":\"<root>/host/containers/seccomp.json\"}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": null,
+        "hostProfilePath": "host/containers/seccomp.json",
+        "evidenceExists": true
+      },
+      "expected": {
+        "errorName": "Error",
+        "messageMentions": [
+          "<root>/host/containers/seccomp.json"
+        ],
+        "evidenceFiles": {},
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-rejected-host-profile-not-json",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "{\"seccompEnabled\":true,\"seccompProfilePath\":\"<root>/host/containers/seccomp.json\"}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileText": "defaultAction: allow\n",
+        "hostProfilePath": "host/containers/seccomp.json",
+        "evidenceExists": true
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile <root>/host/containers/seccomp.json is not JSON this gate can read: <json-error>",
+        "evidenceFiles": {},
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-rejected-host-profile-narrowed",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "{\"seccompEnabled\":true,\"seccompProfilePath\":\"<root>/host/containers/seccomp.json\"}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": "profiles/narrowed-mount.json",
+        "hostProfilePath": "host/containers/seccomp.json",
+        "evidenceExists": true
+      },
+      "expected": {
+        "errorName": "NativeVerificationError",
+        "message": "The seccomp profile <root>/host/containers/seccomp.json holds no unconditional SCMP_ACT_ALLOW rule that names mount, so this gate cannot tell where to allow listmount and statmount; give the host's podman a containers-common profile, or teach bin/native-gate-syscall-profile.ts where the mount family's rule is.",
+        "evidenceFiles": {},
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-rejected-evidence-directory-missing",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "{\"seccompEnabled\":true,\"seccompProfilePath\":\"<root>/host/containers/seccomp.json\"}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": "profiles/host-seccomp.json",
+        "hostProfilePath": "host/containers/seccomp.json",
+        "evidenceExists": false
+      },
+      "expected": {
+        "errorName": "Error",
+        "messageMentions": [
+          "<root>/host/containers/seccomp.json",
+          "<root>/evidence",
+          "<root>/evidence/host-seccomp.json"
+        ],
+        "evidenceFiles": {},
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    },
+    {
+      "name": "syscall-profile-rejected-gate-profile-write-fails",
+      "operation": "syscall-profile-for-containers",
+      "input": {
+        "podman": {
+          "stdout": "{\"seccompEnabled\":true,\"seccompProfilePath\":\"<root>/host/containers/seccomp.json\"}\n",
+          "stderr": "",
+          "status": 0
+        },
+        "profileFile": "profiles/host-seccomp.json",
+        "hostProfilePath": "host/containers/seccomp.json",
+        "evidenceExists": true,
+        "precreatedDirectories": [
+          "evidence/gate-container-seccomp.json"
+        ]
+      },
+      "expected": {
+        "errorName": "Error",
+        "messageMentions": [
+          "<root>/evidence",
+          "<root>/evidence/gate-container-seccomp.json"
+        ],
+        "evidenceFiles": {
+          "host-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n"
+        },
+        "podmanInvocation": {
+          "args": [
+            "info",
+            "--format",
+            "{{json .Host.Security}}"
+          ],
+          "marker": "marker"
+        }
+      }
+    }
+  ]
+}

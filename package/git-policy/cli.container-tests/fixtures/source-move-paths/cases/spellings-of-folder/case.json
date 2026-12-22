@@ -1,0 +1,114 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        [
+          "a run's 'lock'",
+          1
+        ]
+      ],
+      [
+        [
+          "crate::invocation::",
+          1
+        ]
+      ],
+      [],
+      [],
+      [
+        [
+          "a run's 'lock'",
+          1
+        ]
+      ],
+      [
+        [
+          "a run's 'lock'",
+          1
+        ]
+      ],
+      [],
+      [
+        [
+          "crate::parent::shared_name::",
+          1
+        ]
+      ]
+    ]
+  },
+  "name": "spellings-of-folder",
+  "request": {
+    "inputs": [
+      {
+        "childFolders": [],
+        "crateChains": [
+          "lock"
+        ],
+        "name": "lock",
+        "sourceRoot": "native",
+        "text": "join(root, 'src', 'native', 'lock')"
+      },
+      {
+        "childFolders": [
+          "child"
+        ],
+        "crateChains": [
+          "invocation"
+        ],
+        "name": "invocation",
+        "sourceRoot": "",
+        "text": "use crate::invocation::a::X;\nuse crate::invocation::child::Y;"
+      },
+      {
+        "childFolders": [],
+        "crateChains": [
+          "lock"
+        ],
+        "name": "lock",
+        "sourceRoot": "",
+        "text": "src/lock/a.rs src/another/lock/b.rs ~/.config/config/"
+      },
+      {
+        "childFolders": [],
+        "crateChains": [
+          "push"
+        ],
+        "name": "push",
+        "sourceRoot": "",
+        "text": "&[\"push\", \"--quiet\", \"origin\", \"main\"]"
+      },
+      {
+        "childFolders": [],
+        "crateChains": [],
+        "name": "lock",
+        "sourceRoot": "",
+        "text": "const A = ['src', 'lock', 'nested', 'first_module.rs'];"
+      },
+      {
+        "childFolders": [],
+        "crateChains": [],
+        "name": "lock",
+        "sourceRoot": "",
+        "text": "const A = ['lock', 'nested', 'first_module.rs'];"
+      },
+      {
+        "childFolders": [],
+        "crateChains": [],
+        "name": "lock",
+        "sourceRoot": "",
+        "text": "foo 'lock' bar; const B = ['src', '--flag', 'lock'];"
+      },
+      {
+        "childFolders": [],
+        "crateChains": [
+          "parent::shared_name"
+        ],
+        "name": "shared_name",
+        "sourceRoot": "",
+        "text": "use crate::parent::shared_name::x;"
+      }
+    ],
+    "operation": "spellings-of-folder"
+  }
+}

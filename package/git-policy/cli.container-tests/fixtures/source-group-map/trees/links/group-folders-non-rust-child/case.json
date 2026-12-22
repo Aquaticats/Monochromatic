@@ -1,0 +1,12 @@
+{
+  "name": "group-folders-non-rust-child",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.groupFoldersOf"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": []
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "name": "write-dry-run-mixed",
+  "topic": "links",
+  "request": {
+    "operation": "link.writeUsesLinks",
+    "dryRun": true,
+    "allowList": null
+  },
+  "links": [
+    {
+      "at": "src/native/iota/uses/kappa",
+      "to": "../../lambda"
+    }
+  ],
+  "expected": {
+    "ok": true,
+    "value": {
+      "report": {
+        "allowList": "layout-allow-list/folder-rule.txt",
+        "dryRun": true,
+        "entriesRead": 8,
+        "answered": [
+          {
+            "kind": "refused",
+            "line": 4,
+            "text": "missing-link src/native/alpha -> src/native/beta",
+            "decidedBy": 2,
+            "reason": "the list holds uses src/native/alpha -> src/native/beta, a use inside a loop it tolerates"
+          },
+          {
+            "kind": "write",
+            "line": 5,
+            "text": "missing-link src/native/gamma -> src/native/delta",
+            "entryPath": "src/native/gamma/uses/delta",
+            "linkTarget": "../../delta"
+          },
+          {
+            "kind": "refused",
+            "line": 6,
+            "text": "missing-link src/native/team/one -> src/native/team",
+            "decidedBy": 6,
+            "reason": "src/native/team is an ancestor of src/native/team/one, so the link would point up its own tree"
+          },
+          {
+            "kind": "fault",
+            "line": 7,
+            "text": "missing-link src/native/iota -> src/native/kappa",
+            "reason": "src/native/iota/uses/kappa already stands as a link to ../../lambda"
+          },
+          {
+            "kind": "refused",
+            "line": 8,
+            "text": "missing-link src/native/lambda -> src/native/lambda",
+            "decidedBy": 8,
+            "reason": "src/native/lambda is the folder itself, so a link would point at the folder it sits in"
+          },
+          {
+            "kind": "write",
+            "line": 9,
+            "text": "summary-missing src/native/household src/native/neighbour",
+            "entryPath": "src/native/household/uses/neighbour",
+            "linkTarget": "../../neighbour"
+          }
+        ],
+        "summaryLinks": 1,
+        "groupFolders": 1,
+        "exitCode": 0
+      },
+      "lines": [
+        "native-write-uses-links: dry run of layout-allow-list/folder-rule.txt",
+        "line 4: REFUSED missing-link src/native/alpha -> src/native/beta, decided by line 2: the list holds uses src/native/alpha -> src/native/beta, a use inside a loop it tolerates",
+        "line 5: would write src/native/gamma/uses/delta -> ../../delta, and delete the line",
+        "line 6: REFUSED missing-link src/native/team/one -> src/native/team, decided by line 6: src/native/team is an ancestor of src/native/team/one, so the link would point up its own tree",
+        "line 7: FAULT missing-link src/native/iota -> src/native/kappa, src/native/iota/uses/kappa already stands as a link to ../../lambda",
+        "line 8: REFUSED missing-link src/native/lambda -> src/native/lambda, decided by line 8: src/native/lambda is the folder itself, so a link would point at the folder it sits in",
+        "line 9: would write src/native/household/uses/neighbour -> ../../neighbour, and delete the line",
+        "totals: entries read: 8, this tool's: 6, writes: 2, refusals: 3, faults: 1"
+      ],
+      "after": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# a fixture list for a dry run\nuses src/native/alpha -> src/native/beta\nuses src/native/beta -> src/native/alpha\nmissing-link src/native/alpha -> src/native/beta\nmissing-link src/native/gamma -> src/native/delta\nmissing-link src/native/team/one -> src/native/team\nmissing-link src/native/iota -> src/native/kappa\nmissing-link src/native/lambda -> src/native/lambda\nsummary-missing src/native/household src/native/neighbour\n"
+        },
+        "src/native/alpha/alpha.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/beta/beta.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/delta/delta.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/gamma/gamma.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/household/mod.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/household/one/mod.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/iota/iota.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/iota/uses/kappa": {
+          "kind": "link",
+          "text": "../../lambda"
+        },
+        "src/native/kappa/kappa.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/lambda/lambda.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/neighbour/mod.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        },
+        "src/native/team/one/one.rs": {
+          "kind": "file",
+          "text": "// A source file of the fixture crate.\n"
+        }
+      }
+    }
+  }
+}

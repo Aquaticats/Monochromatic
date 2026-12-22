@@ -1,0 +1,317 @@
+{
+  "about": "The cargo metadata answer reader, member lookup and target directory refusal.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-build-fresh.ts",
+    "package/git-policy/cli/bin/native-build-fresh-steps.ts",
+    "package/git-policy/cli/bin/native-build-fresh-workspace.ts"
+  ],
+  "recordKind": "workspace-answer-and-target-directory",
+  "normalizedFields": [
+    "the SyntaxError text of a malformed metadata answer is written <runtime-error>"
+  ],
+  "cases": [
+    {
+      "name": "accepted-answer-with-members",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "{\"workspace_root\":\"/w\",\"target_directory\":\"/w/target\",\"build_directory\":\"/w/build\",\"packages\":[null,3,{},{\"name\":\"only\"},{\"manifest_path\":\"/only\"},{\"name\":\"a\",\"manifest_path\":\"/w/a/Cargo.toml\"},{\"name\":\"b\",\"manifest_path\":\"/w/b/Cargo.toml\"}]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "workspaceRoot": "/w",
+          "targetDirectory": "/w/target",
+          "buildDirectory": "/w/build",
+          "members": [
+            {
+              "name": "a",
+              "manifestPath": "/w/a/Cargo.toml"
+            },
+            {
+              "name": "b",
+              "manifestPath": "/w/b/Cargo.toml"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "accepted-answer-naming-no-build-directory",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "{\"workspace_root\":\"/w\",\"target_directory\":\"/w/target\",\"packages\":[{\"name\":\"probe\",\"manifest_path\":\"/w/Cargo.toml\"}]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "workspaceRoot": "/w",
+          "targetDirectory": "/w/target",
+          "members": [
+            {
+              "name": "probe",
+              "manifestPath": "/w/Cargo.toml"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "accepted-answer-with-non-string-build-directory",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "{\"workspace_root\":\"/w\",\"target_directory\":\"/w/target\",\"build_directory\":5,\"packages\":[]}"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "workspaceRoot": "/w",
+          "targetDirectory": "/w/target",
+          "members": []
+        }
+      }
+    },
+    {
+      "name": "rejected-answer-null",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "null"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "cargo metadata wrote an answer that is not one JSON object, so this build cannot say where its program belongs"
+        }
+      }
+    },
+    {
+      "name": "rejected-answer-array",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "[]"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "cargo metadata named no packages, so this build cannot tell this crate from its siblings"
+        }
+      }
+    },
+    {
+      "name": "rejected-answer-empty-object",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "{}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "cargo metadata named no packages, so this build cannot tell this crate from its siblings"
+        }
+      }
+    },
+    {
+      "name": "rejected-answer-no-packages",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "{\"workspace_root\":\"/w\",\"target_directory\":\"/w/target\"}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "cargo metadata named no packages, so this build cannot tell this crate from its siblings"
+        }
+      }
+    },
+    {
+      "name": "rejected-answer-packages-not-array",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "{\"workspace_root\":\"/w\",\"target_directory\":\"/w/target\",\"packages\":\"x\"}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "cargo metadata named no packages, so this build cannot tell this crate from its siblings"
+        }
+      }
+    },
+    {
+      "name": "rejected-answer-missing-workspace-root",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "{\"target_directory\":\"/w/target\",\"packages\":[]}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "cargo metadata named no workspace_root, so this build cannot say where its program belongs"
+        }
+      }
+    },
+    {
+      "name": "rejected-answer-non-string-workspace-root",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "{\"workspace_root\":7,\"target_directory\":\"/w/target\",\"packages\":[]}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "cargo metadata named no workspace_root, so this build cannot say where its program belongs"
+        }
+      }
+    },
+    {
+      "name": "rejected-answer-missing-target-directory",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "{\"workspace_root\":\"/w\",\"packages\":[]}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "cargo metadata named no target_directory, so this build cannot say where its program belongs"
+        }
+      }
+    },
+    {
+      "name": "rejected-answer-non-string-target-directory",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "{\"workspace_root\":\"/w\",\"target_directory\":false,\"packages\":[]}"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "cargo metadata named no target_directory, so this build cannot say where its program belongs"
+        }
+      }
+    },
+    {
+      "name": "rejected-answer-not-json",
+      "operation": "workspace-of",
+      "input": {
+        "printed": "{"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "SyntaxError",
+          "message": "<runtime-error>"
+        }
+      }
+    },
+    {
+      "name": "accepted-member-of-workspace",
+      "operation": "member-of",
+      "input": {
+        "workspace": {
+          "workspaceRoot": "/w",
+          "targetDirectory": "/w/target",
+          "members": [
+            {
+              "name": "probe",
+              "manifestPath": "/w/Cargo.toml"
+            }
+          ]
+        },
+        "packageDirectory": "/w"
+      },
+      "expected": {
+        "ok": true,
+        "value": "probe"
+      }
+    },
+    {
+      "name": "rejected-workspace-without-this-package",
+      "operation": "member-of",
+      "input": {
+        "workspace": {
+          "workspaceRoot": "/w",
+          "targetDirectory": "/w/target",
+          "members": [
+            {
+              "name": "probe",
+              "manifestPath": "/w/Cargo.toml"
+            }
+          ]
+        },
+        "packageDirectory": "/elsewhere"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "no member of the workspace at /w holds the manifest /elsewhere/Cargo.toml, so this build cannot say which crate to clean and build"
+        }
+      }
+    },
+    {
+      "name": "accepted-own-target-directory",
+      "operation": "refuse-a-foreign-target-directory",
+      "input": {
+        "packageDirectory": "/repo/package/git-policy/cli",
+        "targetDirectory": "/repo/package/git-policy/cli/target"
+      },
+      "expected": {
+        "ok": true,
+        "value": null
+      }
+    },
+    {
+      "name": "rejected-foreign-target-directory",
+      "operation": "refuse-a-foreign-target-directory",
+      "input": {
+        "packageDirectory": "/repo/package/git-policy/cli",
+        "targetDirectory": "/elsewhere/target"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeBuildFreshError",
+          "message": "Cargo puts final artifacts in /elsewhere/target, which is not this package's own /repo/package/git-policy/cli/target, so a build here would leave a program at the path this package's tasks name untouched; unset CARGO_TARGET_DIR, and any build target directory a Cargo configuration sets, and build again"
+        }
+      }
+    },
+    {
+      "name": "rejected-sibling-target-directory",
+      "operation": "refuse-a-foreign-target-directory",
+      "input": {
+        "packageDirectory": "/repo/package/git-policy/cli",
+        "targetDirectory": "/repo/package/git-policy/cli-other/target"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeBuildFreshError",
+          "message": "Cargo puts final artifacts in /repo/package/git-policy/cli-other/target, which is not this package's own /repo/package/git-policy/cli/target, so a build here would leave a program at the path this package's tasks name untouched; unset CARGO_TARGET_DIR, and any build target directory a Cargo configuration sets, and build again"
+        }
+      }
+    },
+    {
+      "name": "rejected-trailing-slash-target-directory",
+      "operation": "refuse-a-foreign-target-directory",
+      "input": {
+        "packageDirectory": "/repo/package/git-policy/cli",
+        "targetDirectory": "/repo/package/git-policy/cli/target/"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeBuildFreshError",
+          "message": "Cargo puts final artifacts in /repo/package/git-policy/cli/target/, which is not this package's own /repo/package/git-policy/cli/target, so a build here would leave a program at the path this package's tasks name untouched; unset CARGO_TARGET_DIR, and any build target directory a Cargo configuration sets, and build again"
+        }
+      }
+    }
+  ]
+}

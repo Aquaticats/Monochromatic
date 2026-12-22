@@ -1,0 +1,2681 @@
+{
+  "schemaVersion": 1,
+  "captureCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "cgroup-path/default-root-and-user",
+      "group": "cgroup-memory",
+      "operation": "containerCgroupPathOf",
+      "input": {
+        "containerId": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+        "root": "/sys/fs/cgroup",
+        "userId": 1000
+      },
+      "expected": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope"
+    },
+    {
+      "id": "cgroup-path/another-root-and-user",
+      "group": "cgroup-memory",
+      "operation": "containerCgroupPathOf",
+      "input": {
+        "containerId": "abc-def",
+        "root": "/fixture/root",
+        "userId": 42
+      },
+      "expected": "/fixture/root/user.slice/user-42.slice/user@42.service/user.slice/libpod-abc-def.scope"
+    },
+    {
+      "id": "fields/proc-status-tabs",
+      "group": "cgroup-memory",
+      "operation": "fieldsOf",
+      "input": {
+        "line": "VmRSS:\t   12345 kB"
+      },
+      "expected": [
+        "VmRSS:",
+        "12345",
+        "kB"
+      ]
+    },
+    {
+      "id": "fields/cgroup-counter-spaces",
+      "group": "cgroup-memory",
+      "operation": "fieldsOf",
+      "input": {
+        "line": "  oom_kill   7  "
+      },
+      "expected": [
+        "oom_kill",
+        "7"
+      ]
+    },
+    {
+      "id": "fields/blank",
+      "group": "cgroup-memory",
+      "operation": "fieldsOf",
+      "input": {
+        "line": "   "
+      },
+      "expected": []
+    },
+    {
+      "id": "fields/mixed-tabs-and-one-space",
+      "group": "cgroup-memory",
+      "operation": "fieldsOf",
+      "input": {
+        "line": "a\t\tb  c"
+      },
+      "expected": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "id": "read/full-bounded-scope",
+      "group": "cgroup-memory",
+      "operation": "readContainerMemory",
+      "input": {
+        "kind": "tree",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope/memory.current",
+            "kind": "file",
+            "text": "629145600\n"
+          },
+          {
+            "path": "scope.scope/memory.peak",
+            "kind": "file",
+            "text": "1589641216\n"
+          },
+          {
+            "path": "scope.scope/memory.max",
+            "kind": "file",
+            "text": "3221225472\n"
+          },
+          {
+            "path": "scope.scope/memory.swap.current",
+            "kind": "file",
+            "text": "11534336\n"
+          },
+          {
+            "path": "scope.scope/memory.swap.max",
+            "kind": "file",
+            "text": "0\n"
+          },
+          {
+            "path": "scope.scope/pids.current",
+            "kind": "file",
+            "text": "23\n"
+          },
+          {
+            "path": "scope.scope/pids.peak",
+            "kind": "file",
+            "text": "133\n"
+          },
+          {
+            "path": "scope.scope/memory.stat",
+            "kind": "file",
+            "text": "anon 71093452\nfile 481349632\nshmem 860160\nkernel 25894912\n"
+          },
+          {
+            "path": "scope.scope/memory.events",
+            "kind": "file",
+            "text": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "read": {
+          "kind": "sample",
+          "sample": {
+            "cgroupPath": "<case-dir>/scope.scope",
+            "readAt": "<read-at>",
+            "stat": {
+              "anon": 71093452,
+              "file": 481349632,
+              "shmem": 860160,
+              "kernel": 25894912
+            },
+            "events": {
+              "low": 0,
+              "high": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_kill": 0,
+              "oom_group_kill": 0
+            },
+            "currentBytes": 629145600,
+            "peakBytes": 1589641216,
+            "maxBytes": 3221225472,
+            "swapCurrentBytes": 11534336,
+            "swapMaxBytes": 0,
+            "pidsCurrent": 23,
+            "pidsPeak": 133
+          }
+        }
+      }
+    },
+    {
+      "id": "read/missing-scope",
+      "group": "cgroup-memory",
+      "operation": "readContainerMemory",
+      "input": {
+        "kind": "missing",
+        "cgroupPath": "gone.scope",
+        "entries": []
+      },
+      "expected": {
+        "ok": true,
+        "read": {
+          "kind": "cgroup-not-there"
+        }
+      }
+    },
+    {
+      "id": "read/partial-events-only",
+      "group": "cgroup-memory",
+      "operation": "readContainerMemory",
+      "input": {
+        "kind": "tree",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope/memory.events",
+            "kind": "file",
+            "text": "oom_kill 1\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "read": {
+          "kind": "sample",
+          "sample": {
+            "cgroupPath": "<case-dir>/scope.scope",
+            "readAt": "<read-at>",
+            "stat": {},
+            "events": {
+              "oom_kill": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "read/empty-directory",
+      "group": "cgroup-memory",
+      "operation": "readContainerMemory",
+      "input": {
+        "kind": "tree",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope",
+            "kind": "directory"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "read": {
+          "kind": "reading-not-whole"
+        }
+      }
+    },
+    {
+      "id": "read/malformed-and-repeated-counters",
+      "group": "cgroup-memory",
+      "operation": "readContainerMemory",
+      "input": {
+        "kind": "tree",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope/memory.current",
+            "kind": "file",
+            "text": "  not-a-number \n"
+          },
+          {
+            "path": "scope.scope/pids.current",
+            "kind": "file",
+            "text": "7\n"
+          },
+          {
+            "path": "scope.scope/memory.stat",
+            "kind": "file",
+            "text": "anon 1\nanon 2\nbad line here\nfile x\nfile\nfile 9 extra\n"
+          },
+          {
+            "path": "scope.scope/memory.events",
+            "kind": "file",
+            "text": "oom_kill 2\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "read": {
+          "kind": "sample",
+          "sample": {
+            "cgroupPath": "<case-dir>/scope.scope",
+            "readAt": "<read-at>",
+            "stat": {
+              "anon": 2
+            },
+            "events": {
+              "oom_kill": 2
+            },
+            "pidsCurrent": 7
+          }
+        }
+      }
+    },
+    {
+      "id": "read/path-is-file",
+      "group": "cgroup-memory",
+      "operation": "readContainerMemory",
+      "input": {
+        "kind": "file",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope",
+            "kind": "file",
+            "text": "not a cgroup directory\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "code": "ENOTDIR",
+          "name": "Error"
+        }
+      }
+    },
+    {
+      "id": "read/memory-current-is-directory",
+      "group": "cgroup-memory",
+      "operation": "readContainerMemory",
+      "input": {
+        "kind": "tree",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope",
+            "kind": "directory"
+          },
+          {
+            "path": "scope.scope/memory.current",
+            "kind": "directory"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "code": "EISDIR",
+          "name": "Error"
+        }
+      }
+    },
+    {
+      "id": "read/lost-part-is-not-whole",
+      "group": "cgroup-memory",
+      "operation": "readContainerMemory",
+      "input": {
+        "kind": "tree",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope/memory.current",
+            "kind": "file",
+            "text": "629145600\n"
+          },
+          {
+            "path": "scope.scope/memory.peak",
+            "kind": "file",
+            "text": "1589641216\n"
+          },
+          {
+            "path": "scope.scope/memory.max",
+            "kind": "file",
+            "text": "3221225472\n"
+          },
+          {
+            "path": "scope.scope/memory.swap.current",
+            "kind": "file",
+            "text": "11534336\n"
+          },
+          {
+            "path": "scope.scope/memory.swap.max",
+            "kind": "file",
+            "text": "0\n"
+          },
+          {
+            "path": "scope.scope/pids.current",
+            "kind": "file",
+            "text": "23\n"
+          },
+          {
+            "path": "scope.scope/pids.peak",
+            "kind": "file",
+            "text": "133\n"
+          },
+          {
+            "path": "scope.scope/memory.stat",
+            "kind": "file",
+            "text": "anon 71093452\nfile 481349632\nshmem 860160\nkernel 25894912\n"
+          }
+        ],
+        "replaces": {
+          "cgroupPath": "<cgroup-path>",
+          "readAt": "2026-11-27T13:00:00.000Z",
+          "currentBytes": 629145600,
+          "peakBytes": 1589641216,
+          "maxBytes": 3221225472,
+          "swapCurrentBytes": 11534336,
+          "swapMaxBytes": 0,
+          "pidsCurrent": 23,
+          "pidsPeak": 133,
+          "stat": {
+            "anon": 71093452,
+            "file": 481349632,
+            "shmem": 860160,
+            "kernel": 25894912
+          },
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "read": {
+          "kind": "reading-not-whole"
+        }
+      }
+    },
+    {
+      "id": "read/lost-part-without-replaces-is-read",
+      "group": "cgroup-memory",
+      "operation": "readContainerMemory",
+      "input": {
+        "kind": "tree",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope/memory.current",
+            "kind": "file",
+            "text": "629145600\n"
+          },
+          {
+            "path": "scope.scope/memory.peak",
+            "kind": "file",
+            "text": "1589641216\n"
+          },
+          {
+            "path": "scope.scope/memory.max",
+            "kind": "file",
+            "text": "3221225472\n"
+          },
+          {
+            "path": "scope.scope/memory.swap.current",
+            "kind": "file",
+            "text": "11534336\n"
+          },
+          {
+            "path": "scope.scope/memory.swap.max",
+            "kind": "file",
+            "text": "0\n"
+          },
+          {
+            "path": "scope.scope/pids.current",
+            "kind": "file",
+            "text": "23\n"
+          },
+          {
+            "path": "scope.scope/pids.peak",
+            "kind": "file",
+            "text": "133\n"
+          },
+          {
+            "path": "scope.scope/memory.stat",
+            "kind": "file",
+            "text": "anon 71093452\nfile 481349632\nshmem 860160\nkernel 25894912\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "expected": {
+        "ok": true,
+        "read": {
+          "kind": "sample",
+          "sample": {
+            "cgroupPath": "<case-dir>/scope.scope",
+            "readAt": "<read-at>",
+            "stat": {
+              "anon": 71093452,
+              "file": 481349632,
+              "shmem": 860160,
+              "kernel": 25894912
+            },
+            "events": {},
+            "currentBytes": 629145600,
+            "peakBytes": 1589641216,
+            "maxBytes": 3221225472,
+            "swapCurrentBytes": 11534336,
+            "swapMaxBytes": 0,
+            "pidsCurrent": 23,
+            "pidsPeak": 133
+          }
+        }
+      }
+    },
+    {
+      "id": "read/kept-counter-lost-is-not-whole",
+      "group": "cgroup-memory",
+      "operation": "readContainerMemory",
+      "input": {
+        "kind": "tree",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope/memory.current",
+            "kind": "file",
+            "text": "629145600\n"
+          },
+          {
+            "path": "scope.scope/memory.peak",
+            "kind": "file",
+            "text": "1589641216\n"
+          },
+          {
+            "path": "scope.scope/memory.max",
+            "kind": "file",
+            "text": "3221225472\n"
+          },
+          {
+            "path": "scope.scope/memory.swap.current",
+            "kind": "file",
+            "text": "11534336\n"
+          },
+          {
+            "path": "scope.scope/memory.swap.max",
+            "kind": "file",
+            "text": "0\n"
+          },
+          {
+            "path": "scope.scope/pids.current",
+            "kind": "file",
+            "text": "23\n"
+          },
+          {
+            "path": "scope.scope/pids.peak",
+            "kind": "file",
+            "text": "133\n"
+          },
+          {
+            "path": "scope.scope/memory.stat",
+            "kind": "file",
+            "text": "anon 71093452\nfile 481349632\nshmem 860160\nkernel 25894912\n"
+          },
+          {
+            "path": "scope.scope/memory.events",
+            "kind": "file",
+            "text": "oom_kill 0\n"
+          }
+        ],
+        "replaces": {
+          "cgroupPath": "<cgroup-path>",
+          "readAt": "2026-11-27T13:00:00.000Z",
+          "currentBytes": 629145600,
+          "peakBytes": 1589641216,
+          "maxBytes": 3221225472,
+          "swapCurrentBytes": 11534336,
+          "swapMaxBytes": 0,
+          "pidsCurrent": 23,
+          "pidsPeak": 133,
+          "stat": {
+            "anon": 71093452,
+            "file": 481349632,
+            "shmem": 860160,
+            "kernel": 25894912
+          },
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "read": {
+          "kind": "reading-not-whole"
+        }
+      }
+    },
+    {
+      "id": "read/whole-replaces-whole",
+      "group": "cgroup-memory",
+      "operation": "readContainerMemory",
+      "input": {
+        "kind": "tree",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope/memory.current",
+            "kind": "file",
+            "text": "629145600\n"
+          },
+          {
+            "path": "scope.scope/memory.peak",
+            "kind": "file",
+            "text": "1589641216\n"
+          },
+          {
+            "path": "scope.scope/memory.max",
+            "kind": "file",
+            "text": "3221225472\n"
+          },
+          {
+            "path": "scope.scope/memory.swap.current",
+            "kind": "file",
+            "text": "11534336\n"
+          },
+          {
+            "path": "scope.scope/memory.swap.max",
+            "kind": "file",
+            "text": "0\n"
+          },
+          {
+            "path": "scope.scope/pids.current",
+            "kind": "file",
+            "text": "23\n"
+          },
+          {
+            "path": "scope.scope/pids.peak",
+            "kind": "file",
+            "text": "133\n"
+          },
+          {
+            "path": "scope.scope/memory.stat",
+            "kind": "file",
+            "text": "anon 71093452\nfile 481349632\nshmem 860160\nkernel 25894912\n"
+          },
+          {
+            "path": "scope.scope/memory.events",
+            "kind": "file",
+            "text": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n"
+          }
+        ],
+        "replaces": {
+          "cgroupPath": "<cgroup-path>",
+          "readAt": "2026-11-27T13:00:00.000Z",
+          "currentBytes": 629145600,
+          "peakBytes": 1589641216,
+          "maxBytes": 3221225472,
+          "swapCurrentBytes": 11534336,
+          "swapMaxBytes": 0,
+          "pidsCurrent": 23,
+          "pidsPeak": 133,
+          "stat": {
+            "anon": 71093452,
+            "file": 481349632,
+            "shmem": 860160,
+            "kernel": 25894912
+          },
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "read": {
+          "kind": "sample",
+          "sample": {
+            "cgroupPath": "<case-dir>/scope.scope",
+            "readAt": "<read-at>",
+            "stat": {
+              "anon": 71093452,
+              "file": 481349632,
+              "shmem": 860160,
+              "kernel": 25894912
+            },
+            "events": {
+              "low": 0,
+              "high": 0,
+              "max": 0,
+              "oom": 0,
+              "oom_kill": 0,
+              "oom_group_kill": 0
+            },
+            "currentBytes": 629145600,
+            "peakBytes": 1589641216,
+            "maxBytes": 3221225472,
+            "swapCurrentBytes": 11534336,
+            "swapMaxBytes": 0,
+            "pidsCurrent": 23,
+            "pidsPeak": 133
+          }
+        }
+      }
+    },
+    {
+      "id": "killed/one-kill",
+      "group": "cgroup-memory",
+      "operation": "containerMemoryKilled",
+      "input": {
+        "events": {
+          "oom_kill": 1
+        }
+      },
+      "expected": true
+    },
+    {
+      "id": "killed/oom-event-without-kill",
+      "group": "cgroup-memory",
+      "operation": "containerMemoryKilled",
+      "input": {
+        "events": {
+          "oom": 1,
+          "oom_kill": 0
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "killed/zeroes",
+      "group": "cgroup-memory",
+      "operation": "containerMemoryKilled",
+      "input": {
+        "events": {
+          "oom": 0,
+          "oom_kill": 0
+        }
+      },
+      "expected": false
+    },
+    {
+      "id": "killed/empty",
+      "group": "cgroup-memory",
+      "operation": "containerMemoryKilled",
+      "input": {
+        "events": {}
+      },
+      "expected": false
+    },
+    {
+      "id": "killed/two-kills",
+      "group": "cgroup-memory",
+      "operation": "containerMemoryKilled",
+      "input": {
+        "events": {
+          "oom_kill": 2
+        }
+      },
+      "expected": true
+    },
+    {
+      "id": "killed-line/suite-killed",
+      "group": "cgroup-memory",
+      "operation": "containerMemoryKilledLine",
+      "input": {
+        "role": "suite",
+        "sampleKind": "sample",
+        "sample": {
+          "cgroupPath": "/sys/fs/cgroup/libpod-x.scope",
+          "readAt": "2026-11-27T13:00:00.000Z",
+          "currentBytes": 3221225472,
+          "peakBytes": 3221225472,
+          "maxBytes": 3221225472,
+          "swapCurrentBytes": 0,
+          "swapMaxBytes": 0,
+          "pidsCurrent": 4,
+          "pidsPeak": 576,
+          "stat": {
+            "anon": 1073741824
+          },
+          "events": {
+            "max": 1024,
+            "oom": 1,
+            "oom_kill": 1
+          }
+        }
+      },
+      "expected": {
+        "kind": "line",
+        "line": "The suite's container was killed for memory: its cgroup counted 1 out-of-memory kill at the 3.0 GiB memory.max bound it was given, with a peak of 3,072.0 MiB. That is the bound and not a failing test: raise it with --memory after the task name, or with --container-memory when native:gate starts the run."
+      }
+    },
+    {
+      "id": "killed-line/clippy-killed",
+      "group": "cgroup-memory",
+      "operation": "containerMemoryKilledLine",
+      "input": {
+        "role": "clippy",
+        "sampleKind": "sample",
+        "sample": {
+          "cgroupPath": "/sys/fs/cgroup/libpod-x.scope",
+          "readAt": "2026-11-27T13:00:00.000Z",
+          "currentBytes": 3221225472,
+          "peakBytes": 3221225472,
+          "maxBytes": 3221225472,
+          "swapCurrentBytes": 0,
+          "swapMaxBytes": 0,
+          "pidsCurrent": 4,
+          "pidsPeak": 576,
+          "stat": {
+            "anon": 1073741824
+          },
+          "events": {
+            "max": 1024,
+            "oom": 1,
+            "oom_kill": 1
+          }
+        }
+      },
+      "expected": {
+        "kind": "line",
+        "line": "Clippy's container was killed for memory: its cgroup counted 1 out-of-memory kill at the 3.0 GiB memory.max bound it was given, with a peak of 3,072.0 MiB. That is the bound and not a failing test: raise it with --memory after the task name, or with --container-memory when native:gate starts the run."
+      }
+    },
+    {
+      "id": "killed-line/suite-two-kills-no-bound",
+      "group": "cgroup-memory",
+      "operation": "containerMemoryKilledLine",
+      "input": {
+        "role": "suite",
+        "sampleKind": "sample",
+        "sample": {
+          "cgroupPath": "/sys/fs/cgroup/libpod-x.scope",
+          "readAt": "2026-11-27T13:00:00.000Z",
+          "currentBytes": 3221225472,
+          "swapCurrentBytes": 0,
+          "swapMaxBytes": 0,
+          "pidsCurrent": 4,
+          "pidsPeak": 576,
+          "stat": {
+            "anon": 1073741824
+          },
+          "events": {
+            "oom_kill": 2
+          }
+        }
+      },
+      "expected": {
+        "kind": "line",
+        "line": "The suite's container was killed for memory: its cgroup counted 2 out-of-memory kills at its memory.max bound. That is the bound and not a failing test: raise it with --memory after the task name, or with --container-memory when native:gate starts the run."
+      }
+    },
+    {
+      "id": "killed-line/suite-one-kill-one-bound-no-peak",
+      "group": "cgroup-memory",
+      "operation": "containerMemoryKilledLine",
+      "input": {
+        "role": "suite",
+        "sampleKind": "sample",
+        "sample": {
+          "cgroupPath": "/sys/fs/cgroup/libpod-x.scope",
+          "readAt": "2026-11-27T13:00:00.000Z",
+          "currentBytes": 3221225472,
+          "maxBytes": 3221225472,
+          "swapCurrentBytes": 0,
+          "swapMaxBytes": 0,
+          "pidsCurrent": 4,
+          "pidsPeak": 576,
+          "stat": {
+            "anon": 1073741824
+          },
+          "events": {
+            "oom_kill": 1
+          }
+        }
+      },
+      "expected": {
+        "kind": "line",
+        "line": "The suite's container was killed for memory: its cgroup counted 1 out-of-memory kill at the 3.0 GiB memory.max bound it was given. That is the bound and not a failing test: raise it with --memory after the task name, or with --container-memory when native:gate starts the run."
+      }
+    },
+    {
+      "id": "killed-line/suite-survived",
+      "group": "cgroup-memory",
+      "operation": "containerMemoryKilledLine",
+      "input": {
+        "role": "suite",
+        "sampleKind": "sample",
+        "sample": {
+          "cgroupPath": "/sys/fs/cgroup/libpod-x.scope",
+          "readAt": "2026-11-27T13:00:00.000Z",
+          "currentBytes": 629145600,
+          "peakBytes": 1516845056,
+          "maxBytes": 3221225472,
+          "swapCurrentBytes": 0,
+          "swapMaxBytes": 0,
+          "pidsCurrent": 4,
+          "pidsPeak": 576,
+          "stat": {
+            "anon": 1073741824
+          },
+          "events": {
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0
+          }
+        }
+      },
+      "expected": {
+        "kind": "no-kill"
+      }
+    },
+    {
+      "id": "killed-line/cgroup-not-there",
+      "group": "cgroup-memory",
+      "operation": "containerMemoryKilledLine",
+      "input": {
+        "role": "suite",
+        "sampleKind": "cgroup-not-there"
+      },
+      "expected": {
+        "kind": "no-kill"
+      }
+    },
+    {
+      "id": "killed-line/reading-not-whole",
+      "group": "cgroup-memory",
+      "operation": "containerMemoryKilledLine",
+      "input": {
+        "role": "suite",
+        "sampleKind": "reading-not-whole"
+      },
+      "expected": {
+        "kind": "no-kill"
+      }
+    },
+    {
+      "id": "watch/full-then-kill",
+      "group": "watch",
+      "operation": "watchContainerMemory",
+      "input": {
+        "scenario": "full-then-kill",
+        "containerId": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+        "root": "cgroup",
+        "userId": 1000,
+        "intervalMilliseconds": 20
+      },
+      "expected": {
+        "lastRead": {
+          "kind": "sample",
+          "sample": {
+            "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+            "readAt": "<read-at>",
+            "stat": {
+              "anon": 71093452,
+              "file": 481349632,
+              "shmem": 860160,
+              "kernel": 25894912
+            },
+            "events": {
+              "low": 0,
+              "high": 0,
+              "max": 1024,
+              "oom": 1,
+              "oom_kill": 1,
+              "oom_group_kill": 0
+            },
+            "currentBytes": 629145600,
+            "peakBytes": 1589641216,
+            "maxBytes": 3221225472,
+            "swapCurrentBytes": 11534336,
+            "swapMaxBytes": 0,
+            "pidsCurrent": 23,
+            "pidsPeak": 133
+          }
+        }
+      }
+    },
+    {
+      "id": "watch/absent",
+      "group": "watch",
+      "operation": "watchContainerMemory",
+      "input": {
+        "scenario": "absent",
+        "containerId": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+        "root": "cgroup",
+        "userId": 1000,
+        "intervalMilliseconds": 20
+      },
+      "expected": {
+        "lastRead": {
+          "kind": "cgroup-not-there"
+        }
+      }
+    },
+    {
+      "id": "watch/kill-retained-when-events-lost",
+      "group": "watch",
+      "operation": "watchContainerMemory",
+      "input": {
+        "scenario": "kill-retained-when-events-lost",
+        "containerId": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+        "root": "cgroup",
+        "userId": 1000,
+        "intervalMilliseconds": 20
+      },
+      "expected": {
+        "lastRead": {
+          "kind": "sample",
+          "sample": {
+            "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+            "readAt": "<read-at>",
+            "stat": {
+              "anon": 71093452,
+              "file": 481349632,
+              "shmem": 860160,
+              "kernel": 25894912
+            },
+            "events": {
+              "low": 0,
+              "high": 0,
+              "max": 1,
+              "oom": 1,
+              "oom_kill": 1,
+              "oom_group_kill": 0
+            },
+            "currentBytes": 629145600,
+            "peakBytes": 1589641216,
+            "maxBytes": 3221225472,
+            "swapCurrentBytes": 11534336,
+            "swapMaxBytes": 0,
+            "pidsCurrent": 23,
+            "pidsPeak": 133
+          }
+        },
+        "killedLine": {
+          "kind": "line",
+          "line": "The suite's container was killed for memory: its cgroup counted 1 out-of-memory kill at the 3.0 GiB memory.max bound it was given, with a peak of 1,516.0 MiB. That is the bound and not a failing test: raise it with --memory after the task name, or with --container-memory when native:gate starts the run."
+        }
+      }
+    },
+    {
+      "id": "process-label/nextest-exact",
+      "group": "processes",
+      "operation": "processLabelOf",
+      "input": {
+        "argv": [
+          "/work/package/git-policy/cli/target/debug/build/monochromatic-git-policy-cli/85367b807f819bb5/out/git_policy_cli-85367b807f819bb5",
+          "--exact",
+          "reading_what_git_saved_on_disk::reading_git_settings_from_files::typed_configuration_values::tests::an_empty_value_over_every_documented_key_declines_or_equals_git",
+          "--nocapture"
+        ]
+      },
+      "expected": {
+        "kind": "label",
+        "label": "reading_what_git_saved_on_disk::reading_git_settings_from_files::typed_configuration_values::tests::an_empty_value_over_every_documented_key_declines_or_equals_git"
+      }
+    },
+    {
+      "id": "process-label/git-first-argument",
+      "group": "processes",
+      "operation": "processLabelOf",
+      "input": {
+        "argv": [
+          "/usr/bin/git",
+          "diff-tree",
+          "--root",
+          "--no-commit-id"
+        ]
+      },
+      "expected": {
+        "kind": "label",
+        "label": "git diff-tree"
+      }
+    },
+    {
+      "id": "process-label/program-alone",
+      "group": "processes",
+      "operation": "processLabelOf",
+      "input": {
+        "argv": [
+          "/usr/bin/cat"
+        ]
+      },
+      "expected": {
+        "kind": "label",
+        "label": "cat"
+      }
+    },
+    {
+      "id": "process-label/empty-argv",
+      "group": "processes",
+      "operation": "processLabelOf",
+      "input": {
+        "argv": []
+      },
+      "expected": {
+        "kind": "no-label"
+      }
+    },
+    {
+      "id": "processes/one-process",
+      "group": "processes",
+      "operation": "containerProcesses",
+      "input": {
+        "caseKind": "one-process",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope/cgroup.procs",
+            "kind": "file",
+            "text": "{{HELD_PID}}\n"
+          }
+        ],
+        "count": 1,
+        "heldProcess": true
+      },
+      "expected": {
+        "ok": true,
+        "processes": [
+          {
+            "pid": "{{HELD_PID}}",
+            "rssBytes": "<POSITIVE_RSS>",
+            "label": "node -e"
+          }
+        ]
+      }
+    },
+    {
+      "id": "processes/narrows-to-count",
+      "group": "processes",
+      "operation": "containerProcesses",
+      "input": {
+        "caseKind": "narrows-to-count",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope/cgroup.procs",
+            "kind": "file",
+            "text": "{{HELD_PID}}\n999999999\n"
+          }
+        ],
+        "count": 1,
+        "heldProcess": true
+      },
+      "expected": {
+        "ok": true,
+        "processes": [
+          {
+            "pid": "{{HELD_PID}}",
+            "rssBytes": "<POSITIVE_RSS>",
+            "label": "node -e"
+          }
+        ]
+      }
+    },
+    {
+      "id": "processes/container-child-list",
+      "group": "processes",
+      "operation": "containerProcesses",
+      "input": {
+        "caseKind": "container-child-list",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope/container/cgroup.procs",
+            "kind": "file",
+            "text": "{{HELD_PID}}\n"
+          }
+        ],
+        "count": 8,
+        "heldProcess": true
+      },
+      "expected": {
+        "ok": true,
+        "processes": [
+          {
+            "pid": "{{HELD_PID}}",
+            "rssBytes": "<POSITIVE_RSS>",
+            "label": "node -e"
+          }
+        ]
+      }
+    },
+    {
+      "id": "processes/missing-scope",
+      "group": "processes",
+      "operation": "containerProcesses",
+      "input": {
+        "caseKind": "missing-scope",
+        "cgroupPath": "scope.scope",
+        "entries": [],
+        "count": 8,
+        "heldProcess": false
+      },
+      "expected": {
+        "ok": true,
+        "processes": []
+      }
+    },
+    {
+      "id": "processes/invalid-pid-line",
+      "group": "processes",
+      "operation": "containerProcesses",
+      "input": {
+        "caseKind": "invalid-pid-line",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope/cgroup.procs",
+            "kind": "file",
+            "text": "not-a-pid\n"
+          }
+        ],
+        "count": 8,
+        "heldProcess": false
+      },
+      "expected": {
+        "ok": true,
+        "processes": []
+      }
+    },
+    {
+      "id": "processes/procs-list-is-directory",
+      "group": "processes",
+      "operation": "containerProcesses",
+      "input": {
+        "caseKind": "procs-list-is-directory",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope",
+            "kind": "directory"
+          },
+          {
+            "path": "scope.scope/cgroup.procs",
+            "kind": "directory"
+          }
+        ],
+        "count": 8,
+        "heldProcess": false
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "code": "EISDIR",
+          "name": "Error"
+        }
+      }
+    },
+    {
+      "id": "processes/scope-is-file",
+      "group": "processes",
+      "operation": "containerProcesses",
+      "input": {
+        "caseKind": "scope-is-file",
+        "cgroupPath": "scope.scope",
+        "entries": [
+          {
+            "path": "scope.scope",
+            "kind": "file",
+            "text": "not a directory\n"
+          }
+        ],
+        "count": 8,
+        "heldProcess": false
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "code": "ENOTDIR",
+          "name": "Error"
+        }
+      }
+    },
+    {
+      "id": "evidence-directory/gate-line",
+      "group": "evidence",
+      "operation": "evidenceDirectoryOf",
+      "input": {
+        "logText": "noise\nNative wrapper verification evidence: /w/target/verification/native-HZPg8O\nmore\n"
+      },
+      "expected": {
+        "kind": "path",
+        "path": "/w/target/verification/native-HZPg8O"
+      }
+    },
+    {
+      "id": "evidence-directory/trimmed-line",
+      "group": "evidence",
+      "operation": "evidenceDirectoryOf",
+      "input": {
+        "logText": "Native wrapper verification evidence:   /w/e  \n"
+      },
+      "expected": {
+        "kind": "path",
+        "path": "/w/e"
+      }
+    },
+    {
+      "id": "evidence-directory/absent",
+      "group": "evidence",
+      "operation": "evidenceDirectoryOf",
+      "input": {
+        "logText": "no evidence line here\n"
+      },
+      "expected": {
+        "kind": "none"
+      }
+    },
+    {
+      "id": "evidence-directory/second-line",
+      "group": "evidence",
+      "operation": "evidenceDirectoryOf",
+      "input": {
+        "logText": "first\nNative wrapper verification evidence: /a\nNative wrapper verification evidence: /b\n"
+      },
+      "expected": {
+        "kind": "path",
+        "path": "/a"
+      }
+    },
+    {
+      "id": "appended-log/appends-from-zero",
+      "group": "evidence",
+      "operation": "appendedLogText",
+      "input": {
+        "entries": [
+          {
+            "path": "gate.log",
+            "kind": "file",
+            "text": "line one\n"
+          }
+        ],
+        "fromByte": 0
+      },
+      "expected": {
+        "ok": true,
+        "text": "line one\n",
+        "fromByte": 9
+      }
+    },
+    {
+      "id": "appended-log/appends-after-offset",
+      "group": "evidence",
+      "operation": "appendedLogText",
+      "input": {
+        "entries": [
+          {
+            "path": "gate.log",
+            "kind": "file",
+            "text": "line one\nline two\n"
+          }
+        ],
+        "fromByte": 9
+      },
+      "expected": {
+        "ok": true,
+        "text": "line two\n",
+        "fromByte": 18
+      }
+    },
+    {
+      "id": "appended-log/no-new-bytes",
+      "group": "evidence",
+      "operation": "appendedLogText",
+      "input": {
+        "entries": [
+          {
+            "path": "gate.log",
+            "kind": "file",
+            "text": "short\n"
+          }
+        ],
+        "fromByte": 99
+      },
+      "expected": {
+        "ok": true,
+        "text": "",
+        "fromByte": 6
+      }
+    },
+    {
+      "id": "appended-log/missing-log",
+      "group": "evidence",
+      "operation": "appendedLogText",
+      "input": {
+        "entries": [],
+        "fromByte": 7
+      },
+      "expected": {
+        "ok": true,
+        "text": "",
+        "fromByte": 7
+      }
+    },
+    {
+      "id": "appended-log/log-is-directory",
+      "group": "evidence",
+      "operation": "appendedLogText",
+      "input": {
+        "entries": [
+          {
+            "path": "gate.log",
+            "kind": "directory"
+          }
+        ],
+        "fromByte": 0
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "code": "EISDIR",
+          "name": "Error"
+        }
+      }
+    },
+    {
+      "id": "container-id/reads-suite-id",
+      "group": "evidence",
+      "operation": "readContainerId",
+      "input": {
+        "entries": [
+          {
+            "path": "evidence/suite.cid",
+            "kind": "file",
+            "text": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\n"
+          }
+        ],
+        "evidencePath": "evidence",
+        "role": "suite"
+      },
+      "expected": {
+        "ok": true,
+        "kind": "id",
+        "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+      }
+    },
+    {
+      "id": "container-id/trimmed-clippy-id",
+      "group": "evidence",
+      "operation": "readContainerId",
+      "input": {
+        "entries": [
+          {
+            "path": "evidence/clippy.cid",
+            "kind": "file",
+            "text": "  7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f  \n"
+          }
+        ],
+        "evidencePath": "evidence",
+        "role": "clippy"
+      },
+      "expected": {
+        "ok": true,
+        "kind": "id",
+        "id": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f"
+      }
+    },
+    {
+      "id": "container-id/empty-id-file",
+      "group": "evidence",
+      "operation": "readContainerId",
+      "input": {
+        "entries": [
+          {
+            "path": "evidence/suite.cid",
+            "kind": "file",
+            "text": "   \n"
+          }
+        ],
+        "evidencePath": "evidence",
+        "role": "suite"
+      },
+      "expected": {
+        "ok": true,
+        "kind": "none"
+      }
+    },
+    {
+      "id": "container-id/missing-id-file",
+      "group": "evidence",
+      "operation": "readContainerId",
+      "input": {
+        "entries": [],
+        "evidencePath": "evidence",
+        "role": "suite"
+      },
+      "expected": {
+        "ok": true,
+        "kind": "none"
+      }
+    },
+    {
+      "id": "container-id/no-evidence-directory",
+      "group": "evidence",
+      "operation": "readContainerId",
+      "input": {
+        "entries": [],
+        "evidencePath": null,
+        "role": "suite"
+      },
+      "expected": {
+        "ok": true,
+        "kind": "none"
+      }
+    },
+    {
+      "id": "container-id/evidence-is-file",
+      "group": "evidence",
+      "operation": "readContainerId",
+      "input": {
+        "entries": [
+          {
+            "path": "evidence",
+            "kind": "file",
+            "text": "not a directory\n"
+          }
+        ],
+        "evidencePath": "evidence",
+        "role": "suite"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "code": "ENOTDIR",
+          "name": "Error"
+        }
+      }
+    },
+    {
+      "id": "container-id/id-file-is-directory",
+      "group": "evidence",
+      "operation": "readContainerId",
+      "input": {
+        "entries": [
+          {
+            "path": "evidence/suite.cid",
+            "kind": "directory"
+          }
+        ],
+        "evidencePath": "evidence",
+        "role": "suite"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "code": "EISDIR",
+          "name": "Error"
+        }
+      }
+    },
+    {
+      "id": "poll-once/single-poll-suite-and-clippy-ids",
+      "group": "peaks",
+      "operation": "pollOnceSequence",
+      "input": {
+        "entries": [
+          {
+            "path": "gate.log",
+            "kind": "file",
+            "text": "Native wrapper verification evidence: {{CASE_DIR}}/evidence/native-HZPg8O\n"
+          },
+          {
+            "path": "evidence/native-HZPg8O/suite.cid",
+            "kind": "file",
+            "text": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\n"
+          },
+          {
+            "path": "evidence/native-HZPg8O/clippy.cid",
+            "kind": "file",
+            "text": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.current",
+            "kind": "file",
+            "text": "629145600\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.peak",
+            "kind": "file",
+            "text": "1589641216\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.max",
+            "kind": "file",
+            "text": "2147483648\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.stat",
+            "kind": "file",
+            "text": "anon 71093452\nfile 481349632\nshmem 860160\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.events",
+            "kind": "file",
+            "text": "max 0\noom 0\noom_kill 0\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/pids.current",
+            "kind": "file",
+            "text": "23\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/pids.peak",
+            "kind": "file",
+            "text": "133\n"
+          }
+        ],
+        "steps": [
+          {
+            "kind": "pollOnce"
+          }
+        ]
+      },
+      "expected": {
+        "polls": [
+          {
+            "state": {
+              "logRead": 62,
+              "evidence": "<case-dir>/evidence/native-HZPg8O",
+              "carried": "",
+              "ids": {
+                "clippy": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f",
+                "suite": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+              },
+              "lastSamples": {
+                "suite": {
+                  "kind": "sample",
+                  "sample": {
+                    "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                    "readAt": "<read-at>",
+                    "stat": {
+                      "anon": 71093452,
+                      "file": 481349632,
+                      "shmem": 860160
+                    },
+                    "events": {
+                      "max": 0,
+                      "oom": 0,
+                      "oom_kill": 0
+                    },
+                    "currentBytes": 629145600,
+                    "peakBytes": 1589641216,
+                    "maxBytes": 2147483648,
+                    "pidsCurrent": 23,
+                    "pidsPeak": 133
+                  }
+                }
+              },
+              "ended": [],
+              "samples": 1,
+              "processesReadAtRoles": []
+            },
+            "outLines": [
+              {
+                "role": "suite",
+                "end": false,
+                "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                "readAt": "<read-at>",
+                "stat": {
+                  "anon": 71093452,
+                  "file": 481349632,
+                  "shmem": 860160
+                },
+                "events": {
+                  "max": 0,
+                  "oom": 0,
+                  "oom_kill": 0
+                },
+                "currentBytes": 629145600,
+                "peakBytes": 1589641216,
+                "maxBytes": 2147483648,
+                "pidsCurrent": 23,
+                "pidsPeak": 133,
+                "processes": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "poll-once/first-poll-then-scope-gone-repeats-end-line",
+      "group": "peaks",
+      "operation": "pollOnceSequence",
+      "input": {
+        "entries": [
+          {
+            "path": "gate.log",
+            "kind": "file",
+            "text": "Native wrapper verification evidence: {{CASE_DIR}}/evidence/native-HZPg8O\n"
+          },
+          {
+            "path": "evidence/native-HZPg8O/suite.cid",
+            "kind": "file",
+            "text": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\n"
+          },
+          {
+            "path": "evidence/native-HZPg8O/clippy.cid",
+            "kind": "file",
+            "text": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.current",
+            "kind": "file",
+            "text": "629145600\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.peak",
+            "kind": "file",
+            "text": "1589641216\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.max",
+            "kind": "file",
+            "text": "2147483648\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.stat",
+            "kind": "file",
+            "text": "anon 71093452\nfile 481349632\nshmem 860160\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.events",
+            "kind": "file",
+            "text": "max 0\noom 0\noom_kill 0\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/pids.current",
+            "kind": "file",
+            "text": "23\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/pids.peak",
+            "kind": "file",
+            "text": "133\n"
+          }
+        ],
+        "steps": [
+          {
+            "kind": "pollOnce"
+          },
+          {
+            "kind": "renamePath",
+            "from": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+            "to": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope.gone"
+          },
+          {
+            "kind": "pollOnce"
+          }
+        ]
+      },
+      "expected": {
+        "polls": [
+          {
+            "state": {
+              "logRead": 62,
+              "evidence": "<case-dir>/evidence/native-HZPg8O",
+              "carried": "",
+              "ids": {
+                "suite": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+                "clippy": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f"
+              },
+              "lastSamples": {
+                "suite": {
+                  "kind": "sample",
+                  "sample": {
+                    "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                    "readAt": "<read-at>",
+                    "stat": {
+                      "anon": 71093452,
+                      "file": 481349632,
+                      "shmem": 860160
+                    },
+                    "events": {
+                      "max": 0,
+                      "oom": 0,
+                      "oom_kill": 0
+                    },
+                    "currentBytes": 629145600,
+                    "peakBytes": 1589641216,
+                    "maxBytes": 2147483648,
+                    "pidsCurrent": 23,
+                    "pidsPeak": 133
+                  }
+                }
+              },
+              "ended": [],
+              "samples": 1,
+              "processesReadAtRoles": []
+            },
+            "outLines": [
+              {
+                "role": "suite",
+                "end": false,
+                "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                "readAt": "<read-at>",
+                "stat": {
+                  "anon": 71093452,
+                  "file": 481349632,
+                  "shmem": 860160
+                },
+                "events": {
+                  "max": 0,
+                  "oom": 0,
+                  "oom_kill": 0
+                },
+                "currentBytes": 629145600,
+                "peakBytes": 1589641216,
+                "maxBytes": 2147483648,
+                "pidsCurrent": 23,
+                "pidsPeak": 133,
+                "processes": []
+              }
+            ]
+          },
+          {
+            "state": {
+              "logRead": 62,
+              "evidence": "<case-dir>/evidence/native-HZPg8O",
+              "carried": "",
+              "ids": {
+                "suite": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+                "clippy": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f"
+              },
+              "lastSamples": {
+                "suite": {
+                  "kind": "sample",
+                  "sample": {
+                    "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                    "readAt": "<read-at>",
+                    "stat": {
+                      "anon": 71093452,
+                      "file": 481349632,
+                      "shmem": 860160
+                    },
+                    "events": {
+                      "max": 0,
+                      "oom": 0,
+                      "oom_kill": 0
+                    },
+                    "currentBytes": 629145600,
+                    "peakBytes": 1589641216,
+                    "maxBytes": 2147483648,
+                    "pidsCurrent": 23,
+                    "pidsPeak": 133
+                  }
+                }
+              },
+              "ended": [
+                "suite"
+              ],
+              "samples": 1,
+              "processesReadAtRoles": []
+            },
+            "outLines": [
+              {
+                "role": "suite",
+                "end": false,
+                "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                "readAt": "<read-at>",
+                "stat": {
+                  "anon": 71093452,
+                  "file": 481349632,
+                  "shmem": 860160
+                },
+                "events": {
+                  "max": 0,
+                  "oom": 0,
+                  "oom_kill": 0
+                },
+                "currentBytes": 629145600,
+                "peakBytes": 1589641216,
+                "maxBytes": 2147483648,
+                "pidsCurrent": 23,
+                "pidsPeak": 133,
+                "processes": []
+              },
+              {
+                "role": "suite",
+                "end": true,
+                "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                "readAt": "<read-at>",
+                "stat": {
+                  "anon": 71093452,
+                  "file": 481349632,
+                  "shmem": 860160
+                },
+                "events": {
+                  "max": 0,
+                  "oom": 0,
+                  "oom_kill": 0
+                },
+                "currentBytes": 629145600,
+                "peakBytes": 1589641216,
+                "maxBytes": 2147483648,
+                "pidsCurrent": 23,
+                "pidsPeak": 133,
+                "processes": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "poll-once/first-poll-then-events-lost-is-ignored",
+      "group": "peaks",
+      "operation": "pollOnceSequence",
+      "input": {
+        "entries": [
+          {
+            "path": "gate.log",
+            "kind": "file",
+            "text": "Native wrapper verification evidence: {{CASE_DIR}}/evidence/native-HZPg8O\n"
+          },
+          {
+            "path": "evidence/native-HZPg8O/suite.cid",
+            "kind": "file",
+            "text": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\n"
+          },
+          {
+            "path": "evidence/native-HZPg8O/clippy.cid",
+            "kind": "file",
+            "text": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.current",
+            "kind": "file",
+            "text": "629145600\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.peak",
+            "kind": "file",
+            "text": "1589641216\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.max",
+            "kind": "file",
+            "text": "2147483648\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.stat",
+            "kind": "file",
+            "text": "anon 71093452\nfile 481349632\nshmem 860160\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.events",
+            "kind": "file",
+            "text": "max 0\noom 0\noom_kill 0\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/pids.current",
+            "kind": "file",
+            "text": "23\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/pids.peak",
+            "kind": "file",
+            "text": "133\n"
+          }
+        ],
+        "steps": [
+          {
+            "kind": "pollOnce"
+          },
+          {
+            "kind": "removeFile",
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.events"
+          },
+          {
+            "kind": "pollOnce"
+          }
+        ]
+      },
+      "expected": {
+        "polls": [
+          {
+            "state": {
+              "logRead": 62,
+              "evidence": "<case-dir>/evidence/native-HZPg8O",
+              "carried": "",
+              "ids": {
+                "suite": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+                "clippy": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f"
+              },
+              "lastSamples": {
+                "suite": {
+                  "kind": "sample",
+                  "sample": {
+                    "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                    "readAt": "<read-at>",
+                    "stat": {
+                      "anon": 71093452,
+                      "file": 481349632,
+                      "shmem": 860160
+                    },
+                    "events": {
+                      "max": 0,
+                      "oom": 0,
+                      "oom_kill": 0
+                    },
+                    "currentBytes": 629145600,
+                    "peakBytes": 1589641216,
+                    "maxBytes": 2147483648,
+                    "pidsCurrent": 23,
+                    "pidsPeak": 133
+                  }
+                }
+              },
+              "ended": [],
+              "samples": 1,
+              "processesReadAtRoles": []
+            },
+            "outLines": [
+              {
+                "role": "suite",
+                "end": false,
+                "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                "readAt": "<read-at>",
+                "stat": {
+                  "anon": 71093452,
+                  "file": 481349632,
+                  "shmem": 860160
+                },
+                "events": {
+                  "max": 0,
+                  "oom": 0,
+                  "oom_kill": 0
+                },
+                "currentBytes": 629145600,
+                "peakBytes": 1589641216,
+                "maxBytes": 2147483648,
+                "pidsCurrent": 23,
+                "pidsPeak": 133,
+                "processes": []
+              }
+            ]
+          },
+          {
+            "state": {
+              "logRead": 62,
+              "evidence": "<case-dir>/evidence/native-HZPg8O",
+              "carried": "",
+              "ids": {
+                "suite": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+                "clippy": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f"
+              },
+              "lastSamples": {
+                "suite": {
+                  "kind": "sample",
+                  "sample": {
+                    "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                    "readAt": "<read-at>",
+                    "stat": {
+                      "anon": 71093452,
+                      "file": 481349632,
+                      "shmem": 860160
+                    },
+                    "events": {
+                      "max": 0,
+                      "oom": 0,
+                      "oom_kill": 0
+                    },
+                    "currentBytes": 629145600,
+                    "peakBytes": 1589641216,
+                    "maxBytes": 2147483648,
+                    "pidsCurrent": 23,
+                    "pidsPeak": 133
+                  }
+                }
+              },
+              "ended": [],
+              "samples": 1,
+              "processesReadAtRoles": []
+            },
+            "outLines": [
+              {
+                "role": "suite",
+                "end": false,
+                "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                "readAt": "<read-at>",
+                "stat": {
+                  "anon": 71093452,
+                  "file": 481349632,
+                  "shmem": 860160
+                },
+                "events": {
+                  "max": 0,
+                  "oom": 0,
+                  "oom_kill": 0
+                },
+                "currentBytes": 629145600,
+                "peakBytes": 1589641216,
+                "maxBytes": 2147483648,
+                "pidsCurrent": 23,
+                "pidsPeak": 133,
+                "processes": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "poll-once/events-lost-then-directory-gone-ends-on-whole",
+      "group": "peaks",
+      "operation": "pollOnceSequence",
+      "input": {
+        "entries": [
+          {
+            "path": "gate.log",
+            "kind": "file",
+            "text": "Native wrapper verification evidence: {{CASE_DIR}}/evidence/native-HZPg8O\n"
+          },
+          {
+            "path": "evidence/native-HZPg8O/suite.cid",
+            "kind": "file",
+            "text": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\n"
+          },
+          {
+            "path": "evidence/native-HZPg8O/clippy.cid",
+            "kind": "file",
+            "text": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.current",
+            "kind": "file",
+            "text": "629145600\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.peak",
+            "kind": "file",
+            "text": "1589641216\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.max",
+            "kind": "file",
+            "text": "2147483648\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.stat",
+            "kind": "file",
+            "text": "anon 71093452\nfile 481349632\nshmem 860160\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.events",
+            "kind": "file",
+            "text": "max 0\noom 0\noom_kill 0\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/pids.current",
+            "kind": "file",
+            "text": "23\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/pids.peak",
+            "kind": "file",
+            "text": "133\n"
+          }
+        ],
+        "steps": [
+          {
+            "kind": "pollOnce"
+          },
+          {
+            "kind": "removeFile",
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.events"
+          },
+          {
+            "kind": "pollOnce"
+          },
+          {
+            "kind": "renamePath",
+            "from": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+            "to": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope.gone"
+          },
+          {
+            "kind": "pollOnce"
+          }
+        ]
+      },
+      "expected": {
+        "polls": [
+          {
+            "state": {
+              "logRead": 62,
+              "evidence": "<case-dir>/evidence/native-HZPg8O",
+              "carried": "",
+              "ids": {
+                "suite": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+                "clippy": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f"
+              },
+              "lastSamples": {
+                "suite": {
+                  "kind": "sample",
+                  "sample": {
+                    "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                    "readAt": "<read-at>",
+                    "stat": {
+                      "anon": 71093452,
+                      "file": 481349632,
+                      "shmem": 860160
+                    },
+                    "events": {
+                      "max": 0,
+                      "oom": 0,
+                      "oom_kill": 0
+                    },
+                    "currentBytes": 629145600,
+                    "peakBytes": 1589641216,
+                    "maxBytes": 2147483648,
+                    "pidsCurrent": 23,
+                    "pidsPeak": 133
+                  }
+                }
+              },
+              "ended": [],
+              "samples": 1,
+              "processesReadAtRoles": []
+            },
+            "outLines": [
+              {
+                "role": "suite",
+                "end": false,
+                "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                "readAt": "<read-at>",
+                "stat": {
+                  "anon": 71093452,
+                  "file": 481349632,
+                  "shmem": 860160
+                },
+                "events": {
+                  "max": 0,
+                  "oom": 0,
+                  "oom_kill": 0
+                },
+                "currentBytes": 629145600,
+                "peakBytes": 1589641216,
+                "maxBytes": 2147483648,
+                "pidsCurrent": 23,
+                "pidsPeak": 133,
+                "processes": []
+              }
+            ]
+          },
+          {
+            "state": {
+              "logRead": 62,
+              "evidence": "<case-dir>/evidence/native-HZPg8O",
+              "carried": "",
+              "ids": {
+                "suite": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+                "clippy": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f"
+              },
+              "lastSamples": {
+                "suite": {
+                  "kind": "sample",
+                  "sample": {
+                    "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                    "readAt": "<read-at>",
+                    "stat": {
+                      "anon": 71093452,
+                      "file": 481349632,
+                      "shmem": 860160
+                    },
+                    "events": {
+                      "max": 0,
+                      "oom": 0,
+                      "oom_kill": 0
+                    },
+                    "currentBytes": 629145600,
+                    "peakBytes": 1589641216,
+                    "maxBytes": 2147483648,
+                    "pidsCurrent": 23,
+                    "pidsPeak": 133
+                  }
+                }
+              },
+              "ended": [],
+              "samples": 1,
+              "processesReadAtRoles": []
+            },
+            "outLines": [
+              {
+                "role": "suite",
+                "end": false,
+                "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                "readAt": "<read-at>",
+                "stat": {
+                  "anon": 71093452,
+                  "file": 481349632,
+                  "shmem": 860160
+                },
+                "events": {
+                  "max": 0,
+                  "oom": 0,
+                  "oom_kill": 0
+                },
+                "currentBytes": 629145600,
+                "peakBytes": 1589641216,
+                "maxBytes": 2147483648,
+                "pidsCurrent": 23,
+                "pidsPeak": 133,
+                "processes": []
+              }
+            ]
+          },
+          {
+            "state": {
+              "logRead": 62,
+              "evidence": "<case-dir>/evidence/native-HZPg8O",
+              "carried": "",
+              "ids": {
+                "suite": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+                "clippy": "7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f7b1d4e2f"
+              },
+              "lastSamples": {
+                "suite": {
+                  "kind": "sample",
+                  "sample": {
+                    "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                    "readAt": "<read-at>",
+                    "stat": {
+                      "anon": 71093452,
+                      "file": 481349632,
+                      "shmem": 860160
+                    },
+                    "events": {
+                      "max": 0,
+                      "oom": 0,
+                      "oom_kill": 0
+                    },
+                    "currentBytes": 629145600,
+                    "peakBytes": 1589641216,
+                    "maxBytes": 2147483648,
+                    "pidsCurrent": 23,
+                    "pidsPeak": 133
+                  }
+                }
+              },
+              "ended": [
+                "suite"
+              ],
+              "samples": 1,
+              "processesReadAtRoles": []
+            },
+            "outLines": [
+              {
+                "role": "suite",
+                "end": false,
+                "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                "readAt": "<read-at>",
+                "stat": {
+                  "anon": 71093452,
+                  "file": 481349632,
+                  "shmem": 860160
+                },
+                "events": {
+                  "max": 0,
+                  "oom": 0,
+                  "oom_kill": 0
+                },
+                "currentBytes": 629145600,
+                "peakBytes": 1589641216,
+                "maxBytes": 2147483648,
+                "pidsCurrent": 23,
+                "pidsPeak": 133,
+                "processes": []
+              },
+              {
+                "role": "suite",
+                "end": true,
+                "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                "readAt": "<read-at>",
+                "stat": {
+                  "anon": 71093452,
+                  "file": 481349632,
+                  "shmem": 860160
+                },
+                "events": {
+                  "max": 0,
+                  "oom": 0,
+                  "oom_kill": 0
+                },
+                "currentBytes": 629145600,
+                "peakBytes": 1589641216,
+                "maxBytes": 2147483648,
+                "pidsCurrent": 23,
+                "pidsPeak": 133,
+                "processes": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "poll-once/evidence-line-split-across-two-reads",
+      "group": "peaks",
+      "operation": "pollOnceSequence",
+      "input": {
+        "entries": [
+          {
+            "path": "evidence/native-HZPg8O/suite.cid",
+            "kind": "file",
+            "text": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\n"
+          },
+          {
+            "path": "cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope/memory.events",
+            "kind": "file",
+            "text": "oom_kill 0\n"
+          },
+          {
+            "path": "gate.log",
+            "kind": "file",
+            "text": "noise\nNative wrapper verification evid"
+          }
+        ],
+        "steps": [
+          {
+            "kind": "pollOnce",
+            "roles": [
+              "suite"
+            ]
+          },
+          {
+            "kind": "appendFile",
+            "path": "gate.log",
+            "text": "ence: {{CASE_DIR}}/evidence/native-HZPg8O\n"
+          },
+          {
+            "kind": "pollOnce",
+            "roles": [
+              "suite"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "polls": [
+          {
+            "state": {
+              "logRead": 38,
+              "evidence": null,
+              "carried": "Native wrapper verification evid",
+              "ids": {},
+              "lastSamples": {},
+              "ended": [],
+              "samples": 0,
+              "processesReadAtRoles": []
+            },
+            "outLines": []
+          },
+          {
+            "state": {
+              "logRead": 68,
+              "evidence": "<case-dir>/evidence/native-HZPg8O",
+              "carried": "",
+              "ids": {
+                "suite": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+              },
+              "lastSamples": {
+                "suite": {
+                  "kind": "sample",
+                  "sample": {
+                    "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                    "readAt": "<read-at>",
+                    "stat": {},
+                    "events": {
+                      "oom_kill": 0
+                    }
+                  }
+                }
+              },
+              "ended": [],
+              "samples": 1,
+              "processesReadAtRoles": []
+            },
+            "outLines": [
+              {
+                "role": "suite",
+                "end": false,
+                "cgroupPath": "<case-dir>/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+                "readAt": "<read-at>",
+                "stat": {},
+                "events": {
+                  "oom_kill": 0
+                },
+                "processes": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "poll-once/carried-line-over-limit-is-cleared",
+      "group": "peaks",
+      "operation": "pollOnceSequence",
+      "input": {
+        "entries": [
+          {
+            "path": "gate.log",
+            "kind": "file",
+            "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ],
+        "steps": [
+          {
+            "kind": "pollOnce",
+            "roles": [
+              "suite"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "polls": [
+          {
+            "state": {
+              "logRead": 4097,
+              "evidence": null,
+              "carried": "",
+              "ids": {},
+              "lastSamples": {},
+              "ended": [],
+              "samples": 0,
+              "processesReadAtRoles": []
+            },
+            "outLines": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "poll-once/missing-log-and-no-evidence",
+      "group": "peaks",
+      "operation": "pollOnceSequence",
+      "input": {
+        "entries": [],
+        "steps": [
+          {
+            "kind": "pollOnce",
+            "roles": [
+              "suite"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "polls": [
+          {
+            "state": {
+              "logRead": 0,
+              "evidence": null,
+              "carried": "",
+              "ids": {},
+              "lastSamples": {},
+              "ended": [],
+              "samples": 0,
+              "processesReadAtRoles": []
+            },
+            "outLines": []
+          }
+        ]
+      }
+    },
+    {
+      "id": "record/both-roles-clippy-scope-goes",
+      "group": "peaks",
+      "operation": "recordPeaksScenario",
+      "input": {
+        "scenario": "both-roles-clippy-scope-goes"
+      },
+      "expected": {
+        "outcome": {
+          "samples": "greater-than-one",
+          "rolesRead": [
+            "suite",
+            "clippy"
+          ],
+          "rolesStillRunning": [
+            "suite"
+          ]
+        },
+        "firstSuite": {
+          "role": "suite",
+          "end": false,
+          "peakBytes": 1589641216,
+          "statShmem": 860160,
+          "events": {
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0
+          },
+          "cgroupPath": "<case-dir>/tree/cgroup/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e.scope",
+          "readAt": "<read-at>",
+          "processes": [
+            {
+              "pid": "{{HELD_PID}}",
+              "rssBytes": "<POSITIVE_RSS>",
+              "label": "node -e"
+            }
+          ]
+        },
+        "anySuiteWithProcesses": true,
+        "clippyLastEnd": true,
+        "endLineCount": 1
+      }
+    },
+    {
+      "id": "record/lost-events-and-scope-gone",
+      "group": "peaks",
+      "operation": "recordPeaksScenario",
+      "input": {
+        "scenario": "lost-events-and-scope-gone"
+      },
+      "expected": {
+        "outcome": {
+          "samples": 1,
+          "rolesRead": [
+            "suite"
+          ],
+          "rolesStillRunning": []
+        },
+        "samplesPositive": true,
+        "everyLineKilledOnce": true,
+        "endLines": [
+          "suite"
+        ],
+        "lastEnd": true
+      }
+    },
+    {
+      "id": "record/lost-events-scope-still-there",
+      "group": "peaks",
+      "operation": "recordPeaksScenario",
+      "input": {
+        "scenario": "lost-events-scope-still-there"
+      },
+      "expected": {
+        "outcome": {
+          "samples": 1,
+          "rolesRead": [
+            "suite"
+          ],
+          "rolesStillRunning": [
+            "suite"
+          ]
+        },
+        "samplesPositive": true,
+        "everyLineKilledOnce": true,
+        "endLines": [],
+        "lastEnd": false
+      }
+    },
+    {
+      "id": "record/deadline-both-never-appear",
+      "group": "peaks",
+      "operation": "recordPeaksScenario",
+      "input": {
+        "scenario": "deadline-both-never-appear"
+      },
+      "expected": {
+        "samples": 0,
+        "rolesRead": [],
+        "rolesStillRunning": [
+          "suite",
+          "clippy"
+        ]
+      }
+    },
+    {
+      "id": "cli/deadline-zero-no-scopes",
+      "group": "peaks-cli",
+      "operation": "peaksCli",
+      "input": {
+        "scenario": "deadline-zero-no-scopes",
+        "intervalMilliseconds": 1,
+        "deadlineSeconds": 0
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "0 samples of no container written to <case-dir>/tree/peaks.jsonl; the deadline came with suite, clippy still running\n",
+        "stderr": "",
+        "outExists": false
+      }
+    },
+    {
+      "id": "cli/rejects-missing-out",
+      "group": "peaks-cli",
+      "operation": "peaksCliRejection",
+      "input": {
+        "scenario": "missing-out"
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderrContainsUsage": true
+      }
+    }
+  ]
+}

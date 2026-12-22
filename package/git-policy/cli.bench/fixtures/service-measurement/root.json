@@ -1,0 +1,34 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-perf-root.ts"
+  ],
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "make-root-layout",
+      "operation": "makeRoot",
+      "input": {
+        "toolBasenames": [
+          "git-lfs",
+          "helper"
+        ]
+      },
+      "expected": {
+        "value": {
+          "directories": [
+            "bin",
+            "home",
+            "tools"
+          ],
+          "binaryMode": 493,
+          "binaryContent": "wrapper-bytes\n",
+          "gitLink": "<root>/bin/monochromatic-git-policy-cli",
+          "toolLinks": {
+            "git-lfs": "<scratch>/tool-a/git-lfs",
+            "helper": "<scratch>/tool-b/helper"
+          }
+        }
+      }
+    }
+  ]
+}

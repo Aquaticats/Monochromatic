@@ -1,0 +1,2312 @@
+{
+  "cases": [
+    {
+      "id": "all-plants-noticed",
+      "overrides": [],
+      "outcomes": [
+        {
+          "stdout": "PASS [ 0.0s] ( 1/3) controls::tests::seed_one\nPASS [ 0.0s] ( 2/3) controls::tests::seed_two\nPASS [ 0.0s] ( 3/3) controls::tests::seed_three\n",
+          "stderr": "",
+          "status": 0
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_0\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_1_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_1_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_1\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_2_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_2_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_2\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_3\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_4\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/1) controls::tests::plant_5_signal\n",
+          "stderr": "signal output\n",
+          "signal": "SIGTERM"
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_6\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_7\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_8\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_9\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_10\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_11\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_12\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_13\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_14\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_15\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_16\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_17\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_18_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_18_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_18\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_19_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_19_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_19\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_20_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_20_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_20\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_21_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_21_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_21\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_22_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_22_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_22\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_23_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_23_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_23\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_24_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_24_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_24\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_25_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_25_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_25\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_26_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_26_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_26\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_27_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_27_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_27\n",
+          "stderr": "",
+          "status": 1
+        }
+      ],
+      "expected": {
+        "status": 0,
+        "stdout": "Unplanted controls: 3 passed\nPlanted defect \"PID file text keeps trailing whitespace before the pid prefix is read\": noticed by controls::tests::plant_0_noticed\nPlanted defect \"start ticks past the safe integers are accepted\": noticed by controls::tests::plant_1_noticed\nPlanted defect \"branch -d is treated as a presentation letter\": noticed by controls::tests::plant_2_noticed\nPlanted defect \"a bare git skips configuration\": noticed by controls::tests::plant_3_noticed\nPlanted defect \"a separated global value is not consumed\": noticed by controls::tests::plant_4_noticed\nPlanted defect \"warn is read as error\": noticed by controls::tests::plant_5_signal\nPlanted defect \"the landing section is rejected as unknown\": noticed by controls::tests::plant_6_noticed\nPlanted defect \"a control spelling is removed anywhere in a region read without a table\": noticed by controls::tests::plant_7_noticed\nPlanted defect \"keep-going is removed without being recorded\": noticed by controls::tests::plant_8_noticed\nPlanted defect \"a publishing push skips the manual-push gate\": noticed by controls::tests::plant_9_noticed\nPlanted defect \"object content past its declared size is accepted\": noticed by controls::tests::plant_10_noticed\nPlanted defect \"an object reply for another object is accepted\": noticed by controls::tests::plant_11_noticed\nPlanted defect \"a path whose index records changed is left out of the staged delta\": noticed by controls::tests::plant_12_noticed\nPlanted defect \"a rules file named with .. is accepted\": noticed by controls::tests::plant_13_noticed\nPlanted defect \"an owner token naming PID 0 is accepted\": noticed by controls::tests::plant_14_noticed\nPlanted defect \"a claim naming PID 0 is accepted\": noticed by controls::tests::plant_15_noticed\nPlanted defect \"the start time is read from the field before it\": noticed by controls::tests::plant_16_noticed\nPlanted defect \"extra final line feeds are kept\": noticed by controls::tests::plant_17_noticed\nPlanted defect \"a nested version key is rewritten\": noticed by controls::tests::plant_18_noticed\nPlanted defect \"a subpath import is missed\": noticed by controls::tests::plant_19_noticed\nPlanted defect \"an escaped quote ends a string literal\": noticed by controls::tests::plant_20_noticed\nPlanted defect \"a linter finding of another severity is accepted\": noticed by controls::tests::plant_21_noticed\nPlanted defect \"an empty fixed source for a file that is not empty is used\": noticed by controls::tests::plant_22_noticed\nPlanted defect \"a finding of a rule whose name only ends like the selected one is used\": noticed by controls::tests::plant_23_noticed\nPlanted defect \"the last label of a finding gives its position\": noticed by controls::tests::plant_24_noticed\nPlanted defect \"a name that is not UTF-8 keeps no exact bytes\": noticed by controls::tests::plant_25_noticed\nPlanted defect \"base64 fills the padding of a two-byte group\": noticed by controls::tests::plant_26_noticed\nPlanted defect \"only the first exclude pattern reaches the linter configuration\": noticed by controls::tests::plant_27_noticed\nPlanted-control evidence: <evidence>\n",
+        "stderr": "",
+        "error": null,
+        "evidenceFiles": {
+          "planted-0.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_0\n\n",
+          "planted-1.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_1_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_1_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_1\n\n",
+          "planted-10.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_10\n\n",
+          "planted-11.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_11\n\n",
+          "planted-12.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_12\n\n",
+          "planted-13.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_13\n\n",
+          "planted-14.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_14\n\n",
+          "planted-15.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_15\n\n",
+          "planted-16.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_16\n\n",
+          "planted-17.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_17\n\n",
+          "planted-18.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_18_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_18_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_18\n\n",
+          "planted-19.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_19_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_19_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_19\n\n",
+          "planted-2.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_2_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_2_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_2\n\n",
+          "planted-20.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_20_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_20_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_20\n\n",
+          "planted-21.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_21_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_21_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_21\n\n",
+          "planted-22.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_22_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_22_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_22\n\n",
+          "planted-23.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_23_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_23_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_23\n\n",
+          "planted-24.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_24_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_24_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_24\n\n",
+          "planted-25.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_25_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_25_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_25\n\n",
+          "planted-26.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_26_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_26_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_26\n\n",
+          "planted-27.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_27_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_27_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_27\n\n",
+          "planted-3.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_3\n\n",
+          "planted-4.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_4\n\n",
+          "planted-5.log": "FAIL [ 0.1s] ( 1/1) controls::tests::plant_5_signal\n\nsignal output\n",
+          "planted-6.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_6\n\n",
+          "planted-7.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_7\n\n",
+          "planted-8.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_8\n\n",
+          "planted-9.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_9\n\n",
+          "results.json": "{\n  \"baselinePassed\": 3,\n  \"results\": [\n    {\n      \"name\": \"PID file text keeps trailing whitespace before the pid prefix is read\",\n      \"file\": \"<root>/package/git-policy/cli/src/index_lock_evidence.rs\",\n      \"edits\": [\n        {\n          \"from\": \"let trimmed: &str = crate::foundation::js_text::trim_javascript_end(text);\",\n          \"to\": \"let trimmed: &str = text;\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_0_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"start ticks past the safe integers are accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/process_start.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if ticks > SAFE_INTEGER_LIMIT {\",\n          \"to\": \"if ticks > i64::MAX {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_1_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"branch -d is treated as a presentation letter\",\n      \"file\": \"<root>/package/git-policy/cli/src/config_loading.rs\",\n      \"edits\": [\n        {\n          \"from\": \"b\\\"cCdDfmMut\\\"\",\n          \"to\": \"b\\\"cCDfmMut\\\"\"\n        },\n        {\n          \"from\": \"b\\\"vqrai\\\"\",\n          \"to\": \"b\\\"vqraid\\\"\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_2_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a bare git skips configuration\",\n      \"file\": \"<root>/package/git-policy/cli/src/config_loading.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if layout.outcome == GlobalOutcome::NoCommand {\\n        return ConfigLoading::Required;\",\n          \"to\": \"if layout.outcome == GlobalOutcome::NoCommand {\\n        return ConfigLoading::Skip;\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_3_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a separated global value is not consumed\",\n      \"file\": \"<root>/package/git-policy/cli/src/global_arguments.rs\",\n      \"edits\": [\n        {\n          \"from\": \"is_value = true;\\n            continue;\",\n          \"to\": \"is_value = false;\\n            continue;\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_4_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"warn is read as error\",\n      \"file\": \"<root>/package/git-policy/cli/src/names_of_the_built_in_policies.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if name == \\\"warn\\\" {\\n        return Some(Severity::Warn);\",\n          \"to\": \"if name == \\\"warn\\\" {\\n        return Some(Severity::Error);\"\n        }\n      ],\n      \"failed\": [\n        \"controls::tests::plant_5_signal\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"the landing section is rejected as unknown\",\n      \"file\": \"<root>/package/git-policy/cli/src/config_parse.rs\",\n      \"edits\": [\n        {\n          \"from\": \"key == \\\"hooks\\\" || key == \\\"indexLock\\\" || key == \\\"landing\\\"\",\n          \"to\": \"key == \\\"hooks\\\" || key == \\\"indexLock\\\"\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_6_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a control spelling is removed anywhere in a region read without a table\",\n      \"file\": \"<root>/package/git-policy/cli/src/wrapper_invocation.rs\",\n      \"edits\": [\n        {\n          \"from\": \"break;\",\n          \"to\": \"continue;\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_7_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"keep-going is removed without being recorded\",\n      \"file\": \"<root>/package/git-policy/cli/src/wrapper_controls.rs\",\n      \"edits\": [\n        {\n          \"from\": \"ControlMeaning::KeepGoing => controls.keep_going = true,\",\n          \"to\": \"ControlMeaning::KeepGoing => controls.keep_going = false,\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_8_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a publishing push skips the manual-push gate\",\n      \"file\": \"<root>/package/git-policy/cli/src/wrapped_command.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if any_policy_applies(&gate_request, gated.as_slice()) {\",\n          \"to\": \"if false {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_9_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"object content past its declared size is accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/candidate_batch.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if terminator[0] != b'\\\\n' {\",\n          \"to\": \"if false {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_10_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"an object reply for another object is accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/candidate_batch.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if requested.is_some() && requested.as_ref() != Some(&object) {\",\n          \"to\": \"if false {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_11_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a path whose index records changed is left out of the staged delta\",\n      \"file\": \"<root>/package/git-policy/cli/src/candidate_stage.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if later != Some(*records) {\",\n          \"to\": \"if later.is_none() {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_12_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a rules file named with .. is accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/config_rules_file.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if component == \\\".\\\" || component == \\\"..\\\" {\",\n          \"to\": \"if component == \\\".\\\" {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_13_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"an owner token naming PID 0 is accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/worktree_copy_owner.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if pid < 1 {\",\n          \"to\": \"if false {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_14_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a claim naming PID 0 is accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/single_owner_claim_record.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if pid <= 0 {\",\n          \"to\": \"if pid < 0 {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_15_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"the start time is read from the field before it\",\n      \"file\": \"<root>/package/git-policy/cli/src/process_identity.rs\",\n      \"edits\": [\n        {\n          \"from\": \"const LINUX_START_FIELD_INDEX: usize = 19;\",\n          \"to\": \"const LINUX_START_FIELD_INDEX: usize = 18;\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_16_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"extra final line feeds are kept\",\n      \"file\": \"<root>/package/git-policy/cli/src/policy_final_newline.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if content_end + 1 == bytes.len() {\",\n          \"to\": \"if content_end < bytes.len() {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_17_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a nested version key is rewritten\",\n      \"file\": \"<root>/package/dependent-version-bump-check/core-rust/src/dependent_version_text.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if depth == 1\",\n          \"to\": \"if depth >= 1\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_18_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a subpath import is missed\",\n      \"file\": \"<root>/package/dependent-version-bump-check/core-rust/src/dependent_version_imports.rs\",\n      \"edits\": [\n        {\n          \"from\": \"(following == Some(&quote) || following == Some(&b'/'))\",\n          \"to\": \"(following == Some(&quote))\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_19_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"an escaped quote ends a string literal\",\n      \"file\": \"<root>/package/dependent-version-bump-check/core-rust/src/dependent_version_text.rs\",\n      \"edits\": [\n        {\n          \"from\": \"escaped = true;\",\n          \"to\": \"escaped = false;\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_20_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a linter finding of another severity is accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/markdown_linter_output.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if finding.severity != Severity::Warn {\",\n          \"to\": \"if false && finding.severity != Severity::Warn {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_21_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"an empty fixed source for a file that is not empty is used\",\n      \"file\": \"<root>/package/git-policy/cli/src/markdown_linter_output.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if run.fixed.is_empty() && !input.is_empty() {\",\n          \"to\": \"if run.fixed.is_empty() && input.is_empty() {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_22_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a finding of a rule whose name only ends like the selected one is used\",\n      \"file\": \"<root>/package/git-policy/cli/src/markdown_linter_output.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if code.strip_prefix(\\\"markdown/\\\") == Some(markdown_rule_name(*rule)) {\",\n          \"to\": \"if code.ends_with(markdown_rule_name(*rule)) {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_23_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"the last label of a finding gives its position\",\n      \"file\": \"<root>/package/git-policy/cli/src/markdown_linter_output.rs\",\n      \"edits\": [\n        {\n          \"from\": \"let Some(label) = finding.labels.first() else {\",\n          \"to\": \"let Some(label) = finding.labels.last() else {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_24_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a name that is not UTF-8 keeps no exact bytes\",\n      \"file\": \"<root>/package/git-policy/cli/src/repository_path_in_an_event.rs\",\n      \"edits\": [\n        {\n          \"from\": \"exact: Some(bytes.to_vec()),\",\n          \"to\": \"exact: None,\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_25_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"base64 fills the padding of a two-byte group\",\n      \"file\": \"<root>/package/git-policy/cli/src/repository_path_in_an_event.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if group.len() > 2 {\",\n          \"to\": \"if group.len() > 1 {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_26_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"only the first exclude pattern reaches the linter configuration\",\n      \"file\": \"<root>/package/git-policy/cli/src/markdown_linter_config.rs\",\n      \"edits\": [\n        {\n          \"from\": \"for pattern in exclude {\",\n          \"to\": \"for pattern in exclude.iter().take(1) {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_27_noticed\"\n      ],\n      \"noticed\": true\n    }\n  ]\n}\n"
+        },
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 1,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 2,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 3,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 4,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 5,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 6,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 7,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 8,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 9,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 10,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 11,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 12,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 13,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 14,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 15,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 16,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 17,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 18,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 19,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 20,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 21,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 22,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 23,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 24,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 25,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 26,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 27,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 28,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "baseline-status-fails",
+      "overrides": [],
+      "outcomes": [
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/1) controls::tests::baseline\n",
+          "stderr": "baseline stderr\n",
+          "status": 1
+        }
+      ],
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:304\n  throw new NativeVerificationError(`Unplanted generator controls did not pass; inspect ${evidence}.`);\n        ^\n\nNativeVerificationError: Unplanted generator controls did not pass; inspect <evidence>.\n    at file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:304:9\n\nNode.js v26.15.1\n",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Unplanted generator controls did not pass; inspect <evidence>."
+        },
+        "evidenceFiles": {
+          "baseline.log": "FAIL [ 0.1s] ( 1/1) controls::tests::baseline\n\nbaseline stderr\n"
+        },
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "baseline-no-passed",
+      "overrides": [],
+      "outcomes": [
+        {
+          "stdout": "no PASS lines here\n",
+          "stderr": "second stream\n",
+          "status": 0
+        }
+      ],
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:304\n  throw new NativeVerificationError(`Unplanted generator controls did not pass; inspect ${evidence}.`);\n        ^\n\nNativeVerificationError: Unplanted generator controls did not pass; inspect <evidence>.\n    at file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:304:9\n\nNode.js v26.15.1\n",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Unplanted generator controls did not pass; inspect <evidence>."
+        },
+        "evidenceFiles": {
+          "baseline.log": "no PASS lines here\n\nsecond stream\n"
+        },
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "two-unnoticed-plants",
+      "overrides": [],
+      "outcomes": [
+        {
+          "stdout": "PASS [ 0.0s] ( 1/3) controls::tests::seed_one\nPASS [ 0.0s] ( 2/3) controls::tests::seed_two\nPASS [ 0.0s] ( 3/3) controls::tests::seed_three\n",
+          "stderr": "",
+          "status": 0
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_0\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/1) controls::tests::plant_1_status_zero\n",
+          "stderr": "",
+          "status": 0
+        },
+        {
+          "stdout": "PASS [ 0.1s] ( 1/1) controls::tests::plant_2_no_failure\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_3\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_4\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_5_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_5_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_5\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_6\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_7\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_8\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_9\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_10\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_11\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_12\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_13\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_14\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_15\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_16\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_17\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_18_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_18_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_18\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_19_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_19_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_19\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_20_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_20_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_20\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_21_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_21_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_21\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_22_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_22_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_22\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_23_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_23_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_23\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_24_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_24_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_24\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_25_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_25_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_25\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_26_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_26_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_26\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_27_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_27_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_27\n",
+          "stderr": "",
+          "status": 1
+        }
+      ],
+      "expected": {
+        "status": 1,
+        "stdout": "Unplanted controls: 3 passed\nPlanted defect \"PID file text keeps trailing whitespace before the pid prefix is read\": noticed by controls::tests::plant_0_noticed\nPlanted defect \"start ticks past the safe integers are accepted\": NOT noticed\nPlanted defect \"branch -d is treated as a presentation letter\": NOT noticed\nPlanted defect \"a bare git skips configuration\": noticed by controls::tests::plant_3_noticed\nPlanted defect \"a separated global value is not consumed\": noticed by controls::tests::plant_4_noticed\nPlanted defect \"warn is read as error\": noticed by controls::tests::plant_5_noticed\nPlanted defect \"the landing section is rejected as unknown\": noticed by controls::tests::plant_6_noticed\nPlanted defect \"a control spelling is removed anywhere in a region read without a table\": noticed by controls::tests::plant_7_noticed\nPlanted defect \"keep-going is removed without being recorded\": noticed by controls::tests::plant_8_noticed\nPlanted defect \"a publishing push skips the manual-push gate\": noticed by controls::tests::plant_9_noticed\nPlanted defect \"object content past its declared size is accepted\": noticed by controls::tests::plant_10_noticed\nPlanted defect \"an object reply for another object is accepted\": noticed by controls::tests::plant_11_noticed\nPlanted defect \"a path whose index records changed is left out of the staged delta\": noticed by controls::tests::plant_12_noticed\nPlanted defect \"a rules file named with .. is accepted\": noticed by controls::tests::plant_13_noticed\nPlanted defect \"an owner token naming PID 0 is accepted\": noticed by controls::tests::plant_14_noticed\nPlanted defect \"a claim naming PID 0 is accepted\": noticed by controls::tests::plant_15_noticed\nPlanted defect \"the start time is read from the field before it\": noticed by controls::tests::plant_16_noticed\nPlanted defect \"extra final line feeds are kept\": noticed by controls::tests::plant_17_noticed\nPlanted defect \"a nested version key is rewritten\": noticed by controls::tests::plant_18_noticed\nPlanted defect \"a subpath import is missed\": noticed by controls::tests::plant_19_noticed\nPlanted defect \"an escaped quote ends a string literal\": noticed by controls::tests::plant_20_noticed\nPlanted defect \"a linter finding of another severity is accepted\": noticed by controls::tests::plant_21_noticed\nPlanted defect \"an empty fixed source for a file that is not empty is used\": noticed by controls::tests::plant_22_noticed\nPlanted defect \"a finding of a rule whose name only ends like the selected one is used\": noticed by controls::tests::plant_23_noticed\nPlanted defect \"the last label of a finding gives its position\": noticed by controls::tests::plant_24_noticed\nPlanted defect \"a name that is not UTF-8 keeps no exact bytes\": noticed by controls::tests::plant_25_noticed\nPlanted defect \"base64 fills the padding of a two-byte group\": noticed by controls::tests::plant_26_noticed\nPlanted defect \"only the first exclude pattern reaches the linter configuration\": noticed by controls::tests::plant_27_noticed\nPlanted-control evidence: <evidence>\n",
+        "stderr": "file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:338\n  throw new NativeVerificationError(`Planted defects were not noticed: ${unnoticed.map(function nameOf(result) {\n        ^\n\nNativeVerificationError: Planted defects were not noticed: start ticks past the safe integers are accepted; branch -d is treated as a presentation letter.\n    at file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:338:9\n\nNode.js v26.15.1\n",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted defects were not noticed: start ticks past the safe integers are accepted; branch -d is treated as a presentation letter."
+        },
+        "evidenceFiles": {
+          "planted-0.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_0\n\n",
+          "planted-1.log": "FAIL [ 0.1s] ( 1/1) controls::tests::plant_1_status_zero\n\n",
+          "planted-10.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_10\n\n",
+          "planted-11.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_11\n\n",
+          "planted-12.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_12\n\n",
+          "planted-13.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_13\n\n",
+          "planted-14.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_14\n\n",
+          "planted-15.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_15\n\n",
+          "planted-16.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_16\n\n",
+          "planted-17.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_17\n\n",
+          "planted-18.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_18_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_18_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_18\n\n",
+          "planted-19.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_19_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_19_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_19\n\n",
+          "planted-2.log": "PASS [ 0.1s] ( 1/1) controls::tests::plant_2_no_failure\n\n",
+          "planted-20.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_20_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_20_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_20\n\n",
+          "planted-21.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_21_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_21_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_21\n\n",
+          "planted-22.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_22_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_22_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_22\n\n",
+          "planted-23.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_23_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_23_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_23\n\n",
+          "planted-24.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_24_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_24_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_24\n\n",
+          "planted-25.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_25_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_25_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_25\n\n",
+          "planted-26.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_26_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_26_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_26\n\n",
+          "planted-27.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_27_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_27_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_27\n\n",
+          "planted-3.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_3\n\n",
+          "planted-4.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_4\n\n",
+          "planted-5.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_5_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_5_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_5\n\n",
+          "planted-6.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_6\n\n",
+          "planted-7.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_7\n\n",
+          "planted-8.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_8\n\n",
+          "planted-9.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_9\n\n",
+          "results.json": "{\n  \"baselinePassed\": 3,\n  \"results\": [\n    {\n      \"name\": \"PID file text keeps trailing whitespace before the pid prefix is read\",\n      \"file\": \"<root>/package/git-policy/cli/src/index_lock_evidence.rs\",\n      \"edits\": [\n        {\n          \"from\": \"let trimmed: &str = crate::foundation::js_text::trim_javascript_end(text);\",\n          \"to\": \"let trimmed: &str = text;\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_0_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"start ticks past the safe integers are accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/process_start.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if ticks > SAFE_INTEGER_LIMIT {\",\n          \"to\": \"if ticks > i64::MAX {\"\n        }\n      ],\n      \"status\": 0,\n      \"failed\": [\n        \"controls::tests::plant_1_status_zero\"\n      ],\n      \"noticed\": false\n    },\n    {\n      \"name\": \"branch -d is treated as a presentation letter\",\n      \"file\": \"<root>/package/git-policy/cli/src/config_loading.rs\",\n      \"edits\": [\n        {\n          \"from\": \"b\\\"cCdDfmMut\\\"\",\n          \"to\": \"b\\\"cCDfmMut\\\"\"\n        },\n        {\n          \"from\": \"b\\\"vqrai\\\"\",\n          \"to\": \"b\\\"vqraid\\\"\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [],\n      \"noticed\": false\n    },\n    {\n      \"name\": \"a bare git skips configuration\",\n      \"file\": \"<root>/package/git-policy/cli/src/config_loading.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if layout.outcome == GlobalOutcome::NoCommand {\\n        return ConfigLoading::Required;\",\n          \"to\": \"if layout.outcome == GlobalOutcome::NoCommand {\\n        return ConfigLoading::Skip;\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_3_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a separated global value is not consumed\",\n      \"file\": \"<root>/package/git-policy/cli/src/global_arguments.rs\",\n      \"edits\": [\n        {\n          \"from\": \"is_value = true;\\n            continue;\",\n          \"to\": \"is_value = false;\\n            continue;\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_4_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"warn is read as error\",\n      \"file\": \"<root>/package/git-policy/cli/src/names_of_the_built_in_policies.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if name == \\\"warn\\\" {\\n        return Some(Severity::Warn);\",\n          \"to\": \"if name == \\\"warn\\\" {\\n        return Some(Severity::Error);\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_5_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"the landing section is rejected as unknown\",\n      \"file\": \"<root>/package/git-policy/cli/src/config_parse.rs\",\n      \"edits\": [\n        {\n          \"from\": \"key == \\\"hooks\\\" || key == \\\"indexLock\\\" || key == \\\"landing\\\"\",\n          \"to\": \"key == \\\"hooks\\\" || key == \\\"indexLock\\\"\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_6_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a control spelling is removed anywhere in a region read without a table\",\n      \"file\": \"<root>/package/git-policy/cli/src/wrapper_invocation.rs\",\n      \"edits\": [\n        {\n          \"from\": \"break;\",\n          \"to\": \"continue;\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_7_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"keep-going is removed without being recorded\",\n      \"file\": \"<root>/package/git-policy/cli/src/wrapper_controls.rs\",\n      \"edits\": [\n        {\n          \"from\": \"ControlMeaning::KeepGoing => controls.keep_going = true,\",\n          \"to\": \"ControlMeaning::KeepGoing => controls.keep_going = false,\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_8_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a publishing push skips the manual-push gate\",\n      \"file\": \"<root>/package/git-policy/cli/src/wrapped_command.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if any_policy_applies(&gate_request, gated.as_slice()) {\",\n          \"to\": \"if false {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_9_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"object content past its declared size is accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/candidate_batch.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if terminator[0] != b'\\\\n' {\",\n          \"to\": \"if false {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_10_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"an object reply for another object is accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/candidate_batch.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if requested.is_some() && requested.as_ref() != Some(&object) {\",\n          \"to\": \"if false {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_11_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a path whose index records changed is left out of the staged delta\",\n      \"file\": \"<root>/package/git-policy/cli/src/candidate_stage.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if later != Some(*records) {\",\n          \"to\": \"if later.is_none() {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_12_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a rules file named with .. is accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/config_rules_file.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if component == \\\".\\\" || component == \\\"..\\\" {\",\n          \"to\": \"if component == \\\".\\\" {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_13_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"an owner token naming PID 0 is accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/worktree_copy_owner.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if pid < 1 {\",\n          \"to\": \"if false {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_14_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a claim naming PID 0 is accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/single_owner_claim_record.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if pid <= 0 {\",\n          \"to\": \"if pid < 0 {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_15_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"the start time is read from the field before it\",\n      \"file\": \"<root>/package/git-policy/cli/src/process_identity.rs\",\n      \"edits\": [\n        {\n          \"from\": \"const LINUX_START_FIELD_INDEX: usize = 19;\",\n          \"to\": \"const LINUX_START_FIELD_INDEX: usize = 18;\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_16_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"extra final line feeds are kept\",\n      \"file\": \"<root>/package/git-policy/cli/src/policy_final_newline.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if content_end + 1 == bytes.len() {\",\n          \"to\": \"if content_end < bytes.len() {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_17_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a nested version key is rewritten\",\n      \"file\": \"<root>/package/dependent-version-bump-check/core-rust/src/dependent_version_text.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if depth == 1\",\n          \"to\": \"if depth >= 1\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_18_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a subpath import is missed\",\n      \"file\": \"<root>/package/dependent-version-bump-check/core-rust/src/dependent_version_imports.rs\",\n      \"edits\": [\n        {\n          \"from\": \"(following == Some(&quote) || following == Some(&b'/'))\",\n          \"to\": \"(following == Some(&quote))\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_19_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"an escaped quote ends a string literal\",\n      \"file\": \"<root>/package/dependent-version-bump-check/core-rust/src/dependent_version_text.rs\",\n      \"edits\": [\n        {\n          \"from\": \"escaped = true;\",\n          \"to\": \"escaped = false;\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_20_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a linter finding of another severity is accepted\",\n      \"file\": \"<root>/package/git-policy/cli/src/markdown_linter_output.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if finding.severity != Severity::Warn {\",\n          \"to\": \"if false && finding.severity != Severity::Warn {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_21_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"an empty fixed source for a file that is not empty is used\",\n      \"file\": \"<root>/package/git-policy/cli/src/markdown_linter_output.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if run.fixed.is_empty() && !input.is_empty() {\",\n          \"to\": \"if run.fixed.is_empty() && input.is_empty() {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_22_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a finding of a rule whose name only ends like the selected one is used\",\n      \"file\": \"<root>/package/git-policy/cli/src/markdown_linter_output.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if code.strip_prefix(\\\"markdown/\\\") == Some(markdown_rule_name(*rule)) {\",\n          \"to\": \"if code.ends_with(markdown_rule_name(*rule)) {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_23_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"the last label of a finding gives its position\",\n      \"file\": \"<root>/package/git-policy/cli/src/markdown_linter_output.rs\",\n      \"edits\": [\n        {\n          \"from\": \"let Some(label) = finding.labels.first() else {\",\n          \"to\": \"let Some(label) = finding.labels.last() else {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_24_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"a name that is not UTF-8 keeps no exact bytes\",\n      \"file\": \"<root>/package/git-policy/cli/src/repository_path_in_an_event.rs\",\n      \"edits\": [\n        {\n          \"from\": \"exact: Some(bytes.to_vec()),\",\n          \"to\": \"exact: None,\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_25_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"base64 fills the padding of a two-byte group\",\n      \"file\": \"<root>/package/git-policy/cli/src/repository_path_in_an_event.rs\",\n      \"edits\": [\n        {\n          \"from\": \"if group.len() > 2 {\",\n          \"to\": \"if group.len() > 1 {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_26_noticed\"\n      ],\n      \"noticed\": true\n    },\n    {\n      \"name\": \"only the first exclude pattern reaches the linter configuration\",\n      \"file\": \"<root>/package/git-policy/cli/src/markdown_linter_config.rs\",\n      \"edits\": [\n        {\n          \"from\": \"for pattern in exclude {\",\n          \"to\": \"for pattern in exclude.iter().take(1) {\"\n        }\n      ],\n      \"status\": 1,\n      \"failed\": [\n        \"controls::tests::plant_27_noticed\"\n      ],\n      \"noticed\": true\n    }\n  ]\n}\n"
+        },
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 1,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 2,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 3,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 4,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 5,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 6,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 7,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 8,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 9,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 10,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 11,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 12,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 13,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 14,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 15,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 16,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 17,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 18,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 19,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 20,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 21,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 22,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 23,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 24,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 25,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 26,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 27,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 28,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "edit-matches-zero",
+      "overrides": [
+        {
+          "plantIndex": 0,
+          "mode": "remove"
+        }
+      ],
+      "outcomes": [
+        {
+          "stdout": "PASS [ 0.0s] ( 1/3) controls::tests::seed_one\nPASS [ 0.0s] ( 2/3) controls::tests::seed_two\nPASS [ 0.0s] ( 3/3) controls::tests::seed_three\n",
+          "stderr": "",
+          "status": 0
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_0\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_1_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_1_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_1\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_2_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_2_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_2\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_3\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_4\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_5_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_5_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_5\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_6\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_7\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_8\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_9\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_10\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_11\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_12\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_13\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_14\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_15\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_16\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_17\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_18_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_18_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_18\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_19_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_19_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_19\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_20_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_20_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_20\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_21_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_21_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_21\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_22_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_22_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_22\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_23_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_23_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_23\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_24_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_24_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_24\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_25_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_25_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_25\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_26_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_26_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_26\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_27_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_27_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_27\n",
+          "stderr": "",
+          "status": 1
+        }
+      ],
+      "expected": {
+        "status": 1,
+        "stdout": "Unplanted controls: 3 passed\n",
+        "stderr": "file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:114\n        throw new NativeVerificationError(`Planted control \"${plant.name}\" matches ${occurrences} times in ${file}; it must match exactly once.`);\n              ^\n\nNativeVerificationError: Planted control \"PID file text keeps trailing whitespace before the pid prefix is read\" matches 0 times in <root>/package/git-policy/cli/src/index_lock_evidence.rs; it must match exactly once.\n    at applyEdit (file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:114:15)\n    at Array.reduce (<anonymous>)\n    at planted (file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:102:6)\n    at runPlant (file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:170:5)\n    at async observations (file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:231:5)\n    at async file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:311:18\n\nNode.js v26.15.1\n",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"PID file text keeps trailing whitespace before the pid prefix is read\" matches 0 times in <root>/package/git-policy/cli/src/index_lock_evidence.rs; it must match exactly once."
+        },
+        "evidenceFiles": {},
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "edit-matches-two",
+      "overrides": [
+        {
+          "plantIndex": 18,
+          "mode": "duplicate"
+        }
+      ],
+      "outcomes": [
+        {
+          "stdout": "PASS [ 0.0s] ( 1/3) controls::tests::seed_one\nPASS [ 0.0s] ( 2/3) controls::tests::seed_two\nPASS [ 0.0s] ( 3/3) controls::tests::seed_three\n",
+          "stderr": "",
+          "status": 0
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_0\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_1_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_1_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_1\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_2_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_2_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_2\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_3\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_4\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_5_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_5_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_5\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_6\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_7\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_8\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_9\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_10\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_11\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_12\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_13\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_14\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_15\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_16\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_17\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_18_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_18_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_18\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_19_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_19_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_19\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_20_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_20_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_20\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_21_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_21_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_21\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_22_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_22_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_22\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_23_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_23_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_23\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_24_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_24_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_24\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_25_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_25_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_25\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_26_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_26_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_26\n",
+          "stderr": "",
+          "status": 1
+        },
+        {
+          "stdout": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_27_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_27_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_27\n",
+          "stderr": "",
+          "status": 1
+        }
+      ],
+      "expected": {
+        "status": 1,
+        "stdout": "Unplanted controls: 3 passed\nPlanted defect \"PID file text keeps trailing whitespace before the pid prefix is read\": noticed by controls::tests::plant_0_noticed\nPlanted defect \"start ticks past the safe integers are accepted\": noticed by controls::tests::plant_1_noticed\nPlanted defect \"branch -d is treated as a presentation letter\": noticed by controls::tests::plant_2_noticed\nPlanted defect \"a bare git skips configuration\": noticed by controls::tests::plant_3_noticed\nPlanted defect \"a separated global value is not consumed\": noticed by controls::tests::plant_4_noticed\nPlanted defect \"warn is read as error\": noticed by controls::tests::plant_5_noticed\nPlanted defect \"the landing section is rejected as unknown\": noticed by controls::tests::plant_6_noticed\nPlanted defect \"a control spelling is removed anywhere in a region read without a table\": noticed by controls::tests::plant_7_noticed\nPlanted defect \"keep-going is removed without being recorded\": noticed by controls::tests::plant_8_noticed\nPlanted defect \"a publishing push skips the manual-push gate\": noticed by controls::tests::plant_9_noticed\nPlanted defect \"object content past its declared size is accepted\": noticed by controls::tests::plant_10_noticed\nPlanted defect \"an object reply for another object is accepted\": noticed by controls::tests::plant_11_noticed\nPlanted defect \"a path whose index records changed is left out of the staged delta\": noticed by controls::tests::plant_12_noticed\nPlanted defect \"a rules file named with .. is accepted\": noticed by controls::tests::plant_13_noticed\nPlanted defect \"an owner token naming PID 0 is accepted\": noticed by controls::tests::plant_14_noticed\nPlanted defect \"a claim naming PID 0 is accepted\": noticed by controls::tests::plant_15_noticed\nPlanted defect \"the start time is read from the field before it\": noticed by controls::tests::plant_16_noticed\nPlanted defect \"extra final line feeds are kept\": noticed by controls::tests::plant_17_noticed\n",
+        "stderr": "file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:114\n        throw new NativeVerificationError(`Planted control \"${plant.name}\" matches ${occurrences} times in ${file}; it must match exactly once.`);\n              ^\n\nNativeVerificationError: Planted control \"a nested version key is rewritten\" matches 2 times in <root>/package/dependent-version-bump-check/core-rust/src/dependent_version_text.rs; it must match exactly once.\n    at applyEdit (file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:114:15)\n    at Array.reduce (<anonymous>)\n    at planted (file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:102:6)\n    at runPlant (file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:170:5)\n    at async observations (file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:231:5)\n    at async file://<repository>/package/git-policy/cli.fuzz/bin/planted-controls.ts:311:18\n\nNode.js v26.15.1\n",
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Planted control \"a nested version key is rewritten\" matches 2 times in <root>/package/dependent-version-bump-check/core-rust/src/dependent_version_text.rs; it must match exactly once."
+        },
+        "evidenceFiles": {
+          "planted-0.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_0_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_0\n\n",
+          "planted-1.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_1_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_1_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_1\n\n",
+          "planted-10.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_10_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_10\n\n",
+          "planted-11.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_11_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_11\n\n",
+          "planted-12.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_12_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_12\n\n",
+          "planted-13.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_13_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_13\n\n",
+          "planted-14.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_14_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_14\n\n",
+          "planted-15.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_15_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_15\n\n",
+          "planted-16.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_16_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_16\n\n",
+          "planted-17.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_17_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_17\n\n",
+          "planted-2.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_2_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_2_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_2\n\n",
+          "planted-3.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_3_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_3\n\n",
+          "planted-4.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_4_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_4\n\n",
+          "planted-5.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_5_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_5_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_5\n\n",
+          "planted-6.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_6_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_6\n\n",
+          "planted-7.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_7_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_7\n\n",
+          "planted-8.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_8_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_8\n\n",
+          "planted-9.log": "FAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nFAIL [ 0.1s] ( 1/2) controls::tests::plant_9_noticed\nPASS [ 0.0s] ( 2/2) controls::tests::ok_9\n\n"
+        },
+        "invocations": [
+          {
+            "call": 0,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 1,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 2,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 3,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 4,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 5,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 6,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 7,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 8,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 9,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 10,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 11,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 12,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 13,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 14,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 15,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 16,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 17,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          },
+          {
+            "call": 18,
+            "cwd": "<root>/package/git-policy/cli.fuzz",
+            "args": [
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cargoTargetDir": "<root>/target",
+            "inputsPresent": {
+              "Cargo.toml": true,
+              "Cargo.lock": true,
+              "src": true,
+              "fuzz_targets": true,
+              "seed": true
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

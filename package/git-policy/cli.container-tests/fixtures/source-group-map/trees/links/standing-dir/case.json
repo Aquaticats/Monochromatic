@@ -1,0 +1,15 @@
+{
+  "name": "standing-dir",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.standingAt",
+    "path": "src/dir"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "kind": "other"
+    }
+  }
+}

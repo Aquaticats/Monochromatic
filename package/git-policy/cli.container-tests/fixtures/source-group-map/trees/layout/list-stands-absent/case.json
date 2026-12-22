@@ -1,0 +1,16 @@
+{
+  "name": "list-stands-absent",
+  "topic": "layout",
+  "request": {
+    "operation": "layout.listStands",
+    "path": "missing.txt"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "stands": false,
+      "failure": "<os-error>"
+    }
+  }
+}

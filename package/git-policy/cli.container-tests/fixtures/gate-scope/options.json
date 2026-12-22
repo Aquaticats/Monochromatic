@@ -1,0 +1,1065 @@
+{
+  "about": "Gate option parsing, deadlines, caps validation and check-scope caps.",
+  "captureRevision": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-arguments.ts",
+    "package/git-policy/cli/bin/native-gate-arguments.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-caps.ts",
+    "package/git-policy/cli/bin/native-gate-caps.unit.test.ts",
+    "package/git-policy/cli/bin/native-capped-scope-command.ts"
+  ],
+  "recordKind": "pure option and cap validation cases",
+  "normalizedFields": [
+    "caps cases keep fractional number 1.5 as written; no timing or environment value appears"
+  ],
+  "cases": [
+    {
+      "name": "accepted-option-constants",
+      "operation": "option-constants",
+      "input": {},
+      "expected": {
+        "cpuQuotaOption": "--unit-cpu-quota",
+        "memoryMaxOption": "--unit-memory-max",
+        "tasksMaxOption": "--unit-tasks-max",
+        "ioWeightOption": "--unit-io-weight",
+        "containerPidsLimitOption": "--container-pids-limit",
+        "containerMemoryOption": "--container-memory",
+        "gateCapsOptionNames": [
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ],
+        "maximumUnitIoWeight": 10,
+        "defaultGateCaps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      }
+    },
+    {
+      "name": "accepted-gate-options-before-positionals",
+      "operation": "gate-options",
+      "input": {
+        "argv": [
+          "--repository",
+          "/repo",
+          "gate-wrapper-next-alpha",
+          "wrapper-next-alpha"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "values": {
+            "--repository": "/repo"
+          },
+          "positionals": [
+            "gate-wrapper-next-alpha",
+            "wrapper-next-alpha"
+          ]
+        }
+      }
+    },
+    {
+      "name": "accepted-gate-options-attached-equals",
+      "operation": "gate-options",
+      "input": {
+        "argv": [
+          "--repository=/repo"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "values": {
+            "--repository": "/repo"
+          },
+          "positionals": []
+        }
+      }
+    },
+    {
+      "name": "accepted-gate-options-equals-in-value",
+      "operation": "gate-options",
+      "input": {
+        "argv": [
+          "--repository=/a=b"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "values": {
+            "--repository": "/a=b"
+          },
+          "positionals": []
+        }
+      }
+    },
+    {
+      "name": "accepted-gate-options-after-separator",
+      "operation": "gate-options",
+      "input": {
+        "argv": [
+          "--",
+          "--not-an-option"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "values": {},
+          "positionals": [
+            "--not-an-option"
+          ]
+        }
+      }
+    },
+    {
+      "name": "rejected-gate-options-unknown",
+      "operation": "gate-options",
+      "input": {
+        "argv": [
+          "--worktre",
+          "gate-a"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "Unknown option '--worktre'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--worktre\" This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+        }
+      }
+    },
+    {
+      "name": "rejected-gate-options-duplicate",
+      "operation": "gate-options",
+      "input": {
+        "argv": [
+          "--repository",
+          "/a",
+          "--repository",
+          "/b"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "--repository is given twice, so which of the two values names the gate is unknown."
+        }
+      }
+    },
+    {
+      "name": "rejected-gate-options-missing-value",
+      "operation": "gate-options",
+      "input": {
+        "argv": [
+          "--repository"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "Option '--repository <value>' argument missing This command takes --repository, --poll-milliseconds, --deadline-seconds, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, --container-pids-limit, --container-memory, and everything after -- is a positional argument."
+        }
+      }
+    },
+    {
+      "name": "accepted-repeated-flags-none",
+      "operation": "repeated-flags",
+      "input": {
+        "argv": [
+          "--repository",
+          "/a",
+          "--repository",
+          "/b",
+          "--",
+          "--repository"
+        ],
+        "knownOptions": [
+          "--repository"
+        ]
+      },
+      "expected": {
+        "flags": [
+          "--repository"
+        ]
+      }
+    },
+    {
+      "name": "whole-number-text-3600",
+      "operation": "is-whole-number-text",
+      "input": {
+        "text": "3600"
+      },
+      "expected": {
+        "value": true
+      }
+    },
+    {
+      "name": "whole-number-text-empty",
+      "operation": "is-whole-number-text",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "value": false
+      }
+    },
+    {
+      "name": "whole-number-text--1",
+      "operation": "is-whole-number-text",
+      "input": {
+        "text": "-1"
+      },
+      "expected": {
+        "value": false
+      }
+    },
+    {
+      "name": "whole-number-text-1.5",
+      "operation": "is-whole-number-text",
+      "input": {
+        "text": "1.5"
+      },
+      "expected": {
+        "value": false
+      }
+    },
+    {
+      "name": "whole-number-text-abc",
+      "operation": "is-whole-number-text",
+      "input": {
+        "text": "abc"
+      },
+      "expected": {
+        "value": false
+      }
+    },
+    {
+      "name": "whole-number-text-0",
+      "operation": "is-whole-number-text",
+      "input": {
+        "text": "0"
+      },
+      "expected": {
+        "value": true
+      }
+    },
+    {
+      "name": "accepted-whole-number-digits",
+      "operation": "whole-number",
+      "input": {
+        "text": "3600",
+        "name": "the deadline"
+      },
+      "expected": {
+        "ok": true,
+        "value": 3600
+      }
+    },
+    {
+      "name": "rejected-whole-number-empty",
+      "operation": "whole-number",
+      "input": {
+        "text": "",
+        "name": "the deadline"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the deadline \"\" is not a whole number from zero."
+        }
+      }
+    },
+    {
+      "name": "rejected-whole-number-fraction",
+      "operation": "whole-number",
+      "input": {
+        "text": "1.5",
+        "name": "the deadline"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the deadline \"1.5\" is not a whole number from zero."
+        }
+      }
+    },
+    {
+      "name": "accepted-text-option-present",
+      "operation": "text-option",
+      "input": {
+        "values": {
+          "--repository": "/repo"
+        },
+        "name": "--repository",
+        "fallback": "/fallback"
+      },
+      "expected": {
+        "value": "/repo"
+      }
+    },
+    {
+      "name": "accepted-text-option-fallback",
+      "operation": "text-option",
+      "input": {
+        "values": {},
+        "name": "--repository",
+        "fallback": "/fallback"
+      },
+      "expected": {
+        "value": "/fallback"
+      }
+    },
+    {
+      "name": "accepted-number-option-given",
+      "operation": "number-option",
+      "input": {
+        "argv": [
+          "--poll-milliseconds",
+          "5000"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ],
+        "name": "--poll-milliseconds",
+        "fallback": 20000
+      },
+      "expected": {
+        "ok": true,
+        "value": 5000
+      }
+    },
+    {
+      "name": "accepted-number-option-fallback",
+      "operation": "number-option",
+      "input": {
+        "argv": [],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ],
+        "name": "--unit-tasks-max",
+        "fallback": 4000
+      },
+      "expected": {
+        "ok": true,
+        "value": 4000
+      }
+    },
+    {
+      "name": "rejected-number-option-fraction",
+      "operation": "number-option",
+      "input": {
+        "argv": [
+          "--poll-milliseconds=1.5"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ],
+        "name": "--poll-milliseconds",
+        "fallback": 1
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "--poll-milliseconds \"1.5\" is not a whole number from zero."
+        }
+      }
+    },
+    {
+      "name": "rejected-number-option-negative",
+      "operation": "number-option",
+      "input": {
+        "argv": [
+          "--poll-milliseconds=-1"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ],
+        "name": "--poll-milliseconds",
+        "fallback": 1
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "--poll-milliseconds \"-1\" is not a whole number from zero."
+        }
+      }
+    },
+    {
+      "name": "accepted-deadline-option-seconds",
+      "operation": "deadline-milliseconds-option",
+      "input": {
+        "argv": [
+          "--deadline-seconds",
+          "30"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 900
+      },
+      "expected": {
+        "ok": true,
+        "value": 30000
+      }
+    },
+    {
+      "name": "accepted-deadline-option-fallback",
+      "operation": "deadline-milliseconds-option",
+      "input": {
+        "argv": [],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 900
+      },
+      "expected": {
+        "ok": true,
+        "value": 900000
+      }
+    },
+    {
+      "name": "rejected-deadline-option-zero",
+      "operation": "deadline-milliseconds-option",
+      "input": {
+        "argv": [
+          "--deadline-seconds",
+          "0"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 900
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "--deadline-seconds 0 leaves a command with no deadline at all, so a step that never answers would hold the run forever; the shortest deadline is 1 second."
+        }
+      }
+    },
+    {
+      "name": "rejected-deadline-option-too-long",
+      "operation": "deadline-milliseconds-option",
+      "input": {
+        "argv": [
+          "--deadline-seconds",
+          "2147484"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ],
+        "name": "--deadline-seconds",
+        "fallbackSeconds": 900
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "--deadline-seconds 2147484 is longer than 2147483 seconds, the longest delay this runtime honours; a longer one is cut to a millisecond, which would stop the first step at once."
+        }
+      }
+    },
+    {
+      "name": "accepted-caps-from-options-default",
+      "operation": "gate-caps-from-options",
+      "input": {
+        "argv": [],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      }
+    },
+    {
+      "name": "accepted-caps-from-options-overridden",
+      "operation": "gate-caps-from-options",
+      "input": {
+        "argv": [
+          "--unit-cpu-quota",
+          "400%",
+          "--unit-memory-max",
+          "8G",
+          "--unit-tasks-max",
+          "900",
+          "--unit-io-weight",
+          "5",
+          "--container-pids-limit",
+          "256"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "unitCpuQuota": "400%",
+          "unitMemoryMax": "8G",
+          "unitTasksMax": 900,
+          "unitIoWeight": 5,
+          "containerPidsLimit": 256
+        }
+      }
+    },
+    {
+      "name": "accepted-caps-from-options-memory-lowered",
+      "operation": "gate-caps-from-options",
+      "input": {
+        "argv": [
+          "--container-memory",
+          "3g"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "3g"
+        }
+      }
+    },
+    {
+      "name": "rejected-caps-from-options-io-weight",
+      "operation": "gate-caps-from-options",
+      "input": {
+        "argv": [
+          "--unit-io-weight",
+          "11"
+        ],
+        "knownOptions": [
+          "--repository",
+          "--poll-milliseconds",
+          "--deadline-seconds",
+          "--unit-cpu-quota",
+          "--unit-memory-max",
+          "--unit-tasks-max",
+          "--unit-io-weight",
+          "--container-pids-limit",
+          "--container-memory"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the gate's caps cannot be used: --unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+        }
+      }
+    },
+    {
+      "name": "accepted-caps-default",
+      "operation": "gate-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "problems": []
+      }
+    },
+    {
+      "name": "rejected-caps-empty-memory-max",
+      "operation": "gate-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "problems": [
+          "--unit-memory-max is empty, and systemd reads a cap from a value such as 20G or 1000%."
+        ]
+      }
+    },
+    {
+      "name": "rejected-caps-container-memory-bad-size",
+      "operation": "gate-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "eight gigs"
+        }
+      },
+      "expected": {
+        "problems": [
+          "--container-memory \"eight gigs\" is not a memory size: a whole number of bytes with an optional unit b, k, m or g, as in 3g or 2048m."
+        ]
+      }
+    },
+    {
+      "name": "accepted-caps-container-memory-lowered",
+      "operation": "gate-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512,
+          "containerMemory": "3g"
+        }
+      },
+      "expected": {
+        "problems": []
+      }
+    },
+    {
+      "name": "rejected-caps-cpu-quota-systemd",
+      "operation": "gate-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "10 threads",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "problems": [
+          "--unit-cpu-quota \"10 threads\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+        ]
+      }
+    },
+    {
+      "name": "rejected-caps-tasks-zero",
+      "operation": "gate-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 0,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "problems": [
+          "--unit-tasks-max 0 is not a whole number from one."
+        ]
+      }
+    },
+    {
+      "name": "rejected-caps-pids-fraction",
+      "operation": "gate-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 1.5
+        }
+      },
+      "expected": {
+        "problems": [
+          "--container-pids-limit 1.5 is not a whole number from one."
+        ]
+      }
+    },
+    {
+      "name": "rejected-caps-io-weight-above-ten",
+      "operation": "gate-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 11,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "problems": [
+          "--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+        ]
+      }
+    },
+    {
+      "name": "rejected-caps-io-weight-zero",
+      "operation": "gate-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 0,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "problems": [
+          "--unit-io-weight 0 is not a whole number from one."
+        ]
+      }
+    },
+    {
+      "name": "rejected-caps-all-unusable",
+      "operation": "gate-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "",
+          "unitMemoryMax": "20 G",
+          "unitTasksMax": 0,
+          "unitIoWeight": 11,
+          "containerPidsLimit": 0
+        }
+      },
+      "expected": {
+        "problems": [
+          "--unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%.",
+          "--unit-memory-max \"20 G\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%.",
+          "--unit-tasks-max 0 is not a whole number from one.",
+          "--container-pids-limit 0 is not a whole number from one.",
+          "--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+        ]
+      }
+    },
+    {
+      "name": "accepted-checked-caps-default",
+      "operation": "checked-gate-caps",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 4000,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      }
+    },
+    {
+      "name": "rejected-checked-caps-tasks-zero",
+      "operation": "checked-gate-caps",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "1000%",
+          "unitMemoryMax": "20G",
+          "unitTasksMax": 0,
+          "unitIoWeight": 10,
+          "containerPidsLimit": 512
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the gate's caps cannot be used: --unit-tasks-max 0 is not a whole number from one."
+        }
+      }
+    },
+    {
+      "name": "accepted-scope-caps-default-problems",
+      "operation": "scope-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        }
+      },
+      "expected": {
+        "problems": []
+      }
+    },
+    {
+      "name": "rejected-scope-caps-io-weight-problems",
+      "operation": "scope-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 11
+        }
+      },
+      "expected": {
+        "problems": [
+          "--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+        ]
+      }
+    },
+    {
+      "name": "rejected-scope-caps-memory-empty-problems",
+      "operation": "scope-caps-problems",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        }
+      },
+      "expected": {
+        "problems": [
+          "--unit-memory-max is empty, and systemd reads a cap from a value such as 20G or 1000%."
+        ]
+      }
+    },
+    {
+      "name": "accepted-checked-scope-caps-default",
+      "operation": "checked-scope-caps",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        }
+      }
+    },
+    {
+      "name": "rejected-checked-scope-caps-io-weight",
+      "operation": "checked-scope-caps",
+      "input": {
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 11
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "NativeGateError",
+          "message": "the check scope's caps cannot be used: --unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+        }
+      }
+    }
+  ]
+}

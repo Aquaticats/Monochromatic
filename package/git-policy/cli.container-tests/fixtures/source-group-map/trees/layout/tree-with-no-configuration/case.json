@@ -1,0 +1,21 @@
+{
+  "name": "tree-with-no-configuration",
+  "topic": "layout",
+  "request": {
+    "operation": "layout.layoutBlocksReadingOf",
+    "covered": null
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [],
+      "faults": [
+        {
+          "block": "monochromatic-lint.config.jsonc",
+          "message": "The configuration monochromatic-lint.config.jsonc cannot be read from <root>: <os-error>"
+        }
+      ]
+    }
+  }
+}

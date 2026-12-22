@@ -1,0 +1,4390 @@
+{
+  "schemaVersion": 1,
+  "about": "Captured pure behavior and disposable fake-backend orchestration of the native-rented-machine TypeScript modules.",
+  "captureCommit": "9f34c2218c4869e9604c78d8e259c06ed90975a5",
+  "sourceFiles": [
+    "package/git-policy/cli/bin/native-rented-machine.ts",
+    "package/git-policy/cli/bin/native-rented-machine-command.ts",
+    "package/git-policy/cli/bin/native-rented-machine-command-the-action-words.ts",
+    "package/git-policy/cli/bin/native-rented-machine-create-of-the-round.ts",
+    "package/git-policy/cli/bin/native-rented-machine-destroy-of-the-round.ts",
+    "package/git-policy/cli/bin/native-rented-machine-error.ts",
+    "package/git-policy/cli/bin/native-rented-machine-interrupt-notice.ts",
+    "package/git-policy/cli/bin/native-rented-machine-listing.ts",
+    "package/git-policy/cli/bin/native-rented-machine-log-follow.ts",
+    "package/git-policy/cli/bin/native-rented-machine-log-names.ts",
+    "package/git-policy/cli/bin/native-rented-machine-machines-of-a-round.ts",
+    "package/git-policy/cli/bin/native-rented-machine-peak-memory.ts",
+    "package/git-policy/cli/bin/native-rented-machine-pins.ts",
+    "package/git-policy/cli/bin/native-rented-machine-the-machine-steps.ts"
+  ],
+  "sourceTestFiles": [
+    "package/git-policy/cli/bin/native-rented-machine-command.unit.test.ts",
+    "package/git-policy/cli/bin/native-rented-machine-log-follow.unit.test.ts",
+    "package/git-policy/cli/bin/native-rented-machine-log-names.unit.test.ts",
+    "package/git-policy/cli/bin/native-rented-machine-sidecar-check.unit.test.ts",
+    "package/git-policy/cli/bin/native-rented-machine.unit.test.ts"
+  ],
+  "normalizedFields": [],
+  "cases": [
+    {
+      "id": "configuration/exports",
+      "group": "configuration",
+      "sourceTest": "native-rented-machine-command-the-action-words.ts",
+      "operation": "configuration",
+      "input": {},
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "rentedActionWords": {
+            "check": [
+              "cargo",
+              "check",
+              "--locked",
+              "--offline",
+              "--all-targets"
+            ],
+            "clippy": [
+              "cargo",
+              "clippy",
+              "--locked",
+              "--offline",
+              "--all-targets",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "test": [
+              "cargo",
+              "nextest",
+              "run",
+              "--locked",
+              "--offline",
+              "--lib",
+              "--features",
+              "test-only-switches",
+              "--no-fail-fast"
+            ],
+            "test-binary": [
+              "cargo",
+              "nextest",
+              "run",
+              "--locked",
+              "--offline",
+              "--test",
+              "native_binary",
+              "--features",
+              "test-only-switches",
+              "--no-fail-fast"
+            ]
+          },
+          "noFailFastWord": "--no-fail-fast",
+          "failFastWord": "--fail-fast",
+          "changedSourcesLineStart": "RENTED-MACHINE: sources changed since the last unpack",
+          "repositoryDirOf": "/m/repository",
+          "rentedRepositoryDir": "/home/ubuntu/git-policy-cli-rented/repository",
+          "rentedTargetDir": "/home/ubuntu/git-policy-cli-rented/target",
+          "rentedCrateDir": "/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli",
+          "rentedSidecarDir": "/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli.fuzz",
+          "sidecarCheckWords": [
+            "cargo",
+            "check",
+            "--all-targets",
+            "--locked",
+            "--offline"
+          ],
+          "rentedMemorySamplesFile": "/home/ubuntu/git-policy-cli-rented/meminfo-used-mib",
+          "memorySampleSeconds": "1",
+          "memorySampleAwk": "awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo",
+          "rentedSteps": [
+            "check",
+            "clippy",
+            "test",
+            "test-binary",
+            "destroy"
+          ],
+          "actionTimeoutMs": 2400000,
+          "defaultLogDirEndsWithTarget": true,
+          "worktreeRootIsRepositoryRoot": true,
+          "pageEndMarker": "RENTED-MACHINE-PAGE-END",
+          "followPageLines": 4000,
+          "followPageBytes": 8000000,
+          "followIntervalMs": 2000,
+          "rentedMachineErrorName": "RentedMachineError"
+        }
+      }
+    },
+    {
+      "id": "options/check-name",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "check",
+          "zh-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "check",
+          "name": "zh-r1",
+          "filterWords": []
+        }
+      }
+    },
+    {
+      "id": "options/clippy-backend-first",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "clippy",
+          "--backend",
+          "ovh",
+          "zh-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "clippy",
+          "name": "zh-r1",
+          "filterWords": []
+        }
+      }
+    },
+    {
+      "id": "options/test-backend-after",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "test",
+          "zh-r1",
+          "--backend",
+          "ovh"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "test",
+          "name": "zh-r1",
+          "filterWords": []
+        }
+      }
+    },
+    {
+      "id": "options/test-filters",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "test",
+          "zh-r1",
+          "worktree_clone",
+          "a b"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "test",
+          "name": "zh-r1",
+          "filterWords": [
+            "worktree_clone",
+            "a b"
+          ]
+        }
+      }
+    },
+    {
+      "id": "options/test-binary-filters",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "test-binary",
+          "zh-r1",
+          "worktree_removal",
+          "a b"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "test-binary",
+          "name": "zh-r1",
+          "filterWords": [
+            "worktree_removal",
+            "a b"
+          ]
+        }
+      }
+    },
+    {
+      "id": "options/test-looks-like-flag",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "test",
+          "zh-r1",
+          "--setminus"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "test",
+          "name": "zh-r1",
+          "filterWords": [
+            "--setminus"
+          ]
+        }
+      }
+    },
+    {
+      "id": "options/test-backend-as-filter-second",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "test",
+          "zh-r1",
+          "--backend",
+          "ovh",
+          "second"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "test",
+          "name": "zh-r1",
+          "filterWords": [
+            "second"
+          ]
+        }
+      }
+    },
+    {
+      "id": "options/destroy-name",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "destroy",
+          "zh-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "destroy",
+          "name": "zh-r1",
+          "filterWords": []
+        }
+      }
+    },
+    {
+      "id": "options/backend-flag-without-value",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "test",
+          "--backend"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "no machine named: give the machine after the action, as 'native:rented:test -- <machine>' does"
+      }
+    },
+    {
+      "id": "options/empty-argv",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": []
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'' is no action: a rented machine runs check, clippy, test, test-binary or destroy, and the machine's name follows it"
+      }
+    },
+    {
+      "id": "options/unknown-action",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "nonsense",
+          "zh-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'nonsense' is no action: a rented machine runs check, clippy, test, test-binary or destroy, and the machine's name follows it"
+      }
+    },
+    {
+      "id": "options/empty-action",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "",
+          "zh-r1"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'' is no action: a rented machine runs check, clippy, test, test-binary or destroy, and the machine's name follows it"
+      }
+    },
+    {
+      "id": "options/missing-name",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "check"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "no machine named: give the machine after the action, as 'native:rented:check -- <machine>' does"
+      }
+    },
+    {
+      "id": "options/missing-name-after-backend",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "check",
+          "--backend",
+          "ovh"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "no machine named: give the machine after the action, as 'native:rented:check -- <machine>' does"
+      }
+    },
+    {
+      "id": "options/clippy-stray-word",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "clippy",
+          "zh-r1",
+          "stray"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "clippy takes no words after the machine's name, and this call gave 'stray'"
+      }
+    },
+    {
+      "id": "options/destroy-stray-word",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "destroy",
+          "zh-r1",
+          "stray"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "destroy takes no words after the machine's name, and this call gave 'stray'"
+      }
+    },
+    {
+      "id": "options/check-stray-word",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "check",
+          "zh-r1",
+          "stray",
+          "two"
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "check takes no words after the machine's name, and this call gave 'stray', 'two'"
+      }
+    },
+    {
+      "id": "options/test-backend-only-after-name",
+      "group": "options",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "rentedOptionsOf",
+      "input": {
+        "argv": [
+          "test",
+          "zh-r1",
+          "--backend"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "step": "test",
+          "name": "zh-r1",
+          "filterWords": []
+        }
+      }
+    },
+    {
+      "id": "prefix/lowercase",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "prefixOfTheMachinesName",
+      "input": {
+        "name": "zh-r1"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "zh-"
+      }
+    },
+    {
+      "id": "prefix/uppercase",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "prefixOfTheMachinesName",
+      "input": {
+        "name": "ZH-r1"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'ZH-r1' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+      }
+    },
+    {
+      "id": "prefix/no-hyphen",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "prefixOfTheMachinesName",
+      "input": {
+        "name": "r1"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'r1' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+      }
+    },
+    {
+      "id": "prefix/empty",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "prefixOfTheMachinesName",
+      "input": {
+        "name": ""
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+      }
+    },
+    {
+      "id": "prefix/one-letter",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "prefixOfTheMachinesName",
+      "input": {
+        "name": "a-r1"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'a-r1' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+      }
+    },
+    {
+      "id": "prefix/hyphen-first",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "prefixOfTheMachinesName",
+      "input": {
+        "name": "-r1"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'-r1' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+      }
+    },
+    {
+      "id": "prefix/non-ascii",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "prefixOfTheMachinesName",
+      "input": {
+        "name": "é-r1"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'é-r1' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+      }
+    },
+    {
+      "id": "prefix/short",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "prefixOfTheMachinesName",
+      "input": {
+        "name": "zh"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'zh' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+      }
+    },
+    {
+      "id": "prefix/three-letters",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "prefixOfTheMachinesName",
+      "input": {
+        "name": "abc-r1"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'abc-r1' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+      }
+    },
+    {
+      "id": "prefix/digit-first",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "prefixOfTheMachinesName",
+      "input": {
+        "name": "a1-r1"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'a1-r1' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+      }
+    },
+    {
+      "id": "prefix/sample",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "prefixOfTheMachinesName",
+      "input": {
+        "name": "sample-r1"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "'sample-r1' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+      }
+    },
+    {
+      "id": "prefix-letter/a",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "isALowerCaseLetter",
+      "input": {
+        "character": "a"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": true
+      }
+    },
+    {
+      "id": "prefix-letter/z",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "isALowerCaseLetter",
+      "input": {
+        "character": "z"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": true
+      }
+    },
+    {
+      "id": "prefix-letter/A",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "isALowerCaseLetter",
+      "input": {
+        "character": "A"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": false
+      }
+    },
+    {
+      "id": "prefix-letter/empty",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "isALowerCaseLetter",
+      "input": {
+        "character": ""
+      },
+      "expected": {
+        "kind": "ok",
+        "value": false
+      }
+    },
+    {
+      "id": "prefix-letter/two",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "isALowerCaseLetter",
+      "input": {
+        "character": "ab"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": false
+      }
+    },
+    {
+      "id": "prefix-letter/digit",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "isALowerCaseLetter",
+      "input": {
+        "character": "1"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": false
+      }
+    },
+    {
+      "id": "other-machines/only-self",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "machinesOfThePrefixOtherThan",
+      "input": {
+        "names": [
+          "zh-r1"
+        ],
+        "name": "zh-r1"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": []
+      }
+    },
+    {
+      "id": "other-machines/another",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "machinesOfThePrefixOtherThan",
+      "input": {
+        "names": [
+          "zh-r1",
+          "zh-r2"
+        ],
+        "name": "zh-r1"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "zh-r2"
+        ]
+      }
+    },
+    {
+      "id": "other-machines/none-self",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "machinesOfThePrefixOtherThan",
+      "input": {
+        "names": [
+          "zh-r2",
+          "zh-r3"
+        ],
+        "name": "zh-r1"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "zh-r2",
+          "zh-r3"
+        ]
+      }
+    },
+    {
+      "id": "other-machines/empty",
+      "group": "prefix",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "machinesOfThePrefixOtherThan",
+      "input": {
+        "names": [],
+        "name": "zh-r1"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": []
+      }
+    },
+    {
+      "id": "refusal-standing/single",
+      "group": "round-lines",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "refusalOfAMachineOfThePrefixStanding",
+      "input": {
+        "names": [
+          "zh-r3"
+        ],
+        "prefix": "zh-",
+        "removeWords": [
+          "--backend",
+          "ovh"
+        ],
+        "backendKind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "the round's prefix 'zh-' on the ovh backend already holds 'zh-r3', and one round keeps one machine at a time, so this call made no machine: end it with: mvm --backend ovh destroy zh-r3, and run this call again"
+      }
+    },
+    {
+      "id": "refusal-standing/two",
+      "group": "round-lines",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "refusalOfAMachineOfThePrefixStanding",
+      "input": {
+        "names": [
+          "zh-r2",
+          "zh-r3"
+        ],
+        "prefix": "zh-",
+        "removeWords": [
+          "--backend",
+          "local-beam-gcloud"
+        ],
+        "backendKind": "local-beam-gcloud"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "the round's prefix 'zh-' on the local-beam-gcloud backend already holds 'zh-r2', 'zh-r3', and one round keeps one machine at a time, so this call made no machine: end them with: mvm --backend local-beam-gcloud destroy zh-r2, mvm --backend local-beam-gcloud destroy zh-r3, and run this call again"
+      }
+    },
+    {
+      "id": "round-lines/ending",
+      "group": "round-lines",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "lineOfEndingAMachine",
+      "input": {
+        "name": "jl-r3",
+        "prefix": "jl-",
+        "backendKind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "git-policy rented machine: ending 'jl-r3' on the ovh backend, which the prefix 'jl-' holds"
+      }
+    },
+    {
+      "id": "round-lines/still-standing-one",
+      "group": "round-lines",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "lineOfMachinesStillStanding",
+      "input": {
+        "prefix": "jl-",
+        "standing": [
+          "jl-r2"
+        ],
+        "ended": 2,
+        "removeWords": [
+          "--backend",
+          "ovh"
+        ],
+        "backendKind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "git-policy rented machine: on the ovh backend the round's prefix 'jl-' still holds 1 machine after 2 ended, and each one bills by the second: end it with: mvm --backend ovh destroy jl-r2"
+      }
+    },
+    {
+      "id": "round-lines/still-standing-two",
+      "group": "round-lines",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "lineOfMachinesStillStanding",
+      "input": {
+        "prefix": "jl-",
+        "standing": [
+          "jl-r2",
+          "jl-r3"
+        ],
+        "ended": 0,
+        "removeWords": [
+          "--backend",
+          "ovh"
+        ],
+        "backendKind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "git-policy rented machine: on the ovh backend the round's prefix 'jl-' still holds 2 machines after 0 ended, and each one bills by the second: end them with: mvm --backend ovh destroy jl-r2, mvm --backend ovh destroy jl-r3"
+      }
+    },
+    {
+      "id": "round-lines/failed",
+      "group": "round-lines",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "lineOfAMachineThatFailedToEnd",
+      "input": {
+        "name": "jl-r2",
+        "reason": "the guest recipe's destroy step exited 1",
+        "backendKind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "git-policy rented machine: ending 'jl-r2' on the ovh backend failed and said: the guest recipe's destroy step exited 1; this call goes on to the names after it and ends nonzero, and the listing it reads after them says which machines of the prefix stand and the command that ends each"
+      }
+    },
+    {
+      "id": "round-lines/nothing-left",
+      "group": "round-lines",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "lineOfNothingOfThePrefixLeft",
+      "input": {
+        "prefix": "jl-",
+        "ended": 1,
+        "backendKind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "git-policy rented machine: nothing of the prefix 'jl-' is left standing on the ovh backend: 1 ended, and the listing read again named none"
+      }
+    },
+    {
+      "id": "round-lines/nothing-left-failed-one",
+      "group": "round-lines",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "lineOfNothingLeftAfterAStepThatFailed",
+      "input": {
+        "prefix": "jl-",
+        "failed": [
+          {
+            "name": "jl-r2"
+          }
+        ],
+        "ended": 1,
+        "backendKind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "git-policy rented machine: nothing of the prefix 'jl-' is left standing on the ovh backend: the listing read again named none after 1 ended, and 1 step failed for 'jl-r2', which the listing no longer names, so it is gone and that failure is no reason to run this call again"
+      }
+    },
+    {
+      "id": "round-lines/nothing-left-failed-two",
+      "group": "round-lines",
+      "sourceTest": "native-rented-machine-machines-of-a-round.ts",
+      "operation": "lineOfNothingLeftAfterAStepThatFailed",
+      "input": {
+        "prefix": "jl-",
+        "failed": [
+          {
+            "name": "jl-r2"
+          },
+          {
+            "name": "jl-r3"
+          }
+        ],
+        "ended": 0,
+        "backendKind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "git-policy rented machine: nothing of the prefix 'jl-' is left standing on the ovh backend: the listing read again named none after 0 ended, and 2 steps failed for 'jl-r2', 'jl-r3', which the listing no longer names, so they are gone and those failures are no reason to run this call again"
+      }
+    },
+    {
+      "id": "delete-request/ovh",
+      "group": "interrupt",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "deleteRequestOf",
+      "input": {
+        "name": "zh-r1",
+        "removeWords": [
+          "--backend",
+          "ovh"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "mvm --backend ovh destroy zh-r1"
+      }
+    },
+    {
+      "id": "delete-request/libvirt",
+      "group": "interrupt",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "deleteRequestOf",
+      "input": {
+        "name": "zh-r1",
+        "removeWords": [
+          "--backend",
+          "libvirt"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "mvm --backend libvirt destroy zh-r1"
+      }
+    },
+    {
+      "id": "delete-request/empty-words",
+      "group": "interrupt",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "deleteRequestOf",
+      "input": {
+        "name": "zh-r1",
+        "removeWords": []
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "mvm  destroy zh-r1"
+      }
+    },
+    {
+      "id": "listing/refusal-create",
+      "group": "listing",
+      "sourceTest": "native-rented-machine-listing.ts",
+      "operation": "refusalOfAListingThatCouldNotBeRead",
+      "input": {
+        "name": "zh-r1",
+        "listing": {
+          "kind": "unreadable",
+          "command": "mvm --backend ovh list --prefix zh-",
+          "said": "mvm: provider said 500"
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend ovh list --prefix zh- failed and said:\nmvm: provider said 500\nRun the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name."
+      }
+    },
+    {
+      "id": "listing/refusal-destroy",
+      "group": "listing",
+      "sourceTest": "native-rented-machine-listing.ts",
+      "operation": "refusalOfADestroysListingThatCouldNotBeRead",
+      "input": {
+        "prefix": "zh-",
+        "listing": {
+          "kind": "unreadable",
+          "command": "mvm --backend ovh list --prefix zh-",
+          "said": "mvm: provider said 500"
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend ovh list --prefix zh- failed and said:\nmvm: provider said 500\nRun the same call again when that listing answers: it ends every machine of the prefix the listing names and reads the listing again before it says nothing of the prefix is left standing."
+      }
+    },
+    {
+      "id": "log-names/action/check",
+      "group": "log-names",
+      "sourceTest": "native-rented-machine-log-names.unit.test.ts",
+      "operation": "actionLogOf",
+      "input": {
+        "action": "check",
+        "callToken": "9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "rented-action-check-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log"
+      }
+    },
+    {
+      "id": "log-names/action/clippy",
+      "group": "log-names",
+      "sourceTest": "native-rented-machine-log-names.unit.test.ts",
+      "operation": "actionLogOf",
+      "input": {
+        "action": "clippy",
+        "callToken": "9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "rented-action-clippy-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log"
+      }
+    },
+    {
+      "id": "log-names/action/test",
+      "group": "log-names",
+      "sourceTest": "native-rented-machine-log-names.unit.test.ts",
+      "operation": "actionLogOf",
+      "input": {
+        "action": "test",
+        "callToken": "9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "rented-action-test-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log"
+      }
+    },
+    {
+      "id": "log-names/action/test-binary",
+      "group": "log-names",
+      "sourceTest": "native-rented-machine-log-names.unit.test.ts",
+      "operation": "actionLogOf",
+      "input": {
+        "action": "test-binary",
+        "callToken": "9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "rented-action-test-binary-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log"
+      }
+    },
+    {
+      "id": "log-names/gate-stream",
+      "group": "log-names",
+      "sourceTest": "native-rented-machine-log-names.unit.test.ts",
+      "operation": "gateStreamLogOf",
+      "input": {
+        "callToken": "9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "rented-gate-stream-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log"
+      }
+    },
+    {
+      "id": "log-names/prepare",
+      "group": "log-names",
+      "sourceTest": "native-rented-machine-log-names.unit.test.ts",
+      "operation": "prepareLogOf",
+      "input": {
+        "callToken": "9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "rented-prepare-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log"
+      }
+    },
+    {
+      "id": "log-names/fetch",
+      "group": "log-names",
+      "sourceTest": "native-rented-machine-log-names.unit.test.ts",
+      "operation": "fetchLogOf",
+      "input": {
+        "callToken": "9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "rented-fetch-9f2c1d0e5b7a4c3f8d6e1a2b3c4d5e6f.log"
+      }
+    },
+    {
+      "id": "log-names/call-token-shape",
+      "group": "log-names",
+      "sourceTest": "native-rented-machine-log-names.unit.test.ts",
+      "operation": "callTokenShape",
+      "input": {},
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "length": 32,
+          "hex": true,
+          "distinct": true
+        }
+      }
+    },
+    {
+      "id": "cargo-words/check",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "cargoWordsOf",
+      "input": {
+        "action": "check",
+        "filterWords": []
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "cargo",
+          "check",
+          "--locked",
+          "--offline",
+          "--all-targets"
+        ]
+      }
+    },
+    {
+      "id": "cargo-words/clippy",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "cargoWordsOf",
+      "input": {
+        "action": "clippy",
+        "filterWords": []
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "cargo",
+          "clippy",
+          "--locked",
+          "--offline",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ]
+      }
+    },
+    {
+      "id": "cargo-words/test",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "cargoWordsOf",
+      "input": {
+        "action": "test",
+        "filterWords": []
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "--no-fail-fast"
+        ]
+      }
+    },
+    {
+      "id": "cargo-words/test-binary",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "cargoWordsOf",
+      "input": {
+        "action": "test-binary",
+        "filterWords": []
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--test",
+          "native_binary",
+          "--features",
+          "test-only-switches",
+          "--no-fail-fast"
+        ]
+      }
+    },
+    {
+      "id": "cargo-words/test-filters",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "cargoWordsOf",
+      "input": {
+        "action": "test",
+        "filterWords": [
+          "worktree_clone",
+          "-E test(a)"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "--no-fail-fast",
+          "worktree_clone",
+          "-E test(a)"
+        ]
+      }
+    },
+    {
+      "id": "cargo-words/test-fail-fast",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "cargoWordsOf",
+      "input": {
+        "action": "test",
+        "filterWords": [
+          "--fail-fast"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "--fail-fast"
+        ]
+      }
+    },
+    {
+      "id": "cargo-words/test-fail-fast-and-filter",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "cargoWordsOf",
+      "input": {
+        "action": "test-binary",
+        "filterWords": [
+          "--fail-fast",
+          "worktree_clone"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--test",
+          "native_binary",
+          "--features",
+          "test-only-switches",
+          "--fail-fast",
+          "worktree_clone"
+        ]
+      }
+    },
+    {
+      "id": "cargo-words/test-no-fail-fast-filter",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "cargoWordsOf",
+      "input": {
+        "action": "test",
+        "filterWords": [
+          "--no-fail-fast",
+          "worktree_clone"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "--no-fail-fast",
+          "worktree_clone"
+        ]
+      }
+    },
+    {
+      "id": "cargo-words/test-both-fail-modes",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "cargoWordsOf",
+      "input": {
+        "action": "test",
+        "filterWords": [
+          "--fail-fast",
+          "--no-fail-fast",
+          "x"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "--fail-fast",
+          "x"
+        ]
+      }
+    },
+    {
+      "id": "cargo-words/test-two-fail-fast",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "cargoWordsOf",
+      "input": {
+        "action": "test",
+        "filterWords": [
+          "--fail-fast",
+          "a",
+          "--fail-fast"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "--fail-fast",
+          "a"
+        ]
+      }
+    },
+    {
+      "id": "cargo-words/clippy-filter-not-taken",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "cargoWordsOf",
+      "input": {
+        "action": "clippy",
+        "filterWords": [
+          "x"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "cargo",
+          "clippy",
+          "--locked",
+          "--offline",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings",
+          "x"
+        ]
+      }
+    },
+    {
+      "id": "action-words-line/simple",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionWordsLineOf",
+      "input": {
+        "words": [
+          "cargo",
+          "nextest",
+          "run",
+          "zh-r1"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "'cargo' 'nextest' 'run' 'zh-r1'"
+      }
+    },
+    {
+      "id": "action-words-line/quote",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionWordsLineOf",
+      "input": {
+        "words": [
+          "cargo",
+          "a'b"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "'cargo' 'a'\\''b'"
+      }
+    },
+    {
+      "id": "action-words-line/space",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionWordsLineOf",
+      "input": {
+        "words": [
+          "cargo",
+          "worktree::clone a b"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "'cargo' 'worktree::clone a b'"
+      }
+    },
+    {
+      "id": "action-words-line/semicolon",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionWordsLineOf",
+      "input": {
+        "words": [
+          "cargo",
+          "a; touch /tmp/x"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "'cargo' 'a; touch /tmp/x'"
+      }
+    },
+    {
+      "id": "action-words-line/newline",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionWordsLineOf",
+      "input": {
+        "words": [
+          "cargo",
+          "first\nsecond"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "'cargo' 'first\nsecond'"
+      }
+    },
+    {
+      "id": "action-words-line/glob",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionWordsLineOf",
+      "input": {
+        "words": [
+          "cargo",
+          "worktree_*"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "'cargo' 'worktree_*'"
+      }
+    },
+    {
+      "id": "action-words-line/substitution",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionWordsLineOf",
+      "input": {
+        "words": [
+          "cargo",
+          "$(touch /tmp/x)"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "'cargo' '$(touch /tmp/x)'"
+      }
+    },
+    {
+      "id": "action-words-line/dollar-braces",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionWordsLineOf",
+      "input": {
+        "words": [
+          "cargo",
+          "${HOME}"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "'cargo' '${HOME}'"
+      }
+    },
+    {
+      "id": "action-words-line/backslash",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionWordsLineOf",
+      "input": {
+        "words": [
+          "cargo",
+          "a\\b"
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "'cargo' 'a\\b'"
+      }
+    },
+    {
+      "id": "action-words-line/double-quote",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionWordsLineOf",
+      "input": {
+        "words": [
+          "cargo",
+          "\"a\""
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "'cargo' '\"a\"'"
+      }
+    },
+    {
+      "id": "command/sidecar-lines",
+      "group": "command",
+      "sourceTest": "native-rented-machine-sidecar-check.unit.test.ts",
+      "operation": "sidecarCheckLinesOf",
+      "input": {},
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "cd '/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli.fuzz'",
+          "cargo fetch --locked",
+          "'cargo' 'check' '--all-targets' '--locked' '--offline'"
+        ]
+      }
+    },
+    {
+      "id": "command/tree-manifest-files/check",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.ts",
+      "operation": "treeManifestFilesOf",
+      "input": {
+        "machineRoot": "/m",
+        "action": "check"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "lastUnpack": "/m/tree-manifest-of-the-last-unpack-check.txt",
+          "thisUnpack": "/m/tree-manifest-of-this-unpack-check.txt",
+          "changedSources": "/m/changed-sources-check-gave-a-time.txt"
+        }
+      }
+    },
+    {
+      "id": "command/tree-adoption-line/check",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.ts",
+      "operation": "treeManifestAdoptionLineOf",
+      "input": {
+        "machineRoot": "/m",
+        "action": "check"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "mv --force /m/tree-manifest-of-this-unpack-check.txt /m/tree-manifest-of-the-last-unpack-check.txt"
+      }
+    },
+    {
+      "id": "command/action-script/check",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionScriptOf",
+      "input": {
+        "words": [
+          "cargo",
+          "check",
+          "--locked",
+          "--offline",
+          "--all-targets"
+        ],
+        "archivePath": "/mnt/shared/subject.tar.gz",
+        "action": "check"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "set -eu\nexport HOME=/home/ubuntu\nexport CARGO_HOME=/home/ubuntu/.cargo\nexport RUSTUP_HOME=/home/ubuntu/.rustup\nexport PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:$PATH\nexport CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh\nexport CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture\nexport CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1\nulimit -n \"$(ulimit -Hn)\"\nexport CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target\nmkdir --parents /home/ubuntu/git-policy-cli-rented/target\nrm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\nmkdir --parents /home/ubuntu/git-policy-cli-rented/repository\ntar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory /home/ubuntu/git-policy-cli-rented/repository\ncd /home/ubuntu/git-policy-cli-rented/repository\nfind . -path ./.git -prune -o -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-check.txt\nif grep --quiet '^\\\\' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-check.txt; then\n  printf '%s\\n' \"RENTED-MACHINE: $(grep --count '^\\\\' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-check.txt) file name(s) hold a backslash or a newline, which sha256sum writes escaped, so this call refused rather than compare the tree wrongly\" >&2\n  exit 1\nfi\nif [ -s /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-check.txt ]; then\n  awk 'NR == FNR { checksumOfTheLastUnpack[substr($0, 67)] = substr($0, 1, 64); next } { path = substr($0, 67); if (checksumOfTheLastUnpack[path] != substr($0, 1, 64)) print path }' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-check.txt /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-check.txt > /home/ubuntu/git-policy-cli-rented/changed-sources-check-gave-a-time.txt\n  while IFS= read -r changed_source; do touch -- \"$changed_source\"; done < /home/ubuntu/git-policy-cli-rented/changed-sources-check-gave-a-time.txt\n  if [ -s /home/ubuntu/git-policy-cli-rented/changed-sources-check-gave-a-time.txt ]; then\n    printf '%s\\n' \"RENTED-MACHINE: sources changed since the last unpack: $(paste --serial --delimiters=', ' < /home/ubuntu/git-policy-cli-rented/changed-sources-check-gave-a-time.txt) (given the time of this unpack)\"\n  else\n    printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)'\n  fi\nelse\n  find . -path ./.git -prune -o -type f -exec touch -- {} +\n  printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call'\nfi\ncd /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli\ncargo fetch --locked\n: > /home/ubuntu/git-policy-cli-rented/meminfo-used-mib\n( while :; do awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo; sleep 1; done ) >> /home/ubuntu/git-policy-cli-rented/meminfo-used-mib &\nsampler_process=$!\ntrap 'kill \"$sampler_process\" 2>/dev/null || true' EXIT\n'cargo' 'check' '--locked' '--offline' '--all-targets'\ncd '/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli.fuzz'\ncargo fetch --locked\n'cargo' 'check' '--all-targets' '--locked' '--offline'\nmv --force /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-check.txt /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-check.txt\n"
+      }
+    },
+    {
+      "id": "command/tree-manifest-files/clippy",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.ts",
+      "operation": "treeManifestFilesOf",
+      "input": {
+        "machineRoot": "/m",
+        "action": "clippy"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "lastUnpack": "/m/tree-manifest-of-the-last-unpack-clippy.txt",
+          "thisUnpack": "/m/tree-manifest-of-this-unpack-clippy.txt",
+          "changedSources": "/m/changed-sources-clippy-gave-a-time.txt"
+        }
+      }
+    },
+    {
+      "id": "command/tree-adoption-line/clippy",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.ts",
+      "operation": "treeManifestAdoptionLineOf",
+      "input": {
+        "machineRoot": "/m",
+        "action": "clippy"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "mv --force /m/tree-manifest-of-this-unpack-clippy.txt /m/tree-manifest-of-the-last-unpack-clippy.txt"
+      }
+    },
+    {
+      "id": "command/action-script/clippy",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionScriptOf",
+      "input": {
+        "words": [
+          "cargo",
+          "clippy",
+          "--locked",
+          "--offline",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "archivePath": "/mnt/shared/subject.tar.gz",
+        "action": "clippy"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "set -eu\nexport HOME=/home/ubuntu\nexport CARGO_HOME=/home/ubuntu/.cargo\nexport RUSTUP_HOME=/home/ubuntu/.rustup\nexport PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:$PATH\nexport CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh\nexport CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture\nexport CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1\nulimit -n \"$(ulimit -Hn)\"\nexport CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target\nmkdir --parents /home/ubuntu/git-policy-cli-rented/target\nrm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\nmkdir --parents /home/ubuntu/git-policy-cli-rented/repository\ntar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory /home/ubuntu/git-policy-cli-rented/repository\ncd /home/ubuntu/git-policy-cli-rented/repository\nfind . -path ./.git -prune -o -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-clippy.txt\nif grep --quiet '^\\\\' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-clippy.txt; then\n  printf '%s\\n' \"RENTED-MACHINE: $(grep --count '^\\\\' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-clippy.txt) file name(s) hold a backslash or a newline, which sha256sum writes escaped, so this call refused rather than compare the tree wrongly\" >&2\n  exit 1\nfi\nif [ -s /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-clippy.txt ]; then\n  awk 'NR == FNR { checksumOfTheLastUnpack[substr($0, 67)] = substr($0, 1, 64); next } { path = substr($0, 67); if (checksumOfTheLastUnpack[path] != substr($0, 1, 64)) print path }' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-clippy.txt /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-clippy.txt > /home/ubuntu/git-policy-cli-rented/changed-sources-clippy-gave-a-time.txt\n  while IFS= read -r changed_source; do touch -- \"$changed_source\"; done < /home/ubuntu/git-policy-cli-rented/changed-sources-clippy-gave-a-time.txt\n  if [ -s /home/ubuntu/git-policy-cli-rented/changed-sources-clippy-gave-a-time.txt ]; then\n    printf '%s\\n' \"RENTED-MACHINE: sources changed since the last unpack: $(paste --serial --delimiters=', ' < /home/ubuntu/git-policy-cli-rented/changed-sources-clippy-gave-a-time.txt) (given the time of this unpack)\"\n  else\n    printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)'\n  fi\nelse\n  find . -path ./.git -prune -o -type f -exec touch -- {} +\n  printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call'\nfi\ncd /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli\ncargo fetch --locked\n: > /home/ubuntu/git-policy-cli-rented/meminfo-used-mib\n( while :; do awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo; sleep 1; done ) >> /home/ubuntu/git-policy-cli-rented/meminfo-used-mib &\nsampler_process=$!\ntrap 'kill \"$sampler_process\" 2>/dev/null || true' EXIT\n'cargo' 'clippy' '--locked' '--offline' '--all-targets' '--' '-D' 'warnings'\nmv --force /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-clippy.txt /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-clippy.txt\n"
+      }
+    },
+    {
+      "id": "command/tree-manifest-files/test",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.ts",
+      "operation": "treeManifestFilesOf",
+      "input": {
+        "machineRoot": "/m",
+        "action": "test"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "lastUnpack": "/m/tree-manifest-of-the-last-unpack-test.txt",
+          "thisUnpack": "/m/tree-manifest-of-this-unpack-test.txt",
+          "changedSources": "/m/changed-sources-test-gave-a-time.txt"
+        }
+      }
+    },
+    {
+      "id": "command/tree-adoption-line/test",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.ts",
+      "operation": "treeManifestAdoptionLineOf",
+      "input": {
+        "machineRoot": "/m",
+        "action": "test"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "mv --force /m/tree-manifest-of-this-unpack-test.txt /m/tree-manifest-of-the-last-unpack-test.txt"
+      }
+    },
+    {
+      "id": "command/action-script/test",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionScriptOf",
+      "input": {
+        "words": [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "--no-fail-fast"
+        ],
+        "archivePath": "/mnt/shared/subject.tar.gz",
+        "action": "test"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "set -eu\nexport HOME=/home/ubuntu\nexport CARGO_HOME=/home/ubuntu/.cargo\nexport RUSTUP_HOME=/home/ubuntu/.rustup\nexport PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:$PATH\nexport CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh\nexport CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture\nexport CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1\nexport NEXTEST_SUCCESS_OUTPUT=final\nulimit -n \"$(ulimit -Hn)\"\nexport CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target\nmkdir --parents /home/ubuntu/git-policy-cli-rented/target\nrm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\nmkdir --parents /home/ubuntu/git-policy-cli-rented/repository\ntar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory /home/ubuntu/git-policy-cli-rented/repository\ncd /home/ubuntu/git-policy-cli-rented/repository\nfind . -path ./.git -prune -o -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-test.txt\nif grep --quiet '^\\\\' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-test.txt; then\n  printf '%s\\n' \"RENTED-MACHINE: $(grep --count '^\\\\' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-test.txt) file name(s) hold a backslash or a newline, which sha256sum writes escaped, so this call refused rather than compare the tree wrongly\" >&2\n  exit 1\nfi\nif [ -s /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-test.txt ]; then\n  awk 'NR == FNR { checksumOfTheLastUnpack[substr($0, 67)] = substr($0, 1, 64); next } { path = substr($0, 67); if (checksumOfTheLastUnpack[path] != substr($0, 1, 64)) print path }' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-test.txt /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-test.txt > /home/ubuntu/git-policy-cli-rented/changed-sources-test-gave-a-time.txt\n  while IFS= read -r changed_source; do touch -- \"$changed_source\"; done < /home/ubuntu/git-policy-cli-rented/changed-sources-test-gave-a-time.txt\n  if [ -s /home/ubuntu/git-policy-cli-rented/changed-sources-test-gave-a-time.txt ]; then\n    printf '%s\\n' \"RENTED-MACHINE: sources changed since the last unpack: $(paste --serial --delimiters=', ' < /home/ubuntu/git-policy-cli-rented/changed-sources-test-gave-a-time.txt) (given the time of this unpack)\"\n  else\n    printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)'\n  fi\nelse\n  find . -path ./.git -prune -o -type f -exec touch -- {} +\n  printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call'\nfi\ncd /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli\ncargo fetch --locked\n: > /home/ubuntu/git-policy-cli-rented/meminfo-used-mib\n( while :; do awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo; sleep 1; done ) >> /home/ubuntu/git-policy-cli-rented/meminfo-used-mib &\nsampler_process=$!\ntrap 'kill \"$sampler_process\" 2>/dev/null || true' EXIT\n'cargo' 'nextest' 'run' '--locked' '--offline' '--lib' '--features' 'test-only-switches' '--no-fail-fast'\nmv --force /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-test.txt /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-test.txt\n"
+      }
+    },
+    {
+      "id": "command/tree-manifest-files/test-binary",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.ts",
+      "operation": "treeManifestFilesOf",
+      "input": {
+        "machineRoot": "/m",
+        "action": "test-binary"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "lastUnpack": "/m/tree-manifest-of-the-last-unpack-test-binary.txt",
+          "thisUnpack": "/m/tree-manifest-of-this-unpack-test-binary.txt",
+          "changedSources": "/m/changed-sources-test-binary-gave-a-time.txt"
+        }
+      }
+    },
+    {
+      "id": "command/tree-adoption-line/test-binary",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.ts",
+      "operation": "treeManifestAdoptionLineOf",
+      "input": {
+        "machineRoot": "/m",
+        "action": "test-binary"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "mv --force /m/tree-manifest-of-this-unpack-test-binary.txt /m/tree-manifest-of-the-last-unpack-test-binary.txt"
+      }
+    },
+    {
+      "id": "command/action-script/test-binary",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "actionScriptOf",
+      "input": {
+        "words": [
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--test",
+          "native_binary",
+          "--features",
+          "test-only-switches",
+          "--no-fail-fast"
+        ],
+        "archivePath": "/mnt/shared/subject.tar.gz",
+        "action": "test-binary"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "set -eu\nexport HOME=/home/ubuntu\nexport CARGO_HOME=/home/ubuntu/.cargo\nexport RUSTUP_HOME=/home/ubuntu/.rustup\nexport PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:$PATH\nexport CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh\nexport CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture\nexport CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1\nexport NEXTEST_SUCCESS_OUTPUT=final\nulimit -n \"$(ulimit -Hn)\"\nexport CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target\nmkdir --parents /home/ubuntu/git-policy-cli-rented/target\nrm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\nmkdir --parents /home/ubuntu/git-policy-cli-rented/repository\ntar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory /home/ubuntu/git-policy-cli-rented/repository\ncd /home/ubuntu/git-policy-cli-rented/repository\nfind . -path ./.git -prune -o -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-test-binary.txt\nif grep --quiet '^\\\\' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-test-binary.txt; then\n  printf '%s\\n' \"RENTED-MACHINE: $(grep --count '^\\\\' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-test-binary.txt) file name(s) hold a backslash or a newline, which sha256sum writes escaped, so this call refused rather than compare the tree wrongly\" >&2\n  exit 1\nfi\nif [ -s /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-test-binary.txt ]; then\n  awk 'NR == FNR { checksumOfTheLastUnpack[substr($0, 67)] = substr($0, 1, 64); next } { path = substr($0, 67); if (checksumOfTheLastUnpack[path] != substr($0, 1, 64)) print path }' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-test-binary.txt /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-test-binary.txt > /home/ubuntu/git-policy-cli-rented/changed-sources-test-binary-gave-a-time.txt\n  while IFS= read -r changed_source; do touch -- \"$changed_source\"; done < /home/ubuntu/git-policy-cli-rented/changed-sources-test-binary-gave-a-time.txt\n  if [ -s /home/ubuntu/git-policy-cli-rented/changed-sources-test-binary-gave-a-time.txt ]; then\n    printf '%s\\n' \"RENTED-MACHINE: sources changed since the last unpack: $(paste --serial --delimiters=', ' < /home/ubuntu/git-policy-cli-rented/changed-sources-test-binary-gave-a-time.txt) (given the time of this unpack)\"\n  else\n    printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)'\n  fi\nelse\n  find . -path ./.git -prune -o -type f -exec touch -- {} +\n  printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call'\nfi\ncd /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli\ncargo fetch --locked\n: > /home/ubuntu/git-policy-cli-rented/meminfo-used-mib\n( while :; do awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo; sleep 1; done ) >> /home/ubuntu/git-policy-cli-rented/meminfo-used-mib &\nsampler_process=$!\ntrap 'kill \"$sampler_process\" 2>/dev/null || true' EXIT\n'cargo' 'nextest' 'run' '--locked' '--offline' '--test' 'native_binary' '--features' 'test-only-switches' '--no-fail-fast'\nmv --force /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-test-binary.txt /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-test-binary.txt\n"
+      }
+    },
+    {
+      "id": "command/action-script-fetch",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.ts",
+      "operation": "actionScriptOf",
+      "input": {
+        "words": [
+          "cargo",
+          "check",
+          "--locked",
+          "--offline",
+          "--all-targets"
+        ],
+        "archivePath": "/mnt/shared/subject.tar.gz",
+        "action": "check",
+        "fetchedCommit": {
+          "commit": "0123456789abcdef0123456789abcdef01234567",
+          "remoteUrl": "https://example.invalid/r.git"
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "set -eu\nexport HOME=/home/ubuntu\nexport CARGO_HOME=/home/ubuntu/.cargo\nexport RUSTUP_HOME=/home/ubuntu/.rustup\nexport PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:$PATH\nexport CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh\nexport CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture\nexport CLI_GIT_ZFS_ABSENT_ACKNOWLEDGED=1\nulimit -n \"$(ulimit -Hn)\"\nexport CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target\nmkdir --parents /home/ubuntu/git-policy-cli-rented/target\nexport GIT_ASKPASS=''\nexport GIT_TERMINAL_PROMPT=0\nexport GIT_CONFIG_GLOBAL=/dev/null\nexport GIT_CONFIG_NOSYSTEM=1\nexport GIT_LFS_SKIP_SMUDGE=1\nif ! test -d /home/ubuntu/git-policy-cli-rented/repository/.git; then\n  rm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\n  mkdir --parents /home/ubuntu/git-policy-cli-rented/repository\n  git -C /home/ubuntu/git-policy-cli-rented/repository init --quiet\nfi\nif ! git -C /home/ubuntu/git-policy-cli-rented/repository remote get-url origin > /dev/null 2>&1; then\n  git -C /home/ubuntu/git-policy-cli-rented/repository remote add origin 'https://example.invalid/r.git'\nelse\n  git -C /home/ubuntu/git-policy-cli-rented/repository remote set-url origin 'https://example.invalid/r.git'\nfi\nif test \"$(git -C /home/ubuntu/git-policy-cli-rented/repository rev-parse HEAD 2>/dev/null)\" != '0123456789abcdef0123456789abcdef01234567'; then\n  git -C /home/ubuntu/git-policy-cli-rented/repository fetch --quiet --depth=1 origin '0123456789abcdef0123456789abcdef01234567'\n  git -C /home/ubuntu/git-policy-cli-rented/repository checkout --quiet --force --detach '0123456789abcdef0123456789abcdef01234567'\nfi\ngit -C /home/ubuntu/git-policy-cli-rented/repository reset --hard --quiet '0123456789abcdef0123456789abcdef01234567'\ngit -C /home/ubuntu/git-policy-cli-rented/repository clean --force -x --quiet\nif test \"$(git -C /home/ubuntu/git-policy-cli-rented/repository rev-parse HEAD)\" != '0123456789abcdef0123456789abcdef01234567'; then\n  rm --recursive --force /home/ubuntu/git-policy-cli-rented/repository\n  exit 1\nfi\nunset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE\ncd /home/ubuntu/git-policy-cli-rented/repository\nfind . -path ./.git -prune -o -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-check.txt\nif grep --quiet '^\\\\' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-check.txt; then\n  printf '%s\\n' \"RENTED-MACHINE: $(grep --count '^\\\\' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-check.txt) file name(s) hold a backslash or a newline, which sha256sum writes escaped, so this call refused rather than compare the tree wrongly\" >&2\n  exit 1\nfi\nif [ -s /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-check.txt ]; then\n  awk 'NR == FNR { checksumOfTheLastUnpack[substr($0, 67)] = substr($0, 1, 64); next } { path = substr($0, 67); if (checksumOfTheLastUnpack[path] != substr($0, 1, 64)) print path }' /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-check.txt /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-check.txt > /home/ubuntu/git-policy-cli-rented/changed-sources-check-gave-a-time.txt\n  while IFS= read -r changed_source; do touch -- \"$changed_source\"; done < /home/ubuntu/git-policy-cli-rented/changed-sources-check-gave-a-time.txt\n  if [ -s /home/ubuntu/git-policy-cli-rented/changed-sources-check-gave-a-time.txt ]; then\n    printf '%s\\n' \"RENTED-MACHINE: sources changed since the last unpack: $(paste --serial --delimiters=', ' < /home/ubuntu/git-policy-cli-rented/changed-sources-check-gave-a-time.txt) (given the time of this unpack)\"\n  else\n    printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)'\n  fi\nelse\n  find . -path ./.git -prune -o -type f -exec touch -- {} +\n  printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call'\nfi\ncd /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli\ncargo fetch --locked\n: > /home/ubuntu/git-policy-cli-rented/meminfo-used-mib\n( while :; do awk '/^MemTotal:/{total=$2} /^MemAvailable:/{available=$2} END{print int((total-available)/1024)}' /proc/meminfo; sleep 1; done ) >> /home/ubuntu/git-policy-cli-rented/meminfo-used-mib &\nsampler_process=$!\ntrap 'kill \"$sampler_process\" 2>/dev/null || true' EXIT\n'cargo' 'check' '--locked' '--offline' '--all-targets'\ncd '/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli.fuzz'\ncargo fetch --locked\n'cargo' 'check' '--all-targets' '--locked' '--offline'\nmv --force /home/ubuntu/git-policy-cli-rented/tree-manifest-of-this-unpack-check.txt /home/ubuntu/git-policy-cli-rented/tree-manifest-of-the-last-unpack-check.txt\n"
+      }
+    },
+    {
+      "id": "command/tree-steps/check-fetch",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.ts",
+      "operation": "treeStepsLinesOf",
+      "input": {
+        "machineRoot": "/m",
+        "archivePath": "/mnt/shared/subject.tar.gz",
+        "action": "check",
+        "fetchedCommit": {
+          "commit": "0123456789abcdef0123456789abcdef01234567",
+          "remoteUrl": "https://example.invalid/r.git"
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "export GIT_ASKPASS=''",
+          "export GIT_TERMINAL_PROMPT=0",
+          "export GIT_CONFIG_GLOBAL=/dev/null",
+          "export GIT_CONFIG_NOSYSTEM=1",
+          "export GIT_LFS_SKIP_SMUDGE=1",
+          "if ! test -d /m/repository/.git; then",
+          "  rm --recursive --force /m/repository",
+          "  mkdir --parents /m/repository",
+          "  git -C /m/repository init --quiet",
+          "fi",
+          "if ! git -C /m/repository remote get-url origin > /dev/null 2>&1; then",
+          "  git -C /m/repository remote add origin 'https://example.invalid/r.git'",
+          "else",
+          "  git -C /m/repository remote set-url origin 'https://example.invalid/r.git'",
+          "fi",
+          "if test \"$(git -C /m/repository rev-parse HEAD 2>/dev/null)\" != '0123456789abcdef0123456789abcdef01234567'; then",
+          "  git -C /m/repository fetch --quiet --depth=1 origin '0123456789abcdef0123456789abcdef01234567'",
+          "  git -C /m/repository checkout --quiet --force --detach '0123456789abcdef0123456789abcdef01234567'",
+          "fi",
+          "git -C /m/repository reset --hard --quiet '0123456789abcdef0123456789abcdef01234567'",
+          "git -C /m/repository clean --force -x --quiet",
+          "if test \"$(git -C /m/repository rev-parse HEAD)\" != '0123456789abcdef0123456789abcdef01234567'; then",
+          "  rm --recursive --force /m/repository",
+          "  exit 1",
+          "fi",
+          "unset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE",
+          "cd /m/repository",
+          "find . -path ./.git -prune -o -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > /m/tree-manifest-of-this-unpack-check.txt",
+          "if grep --quiet '^\\\\' /m/tree-manifest-of-this-unpack-check.txt; then",
+          "  printf '%s\\n' \"RENTED-MACHINE: $(grep --count '^\\\\' /m/tree-manifest-of-this-unpack-check.txt) file name(s) hold a backslash or a newline, which sha256sum writes escaped, so this call refused rather than compare the tree wrongly\" >&2",
+          "  exit 1",
+          "fi",
+          "if [ -s /m/tree-manifest-of-the-last-unpack-check.txt ]; then",
+          "  awk 'NR == FNR { checksumOfTheLastUnpack[substr($0, 67)] = substr($0, 1, 64); next } { path = substr($0, 67); if (checksumOfTheLastUnpack[path] != substr($0, 1, 64)) print path }' /m/tree-manifest-of-the-last-unpack-check.txt /m/tree-manifest-of-this-unpack-check.txt > /m/changed-sources-check-gave-a-time.txt",
+          "  while IFS= read -r changed_source; do touch -- \"$changed_source\"; done < /m/changed-sources-check-gave-a-time.txt",
+          "  if [ -s /m/changed-sources-check-gave-a-time.txt ]; then",
+          "    printf '%s\\n' \"RENTED-MACHINE: sources changed since the last unpack: $(paste --serial --delimiters=', ' < /m/changed-sources-check-gave-a-time.txt) (given the time of this unpack)\"",
+          "  else",
+          "    printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)'",
+          "  fi",
+          "else",
+          "  find . -path ./.git -prune -o -type f -exec touch -- {} +",
+          "  printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call'",
+          "fi"
+        ]
+      }
+    },
+    {
+      "id": "command/tree-steps/test-fetch",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.ts",
+      "operation": "treeStepsLinesOf",
+      "input": {
+        "machineRoot": "/m",
+        "archivePath": "/mnt/shared/subject.tar.gz",
+        "action": "test",
+        "fetchedCommit": {
+          "commit": "0123456789abcdef0123456789abcdef01234567",
+          "remoteUrl": "https://example.invalid/r.git"
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "export GIT_ASKPASS=''",
+          "export GIT_TERMINAL_PROMPT=0",
+          "export GIT_CONFIG_GLOBAL=/dev/null",
+          "export GIT_CONFIG_NOSYSTEM=1",
+          "export GIT_LFS_SKIP_SMUDGE=1",
+          "if ! test -d /m/repository/.git; then",
+          "  rm --recursive --force /m/repository",
+          "  mkdir --parents /m/repository",
+          "  git -C /m/repository init --quiet",
+          "fi",
+          "if ! git -C /m/repository remote get-url origin > /dev/null 2>&1; then",
+          "  git -C /m/repository remote add origin 'https://example.invalid/r.git'",
+          "else",
+          "  git -C /m/repository remote set-url origin 'https://example.invalid/r.git'",
+          "fi",
+          "if test \"$(git -C /m/repository rev-parse HEAD 2>/dev/null)\" != '0123456789abcdef0123456789abcdef01234567'; then",
+          "  git -C /m/repository fetch --quiet --depth=1 origin '0123456789abcdef0123456789abcdef01234567'",
+          "  git -C /m/repository checkout --quiet --force --detach '0123456789abcdef0123456789abcdef01234567'",
+          "fi",
+          "git -C /m/repository reset --hard --quiet '0123456789abcdef0123456789abcdef01234567'",
+          "git -C /m/repository clean --force -x --quiet",
+          "if test \"$(git -C /m/repository rev-parse HEAD)\" != '0123456789abcdef0123456789abcdef01234567'; then",
+          "  rm --recursive --force /m/repository",
+          "  exit 1",
+          "fi",
+          "unset GIT_ASKPASS GIT_TERMINAL_PROMPT GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_LFS_SKIP_SMUDGE",
+          "cd /m/repository",
+          "find . -path ./.git -prune -o -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > /m/tree-manifest-of-this-unpack-test.txt",
+          "if grep --quiet '^\\\\' /m/tree-manifest-of-this-unpack-test.txt; then",
+          "  printf '%s\\n' \"RENTED-MACHINE: $(grep --count '^\\\\' /m/tree-manifest-of-this-unpack-test.txt) file name(s) hold a backslash or a newline, which sha256sum writes escaped, so this call refused rather than compare the tree wrongly\" >&2",
+          "  exit 1",
+          "fi",
+          "if [ -s /m/tree-manifest-of-the-last-unpack-test.txt ]; then",
+          "  awk 'NR == FNR { checksumOfTheLastUnpack[substr($0, 67)] = substr($0, 1, 64); next } { path = substr($0, 67); if (checksumOfTheLastUnpack[path] != substr($0, 1, 64)) print path }' /m/tree-manifest-of-the-last-unpack-test.txt /m/tree-manifest-of-this-unpack-test.txt > /m/changed-sources-test-gave-a-time.txt",
+          "  while IFS= read -r changed_source; do touch -- \"$changed_source\"; done < /m/changed-sources-test-gave-a-time.txt",
+          "  if [ -s /m/changed-sources-test-gave-a-time.txt ]; then",
+          "    printf '%s\\n' \"RENTED-MACHINE: sources changed since the last unpack: $(paste --serial --delimiters=', ' < /m/changed-sources-test-gave-a-time.txt) (given the time of this unpack)\"",
+          "  else",
+          "    printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)'",
+          "  fi",
+          "else",
+          "  find . -path ./.git -prune -o -type f -exec touch -- {} +",
+          "  printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call'",
+          "fi"
+        ]
+      }
+    },
+    {
+      "id": "command/tree-steps/check-archive",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "treeStepsLinesOf",
+      "input": {
+        "machineRoot": "/m",
+        "archivePath": "/mnt/shared/subject.tar.gz",
+        "action": "check"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "rm --recursive --force /m/repository",
+          "mkdir --parents /m/repository",
+          "tar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory /m/repository",
+          "cd /m/repository",
+          "find . -path ./.git -prune -o -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > /m/tree-manifest-of-this-unpack-check.txt",
+          "if grep --quiet '^\\\\' /m/tree-manifest-of-this-unpack-check.txt; then",
+          "  printf '%s\\n' \"RENTED-MACHINE: $(grep --count '^\\\\' /m/tree-manifest-of-this-unpack-check.txt) file name(s) hold a backslash or a newline, which sha256sum writes escaped, so this call refused rather than compare the tree wrongly\" >&2",
+          "  exit 1",
+          "fi",
+          "if [ -s /m/tree-manifest-of-the-last-unpack-check.txt ]; then",
+          "  awk 'NR == FNR { checksumOfTheLastUnpack[substr($0, 67)] = substr($0, 1, 64); next } { path = substr($0, 67); if (checksumOfTheLastUnpack[path] != substr($0, 1, 64)) print path }' /m/tree-manifest-of-the-last-unpack-check.txt /m/tree-manifest-of-this-unpack-check.txt > /m/changed-sources-check-gave-a-time.txt",
+          "  while IFS= read -r changed_source; do touch -- \"$changed_source\"; done < /m/changed-sources-check-gave-a-time.txt",
+          "  if [ -s /m/changed-sources-check-gave-a-time.txt ]; then",
+          "    printf '%s\\n' \"RENTED-MACHINE: sources changed since the last unpack: $(paste --serial --delimiters=', ' < /m/changed-sources-check-gave-a-time.txt) (given the time of this unpack)\"",
+          "  else",
+          "    printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)'",
+          "  fi",
+          "else",
+          "  find . -path ./.git -prune -o -type f -exec touch -- {} +",
+          "  printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call'",
+          "fi"
+        ]
+      }
+    },
+    {
+      "id": "command/tree-steps/clippy-archive",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "treeStepsLinesOf",
+      "input": {
+        "machineRoot": "/m",
+        "archivePath": "/mnt/shared/subject.tar.gz",
+        "action": "clippy"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "rm --recursive --force /m/repository",
+          "mkdir --parents /m/repository",
+          "tar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory /m/repository",
+          "cd /m/repository",
+          "find . -path ./.git -prune -o -type f -printf '%P\\0' | xargs --null --no-run-if-empty sha256sum > /m/tree-manifest-of-this-unpack-clippy.txt",
+          "if grep --quiet '^\\\\' /m/tree-manifest-of-this-unpack-clippy.txt; then",
+          "  printf '%s\\n' \"RENTED-MACHINE: $(grep --count '^\\\\' /m/tree-manifest-of-this-unpack-clippy.txt) file name(s) hold a backslash or a newline, which sha256sum writes escaped, so this call refused rather than compare the tree wrongly\" >&2",
+          "  exit 1",
+          "fi",
+          "if [ -s /m/tree-manifest-of-the-last-unpack-clippy.txt ]; then",
+          "  awk 'NR == FNR { checksumOfTheLastUnpack[substr($0, 67)] = substr($0, 1, 64); next } { path = substr($0, 67); if (checksumOfTheLastUnpack[path] != substr($0, 1, 64)) print path }' /m/tree-manifest-of-the-last-unpack-clippy.txt /m/tree-manifest-of-this-unpack-clippy.txt > /m/changed-sources-clippy-gave-a-time.txt",
+          "  while IFS= read -r changed_source; do touch -- \"$changed_source\"; done < /m/changed-sources-clippy-gave-a-time.txt",
+          "  if [ -s /m/changed-sources-clippy-gave-a-time.txt ]; then",
+          "    printf '%s\\n' \"RENTED-MACHINE: sources changed since the last unpack: $(paste --serial --delimiters=', ' < /m/changed-sources-clippy-gave-a-time.txt) (given the time of this unpack)\"",
+          "  else",
+          "    printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)'",
+          "  fi",
+          "else",
+          "  find . -path ./.git -prune -o -type f -exec touch -- {} +",
+          "  printf '%s\\n' 'RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call'",
+          "fi"
+        ]
+      }
+    },
+    {
+      "id": "command/samples-read-line",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "samplesReadLineOf",
+      "input": {},
+      "expected": {
+        "kind": "ok",
+        "value": "cat '/home/ubuntu/git-policy-cli-rented/meminfo-used-mib'"
+      }
+    },
+    {
+      "id": "command/tail-line/first",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "tailLineOf",
+      "input": {
+        "logPath": "/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log",
+        "fromLine": 1
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "tail --lines=+1 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+      }
+    },
+    {
+      "id": "command/tail-line/six",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "tailLineOf",
+      "input": {
+        "logPath": "/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log",
+        "fromLine": 6
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "tail --lines=+6 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+      }
+    },
+    {
+      "id": "command/tail-line/hundred",
+      "group": "command",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "tailLineOf",
+      "input": {
+        "logPath": "/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log",
+        "fromLine": 100
+      },
+      "expected": {
+        "kind": "ok",
+        "value": "tail --lines=+100 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+      }
+    },
+    {
+      "id": "peak-samples/peak",
+      "group": "memory",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "peakMemoryOfSamples",
+      "input": {
+        "text": "4100\n4906\n4702\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "found": true,
+          "peakMib": 4906
+        }
+      }
+    },
+    {
+      "id": "peak-samples/empty",
+      "group": "memory",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "peakMemoryOfSamples",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "found": false
+        }
+      }
+    },
+    {
+      "id": "peak-samples/blank",
+      "group": "memory",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "peakMemoryOfSamples",
+      "input": {
+        "text": "\n\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "found": false
+        }
+      }
+    },
+    {
+      "id": "peak-samples/garbage",
+      "group": "memory",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "peakMemoryOfSamples",
+      "input": {
+        "text": "4100\nawk: not found\n4200\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "found": true,
+          "peakMib": 4200
+        }
+      }
+    },
+    {
+      "id": "peak-samples/zero",
+      "group": "memory",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "peakMemoryOfSamples",
+      "input": {
+        "text": "0\n0\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "found": true,
+          "peakMib": 0
+        }
+      }
+    },
+    {
+      "id": "peak-samples/negative",
+      "group": "memory",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "peakMemoryOfSamples",
+      "input": {
+        "text": "-1\n5\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "found": true,
+          "peakMib": 5
+        }
+      }
+    },
+    {
+      "id": "peak-samples/decimal",
+      "group": "memory",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "peakMemoryOfSamples",
+      "input": {
+        "text": "4.5\n7\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "found": true,
+          "peakMib": 7
+        }
+      }
+    },
+    {
+      "id": "peak-samples/spaces",
+      "group": "memory",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "peakMemoryOfSamples",
+      "input": {
+        "text": "  4100  \n\t4906\t\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "found": true,
+          "peakMib": 4906
+        }
+      }
+    },
+    {
+      "id": "peak-samples/unsafe",
+      "group": "memory",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "peakMemoryOfSamples",
+      "input": {
+        "text": "9007199254740992\n5\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "found": true,
+          "peakMib": 5
+        }
+      }
+    },
+    {
+      "id": "peak-samples/huge",
+      "group": "memory",
+      "sourceTest": "native-rented-machine-command.unit.test.ts",
+      "operation": "peakMemoryOfSamples",
+      "input": {
+        "text": "999999999999999999999999\n5\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "found": true,
+          "peakMib": 5
+        }
+      }
+    },
+    {
+      "id": "log-page/partial",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": "compiling the crate"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "",
+          "lines": 0,
+          "ended": {
+            "found": false
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/whole-lines",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": "one\ntwo\nthree"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "one\ntwo\n",
+          "lines": 2,
+          "ended": {
+            "found": false
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/empty",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": ""
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "",
+          "lines": 0,
+          "ended": {
+            "found": false
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/status",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": "build ok\nDONE=2\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "build ok\n",
+          "lines": 2,
+          "ended": {
+            "found": true,
+            "status": "2"
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/status-only",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": "DONE=0\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "",
+          "lines": 1,
+          "ended": {
+            "found": true,
+            "status": "0"
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/not-status",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": "DONE=not-a-status\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "DONE=not-a-status\n",
+          "lines": 1,
+          "ended": {
+            "found": false
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/partial-status",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": "one\nDONE=1"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "one\n",
+          "lines": 1,
+          "ended": {
+            "found": false
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/marker",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": "one\nRENTED-MACHINE-PAGE-END"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "one\n",
+          "lines": 1,
+          "ended": {
+            "found": false
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/marker-only",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": "RENTED-MACHINE-PAGE-END"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "",
+          "lines": 0,
+          "ended": {
+            "found": false
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/marker-after-status",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": "one\nDONE=0\nRENTED-MACHINE-PAGE-END"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "one\n",
+          "lines": 2,
+          "ended": {
+            "found": true,
+            "status": "0"
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/straggler",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": "one\nDONE=1\nlate line\nanother late line\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "one\n",
+          "lines": 2,
+          "ended": {
+            "found": true,
+            "status": "1"
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/empty-status-line",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": "DONE=\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "DONE=\n",
+          "lines": 1,
+          "ended": {
+            "found": false
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/negative-status",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": "DONE=-1\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": "DONE=-1\n",
+          "lines": 1,
+          "ended": {
+            "found": false
+          }
+        }
+      }
+    },
+    {
+      "id": "log-page/spaced-status",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "logPageOf",
+      "input": {
+        "chunk": " DONE=0\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "text": " DONE=0\n",
+          "lines": 1,
+          "ended": {
+            "found": false
+          }
+        }
+      }
+    },
+    {
+      "id": "follow/multi-page",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "followGuestLog",
+      "input": {
+        "pages": [
+          "compiling one\r\n",
+          "compiling two",
+          "compiling two\r\nwarning: a line\r\n",
+          "DONE=0\n"
+        ],
+        "summarizeNotRunControls": false
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "status": 0,
+          "asked": [
+            1,
+            2,
+            2,
+            4
+          ],
+          "printed": "compiling one\r\ncompiling two\r\nwarning: a line\r\n"
+        }
+      }
+    },
+    {
+      "id": "follow/not-run-summary",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "followGuestLog",
+      "input": {
+        "pages": [
+          "        PASS [   0.004s] (1/2) suite a_test\n",
+          "    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)\n",
+          "    BTRFS CONTROL NOT RUN: b_module::tests::b_control (fixture root is on tmpfs)\n",
+          "        PASS [   0.005s] (2/2) suite b_test\n",
+          "     Summary [   0.005s] 2 tests run: 2 passed\n",
+          "DONE=0\n"
+        ],
+        "summarizeNotRunControls": true
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "status": 0,
+          "asked": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "printed": "        PASS [   0.004s] (1/2) suite a_test\n    ZFS CONTROL NOT RUN: a_module::tests::a_control (fixture root is on btrfs)\n    BTRFS CONTROL NOT RUN: b_module::tests::b_control (fixture root is on tmpfs)\n        PASS [   0.005s] (2/2) suite b_test\n     Summary [   0.005s] 2 tests run: 2 passed\nnot run: ZFS CONTROL NOT RUN: a_module::tests::a_control\nnot run: BTRFS CONTROL NOT RUN: b_module::tests::b_control\nnot run: 2 controls this run's log names as not run, none of them counted as passed\n"
+        }
+      }
+    },
+    {
+      "id": "follow/failing",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "followGuestLog",
+      "input": {
+        "pages": [
+          "error: a finding\nDONE=1\n"
+        ],
+        "summarizeNotRunControls": false
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "status": 1,
+          "asked": [
+            1
+          ],
+          "printed": "error: a finding\n"
+        }
+      }
+    },
+    {
+      "id": "follow/timeout-zero",
+      "group": "follow",
+      "sourceTest": "native-rented-machine-log-follow.unit.test.ts",
+      "operation": "followGuestLog",
+      "input": {
+        "finishTimeoutMilliseconds": 0
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "rented-action-clippy-9f2c1d0e5b7a4c3f.log: the action wrote no status line inside the bound this call gave it, so this call stopped following it and the machine keeps it; read rented-action-clippy-9f2c1d0e5b7a4c3f.log in the machine's shared folder, or delete the machine"
+      }
+    },
+    {
+      "id": "peak-machine/peak",
+      "group": "memory",
+      "sourceTest": "native-rented-machine-peak-memory.ts",
+      "operation": "peakMemoryOfTheMachine",
+      "input": {
+        "text": "4100\n4906\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "found": true,
+          "peakMib": 4906
+        }
+      }
+    },
+    {
+      "id": "peak-machine/none",
+      "group": "memory",
+      "sourceTest": "native-rented-machine-peak-memory.ts",
+      "operation": "peakMemoryOfTheMachine",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "found": false
+        }
+      }
+    },
+    {
+      "id": "as-the-account/libvirt",
+      "group": "orchestration",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "asTheAccount",
+      "input": {
+        "kind": "libvirt"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "kind": "libvirt",
+          "rootWords": [
+            "runuser",
+            "--user",
+            "ubuntu",
+            "--"
+          ],
+          "actionWords": null,
+          "commandsRunAsRoot": null
+        }
+      }
+    },
+    {
+      "id": "as-the-account/beam",
+      "group": "orchestration",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "asTheAccount",
+      "input": {
+        "kind": "beam"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "kind": "beam",
+          "rootWords": [],
+          "actionWords": [
+            "runuser",
+            "--user",
+            "ubuntu",
+            "--"
+          ],
+          "commandsRunAsRoot": true
+        }
+      }
+    },
+    {
+      "id": "as-the-account/ovh",
+      "group": "orchestration",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "asTheAccount",
+      "input": {
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "kind": "ovh",
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--",
+            "runuser",
+            "--user",
+            "ubuntu",
+            "--"
+          ],
+          "actionWords": null,
+          "commandsRunAsRoot": null
+        }
+      }
+    },
+    {
+      "id": "as-the-account/gcloud",
+      "group": "orchestration",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "asTheAccount",
+      "input": {
+        "kind": "gcloud"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "kind": "gcloud",
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--",
+            "runuser",
+            "--user",
+            "ubuntu",
+            "--"
+          ],
+          "actionWords": null,
+          "commandsRunAsRoot": null
+        }
+      }
+    },
+    {
+      "id": "as-the-account/local-beam-gcloud",
+      "group": "orchestration",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "asTheAccount",
+      "input": {
+        "kind": "local-beam-gcloud"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "kind": "local-beam-gcloud",
+          "rootWords": [
+            "sudo",
+            "--non-interactive",
+            "--"
+          ],
+          "actionWords": [
+            "sudo",
+            "--non-interactive",
+            "--",
+            "runuser",
+            "--user",
+            "ubuntu",
+            "--"
+          ],
+          "commandsRunAsRoot": true
+        }
+      }
+    },
+    {
+      "id": "pins/valid",
+      "group": "pins",
+      "sourceTest": "native-rented-machine-pins.ts",
+      "operation": "rentedMachinePins",
+      "input": {
+        "lockText": "{\n  \"tools\": {\n    \"rust\": {\n      \"version\": \"nightly-2026-11-30\"\n    },\n    \"cargo:cargo-nextest\": {\n      \"version\": \"0.9.152\"\n    },\n    \"pnpm\": {\n      \"version\": \"12.23.0\",\n      \"artifacts\": {\n        \"linux-x64\": {\n          \"url\": \"https://example.invalid/pnpm.tar.gz\",\n          \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n        }\n      }\n    },\n    \"node\": {\n      \"version\": \"26.13.1\",\n      \"artifacts\": {\n        \"linux-x64\": {\n          \"url\": \"https://example.invalid/node.tar.gz\",\n          \"sha256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n        }\n      }\n    },\n    \"cargo:monochromatic-lint\": {\n      \"version\": \"0.5.2-alpha.31\",\n      \"artifacts\": {\n        \"linux-x64\": {\n          \"url\": \"https://example.invalid/lint.tar.gz\",\n          \"sha256\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"\n        }\n      }\n    },\n    \"pants\": {\n      \"version\": \"2.33.2\",\n      \"artifacts\": {\n        \"linux-x64\": {\n          \"url\": \"https://example.invalid/pants\",\n          \"sha256\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"\n        }\n      }\n    }\n  }\n}\n"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "rust": "nightly-2026-11-30",
+          "nextest": "0.9.152",
+          "pnpm": {
+            "release": "12.23.0",
+            "tarballUrl": "https://example.invalid/pnpm.tar.gz",
+            "tarballSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "node": {
+            "release": "26.13.1",
+            "tarballUrl": "https://example.invalid/node.tar.gz",
+            "tarballSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "lint": {
+            "release": "0.5.2-alpha.31",
+            "tarballUrl": "https://example.invalid/lint.tar.gz",
+            "tarballSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "pants": {
+            "release": "2.33.2",
+            "tarballUrl": "https://example.invalid/pants",
+            "tarballSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          }
+        }
+      }
+    },
+    {
+      "id": "pins/invalid-json",
+      "group": "pins",
+      "sourceTest": "native-rented-machine-pins.ts",
+      "operation": "rentedMachinePins",
+      "input": {
+        "lockText": "{"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "lock.json is not JSON (Expected property name or '}' in JSON at position 1 (line 1 column 2)), so the releases a rented machine installs cannot be read"
+      }
+    },
+    {
+      "id": "pins/null-lock",
+      "group": "pins",
+      "sourceTest": "native-rented-machine-pins.ts",
+      "operation": "rentedMachinePins",
+      "input": {
+        "lockText": "null"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "lock.json names no release for tools.rust, and a rented machine installs only what this repository pins"
+      }
+    },
+    {
+      "id": "pins/empty-rust-release",
+      "group": "pins",
+      "sourceTest": "native-rented-machine-pins.ts",
+      "operation": "rentedMachinePins",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"\"},\"cargo:cargo-nextest\":{\"version\":\"0.9.152\"},\"pnpm\":{\"version\":\"12.23.0\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/pnpm.tar.gz\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}},\"node\":{\"version\":\"26.13.1\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/node.tar.gz\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}}},\"cargo:monochromatic-lint\":{\"version\":\"0.5.2-alpha.31\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/lint.tar.gz\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}},\"pants\":{\"version\":\"2.33.2\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/pants\",\"sha256\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}}}}"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "lock.json names no release for tools.rust, and a rented machine installs only what this repository pins"
+      }
+    },
+    {
+      "id": "pins/missing-nextest",
+      "group": "pins",
+      "sourceTest": "native-rented-machine-pins.ts",
+      "operation": "rentedMachinePins",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-30\"},\"pnpm\":{\"version\":\"12.23.0\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/pnpm.tar.gz\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}},\"node\":{\"version\":\"26.13.1\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/node.tar.gz\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}}},\"cargo:monochromatic-lint\":{\"version\":\"0.5.2-alpha.31\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/lint.tar.gz\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}},\"pants\":{\"version\":\"2.33.2\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/pants\",\"sha256\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}}}}"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "lock.json names no release for tools.cargo:cargo-nextest, and a rented machine installs only what this repository pins"
+      }
+    },
+    {
+      "id": "pins/missing-pnpm-artifact",
+      "group": "pins",
+      "sourceTest": "native-rented-machine-pins.ts",
+      "operation": "rentedMachinePins",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-30\"},\"cargo:cargo-nextest\":{\"version\":\"0.9.152\"},\"pnpm\":{\"version\":\"1\",\"artifacts\":{}},\"node\":{\"version\":\"26.13.1\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/node.tar.gz\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}}},\"cargo:monochromatic-lint\":{\"version\":\"0.5.2-alpha.31\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/lint.tar.gz\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}},\"pants\":{\"version\":\"2.33.2\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/pants\",\"sha256\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}}}}"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "lock.json names no url for tools.pnpm.artifacts.linux-x64, and a rented machine installs only what this repository pins"
+      }
+    },
+    {
+      "id": "pins/missing-node-sha",
+      "group": "pins",
+      "sourceTest": "native-rented-machine-pins.ts",
+      "operation": "rentedMachinePins",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-30\"},\"cargo:cargo-nextest\":{\"version\":\"0.9.152\"},\"pnpm\":{\"version\":\"12.23.0\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/pnpm.tar.gz\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}},\"node\":{\"version\":\"1\",\"artifacts\":{\"linux-x64\":{\"url\":\"u\"}}},\"cargo:monochromatic-lint\":{\"version\":\"0.5.2-alpha.31\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/lint.tar.gz\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}},\"pants\":{\"version\":\"2.33.2\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/pants\",\"sha256\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\"}}}}}"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "lock.json names no sha256 for tools.node.artifacts.linux-x64, and a rented machine installs only what this repository pins"
+      }
+    },
+    {
+      "id": "pins/non-string-pants-release",
+      "group": "pins",
+      "sourceTest": "native-rented-machine-pins.ts",
+      "operation": "rentedMachinePins",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-30\"},\"cargo:cargo-nextest\":{\"version\":\"0.9.152\"},\"pnpm\":{\"version\":\"12.23.0\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/pnpm.tar.gz\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}},\"node\":{\"version\":\"26.13.1\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/node.tar.gz\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"}}},\"cargo:monochromatic-lint\":{\"version\":\"0.5.2-alpha.31\",\"artifacts\":{\"linux-x64\":{\"url\":\"https://example.invalid/lint.tar.gz\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"}}},\"pants\":{\"version\":4}}}"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "lock.json names no release for tools.pants, and a rented machine installs only what this repository pins"
+      }
+    },
+    {
+      "id": "pins/missing-file",
+      "group": "pins",
+      "sourceTest": "native-rented-machine-pins.ts",
+      "operation": "rentedMachinePins",
+      "input": {
+        "lockPath": "absent-lock.json"
+      },
+      "expected": {
+        "kind": "error",
+        "name": "Error",
+        "message": "ENOENT: no such file or directory, open 'absent-lock.json'"
+      }
+    },
+    {
+      "id": "listing/machine/listed",
+      "group": "listing",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "machineListing",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            }
+          ]
+        },
+        "searchPath": null
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "kind": "listed"
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "listing/machine/not-listed",
+      "group": "listing",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "machineListing",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r2                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            }
+          ]
+        },
+        "searchPath": null
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "kind": "not-listed"
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "listing/machine/unreadable-stderr",
+      "group": "listing",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "machineListing",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 1,
+              "stderr": "mvm: provider said 500\n"
+            }
+          ]
+        },
+        "searchPath": null
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "kind": "unreadable",
+              "command": "mvm --backend ovh list",
+              "said": "mvm: provider said 500"
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "listing/machine/unreadable-silent",
+      "group": "listing",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "machineListing",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 1
+            }
+          ]
+        },
+        "searchPath": null
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "kind": "unreadable",
+              "command": "mvm --backend ovh list",
+              "said": "it exited 1 and wrote nothing"
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "listing/machine/unreadable-stdout",
+      "group": "listing",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "machineListing",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 4,
+              "stdout": "zh-r2 active\n"
+            }
+          ]
+        },
+        "searchPath": null
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "kind": "unreadable",
+              "command": "mvm --backend ovh list",
+              "said": "zh-r2 active"
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "listing/machine/unreadable-never",
+      "group": "listing",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "machineListing",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "searchPath": "/nonexistent-path"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "kind": "unreadable",
+              "command": "mvm --backend ovh list",
+              "said": "it never ran: spawn mvm ENOENT"
+            }
+          },
+          "mvmCalls": []
+        }
+      }
+    },
+    {
+      "id": "listing/prefix/read-two",
+      "group": "listing",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "machinesOfThePrefixListed",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active  (8 vCPUs, 16 GiB)  in GRA9\nza-r1                    active  (8 vCPUs, 16 GiB)  in GRA9\ntotal 2 machines of the provider\nzh-r2                    active  (8 vCPUs, 16 GiB)  in GRA9\nzh-r1                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "read",
+            "names": [
+              "zh-r1",
+              "zh-r2"
+            ]
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "listing/prefix/read-none",
+      "group": "listing",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "machinesOfThePrefixListed",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ]
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "read",
+            "names": []
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "listing/prefix/unreadable",
+      "group": "listing",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "machinesOfThePrefixListed",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 1,
+              "stderr": "mvm: provider said 500\n"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "unreadable",
+            "command": "mvm --backend ovh list --prefix zh-",
+            "said": "mvm: provider said 500"
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "create/reuse-listed",
+      "group": "create",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "makeTheMachineWhenNoneIsListed",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            }
+          ]
+        },
+        "failures": {},
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "made": false
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": []
+        }
+      }
+    },
+    {
+      "id": "create/create-none",
+      "group": "create",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "makeTheMachineWhenNoneIsListed",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ]
+        },
+        "failures": {},
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "made": true
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": [
+            {
+              "step": "create",
+              "name": "zh-r1",
+              "extraWords": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "create/create-beam-size",
+      "group": "create",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "makeTheMachineWhenNoneIsListed",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ]
+        },
+        "failures": {},
+        "callName": "zh-r1",
+        "kind": "beam"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "made": true
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "beam",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": [
+            {
+              "step": "create",
+              "name": "zh-r1",
+              "extraWords": [
+                "--vcpus",
+                "4",
+                "--memory",
+                "16"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "create/refuse-other-standing",
+      "group": "create",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "makeTheMachineWhenNoneIsListed",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r2                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            }
+          ]
+        },
+        "failures": {},
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "RentedMachineError",
+            "message": "the round's prefix 'zh-' on the ovh backend already holds 'zh-r2', and one round keeps one machine at a time, so this call made no machine: end it with: mvm --backend ovh destroy zh-r2, and run this call again"
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": []
+        }
+      }
+    },
+    {
+      "id": "create/refuse-other-virtual",
+      "group": "create",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "makeTheMachineWhenNoneIsListed",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r2                    active beam  (8 vCPUs, 16 GiB)  in GRA9\n"
+            }
+          ]
+        },
+        "failures": {},
+        "callName": "zh-r1",
+        "kind": "local-beam-gcloud"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "RentedMachineError",
+            "message": "the round's prefix 'zh-' on the local-beam-gcloud backend already holds 'zh-r2', and one round keeps one machine at a time, so this call made no machine: end it with: mvm --backend local-beam-gcloud destroy zh-r2, and run this call again"
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "local-beam-gcloud",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": []
+        }
+      }
+    },
+    {
+      "id": "create/unreadable",
+      "group": "create",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "makeTheMachineWhenNoneIsListed",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 1,
+              "stderr": "mvm: provider said 500\n"
+            }
+          ]
+        },
+        "failures": {},
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "RentedMachineError",
+            "message": "could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend ovh list --prefix zh- failed and said:\nmvm: provider said 500\nRun the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name."
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": []
+        }
+      }
+    },
+    {
+      "id": "create/uppercase-prefix",
+      "group": "create",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "makeTheMachineWhenNoneIsListed",
+      "input": {
+        "answers": {},
+        "failures": {},
+        "callName": "ZH-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "RentedMachineError",
+            "message": "'ZH-r1' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+          },
+          "mvmCalls": [],
+          "recipeCalls": []
+        }
+      }
+    },
+    {
+      "id": "create/no-prefix",
+      "group": "create",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "makeTheMachineWhenNoneIsListed",
+      "input": {
+        "answers": {},
+        "failures": {},
+        "callName": "r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "RentedMachineError",
+            "message": "'r1' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+          },
+          "mvmCalls": [],
+          "recipeCalls": []
+        }
+      }
+    },
+    {
+      "id": "create/recipe-fails",
+      "group": "create",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "makeTheMachineWhenNoneIsListed",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ]
+        },
+        "failures": {
+          "create zh-r1": 1
+        },
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "GuestDriverError",
+            "message": "the guest recipe's create step exited 1"
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": [
+            {
+              "step": "create",
+              "name": "zh-r1",
+              "extraWords": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "destroy/ends-two",
+      "group": "destroy",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "destroyTheMachinesOfTheRound",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active  (8 vCPUs, 16 GiB)  in GRA9\nzh-r2                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            },
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ]
+        },
+        "failures": {},
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "status": 0
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            },
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": [
+            {
+              "step": "destroy",
+              "name": "zh-r1",
+              "extraWords": []
+            },
+            {
+              "step": "destroy",
+              "name": "zh-r2",
+              "extraWords": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "destroy/filters-other-prefixes",
+      "group": "destroy",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "destroyTheMachinesOfTheRound",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active  (8 vCPUs, 16 GiB)  in GRA9\nza-r1\nzhx-r1\nxzh-r1\nmvm-zh-r1\nZH-r1\nzh_r1\nzh\ntotal 2 machines of the provider\nzh-r2                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            },
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ]
+        },
+        "failures": {},
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "status": 0
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            },
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": [
+            {
+              "step": "destroy",
+              "name": "zh-r1",
+              "extraWords": []
+            },
+            {
+              "step": "destroy",
+              "name": "zh-r2",
+              "extraWords": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "destroy/ends-others-not-self",
+      "group": "destroy",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "destroyTheMachinesOfTheRound",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r2                    active  (8 vCPUs, 16 GiB)  in GRA9\nzh-r3                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            },
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ]
+        },
+        "failures": {},
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "status": 0
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            },
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": [
+            {
+              "step": "destroy",
+              "name": "zh-r2",
+              "extraWords": []
+            },
+            {
+              "step": "destroy",
+              "name": "zh-r3",
+              "extraWords": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "destroy/second-step-fails-still-standing",
+      "group": "destroy",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "destroyTheMachinesOfTheRound",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active  (8 vCPUs, 16 GiB)  in GRA9\nzh-r2                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            },
+            {
+              "status": 0,
+              "stdout": "zh-r2                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            }
+          ]
+        },
+        "failures": {
+          "destroy zh-r2": 1
+        },
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "status": 1
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            },
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": [
+            {
+              "step": "destroy",
+              "name": "zh-r1",
+              "extraWords": []
+            },
+            {
+              "step": "destroy",
+              "name": "zh-r2",
+              "extraWords": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "destroy/both-survive-fail",
+      "group": "destroy",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "destroyTheMachinesOfTheRound",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active  (8 vCPUs, 16 GiB)  in GRA9\nzh-r2                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            },
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active  (8 vCPUs, 16 GiB)  in GRA9\nzh-r2                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            }
+          ]
+        },
+        "failures": {
+          "destroy zh-r1": 1,
+          "destroy zh-r2": 1
+        },
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "status": 1
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            },
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": [
+            {
+              "step": "destroy",
+              "name": "zh-r1",
+              "extraWords": []
+            },
+            {
+              "step": "destroy",
+              "name": "zh-r2",
+              "extraWords": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "destroy/first-fails-listing-empty",
+      "group": "destroy",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "destroyTheMachinesOfTheRound",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active  (8 vCPUs, 16 GiB)  in GRA9\nzh-r2                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            },
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ]
+        },
+        "failures": {
+          "destroy zh-r1": 1
+        },
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "status": 1
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            },
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": [
+            {
+              "step": "destroy",
+              "name": "zh-r1",
+              "extraWords": []
+            },
+            {
+              "step": "destroy",
+              "name": "zh-r2",
+              "extraWords": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "destroy/first-listing-unreadable",
+      "group": "destroy",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "destroyTheMachinesOfTheRound",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 1,
+              "stderr": "mvm: provider said 500\n"
+            }
+          ]
+        },
+        "failures": {},
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "RentedMachineError",
+            "message": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend ovh list --prefix zh- failed and said:\nmvm: provider said 500\nRun the same call again when that listing answers: it ends every machine of the prefix the listing names and reads the listing again before it says nothing of the prefix is left standing."
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": []
+        }
+      }
+    },
+    {
+      "id": "destroy/second-listing-unreadable",
+      "group": "destroy",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "destroyTheMachinesOfTheRound",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active  (8 vCPUs, 16 GiB)  in GRA9\n"
+            },
+            {
+              "status": 1,
+              "stderr": "mvm: provider said 500\n"
+            }
+          ]
+        },
+        "failures": {},
+        "callName": "zh-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "RentedMachineError",
+            "message": "could not read the machines of the round's prefix 'zh-', so nothing is known about which of them stand: mvm --backend ovh list --prefix zh- failed and said:\nmvm: provider said 500\nRun the same call again when that listing answers: it ends every machine of the prefix the listing names and reads the listing again before it says nothing of the prefix is left standing."
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            },
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": [
+            {
+              "step": "destroy",
+              "name": "zh-r1",
+              "extraWords": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "destroy/uppercase-prefix",
+      "group": "destroy",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "destroyTheMachinesOfTheRound",
+      "input": {
+        "answers": {},
+        "failures": {},
+        "callName": "ZH-r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "RentedMachineError",
+            "message": "'ZH-r1' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+          },
+          "mvmCalls": [],
+          "recipeCalls": []
+        }
+      }
+    },
+    {
+      "id": "destroy/no-prefix",
+      "group": "destroy",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "destroyTheMachinesOfTheRound",
+      "input": {
+        "answers": {},
+        "failures": {},
+        "callName": "r1",
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "RentedMachineError",
+            "message": "'r1' does not begin with two lowercase Latin letters and a hyphen, which is the prefix a round names every machine it rents with, so this call cannot tell which machines are the round's and reached no provider: name the machine with two lowercase Latin letters, the hyphen after them, and the machine's own part, as a round names every machine it rents."
+          },
+          "mvmCalls": [],
+          "recipeCalls": []
+        }
+      }
+    },
+    {
+      "id": "destroy/virtual-provider",
+      "group": "destroy",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "destroyTheMachinesOfTheRound",
+      "input": {
+        "answers": {
+          "list": [
+            {
+              "status": 0,
+              "stdout": "zh-r1                    active libvirt  (8 vCPUs, 16 GiB)  in GRA9\nzh-r2                    active gcloud  (8 vCPUs, 16 GiB)  in GRA9\n"
+            },
+            {
+              "status": 0,
+              "stdout": ""
+            }
+          ]
+        },
+        "failures": {},
+        "callName": "zh-r1",
+        "kind": "local-beam-gcloud"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "ok",
+            "value": {
+              "status": 0
+            }
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "local-beam-gcloud",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            },
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "local-beam-gcloud",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": [
+            {
+              "step": "destroy",
+              "name": "zh-r1",
+              "extraWords": []
+            },
+            {
+              "step": "destroy",
+              "name": "zh-r2",
+              "extraWords": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "main/unknown-backend",
+      "group": "main",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "main",
+      "input": {
+        "argv": [
+          "destroy",
+          "--backend",
+          "nonsense",
+          "zh-r1"
+        ],
+        "answers": {},
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "Error",
+            "message": "unknown backend 'nonsense': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+          },
+          "mvmCalls": [],
+          "recipeCalls": []
+        }
+      }
+    },
+    {
+      "id": "main/listing-unreadable",
+      "group": "main",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "main",
+      "input": {
+        "argv": [
+          "check",
+          "--backend",
+          "ovh",
+          "zh-r1"
+        ],
+        "answers": {
+          "list": [
+            {
+              "status": 1,
+              "stderr": "mvm: provider said 500\n"
+            }
+          ]
+        },
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "RentedMachineError",
+            "message": "could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend ovh list --prefix zh- failed and said:\nmvm: provider said 500\nRun the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name."
+          },
+          "mvmCalls": [
+            {
+              "verb": "list",
+              "args": [
+                "--backend",
+                "ovh",
+                "list",
+                "--prefix",
+                "zh-"
+              ]
+            }
+          ],
+          "recipeCalls": []
+        }
+      }
+    },
+    {
+      "id": "main/options-unknown-action",
+      "group": "main",
+      "sourceTest": "native-rented-machine.unit.test.ts",
+      "operation": "main",
+      "input": {
+        "argv": [
+          "nonsense",
+          "zh-r1"
+        ],
+        "answers": {},
+        "kind": "ovh"
+      },
+      "expected": {
+        "kind": "ok",
+        "value": {
+          "outcome": {
+            "kind": "error",
+            "name": "RentedMachineError",
+            "message": "'nonsense' is no action: a rented machine runs check, clippy, test, test-binary or destroy, and the machine's name follows it"
+          },
+          "mvmCalls": [],
+          "recipeCalls": []
+        }
+      }
+    }
+  ]
+}

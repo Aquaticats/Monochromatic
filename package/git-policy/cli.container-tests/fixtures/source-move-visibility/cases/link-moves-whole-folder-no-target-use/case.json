@@ -1,0 +1,40 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "links": [],
+      "made": [],
+      "removed": []
+    }
+  },
+  "name": "link-moves-whole-folder-no-target-use",
+  "request": {
+    "base": "links",
+    "folderPaths": {
+      "target_one": "native/target_one"
+    },
+    "levelTake": false,
+    "modulePaths": {
+      "target_one": "native::target_one"
+    },
+    "newSourceText": {
+      "src/native/plain_folder/mod.rs": "pub mod plain;\n"
+    },
+    "oldFolder": "plain_folder",
+    "operation": "linkMoves",
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "mod",
+        "modulePath": "target_one",
+        "rule": "fixture row",
+        "source": "native/plain_folder/mod.rs",
+        "target": "native/target_one/mod.rs",
+        "targetFolder": "target_one",
+        "targetModule": "mod"
+      }
+    ],
+    "sourceFolder": "native/plain_folder",
+    "sourceRoot": "native"
+  }
+}

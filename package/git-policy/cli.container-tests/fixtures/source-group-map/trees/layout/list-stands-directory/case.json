@@ -1,0 +1,16 @@
+{
+  "name": "list-stands-directory",
+  "topic": "layout",
+  "request": {
+    "operation": "layout.listStands",
+    "path": "a-folder"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "stands": false,
+      "failure": ""
+    }
+  }
+}

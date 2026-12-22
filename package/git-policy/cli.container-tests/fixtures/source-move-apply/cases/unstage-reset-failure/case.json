@@ -1,0 +1,58 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "ls-tree",
+          "--name-only",
+          "-r",
+          "abc123",
+          "--",
+          "package/git-policy/cli/src/a.rs"
+        ],
+        "cwd": "<root>"
+      },
+      {
+        "args": [
+          "reset",
+          "--quiet",
+          "abc123",
+          "--",
+          "package/git-policy/cli/src/a.rs"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "ok": true,
+    "value": {
+      "kind": "answer",
+      "text": "git reset --quiet abc123 -- package/git-policy/cli/src/a.rs exited 1: reset failed"
+    }
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "ls-tree"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "package/git-policy/cli/src/a.rs\n"
+      },
+      {
+        "prefix": [
+          "reset"
+        ],
+        "status": 1,
+        "stderr": "reset failed",
+        "stdout": ""
+      }
+    ],
+    "startCommit": "abc123",
+    "written": [
+      "src/a.rs"
+    ]
+  },
+  "name": "unstage-reset-failure",
+  "operation": "unstagePaths"
+}

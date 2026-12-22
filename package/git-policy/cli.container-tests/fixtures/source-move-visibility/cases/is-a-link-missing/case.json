@@ -1,0 +1,12 @@
+{
+  "expected": {
+    "ok": true,
+    "value": false
+  },
+  "name": "is-a-link-missing",
+  "request": {
+    "base": "links",
+    "operation": "isALink",
+    "path": "src/native/no_such_entry"
+  }
+}

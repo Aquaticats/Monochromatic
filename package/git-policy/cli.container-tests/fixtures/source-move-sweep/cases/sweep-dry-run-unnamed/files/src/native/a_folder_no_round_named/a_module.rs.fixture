@@ -1,0 +1,3 @@
+//! A module in a folder the placement data does not name.
+/// The module.
+pub fn unplaced() {}

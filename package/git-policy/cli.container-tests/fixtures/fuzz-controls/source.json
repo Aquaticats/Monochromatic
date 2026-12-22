@@ -1,0 +1,55 @@
+{
+  "sourceRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "capturedFiles": [
+    {
+      "path": "package/git-policy/cli.fuzz/bin/planted-controls.ts",
+      "bytes": 8166,
+      "sha256": "61bc2255d50c72fe8a837e85ce52e3e2f8d16a626f56733c68ddc1b134674b5a"
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/planted-dependent-version.ts",
+      "bytes": 1352,
+      "sha256": "126b8d479cb52132517c3e767ba998a6444e44859800ecd06f03ca95a437f781"
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/planted-markdown.ts",
+      "bytes": 2484,
+      "sha256": "989503d80048c9da60276a52a9797cd8aba9d0ed776f86c0121a7ac53aab7c1a"
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/planted-table.ts",
+      "bytes": 6715,
+      "sha256": "492f5794e618e97a8011708f3f80c4cae5c69b64c8134644823bb18576228bd3"
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/running-the-generator-controls-in-a-copy.ts",
+      "bytes": 2813,
+      "sha256": "582a2f8594091abec219e93f72f1c745b9107abeff65143b443ce10fdc4aa59d"
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/source-file-of-module.ts",
+      "bytes": 5605,
+      "sha256": "139c65ff1105cd3c05f43501e6cb984983a763ada98e8eaa4e3b1b756ff0e29d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-verification-process.ts",
+      "bytes": 17526,
+      "sha256": "9a7a3914142a66bc04c0a7b88499192c3afbd8c91a1f697cbf32a2703760d23d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/command-deadline.ts",
+      "bytes": 4090,
+      "sha256": "c5694274dc018058884a7e366bfe5da4acdb34cf65afc37a2060bfb30668ac0d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/process-group-stop.ts",
+      "bytes": 1835,
+      "sha256": "9fac34ce9183dfe7058b37aab4e83fcbf7985b57e21379fe468a66775c43b6e3"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-wrapper-snapshot.ts",
+      "bytes": 10649,
+      "sha256": "93dcf47177d141e1e9d794e1aefe6f5572042723cf71b80477f347dde32abbfc"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "source": "package/git-policy/cli/bin/native-perf-scenarios.ts",
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "forwarded-list",
+      "operation": "forwarded",
+      "input": null,
+      "expected": {
+        "value": [
+          {
+            "name": "rev-parse",
+            "arguments": [
+              "rev-parse",
+              "HEAD"
+            ]
+          },
+          {
+            "name": "status",
+            "arguments": [
+              "status",
+              "--porcelain"
+            ]
+          },
+          {
+            "name": "log",
+            "arguments": [
+              "log",
+              "-1",
+              "--format=%H"
+            ]
+          },
+          {
+            "name": "diff-stat",
+            "arguments": [
+              "diff",
+              "--stat"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

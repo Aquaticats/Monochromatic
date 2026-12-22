@@ -1,0 +1,35 @@
+{
+  "request": {
+    "operation": "layoutBlocksReadingOf",
+    "base": "repository-configuration",
+    "childRequest": {}
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [
+        {
+          "block": "layout-disposable-test-folders",
+          "job": "disposable-test-folders"
+        },
+        {
+          "block": "layout-dependent-version-bump-check",
+          "job": "dependent-version-bump-check"
+        },
+        {
+          "block": "layout-parallel-work-within-a-budget",
+          "job": "parallel-work-within-a-budget"
+        },
+        {
+          "block": "layout-starting-and-watching-programs",
+          "job": "starting-and-watching-programs"
+        },
+        {
+          "block": "layout-fix-packages-after-copying-a-folder",
+          "job": "fix-packages-after-copying-a-folder"
+        }
+      ],
+      "faults": []
+    }
+  }
+}

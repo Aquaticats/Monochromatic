@@ -1,0 +1,308 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "newSourceText": [
+        [
+          "src/app/other.rs",
+          "pub struct Other;\n"
+        ],
+        [
+          "src/app/reader.rs",
+          "//! Names src/the_first/first.rs and crate::the_first::first::First.\nuse crate::the_first::first::First;\nuse crate::the_first::declared_file::Declared;\nconst LIST: &str = include_str!(\"../source_folder/table.json\");\npub fn read() { let _ = super::other::Other; }\n"
+        ],
+        [
+          "src/lib.rs",
+          "//! The fixture crate root.\n"
+        ],
+        [
+          "src/source_folder/declared_file.rs",
+          "pub struct Declared;\n"
+        ],
+        [
+          "src/source_folder/first.rs",
+          "//! The first module, named at src/the_first/first.rs.\npub const TABLE: &str = include_str!(\"../source_folder/table.json\");\npub struct First;\npub fn read() { let _ = crate::the_second::second::Second; }\n"
+        ],
+        [
+          "src/source_folder/mod.rs",
+          "//! The source folder.\nuse crate::the_first::first::First;\n#[path = \"declared_file.rs\"]\npub mod declared_name;\npub mod first;\npub mod second;\n"
+        ],
+        [
+          "src/source_folder/second.rs",
+          "//! The second module.\npub struct Second;\n"
+        ],
+        [
+          "src/source_folder/table.json",
+          "{\"first\":\"src/the_first/first.rs\"}\n"
+        ]
+      ],
+      "oldSourceText": [
+        [
+          "src/app/other.rs",
+          "pub struct Other;\n"
+        ],
+        [
+          "src/app/reader.rs",
+          "//! Names src/source_folder/first.rs and crate::source_folder::first::First.\nuse crate::source_folder::first::First;\nuse crate::source_folder::declared_file::Declared;\nconst LIST: &str = include_str!(\"../source_folder/table.json\");\npub fn read() { let _ = super::other::Other; }\n"
+        ],
+        [
+          "src/lib.rs",
+          "//! The fixture crate root.\n"
+        ],
+        [
+          "src/source_folder/declared_file.rs",
+          "pub struct Declared;\n"
+        ],
+        [
+          "src/source_folder/first.rs",
+          "//! The first module, named at src/source_folder/first.rs.\npub const TABLE: &str = include_str!(\"table.json\");\npub struct First;\npub fn read() { let _ = super::second::Second; }\n"
+        ],
+        [
+          "src/source_folder/mod.rs",
+          "//! The source folder.\nuse crate::source_folder::first::First;\n#[path = \"declared_file.rs\"]\npub mod declared_name;\npub mod first;\npub mod second;\n"
+        ],
+        [
+          "src/source_folder/second.rs",
+          "//! The second module.\npub struct Second;\n"
+        ],
+        [
+          "src/source_folder/table.json",
+          "{\"first\":\"src/source_folder/first.rs\"}\n"
+        ]
+      ],
+      "rewritten": [
+        {
+          "lines": [
+            1,
+            2,
+            3
+          ],
+          "path": "src/app/reader.rs"
+        },
+        {
+          "lines": [
+            1
+          ],
+          "path": "src/source_folder/table.json"
+        },
+        {
+          "lines": [
+            1
+          ],
+          "path": "bin/tool.ts"
+        },
+        {
+          "lines": [
+            1
+          ],
+          "path": "README.md"
+        }
+      ],
+      "texts": [
+        [
+          "src/app/reader.rs",
+          "//! Names src/the_first/first.rs and crate::the_first::first::First.\nuse crate::the_first::first::First;\nuse crate::the_first::declared_file::Declared;\nconst LIST: &str = include_str!(\"../source_folder/table.json\");\npub fn read() { let _ = super::other::Other; }\n"
+        ],
+        [
+          "src/the_first/first.rs",
+          "//! The first module, named at src/the_first/first.rs.\npub const TABLE: &str = include_str!(\"../source_folder/table.json\");\npub struct First;\npub fn read() { let _ = crate::the_second::second::Second; }\n"
+        ],
+        [
+          "src/source_folder/table.json",
+          "{\"first\":\"src/the_first/first.rs\"}\n"
+        ],
+        [
+          "bin/tool.ts",
+          "export const ONE = 'src/the_first/first.rs';\n"
+        ],
+        [
+          "README.md",
+          "src/the_first/first.rs\n"
+        ]
+      ],
+      "widened": [],
+      "widenedFields": []
+    }
+  },
+  "name": "new-text-removed",
+  "request": {
+    "base": "new-text-whole",
+    "carried": [
+      {
+        "from": "source_folder",
+        "pathUnderSrc": "source_folder",
+        "to": [
+          "src/the_first/",
+          "src/the_second/"
+        ],
+        "under": [
+          "src/source_folder/declared_file.rs",
+          "source_folder/declared_file.rs",
+          "src/source_folder/second.rs",
+          "src/source_folder/first.rs",
+          "src/source_folder/mod.rs",
+          "source_folder/second.rs",
+          "source_folder/first.rs",
+          "source_folder/mod.rs"
+        ]
+      }
+    ],
+    "childFolders": [],
+    "declaredPairs": [
+      {
+        "from": "source_folder::declared_name",
+        "to": "the_first::declared_name"
+      }
+    ],
+    "folderOf": [
+      [
+        "src/source_folder/first.rs",
+        "the_first"
+      ],
+      [
+        "src/source_folder/second.rs",
+        "the_second"
+      ],
+      [
+        "src/source_folder/mod.rs",
+        "the_first"
+      ],
+      [
+        "src/source_folder/declared_file.rs",
+        "the_first"
+      ]
+    ],
+    "levelTake": false,
+    "newPathOf": [
+      [
+        "src/source_folder/first.rs",
+        "src/the_first/first.rs"
+      ],
+      [
+        "src/source_folder/second.rs",
+        "src/the_second/second.rs"
+      ],
+      [
+        "src/source_folder/mod.rs",
+        "src/the_first/mod.rs"
+      ],
+      [
+        "src/source_folder/declared_file.rs",
+        "src/the_first/declared_file.rs"
+      ]
+    ],
+    "oldFolder": "source_folder",
+    "operation": "new-text",
+    "paths": [
+      {
+        "from": "src/source_folder/declared_file.rs",
+        "to": "src/the_first/declared_file.rs"
+      },
+      {
+        "from": "source_folder/declared_file.rs",
+        "to": "the_first/declared_file.rs"
+      },
+      {
+        "from": "src/source_folder/second.rs",
+        "to": "src/the_second/second.rs"
+      },
+      {
+        "from": "src/source_folder/first.rs",
+        "to": "src/the_first/first.rs"
+      },
+      {
+        "from": "src/source_folder/mod.rs",
+        "to": "src/the_first/mod.rs"
+      },
+      {
+        "from": "source_folder/second.rs",
+        "to": "the_second/second.rs"
+      },
+      {
+        "from": "source_folder/first.rs",
+        "to": "the_first/first.rs"
+      },
+      {
+        "from": "source_folder/mod.rs",
+        "to": "the_first/mod.rs"
+      },
+      {
+        "aListOfEveryTargetFolder": true,
+        "aWholePath": true,
+        "from": "src/source_folder/",
+        "to": "src/the_first/, src/the_second/"
+      }
+    ],
+    "placementMoved": [
+      {
+        "from": "src/source_folder/first.rs",
+        "to": "src/the_first/first.rs"
+      },
+      {
+        "from": "src/source_folder/second.rs",
+        "to": "src/the_second/second.rs"
+      },
+      {
+        "from": "src/source_folder/mod.rs",
+        "to": "src/the_first/mod.rs"
+      },
+      {
+        "from": "src/source_folder/declared_file.rs",
+        "to": "src/the_first/declared_file.rs"
+      }
+    ],
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "first",
+        "modulePath": "the_first",
+        "rule": "row",
+        "shelf": "the_first",
+        "source": "source_folder/first.rs",
+        "target": "the_first/first.rs",
+        "targetFolder": "the_first",
+        "targetModule": "first"
+      },
+      {
+        "crate": "cli",
+        "module": "second",
+        "modulePath": "the_second",
+        "rule": "row",
+        "shelf": "the_second",
+        "source": "source_folder/second.rs",
+        "target": "the_second/second.rs",
+        "targetFolder": "the_second",
+        "targetModule": "second"
+      },
+      {
+        "crate": "cli",
+        "module": "mod",
+        "modulePath": "the_first",
+        "rule": "row",
+        "shelf": "the_first",
+        "source": "source_folder/mod.rs",
+        "target": "the_first/mod.rs",
+        "targetFolder": "the_first",
+        "targetModule": "mod"
+      },
+      {
+        "crate": "cli",
+        "module": "declared_file",
+        "modulePath": "the_first",
+        "rule": "row",
+        "shelf": "the_first",
+        "source": "source_folder/declared_file.rs",
+        "target": "the_first/declared_file.rs",
+        "targetFolder": "the_first",
+        "targetModule": "declared_file"
+      }
+    ],
+    "reexports": [],
+    "removed": [
+      "src/source_folder/mod.rs"
+    ],
+    "sourceFolder": "source_folder",
+    "sourceRoot": "",
+    "theFolderGoes": true
+  }
+}

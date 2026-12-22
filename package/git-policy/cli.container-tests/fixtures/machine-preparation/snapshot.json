@@ -1,0 +1,635 @@
+{
+  "about": "Recorded TypeScript worktree and gate snapshot entries, tar words and real disposable file writes.",
+  "captureCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "constants": {
+    "SNAPSHOT_ARCHIVE": "subject.tar.gz",
+    "sidecarCrate": "git-policy/cli.fuzz",
+    "GATE_SNAPSHOT_ARCHIVE": "gate-subject.tar.gz"
+  },
+  "repositoryRootEntriesCases": [
+    {
+      "name": "both",
+      "input": {
+        "rootPlaceholder": "<case>",
+        "files": "both"
+      },
+      "expected": [
+        {
+          "from": "<case>/clippy.toml",
+          "to": "<case>/clippy.toml"
+        },
+        {
+          "from": "<case>/doc/planning/cli-git-source-layout-groups.json",
+          "to": "<case>/doc/planning/cli-git-source-layout-groups.json"
+        },
+        {
+          "from": "<case>/rustfmt.toml",
+          "to": "<case>/rustfmt.toml"
+        },
+        {
+          "from": "<case>/monochromatic-git-policy-cli.config.jsonc",
+          "to": "<case>/monochromatic-git-policy-cli.config.jsonc"
+        }
+      ]
+    },
+    {
+      "name": "current",
+      "input": {
+        "rootPlaceholder": "<case>",
+        "files": "current"
+      },
+      "expected": [
+        {
+          "from": "<case>/clippy.toml",
+          "to": "<case>/clippy.toml"
+        },
+        {
+          "from": "<case>/doc/planning/cli-git-source-layout-groups.json",
+          "to": "<case>/doc/planning/cli-git-source-layout-groups.json"
+        },
+        {
+          "from": "<case>/rustfmt.toml",
+          "to": "<case>/rustfmt.toml"
+        },
+        {
+          "from": "<case>/monochromatic-git-policy-cli.config.jsonc",
+          "to": "<case>/monochromatic-git-policy-cli.config.jsonc"
+        }
+      ]
+    },
+    {
+      "name": "earlier",
+      "input": {
+        "rootPlaceholder": "<case>",
+        "files": "earlier"
+      },
+      "expected": [
+        {
+          "from": "<case>/clippy.toml",
+          "to": "<case>/clippy.toml"
+        },
+        {
+          "from": "<case>/doc/planning/cli-git-source-layout-groups.json",
+          "to": "<case>/doc/planning/cli-git-source-layout-groups.json"
+        },
+        {
+          "from": "<case>/rustfmt.toml",
+          "to": "<case>/rustfmt.toml"
+        },
+        {
+          "from": "<case>/cli-git.config.jsonc",
+          "to": "<case>/cli-git.config.jsonc"
+        }
+      ]
+    },
+    {
+      "name": "none",
+      "input": {
+        "rootPlaceholder": "<case>",
+        "files": "none"
+      },
+      "expected": [
+        {
+          "from": "<case>/clippy.toml",
+          "to": "<case>/clippy.toml"
+        },
+        {
+          "from": "<case>/doc/planning/cli-git-source-layout-groups.json",
+          "to": "<case>/doc/planning/cli-git-source-layout-groups.json"
+        },
+        {
+          "from": "<case>/rustfmt.toml",
+          "to": "<case>/rustfmt.toml"
+        },
+        {
+          "from": "<case>/monochromatic-git-policy-cli.config.jsonc",
+          "to": "<case>/monochromatic-git-policy-cli.config.jsonc"
+        }
+      ]
+    }
+  ],
+  "sidecarEntries": [
+    {
+      "from": "/work/package/git-policy/cli.fuzz/Cargo.lock",
+      "to": "/work/package/git-policy/cli.fuzz/Cargo.lock"
+    },
+    {
+      "from": "/work/package/git-policy/cli.fuzz/Cargo.toml",
+      "to": "/work/package/git-policy/cli.fuzz/Cargo.toml"
+    },
+    {
+      "from": "/work/package/git-policy/cli.fuzz/examples",
+      "to": "/work/package/git-policy/cli.fuzz/examples"
+    },
+    {
+      "from": "/work/package/git-policy/cli.fuzz/fuzz_targets",
+      "to": "/work/package/git-policy/cli.fuzz/fuzz_targets"
+    },
+    {
+      "from": "/work/package/git-policy/cli.fuzz/seed",
+      "to": "/work/package/git-policy/cli.fuzz/seed"
+    },
+    {
+      "from": "/work/package/git-policy/cli.fuzz/src",
+      "to": "/work/package/git-policy/cli.fuzz/src"
+    }
+  ],
+  "sidecarEntryNames": [
+    "package/git-policy/cli.fuzz/Cargo.lock",
+    "package/git-policy/cli.fuzz/Cargo.toml",
+    "package/git-policy/cli.fuzz/examples",
+    "package/git-policy/cli.fuzz/fuzz_targets",
+    "package/git-policy/cli.fuzz/seed",
+    "package/git-policy/cli.fuzz/src"
+  ],
+  "snapshotEntryNamesCases": [
+    {
+      "name": "inside",
+      "input": {
+        "root": "/work",
+        "entries": [
+          {
+            "from": "/work/package/git-policy/cli/Cargo.toml",
+            "to": "/work/package/git-policy/cli/Cargo.toml"
+          },
+          {
+            "from": "/work/package/zfs/request-to-openzfs-kernel-device/src",
+            "to": "/work/package/zfs/request-to-openzfs-kernel-device/src"
+          }
+        ]
+      },
+      "expected": {
+        "kind": "ok",
+        "value": [
+          "package/git-policy/cli/Cargo.toml",
+          "package/zfs/request-to-openzfs-kernel-device/src"
+        ]
+      }
+    },
+    {
+      "name": "outside",
+      "input": {
+        "root": "/work",
+        "entries": [
+          {
+            "from": "/other/package/git-policy/cli/Cargo.toml",
+            "to": "/work/package/git-policy/cli/Cargo.toml"
+          }
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "the snapshot entry /other/package/git-policy/cli/Cargo.toml is not inside the worktree /work"
+      }
+    },
+    {
+      "name": "parent-prefix",
+      "input": {
+        "root": "/work",
+        "entries": [
+          {
+            "from": "/work/../other/file",
+            "to": "/work/other/file"
+          }
+        ]
+      },
+      "expected": {
+        "kind": "error",
+        "name": "RentedMachineError",
+        "message": "the snapshot entry /work/../other/file is not inside the worktree /work"
+      }
+    }
+  ],
+  "snapshotTarWords": [
+    "--create",
+    "--gzip",
+    "--file",
+    "/logs/subject.tar.gz",
+    "--directory",
+    "/work",
+    "--files-from",
+    "/logs/snapshot-files.txt"
+  ],
+  "gateSnapshotTarWords": [
+    "--create",
+    "--gzip",
+    "--file",
+    "/logs/gate-subject.tar.gz",
+    "--directory",
+    "/work",
+    "--files-from",
+    "/logs/gate-snapshot-files.txt"
+  ],
+  "rentedSnapshotEntries": [
+    {
+      "from": "<repo>/package/git-policy/cli/.config",
+      "to": "<repo>/package/git-policy/cli/.config"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli/Cargo.toml",
+      "to": "<repo>/package/git-policy/cli/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli/Cargo.lock",
+      "to": "<repo>/package/git-policy/cli/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli/README.md",
+      "to": "<repo>/package/git-policy/cli/README.md"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli/SPEC.md",
+      "to": "<repo>/package/git-policy/cli/SPEC.md"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli/clippy.toml",
+      "to": "<repo>/package/git-policy/cli/clippy.toml"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli/e2e",
+      "to": "<repo>/package/git-policy/cli/e2e"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli/layout-allow-list",
+      "to": "<repo>/package/git-policy/cli/layout-allow-list"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli/layout-placement",
+      "to": "<repo>/package/git-policy/cli/layout-placement"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli/src",
+      "to": "<repo>/package/git-policy/cli/src"
+    },
+    {
+      "from": "<repo>/package/disposable-test-folders/core-rust/Cargo.toml",
+      "to": "<repo>/package/disposable-test-folders/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/disposable-test-folders/core-rust/Cargo.lock",
+      "to": "<repo>/package/disposable-test-folders/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/disposable-test-folders/core-rust/README.md",
+      "to": "<repo>/package/disposable-test-folders/core-rust/README.md"
+    },
+    {
+      "from": "<repo>/package/disposable-test-folders/core-rust/src",
+      "to": "<repo>/package/disposable-test-folders/core-rust/src"
+    },
+    {
+      "from": "<repo>/package/jsonc-edit/core-rust/Cargo.toml",
+      "to": "<repo>/package/jsonc-edit/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/jsonc-edit/core-rust/Cargo.lock",
+      "to": "<repo>/package/jsonc-edit/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/jsonc-edit/core-rust/src",
+      "to": "<repo>/package/jsonc-edit/core-rust/src"
+    },
+    {
+      "from": "<repo>/package/jsonc-edit/core-rust/fixtures",
+      "to": "<repo>/package/jsonc-edit/core-rust/fixtures"
+    },
+    {
+      "from": "<repo>/package/catalog-specifier/core-rust/Cargo.toml",
+      "to": "<repo>/package/catalog-specifier/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/catalog-specifier/core-rust/Cargo.lock",
+      "to": "<repo>/package/catalog-specifier/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/catalog-specifier/core-rust/src",
+      "to": "<repo>/package/catalog-specifier/core-rust/src"
+    },
+    {
+      "from": "<repo>/package/catalog-specifier/core-rust/fixtures",
+      "to": "<repo>/package/catalog-specifier/core-rust/fixtures"
+    },
+    {
+      "from": "<repo>/package/dependent-version-bump-check/core-rust/Cargo.toml",
+      "to": "<repo>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/dependent-version-bump-check/core-rust/Cargo.lock",
+      "to": "<repo>/package/dependent-version-bump-check/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/dependent-version-bump-check/core-rust/src",
+      "to": "<repo>/package/dependent-version-bump-check/core-rust/src"
+    },
+    {
+      "from": "<repo>/package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+      "to": "<repo>/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+      "to": "<repo>/package/parallel-work-within-a-budget/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/parallel-work-within-a-budget/core-rust/src",
+      "to": "<repo>/package/parallel-work-within-a-budget/core-rust/src"
+    },
+    {
+      "from": "<repo>/package/starting-and-watching-programs/core-rust/Cargo.toml",
+      "to": "<repo>/package/starting-and-watching-programs/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/starting-and-watching-programs/core-rust/Cargo.lock",
+      "to": "<repo>/package/starting-and-watching-programs/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/starting-and-watching-programs/core-rust/src",
+      "to": "<repo>/package/starting-and-watching-programs/core-rust/src"
+    },
+    {
+      "from": "<repo>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+      "to": "<repo>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+      "to": "<repo>/package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/fix-packages-after-copying-a-folder/core-rust/src",
+      "to": "<repo>/package/fix-packages-after-copying-a-folder/core-rust/src"
+    },
+    {
+      "from": "<repo>/package/forbidden-strings/cli/Cargo.toml",
+      "to": "<repo>/package/forbidden-strings/cli/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/forbidden-strings/cli/Cargo.lock",
+      "to": "<repo>/package/forbidden-strings/cli/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/forbidden-strings/cli/build.rs",
+      "to": "<repo>/package/forbidden-strings/cli/build.rs"
+    },
+    {
+      "from": "<repo>/package/forbidden-strings/cli/src",
+      "to": "<repo>/package/forbidden-strings/cli/src"
+    },
+    {
+      "from": "<repo>/package/forbidden-strings/cli/data",
+      "to": "<repo>/package/forbidden-strings/cli/data"
+    },
+    {
+      "from": "<repo>/package/forbidden-strings/core/Cargo.toml",
+      "to": "<repo>/package/forbidden-strings/core/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/forbidden-strings/core/Cargo.lock",
+      "to": "<repo>/package/forbidden-strings/core/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/forbidden-strings/core/src",
+      "to": "<repo>/package/forbidden-strings/core/src"
+    },
+    {
+      "from": "<repo>/package/linter/monochromatic-lint/Cargo.toml",
+      "to": "<repo>/package/linter/monochromatic-lint/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/linter/monochromatic-lint/Cargo.lock",
+      "to": "<repo>/package/linter/monochromatic-lint/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/linter/monochromatic-lint/src",
+      "to": "<repo>/package/linter/monochromatic-lint/src"
+    },
+    {
+      "from": "<repo>/package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+      "to": "<repo>/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+      "to": "<repo>/package/zfs/request-to-openzfs-kernel-device/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/zfs/request-to-openzfs-kernel-device/src",
+      "to": "<repo>/package/zfs/request-to-openzfs-kernel-device/src"
+    },
+    {
+      "from": "<repo>/clippy.toml",
+      "to": "<repo>/clippy.toml"
+    },
+    {
+      "from": "<repo>/doc/planning/cli-git-source-layout-groups.json",
+      "to": "<repo>/doc/planning/cli-git-source-layout-groups.json"
+    },
+    {
+      "from": "<repo>/rustfmt.toml",
+      "to": "<repo>/rustfmt.toml"
+    },
+    {
+      "from": "<repo>/monochromatic-git-policy-cli.config.jsonc",
+      "to": "<repo>/monochromatic-git-policy-cli.config.jsonc"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli.fuzz/Cargo.lock",
+      "to": "<repo>/package/git-policy/cli.fuzz/Cargo.lock"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli.fuzz/Cargo.toml",
+      "to": "<repo>/package/git-policy/cli.fuzz/Cargo.toml"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli.fuzz/examples",
+      "to": "<repo>/package/git-policy/cli.fuzz/examples"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli.fuzz/fuzz_targets",
+      "to": "<repo>/package/git-policy/cli.fuzz/fuzz_targets"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli.fuzz/seed",
+      "to": "<repo>/package/git-policy/cli.fuzz/seed"
+    },
+    {
+      "from": "<repo>/package/git-policy/cli.fuzz/src",
+      "to": "<repo>/package/git-policy/cli.fuzz/src"
+    }
+  ],
+  "rentedSnapshotEntryNames": [
+    "package/git-policy/cli/.config",
+    "package/git-policy/cli/Cargo.toml",
+    "package/git-policy/cli/Cargo.lock",
+    "package/git-policy/cli/README.md",
+    "package/git-policy/cli/SPEC.md",
+    "package/git-policy/cli/clippy.toml",
+    "package/git-policy/cli/e2e",
+    "package/git-policy/cli/layout-allow-list",
+    "package/git-policy/cli/layout-placement",
+    "package/git-policy/cli/src",
+    "package/disposable-test-folders/core-rust/Cargo.toml",
+    "package/disposable-test-folders/core-rust/Cargo.lock",
+    "package/disposable-test-folders/core-rust/README.md",
+    "package/disposable-test-folders/core-rust/src",
+    "package/jsonc-edit/core-rust/Cargo.toml",
+    "package/jsonc-edit/core-rust/Cargo.lock",
+    "package/jsonc-edit/core-rust/src",
+    "package/jsonc-edit/core-rust/fixtures",
+    "package/catalog-specifier/core-rust/Cargo.toml",
+    "package/catalog-specifier/core-rust/Cargo.lock",
+    "package/catalog-specifier/core-rust/src",
+    "package/catalog-specifier/core-rust/fixtures",
+    "package/dependent-version-bump-check/core-rust/Cargo.toml",
+    "package/dependent-version-bump-check/core-rust/Cargo.lock",
+    "package/dependent-version-bump-check/core-rust/src",
+    "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+    "package/parallel-work-within-a-budget/core-rust/Cargo.lock",
+    "package/parallel-work-within-a-budget/core-rust/src",
+    "package/starting-and-watching-programs/core-rust/Cargo.toml",
+    "package/starting-and-watching-programs/core-rust/Cargo.lock",
+    "package/starting-and-watching-programs/core-rust/src",
+    "package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+    "package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+    "package/fix-packages-after-copying-a-folder/core-rust/src",
+    "package/forbidden-strings/cli/Cargo.toml",
+    "package/forbidden-strings/cli/Cargo.lock",
+    "package/forbidden-strings/cli/build.rs",
+    "package/forbidden-strings/cli/src",
+    "package/forbidden-strings/cli/data",
+    "package/forbidden-strings/core/Cargo.toml",
+    "package/forbidden-strings/core/Cargo.lock",
+    "package/forbidden-strings/core/src",
+    "package/linter/monochromatic-lint/Cargo.toml",
+    "package/linter/monochromatic-lint/Cargo.lock",
+    "package/linter/monochromatic-lint/src",
+    "package/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+    "package/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+    "package/zfs/request-to-openzfs-kernel-device/src",
+    "clippy.toml",
+    "doc/planning/cli-git-source-layout-groups.json",
+    "rustfmt.toml",
+    "monochromatic-git-policy-cli.config.jsonc",
+    "package/git-policy/cli.fuzz/Cargo.lock",
+    "package/git-policy/cli.fuzz/Cargo.toml",
+    "package/git-policy/cli.fuzz/examples",
+    "package/git-policy/cli.fuzz/fuzz_targets",
+    "package/git-policy/cli.fuzz/seed",
+    "package/git-policy/cli.fuzz/src"
+  ],
+  "pushWorktreeSnapshot": {
+    "input": {
+      "chosen": {
+        "name": "test-r1",
+        "logDir": "<case>"
+      },
+      "root": "<repo>"
+    },
+    "expected": {
+      "calls": [
+        {
+          "program": "tar",
+          "args": [
+            "--create",
+            "--gzip",
+            "--file",
+            "<case>/subject.tar.gz",
+            "--directory",
+            "<repo>",
+            "--files-from",
+            "<case>/snapshot-files.txt"
+          ]
+        },
+        {
+          "program": "mvm",
+          "args": [
+            "--backend",
+            "libvirt",
+            "push",
+            "test-r1",
+            "<case>/subject.tar.gz",
+            "/shared/subject.tar.gz"
+          ]
+        }
+      ],
+      "listText": "package/git-policy/cli/.config\npackage/git-policy/cli/Cargo.toml\npackage/git-policy/cli/Cargo.lock\npackage/git-policy/cli/README.md\npackage/git-policy/cli/SPEC.md\npackage/git-policy/cli/clippy.toml\npackage/git-policy/cli/e2e\npackage/git-policy/cli/layout-allow-list\npackage/git-policy/cli/layout-placement\npackage/git-policy/cli/src\npackage/disposable-test-folders/core-rust/Cargo.toml\npackage/disposable-test-folders/core-rust/Cargo.lock\npackage/disposable-test-folders/core-rust/README.md\npackage/disposable-test-folders/core-rust/src\npackage/jsonc-edit/core-rust/Cargo.toml\npackage/jsonc-edit/core-rust/Cargo.lock\npackage/jsonc-edit/core-rust/src\npackage/jsonc-edit/core-rust/fixtures\npackage/catalog-specifier/core-rust/Cargo.toml\npackage/catalog-specifier/core-rust/Cargo.lock\npackage/catalog-specifier/core-rust/src\npackage/catalog-specifier/core-rust/fixtures\npackage/dependent-version-bump-check/core-rust/Cargo.toml\npackage/dependent-version-bump-check/core-rust/Cargo.lock\npackage/dependent-version-bump-check/core-rust/src\npackage/parallel-work-within-a-budget/core-rust/Cargo.toml\npackage/parallel-work-within-a-budget/core-rust/Cargo.lock\npackage/parallel-work-within-a-budget/core-rust/src\npackage/starting-and-watching-programs/core-rust/Cargo.toml\npackage/starting-and-watching-programs/core-rust/Cargo.lock\npackage/starting-and-watching-programs/core-rust/src\npackage/fix-packages-after-copying-a-folder/core-rust/Cargo.toml\npackage/fix-packages-after-copying-a-folder/core-rust/Cargo.lock\npackage/fix-packages-after-copying-a-folder/core-rust/src\npackage/forbidden-strings/cli/Cargo.toml\npackage/forbidden-strings/cli/Cargo.lock\npackage/forbidden-strings/cli/build.rs\npackage/forbidden-strings/cli/src\npackage/forbidden-strings/cli/data\npackage/forbidden-strings/core/Cargo.toml\npackage/forbidden-strings/core/Cargo.lock\npackage/forbidden-strings/core/src\npackage/linter/monochromatic-lint/Cargo.toml\npackage/linter/monochromatic-lint/Cargo.lock\npackage/linter/monochromatic-lint/src\npackage/zfs/request-to-openzfs-kernel-device/Cargo.toml\npackage/zfs/request-to-openzfs-kernel-device/Cargo.lock\npackage/zfs/request-to-openzfs-kernel-device/src\nclippy.toml\ndoc/planning/cli-git-source-layout-groups.json\nrustfmt.toml\nmonochromatic-git-policy-cli.config.jsonc\npackage/git-policy/cli.fuzz/Cargo.lock\npackage/git-policy/cli.fuzz/Cargo.toml\npackage/git-policy/cli.fuzz/examples\npackage/git-policy/cli.fuzz/fuzz_targets\npackage/git-policy/cli.fuzz/seed\npackage/git-policy/cli.fuzz/src\n",
+      "listMode": 384,
+      "logs": [
+        {
+          "name": "host-package.log",
+          "exists": true,
+          "mode": 384,
+          "text": ""
+        },
+        {
+          "name": "guest-push.log",
+          "exists": true,
+          "mode": 384,
+          "text": ""
+        }
+      ]
+    }
+  },
+  "trackedNames": {
+    "names": [
+      "tracked.txt"
+    ],
+    "noCheckout": {
+      "kind": "error",
+      "name": "NativeGateError",
+      "message": "git -C failed with status 128 and said: fatal: not a git repository (or any parent up to mount point /) | Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set)."
+    }
+  },
+  "pushGateSnapshot": {
+    "input": {
+      "chosen": {
+        "name": "test-r1",
+        "logDir": "<case>"
+      },
+      "root": "<repo>",
+      "backend": "libvirt"
+    },
+    "expected": {
+      "calls": [
+        {
+          "program": "tar",
+          "args": [
+            "--create",
+            "--gzip",
+            "--file",
+            "<case>/gate-subject.tar.gz",
+            "--directory",
+            "<repo>",
+            "--files-from",
+            "<case>/gate-snapshot-files.txt"
+          ]
+        },
+        {
+          "program": "mvm",
+          "args": [
+            "--backend",
+            "libvirt",
+            "push",
+            "test-r1",
+            "<case>/gate-subject.tar.gz",
+            "/shared/gate-subject.tar.gz"
+          ]
+        }
+      ],
+      "listText": "tracked.txt\n",
+      "listMode": 384,
+      "logs": [
+        {
+          "name": "host-gate-package.log",
+          "exists": true,
+          "mode": 384,
+          "text": ""
+        },
+        {
+          "name": "guest-gate-push.log",
+          "exists": true,
+          "mode": 384,
+          "text": ""
+        }
+      ]
+    }
+  }
+}

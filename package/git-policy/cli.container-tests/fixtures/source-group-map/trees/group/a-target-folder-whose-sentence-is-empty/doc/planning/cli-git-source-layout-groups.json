@@ -1,0 +1,33 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "the_first_module": [
+        "cli",
+        "the_first_folder",
+        "the_first_module"
+      ],
+      "the_second_module": [
+        "cli",
+        "the_second_folder",
+        "the_second_module"
+      ],
+      "the_entry_module": [
+        "cli",
+        "the_entry_folder",
+        "the_entry_module"
+      ],
+      "the_lifted_module": [
+        "a-fixture-library",
+        "the_lifted_folder",
+        "the_lifted_module"
+      ],
+      "the_folded_module": [
+        "a-folded-fixture",
+        "the_folded_folder",
+        "the_folded_module"
+      ]
+    },
+    "folder_placement": {},
+    "new_target_folders": {}
+  }
+}

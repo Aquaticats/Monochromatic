@@ -1,0 +1,26 @@
+{
+  "name": "source-folder-dirty-tree",
+  "command": "source-folder",
+  "base": "main",
+  "args": [
+    "--source-folder",
+    "native/first_folder"
+  ],
+  "env": {
+    "FIXTURE_GIT_TREE_STATUS": " M src/native/first_folder/first_module.rs\n?? src/native/first_target/first_module.rs\n"
+  },
+  "cwdMode": "root",
+  "script": {
+    "layout": {
+      "programCrate": "cli",
+      "sourceFolder": "native",
+      "edition": "2024"
+    },
+    "dirtyRefusal": "the tree holds 2 paths with changes against HEAD, or files Git does not track, under 'src/native, layout-allow-list/folder-rule.txt, layout-allow-list/file-rule.txt', and a move read from it may pass over a folder a kill left half moved: src/native/first_folder/first_module.rs, src/native/first_target/first_module.rs,  and the two commands that put the tree back are below, and following them discards every uncommitted change and every untracked file under those paths, a person's own work included: git restore --source=HEAD --staged --worktree -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git clean --force -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git status --porcelain -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt lists every path."
+  },
+  "expected": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "native-move-source-folder: the tree holds 2 paths with changes against HEAD, or files Git does not track, under 'src/native, layout-allow-list/folder-rule.txt, layout-allow-list/file-rule.txt', and a move read from it may pass over a folder a kill left half moved: src/native/first_folder/first_module.rs, src/native/first_target/first_module.rs,  and the two commands that put the tree back are below, and following them discards every uncommitted change and every untracked file under those paths, a person's own work included: git restore --source=HEAD --staged --worktree -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git clean --force -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git status --porcelain -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt lists every path.\n"
+  }
+}

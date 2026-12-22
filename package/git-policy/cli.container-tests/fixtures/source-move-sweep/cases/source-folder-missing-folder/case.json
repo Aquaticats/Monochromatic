@@ -1,0 +1,14 @@
+{
+  "name": "source-folder-missing-folder",
+  "command": "source-folder",
+  "base": "main",
+  "args": [],
+  "env": {},
+  "cwdMode": "root",
+  "script": {},
+  "expected": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "native-move-source-folder: --source-folder <path under src/> is owed\n"
+  }
+}

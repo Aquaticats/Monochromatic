@@ -1,0 +1,32 @@
+{
+  "request": {
+    "operation": "faultsOfBlock",
+    "tree": {
+      "files": [
+        "package/a/core-rust/layout-allow-list/folder-rule.txt",
+        "package/a/core-rust/layout-allow-list/file-rule.txt"
+      ]
+    },
+    "childRequest": {
+      "job": "a",
+      "block": "layout-a",
+      "files": [
+        "package/a/core-rust/**/*.rs"
+      ],
+      "rules": {
+        "rust/folder-uses-links": {
+          "severity": "error",
+          "allow": "package/a/core-rust/layout-allow-list/folder-rule.txt"
+        },
+        "rust/file-order-in-folder": {
+          "severity": "error",
+          "allow": "package/a/core-rust/layout-allow-list/file-rule.txt"
+        }
+      }
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": []
+  }
+}

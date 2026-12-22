@@ -1,0 +1,74 @@
+{
+  "sourceCommit": "5f58fa190e2fb2d4ac805d07f60001d7ca83aab9",
+  "isAbsentCases": [
+    {
+      "name": "enoent",
+      "code": "ENOENT",
+      "absent": true
+    },
+    {
+      "name": "econnrefused",
+      "code": "ECONNREFUSED",
+      "absent": true
+    },
+    {
+      "name": "enotsock",
+      "code": "ENOTSOCK",
+      "absent": false
+    },
+    {
+      "name": "no-code",
+      "code": null,
+      "absent": false
+    },
+    {
+      "name": "non-object",
+      "code": null,
+      "raw": "ENOENT",
+      "absent": false
+    },
+    {
+      "name": "null",
+      "code": null,
+      "raw": null,
+      "absent": false
+    }
+  ],
+  "listeningCases": [
+    {
+      "name": "missing",
+      "ok": true,
+      "value": false
+    },
+    {
+      "name": "live",
+      "ok": true,
+      "value": true
+    },
+    {
+      "name": "regular-file",
+      "ok": true,
+      "value": false
+    },
+    {
+      "name": "directory",
+      "ok": true,
+      "value": false
+    },
+    {
+      "name": "stale-socket",
+      "ok": true,
+      "value": false,
+      "staleExists": true
+    },
+    {
+      "name": "long-path",
+      "ok": false,
+      "error": {
+        "name": "Error",
+        "code": "EINVAL",
+        "message": "connect EINVAL <root>/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    }
+  ]
+}

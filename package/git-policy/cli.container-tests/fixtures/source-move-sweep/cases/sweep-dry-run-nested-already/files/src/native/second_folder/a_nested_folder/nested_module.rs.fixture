@@ -1,0 +1,3 @@
+//! The nested folder's one module.
+/// The nested function.
+pub fn nested() {}

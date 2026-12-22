@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "calls": [],
+    "error": {
+      "message": "<os error>",
+      "name": "Error"
+    },
+    "ok": false
+  },
+  "input": {
+    "path": "src/folder",
+    "tree": {
+      "dirs": [
+        "src/folder"
+      ]
+    }
+  },
+  "name": "text-or-nothing-directory",
+  "operation": "textOrNothing"
+}

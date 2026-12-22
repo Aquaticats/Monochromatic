@@ -1,0 +1,59 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "first_module": [
+        "cli",
+        "first_target",
+        "first_module"
+      ],
+      "second_module": [
+        "cli",
+        "second_target",
+        "second_module"
+      ],
+      "kept_module": [
+        "cli",
+        "kept_folder",
+        "kept_module"
+      ],
+      "a_module_of_a_folded_crate": [
+        "a_folded_crate",
+        "a_folded_folder",
+        "a_module_of_a_folded_crate"
+      ],
+      "nested_module": [
+        "cli",
+        "second_target",
+        "nested_module"
+      ]
+    },
+    "folder_placement": {
+      "native/first_folder": [
+        {
+          "target": "cli/first_target",
+          "files": 1
+        }
+      ],
+      "native/second_folder": [
+        {
+          "target": "cli/second_target",
+          "files": 1
+        }
+      ],
+      "native/kept_folder": [
+        {
+          "target": "cli/kept_folder",
+          "files": 1
+        }
+      ],
+      "native/second_folder/a_nested_folder": [
+        {
+          "target": "cli/second_target",
+          "files": 1
+        }
+      ]
+    },
+    "new_target_folders": {},
+    "rows_whose_file_is_gone": []
+  }
+}

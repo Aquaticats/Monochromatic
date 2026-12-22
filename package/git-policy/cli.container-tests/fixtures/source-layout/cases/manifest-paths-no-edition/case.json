@@ -1,0 +1,17 @@
+{
+  "request": {
+    "operation": "manifestPaths",
+    "childRequest": {
+      "text": "[package]\nname = \"fixture\"\n[lib]\npath = \"src/lib.rs\"\n"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "edition": "",
+      "paths": [
+        "src/lib.rs"
+      ]
+    }
+  }
+}

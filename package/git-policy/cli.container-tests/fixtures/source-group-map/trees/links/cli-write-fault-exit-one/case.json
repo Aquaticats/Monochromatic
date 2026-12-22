@@ -1,0 +1,42 @@
+{
+  "name": "cli-write-fault-exit-one",
+  "topic": "links",
+  "request": {
+    "operation": "link.cli",
+    "write": true,
+    "allowList": null
+  },
+  "links": [
+    {
+      "at": "src/native/iota/uses/kappa",
+      "to": "../../lambda"
+    }
+  ],
+  "expected": {
+    "stdout": "native-write-uses-links: write run of layout-allow-list/folder-rule.txt\nline 1: FAULT missing-link src/native/iota -> src/native/kappa, src/native/iota/uses/kappa already stands as a link to ../../lambda\ntotals: entries read: 1, this tool's: 1, writes: 0, refusals: 0, faults: 1\n",
+    "stderr": "",
+    "exitCode": 1,
+    "after": {
+      "layout-allow-list/folder-rule.txt": {
+        "kind": "file",
+        "text": "missing-link src/native/iota -> src/native/kappa\n"
+      },
+      "src/native/iota/iota.rs": {
+        "kind": "file",
+        "text": "// A source file of the fixture crate.\n"
+      },
+      "src/native/iota/uses/kappa": {
+        "kind": "link",
+        "text": "../../lambda"
+      },
+      "src/native/kappa/kappa.rs": {
+        "kind": "file",
+        "text": "// A source file of the fixture crate.\n"
+      },
+      "src/native/lambda/lambda.rs": {
+        "kind": "file",
+        "text": "// A source file of the fixture crate.\n"
+      }
+    }
+  }
+}

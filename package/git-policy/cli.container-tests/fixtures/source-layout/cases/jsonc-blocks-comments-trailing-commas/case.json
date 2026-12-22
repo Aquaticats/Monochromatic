@@ -1,0 +1,25 @@
+{
+  "request": {
+    "operation": "configurationBlocksOf",
+    "childRequest": {
+      "text": "// leading\n[\n  /* block */\n  { \"name\": \"layout-a\", \"files\": [\"package/a/core-rust/**/*.rs\",], \"rules\": { \"x\": { \"severity\": \"error\", \"allow\": \"package/a/core-rust/layout-allow-list/folder-rule.txt\", }, }, },\n]\n"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "files": [
+          "package/a/core-rust/**/*.rs"
+        ],
+        "name": "layout-a",
+        "rules": {
+          "x": {
+            "allow": "package/a/core-rust/layout-allow-list/folder-rule.txt",
+            "severity": "error"
+          }
+        }
+      }
+    ]
+  }
+}

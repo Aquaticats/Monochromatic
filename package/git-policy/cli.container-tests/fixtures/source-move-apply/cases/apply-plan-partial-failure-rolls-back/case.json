@@ -1,0 +1,112 @@
+{
+  "expected": {
+    "apply": {
+      "error": {
+        "message": "<os error>",
+        "name": "Error"
+      },
+      "ok": false
+    },
+    "calls": [],
+    "filesAfterApply": {
+      "dirs": [
+        "src",
+        "src/new",
+        "src/old"
+      ],
+      "files": {
+        "src/new/a.rs": "fn a() {}\n"
+      },
+      "links": {}
+    },
+    "filesAfterUndo": {
+      "dirs": [
+        "src",
+        "src/new",
+        "src/old"
+      ],
+      "files": {
+        "src/new/a.rs": "fn a() {}\n"
+      },
+      "links": {}
+    },
+    "filesBefore": {
+      "dirs": [
+        "src",
+        "src/old"
+      ],
+      "files": {
+        "src/old/a.rs": "fn a() {}\n"
+      },
+      "links": {}
+    },
+    "undo": {
+      "error": {
+        "message": "<os error>",
+        "name": "Error"
+      },
+      "ok": false
+    }
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "ls-tree"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "src/old/a.rs\n"
+      },
+      {
+        "prefix": [
+          "reset"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": ""
+      }
+    ],
+    "plan": {
+      "carried": [],
+      "childFolders": [],
+      "folderPaths": {
+        "new": "new"
+      },
+      "levelTake": false,
+      "linksMade": [],
+      "moved": [
+        {
+          "from": "src/old/a.rs",
+          "to": "src/new/a.rs"
+        },
+        {
+          "from": "src/old/missing.rs",
+          "to": "src/new/missing.rs"
+        }
+      ],
+      "removed": [],
+      "removedLinks": [],
+      "rewrites": [],
+      "rewritten": [],
+      "sourceRoot": "native",
+      "texts": []
+    },
+    "sourceFolder": "old",
+    "startCommit": "abc123",
+    "tree": {
+      "dirs": [
+        "src/old"
+      ],
+      "files": {
+        "src/old/a.rs": "fn a() {}\n"
+      }
+    },
+    "written": [
+      "src/new/a.rs",
+      "src/old/a.rs"
+    ]
+  },
+  "name": "apply-plan-partial-failure-rolls-back",
+  "operation": "applyPlan"
+}

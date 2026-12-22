@@ -1,0 +1,3387 @@
+{
+  "about": "Captured TypeScript behavior of cli.fuzz/bin/container.ts, fuzz-build.ts and fuzz-run.ts with inert external commands.",
+  "normalization": [
+    "The disposable project root is replaced by <root>, the disposable build context by <context> and the campaign evidence directory by <evidence>.",
+    "The host-dependent CachyOS base image reference, its inspected image ID and its resolution reason are replaced by <base-image>, <base-id> and <reason>.",
+    "Logger-core timestamped diagnostic lines are removed from stdout and stderr; console messages and error sentences stay.",
+    "Trailing newlines of stdout and stderr are removed; parallel target binary copies are sorted by target name.",
+    "Disk-weight arguments are disabled with CONTAINER_LIMIT_DISK_WEIGHT=off so captured bounds do not depend on the host cgroup; fuzz-plan-inputs records observed disk weights separately.",
+    "Node stack frames, source snippets and its version line are removed from stderr; the error class and message stay.",
+    "manifest.json baseImage and baseImageId are replaced by the same placeholders.",
+    "The nextest download and SHA-256 check are replaced by a fixed fetch response and digest stand-in; copyNextest itself is outside this capture boundary."
+  ],
+  "executedUnitsCases": [
+    {
+      "text": "stat::number_of_executed_units: 120",
+      "value": 120
+    },
+    {
+      "text": "prefix\nstat::number_of_executed_units: 7\nsuffix",
+      "value": 7
+    },
+    {
+      "text": "stat::number_of_executed_units: 0",
+      "value": 0
+    },
+    {
+      "text": "stat::number_of_executed_units:",
+      "value": 0
+    },
+    {
+      "text": "stat::number_of_executed_units:    ",
+      "value": 0
+    },
+    {
+      "text": "stat::number_of_executed_units:  42abc",
+      "value": 42
+    },
+    {
+      "text": "stat::number_of_executed_units: abc",
+      "value": 0
+    },
+    {
+      "text": "stat::number_of_executed_units: 12\nstat::number_of_executed_units: 99",
+      "value": 12
+    },
+    {
+      "text": "stat::number_of_executed_units:\n42",
+      "value": 42
+    },
+    {
+      "text": "no marker here",
+      "value": 0
+    },
+    {
+      "text": "stat::number_of_executed_units: 0007",
+      "value": 7
+    },
+    {
+      "text": "stat::number_of_executed_units: 1234567890",
+      "value": 1234567890
+    }
+  ],
+  "containerfileTexts": [
+    "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n",
+    "# Fuzz execution has no compiler, registry, repository, home, or credential mounts.\nARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\nCOPY corpus /fuzz/corpus\nCOPY dictionary /fuzz/dictionary\nRUN [\"mkdir\",\"--parents\",\"/fuzz/artifacts/global_arguments\",\"/fuzz/artifacts/config_loading\",\"/fuzz/artifacts/config_schema\",\"/fuzz/artifacts/wrapper_controls\",\"/fuzz/artifacts/batch_reply\",\"/fuzz/artifacts/stage_listing\",\"/fuzz/artifacts/rules_file\",\"/fuzz/artifacts/final_newline\",\"/fuzz/artifacts/owner_records\",\"/fuzz/artifacts/index_lock_records\",\"/fuzz/artifacts/owner_claim_record\",\"/fuzz/artifacts/dependent_version\",\"/fuzz/artifacts/linter_output\",\"/fuzz/artifacts/event_path\",\"/fuzz/artifacts/linter_config\",\"/fuzz/artifacts/dbus_reply\"]\nWORKDIR /fuzz\n"
+  ],
+  "cliCases": [
+    {
+      "id": "build-only-default",
+      "args": [
+        "--build-only"
+      ],
+      "environment": {},
+      "outcome": {
+        "status": 0,
+        "stdout": "Base image <base-image> (<base-id>): <reason>\nInstrumented binaries: <evidence>",
+        "stderr": "",
+        "evidence": [
+          {
+            "path": "bin",
+            "kind": "directory"
+          },
+          {
+            "path": "bin/batch_reply",
+            "kind": "file",
+            "content": "instrumented-batch_reply\n"
+          },
+          {
+            "path": "bin/config_loading",
+            "kind": "file",
+            "content": "instrumented-config_loading\n"
+          },
+          {
+            "path": "bin/config_schema",
+            "kind": "file",
+            "content": "instrumented-config_schema\n"
+          },
+          {
+            "path": "bin/dbus_reply",
+            "kind": "file",
+            "content": "instrumented-dbus_reply\n"
+          },
+          {
+            "path": "bin/dependent_version",
+            "kind": "file",
+            "content": "instrumented-dependent_version\n"
+          },
+          {
+            "path": "bin/event_path",
+            "kind": "file",
+            "content": "instrumented-event_path\n"
+          },
+          {
+            "path": "bin/final_newline",
+            "kind": "file",
+            "content": "instrumented-final_newline\n"
+          },
+          {
+            "path": "bin/global_arguments",
+            "kind": "file",
+            "content": "instrumented-global_arguments\n"
+          },
+          {
+            "path": "bin/index_lock_records",
+            "kind": "file",
+            "content": "instrumented-index_lock_records\n"
+          },
+          {
+            "path": "bin/linter_config",
+            "kind": "file",
+            "content": "instrumented-linter_config\n"
+          },
+          {
+            "path": "bin/linter_output",
+            "kind": "file",
+            "content": "instrumented-linter_output\n"
+          },
+          {
+            "path": "bin/owner_claim_record",
+            "kind": "file",
+            "content": "instrumented-owner_claim_record\n"
+          },
+          {
+            "path": "bin/owner_records",
+            "kind": "file",
+            "content": "instrumented-owner_records\n"
+          },
+          {
+            "path": "bin/rules_file",
+            "kind": "file",
+            "content": "instrumented-rules_file\n"
+          },
+          {
+            "path": "bin/stage_listing",
+            "kind": "file",
+            "content": "instrumented-stage_listing\n"
+          },
+          {
+            "path": "bin/wrapper_controls",
+            "kind": "file",
+            "content": "instrumented-wrapper_controls\n"
+          },
+          {
+            "path": "build-state.json",
+            "kind": "file",
+            "content": "{\"OOMKilled\":false,\"Status\":\"exited\",\"ExitCode\":0}\n"
+          },
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 30,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"8g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
+          }
+        ],
+        "contextEntries": [],
+        "invocations": [
+          {
+            "program": "rustc",
+            "args": [
+              "--print",
+              "sysroot"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "rustc",
+            "args": [
+              "--version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "<base-image>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "<base-image>",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--locked",
+              "--offline",
+              "--versioned-dirs",
+              "<context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--extract",
+              "--gzip",
+              "--file=<root>/package/git-policy/cli.fuzz/target/verification/nextest-cache/cargo-nextest-0.9.148-musl.tar.gz",
+              "--directory=<context>",
+              "cargo-nextest"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=<base-image>",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "<context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "clippy",
+              "--lib",
+              "--offline",
+              "--locked",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "create",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "fuzz",
+              "build",
+              "--fuzz-dir",
+              ".",
+              "--sanitizer",
+              "address",
+              "--target",
+              "x86_64-unknown-linux-gnu",
+              "--target-dir",
+              "/work/build"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "start",
+              "--attach",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "inspect",
+              "--format",
+              "{{json .State}}",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/batch_reply",
+              "<context>/bin/batch_reply"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/config_loading",
+              "<context>/bin/config_loading"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/config_schema",
+              "<context>/bin/config_schema"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/dbus_reply",
+              "<context>/bin/dbus_reply"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/dependent_version",
+              "<context>/bin/dependent_version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/event_path",
+              "<context>/bin/event_path"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/final_newline",
+              "<context>/bin/final_newline"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/global_arguments",
+              "<context>/bin/global_arguments"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/index_lock_records",
+              "<context>/bin/index_lock_records"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/linter_config",
+              "<context>/bin/linter_config"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/linter_output",
+              "<context>/bin/linter_output"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/owner_claim_record",
+              "<context>/bin/owner_claim_record"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/owner_records",
+              "<context>/bin/owner_records"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/rules_file",
+              "<context>/bin/rules_file"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/stage_listing",
+              "<context>/bin/stage_listing"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/wrapper_controls",
+              "<context>/bin/wrapper_controls"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          }
+        ],
+        "containerfiles": [
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n"
+        ]
+      }
+    },
+    {
+      "id": "build-only-custom-tag",
+      "args": [
+        "--build-only"
+      ],
+      "environment": {
+        "GIT_POLICY_NATIVE_IMAGE_TAG": "custom-tag"
+      },
+      "outcome": {
+        "status": 0,
+        "stdout": "Base image <base-image> (<base-id>): <reason>\nInstrumented binaries: <evidence>",
+        "stderr": "",
+        "evidence": [
+          {
+            "path": "bin",
+            "kind": "directory"
+          },
+          {
+            "path": "bin/batch_reply",
+            "kind": "file",
+            "content": "instrumented-batch_reply\n"
+          },
+          {
+            "path": "bin/config_loading",
+            "kind": "file",
+            "content": "instrumented-config_loading\n"
+          },
+          {
+            "path": "bin/config_schema",
+            "kind": "file",
+            "content": "instrumented-config_schema\n"
+          },
+          {
+            "path": "bin/dbus_reply",
+            "kind": "file",
+            "content": "instrumented-dbus_reply\n"
+          },
+          {
+            "path": "bin/dependent_version",
+            "kind": "file",
+            "content": "instrumented-dependent_version\n"
+          },
+          {
+            "path": "bin/event_path",
+            "kind": "file",
+            "content": "instrumented-event_path\n"
+          },
+          {
+            "path": "bin/final_newline",
+            "kind": "file",
+            "content": "instrumented-final_newline\n"
+          },
+          {
+            "path": "bin/global_arguments",
+            "kind": "file",
+            "content": "instrumented-global_arguments\n"
+          },
+          {
+            "path": "bin/index_lock_records",
+            "kind": "file",
+            "content": "instrumented-index_lock_records\n"
+          },
+          {
+            "path": "bin/linter_config",
+            "kind": "file",
+            "content": "instrumented-linter_config\n"
+          },
+          {
+            "path": "bin/linter_output",
+            "kind": "file",
+            "content": "instrumented-linter_output\n"
+          },
+          {
+            "path": "bin/owner_claim_record",
+            "kind": "file",
+            "content": "instrumented-owner_claim_record\n"
+          },
+          {
+            "path": "bin/owner_records",
+            "kind": "file",
+            "content": "instrumented-owner_records\n"
+          },
+          {
+            "path": "bin/rules_file",
+            "kind": "file",
+            "content": "instrumented-rules_file\n"
+          },
+          {
+            "path": "bin/stage_listing",
+            "kind": "file",
+            "content": "instrumented-stage_listing\n"
+          },
+          {
+            "path": "bin/wrapper_controls",
+            "kind": "file",
+            "content": "instrumented-wrapper_controls\n"
+          },
+          {
+            "path": "build-state.json",
+            "kind": "file",
+            "content": "{\"OOMKilled\":false,\"Status\":\"exited\",\"ExitCode\":0}\n"
+          },
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 30,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"8g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
+          }
+        ],
+        "contextEntries": [],
+        "invocations": [
+          {
+            "program": "rustc",
+            "args": [
+              "--print",
+              "sysroot"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "rustc",
+            "args": [
+              "--version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "<base-image>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "<base-image>",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--locked",
+              "--offline",
+              "--versioned-dirs",
+              "<context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--extract",
+              "--gzip",
+              "--file=<root>/package/git-policy/cli.fuzz/target/verification/nextest-cache/cargo-nextest-0.9.148-musl.tar.gz",
+              "--directory=<context>",
+              "cargo-nextest"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=<base-image>",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-cli-fuzz-build:custom-tag",
+              "<context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:custom-tag",
+              "cargo",
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:custom-tag",
+              "cargo",
+              "clippy",
+              "--lib",
+              "--offline",
+              "--locked",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "create",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:custom-tag",
+              "cargo",
+              "fuzz",
+              "build",
+              "--fuzz-dir",
+              ".",
+              "--sanitizer",
+              "address",
+              "--target",
+              "x86_64-unknown-linux-gnu",
+              "--target-dir",
+              "/work/build"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "start",
+              "--attach",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "inspect",
+              "--format",
+              "{{json .State}}",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/batch_reply",
+              "<context>/bin/batch_reply"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/config_loading",
+              "<context>/bin/config_loading"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/config_schema",
+              "<context>/bin/config_schema"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/dbus_reply",
+              "<context>/bin/dbus_reply"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/dependent_version",
+              "<context>/bin/dependent_version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/event_path",
+              "<context>/bin/event_path"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/final_newline",
+              "<context>/bin/final_newline"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/global_arguments",
+              "<context>/bin/global_arguments"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/index_lock_records",
+              "<context>/bin/index_lock_records"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/linter_config",
+              "<context>/bin/linter_config"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/linter_output",
+              "<context>/bin/linter_output"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/owner_claim_record",
+              "<context>/bin/owner_claim_record"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/owner_records",
+              "<context>/bin/owner_records"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/rules_file",
+              "<context>/bin/rules_file"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/stage_listing",
+              "<context>/bin/stage_listing"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/wrapper_controls",
+              "<context>/bin/wrapper_controls"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          }
+        ],
+        "containerfiles": [
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n"
+        ]
+      }
+    },
+    {
+      "id": "fuzz-two-targets-success",
+      "args": [
+        "--seconds-per-target=5",
+        "--targets=global_arguments,config_loading"
+      ],
+      "environment": {},
+      "outcome": {
+        "status": 0,
+        "stdout": "Base image <base-image> (<base-id>): <reason>\nFuzz evidence: <evidence>\nglobal_arguments: 7 executions, exit 0; evidence <evidence>/global_arguments\nconfig_loading: 7 executions, exit 0; evidence <evidence>/config_loading",
+        "stderr": "",
+        "evidence": [
+          {
+            "path": "build-state.json",
+            "kind": "file",
+            "content": "{\"OOMKilled\":false,\"Status\":\"exited\",\"ExitCode\":0}\n"
+          },
+          {
+            "path": "config_loading",
+            "kind": "directory"
+          },
+          {
+            "path": "config_loading/artifacts",
+            "kind": "directory"
+          },
+          {
+            "path": "config_loading/corpus",
+            "kind": "directory"
+          },
+          {
+            "path": "config_loading/corpus/seed.bin",
+            "kind": "file",
+            "content": "seed-config_loading\n"
+          },
+          {
+            "path": "config_loading/exit.json",
+            "kind": "file",
+            "content": "{\"status\":0,\"signal\":null,\"executedUnits\":7}\n"
+          },
+          {
+            "path": "config_loading/stderr.log",
+            "kind": "file",
+            "content": ""
+          },
+          {
+            "path": "config_loading/stdout.log",
+            "kind": "file",
+            "content": "stat::number_of_executed_units: 7\n"
+          },
+          {
+            "path": "global_arguments",
+            "kind": "directory"
+          },
+          {
+            "path": "global_arguments/artifacts",
+            "kind": "directory"
+          },
+          {
+            "path": "global_arguments/corpus",
+            "kind": "directory"
+          },
+          {
+            "path": "global_arguments/corpus/seed.bin",
+            "kind": "file",
+            "content": "seed-global_arguments\n"
+          },
+          {
+            "path": "global_arguments/exit.json",
+            "kind": "file",
+            "content": "{\"status\":0,\"signal\":null,\"executedUnits\":7}\n"
+          },
+          {
+            "path": "global_arguments/stderr.log",
+            "kind": "file",
+            "content": ""
+          },
+          {
+            "path": "global_arguments/stdout.log",
+            "kind": "file",
+            "content": "stat::number_of_executed_units: 7\n"
+          },
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 5,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"8g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
+          }
+        ],
+        "contextEntries": [],
+        "invocations": [
+          {
+            "program": "rustc",
+            "args": [
+              "--print",
+              "sysroot"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "rustc",
+            "args": [
+              "--version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "<base-image>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "<base-image>",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--locked",
+              "--offline",
+              "--versioned-dirs",
+              "<context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--extract",
+              "--gzip",
+              "--file=<root>/package/git-policy/cli.fuzz/target/verification/nextest-cache/cargo-nextest-0.9.148-musl.tar.gz",
+              "--directory=<context>",
+              "cargo-nextest"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=<base-image>",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "<context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "clippy",
+              "--lib",
+              "--offline",
+              "--locked",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "create",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "fuzz",
+              "build",
+              "--fuzz-dir",
+              ".",
+              "--sanitizer",
+              "address",
+              "--target",
+              "x86_64-unknown-linux-gnu",
+              "--target-dir",
+              "/work/build"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "start",
+              "--attach",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "inspect",
+              "--format",
+              "{{json .State}}",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/batch_reply",
+              "<context>/bin/batch_reply"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/config_loading",
+              "<context>/bin/config_loading"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/config_schema",
+              "<context>/bin/config_schema"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/dbus_reply",
+              "<context>/bin/dbus_reply"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/dependent_version",
+              "<context>/bin/dependent_version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/event_path",
+              "<context>/bin/event_path"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/final_newline",
+              "<context>/bin/final_newline"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/global_arguments",
+              "<context>/bin/global_arguments"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/index_lock_records",
+              "<context>/bin/index_lock_records"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/linter_config",
+              "<context>/bin/linter_config"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/linter_output",
+              "<context>/bin/linter_output"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/owner_claim_record",
+              "<context>/bin/owner_claim_record"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/owner_records",
+              "<context>/bin/owner_records"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/rules_file",
+              "<context>/bin/rules_file"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/stage_listing",
+              "<context>/bin/stage_listing"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/wrapper_controls",
+              "<context>/bin/wrapper_controls"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=<base-image>",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-cli-fuzz-run:development",
+              "--file",
+              "<context>/Run.Containerfile",
+              "<context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "create",
+              "--init",
+              "--network=none",
+              "--memory=2g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "localhost/git-policy-cli-fuzz-run:development",
+              "/fuzz/bin/global_arguments",
+              "/fuzz/corpus/global_arguments",
+              "-max_total_time=5",
+              "-max_len=4096",
+              "-rss_limit_mb=1536",
+              "-timeout=60",
+              "-print_final_stats=1",
+              "-artifact_prefix=/fuzz/artifacts/global_arguments/",
+              "-dict=/fuzz/dictionary/arguments.dict"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "start",
+              "--attach",
+              "0000000000000000000000000000000000000000000000000000000000000002"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000002:/fuzz/corpus/global_arguments",
+              "<evidence>/global_arguments/corpus"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000002:/fuzz/artifacts/global_arguments",
+              "<evidence>/global_arguments/artifacts"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "0000000000000000000000000000000000000000000000000000000000000002"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "create",
+              "--init",
+              "--network=none",
+              "--memory=2g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "localhost/git-policy-cli-fuzz-run:development",
+              "/fuzz/bin/config_loading",
+              "/fuzz/corpus/config_loading",
+              "-max_total_time=5",
+              "-max_len=4096",
+              "-rss_limit_mb=1536",
+              "-timeout=60",
+              "-print_final_stats=1",
+              "-artifact_prefix=/fuzz/artifacts/config_loading/",
+              "-dict=/fuzz/dictionary/arguments.dict"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "start",
+              "--attach",
+              "0000000000000000000000000000000000000000000000000000000000000003"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000003:/fuzz/corpus/config_loading",
+              "<evidence>/config_loading/corpus"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000003:/fuzz/artifacts/config_loading",
+              "<evidence>/config_loading/artifacts"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "0000000000000000000000000000000000000000000000000000000000000003"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          }
+        ],
+        "containerfiles": [
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n",
+          "# Fuzz execution has no compiler, registry, repository, home, or credential mounts.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\nCOPY corpus /fuzz/corpus\nCOPY dictionary /fuzz/dictionary\nRUN [\"mkdir\",\"--parents\",\"/fuzz/artifacts/global_arguments\",\"/fuzz/artifacts/config_loading\",\"/fuzz/artifacts/config_schema\",\"/fuzz/artifacts/wrapper_controls\",\"/fuzz/artifacts/batch_reply\",\"/fuzz/artifacts/stage_listing\",\"/fuzz/artifacts/rules_file\",\"/fuzz/artifacts/final_newline\",\"/fuzz/artifacts/owner_records\",\"/fuzz/artifacts/index_lock_records\",\"/fuzz/artifacts/owner_claim_record\",\"/fuzz/artifacts/dependent_version\",\"/fuzz/artifacts/linter_output\",\"/fuzz/artifacts/event_path\",\"/fuzz/artifacts/linter_config\",\"/fuzz/artifacts/dbus_reply\"]\nWORKDIR /fuzz\n"
+        ]
+      }
+    },
+    {
+      "id": "fuzz-target-failure-continues",
+      "args": [
+        "--seconds-per-target=1",
+        "--targets=global_arguments,config_loading"
+      ],
+      "environment": {
+        "FUZZ_STANDIN_FUZZ_CONFIG_LOADING_STDOUT": "stat::number_of_executed_units: 3\n",
+        "FUZZ_STANDIN_FUZZ_GLOBAL_ARGUMENTS_STATUS": "0",
+        "FUZZ_STANDIN_FUZZ_GLOBAL_ARGUMENTS_STDOUT": "stat::number_of_executed_units: 0\n"
+      },
+      "outcome": {
+        "status": 1,
+        "stdout": "Base image <base-image> (<base-id>): <reason>\nFuzz evidence: <evidence>\nglobal_arguments: FAILED, exit 0, 0 executions; evidence <evidence>/global_arguments\nconfig_loading: 3 executions, exit 0; evidence <evidence>/config_loading",
+        "stderr": "NativeVerificationError: global_arguments exited 0 after 0 verified executions; retained inputs and logs are in <evidence>.",
+        "evidence": [
+          {
+            "path": "build-state.json",
+            "kind": "file",
+            "content": "{\"OOMKilled\":false,\"Status\":\"exited\",\"ExitCode\":0}\n"
+          },
+          {
+            "path": "config_loading",
+            "kind": "directory"
+          },
+          {
+            "path": "config_loading/artifacts",
+            "kind": "directory"
+          },
+          {
+            "path": "config_loading/corpus",
+            "kind": "directory"
+          },
+          {
+            "path": "config_loading/corpus/seed.bin",
+            "kind": "file",
+            "content": "seed-config_loading\n"
+          },
+          {
+            "path": "config_loading/exit.json",
+            "kind": "file",
+            "content": "{\"status\":0,\"signal\":null,\"executedUnits\":3}\n"
+          },
+          {
+            "path": "config_loading/stderr.log",
+            "kind": "file",
+            "content": ""
+          },
+          {
+            "path": "config_loading/stdout.log",
+            "kind": "file",
+            "content": "stat::number_of_executed_units: 3\n"
+          },
+          {
+            "path": "global_arguments",
+            "kind": "directory"
+          },
+          {
+            "path": "global_arguments/artifacts",
+            "kind": "directory"
+          },
+          {
+            "path": "global_arguments/corpus",
+            "kind": "directory"
+          },
+          {
+            "path": "global_arguments/corpus/seed.bin",
+            "kind": "file",
+            "content": "seed-global_arguments\n"
+          },
+          {
+            "path": "global_arguments/exit.json",
+            "kind": "file",
+            "content": "{\"status\":0,\"signal\":null,\"executedUnits\":0}\n"
+          },
+          {
+            "path": "global_arguments/stderr.log",
+            "kind": "file",
+            "content": ""
+          },
+          {
+            "path": "global_arguments/stdout.log",
+            "kind": "file",
+            "content": "stat::number_of_executed_units: 0\n"
+          },
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 1,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"8g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
+          }
+        ],
+        "contextEntries": [],
+        "invocations": [
+          {
+            "program": "rustc",
+            "args": [
+              "--print",
+              "sysroot"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "rustc",
+            "args": [
+              "--version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "<base-image>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "<base-image>",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--locked",
+              "--offline",
+              "--versioned-dirs",
+              "<context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--extract",
+              "--gzip",
+              "--file=<root>/package/git-policy/cli.fuzz/target/verification/nextest-cache/cargo-nextest-0.9.148-musl.tar.gz",
+              "--directory=<context>",
+              "cargo-nextest"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=<base-image>",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "<context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "clippy",
+              "--lib",
+              "--offline",
+              "--locked",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "create",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "fuzz",
+              "build",
+              "--fuzz-dir",
+              ".",
+              "--sanitizer",
+              "address",
+              "--target",
+              "x86_64-unknown-linux-gnu",
+              "--target-dir",
+              "/work/build"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "start",
+              "--attach",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "inspect",
+              "--format",
+              "{{json .State}}",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/batch_reply",
+              "<context>/bin/batch_reply"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/config_loading",
+              "<context>/bin/config_loading"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/config_schema",
+              "<context>/bin/config_schema"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/dbus_reply",
+              "<context>/bin/dbus_reply"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/dependent_version",
+              "<context>/bin/dependent_version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/event_path",
+              "<context>/bin/event_path"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/final_newline",
+              "<context>/bin/final_newline"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/global_arguments",
+              "<context>/bin/global_arguments"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/index_lock_records",
+              "<context>/bin/index_lock_records"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/linter_config",
+              "<context>/bin/linter_config"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/linter_output",
+              "<context>/bin/linter_output"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/owner_claim_record",
+              "<context>/bin/owner_claim_record"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/owner_records",
+              "<context>/bin/owner_records"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/rules_file",
+              "<context>/bin/rules_file"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/stage_listing",
+              "<context>/bin/stage_listing"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/wrapper_controls",
+              "<context>/bin/wrapper_controls"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=<base-image>",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-cli-fuzz-run:development",
+              "--file",
+              "<context>/Run.Containerfile",
+              "<context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "create",
+              "--init",
+              "--network=none",
+              "--memory=2g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "localhost/git-policy-cli-fuzz-run:development",
+              "/fuzz/bin/global_arguments",
+              "/fuzz/corpus/global_arguments",
+              "-max_total_time=1",
+              "-max_len=4096",
+              "-rss_limit_mb=1536",
+              "-timeout=60",
+              "-print_final_stats=1",
+              "-artifact_prefix=/fuzz/artifacts/global_arguments/",
+              "-dict=/fuzz/dictionary/arguments.dict"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "start",
+              "--attach",
+              "0000000000000000000000000000000000000000000000000000000000000002"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000002:/fuzz/corpus/global_arguments",
+              "<evidence>/global_arguments/corpus"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000002:/fuzz/artifacts/global_arguments",
+              "<evidence>/global_arguments/artifacts"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "0000000000000000000000000000000000000000000000000000000000000002"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "create",
+              "--init",
+              "--network=none",
+              "--memory=2g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "localhost/git-policy-cli-fuzz-run:development",
+              "/fuzz/bin/config_loading",
+              "/fuzz/corpus/config_loading",
+              "-max_total_time=1",
+              "-max_len=4096",
+              "-rss_limit_mb=1536",
+              "-timeout=60",
+              "-print_final_stats=1",
+              "-artifact_prefix=/fuzz/artifacts/config_loading/",
+              "-dict=/fuzz/dictionary/arguments.dict"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "start",
+              "--attach",
+              "0000000000000000000000000000000000000000000000000000000000000003"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000003:/fuzz/corpus/config_loading",
+              "<evidence>/config_loading/corpus"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000003:/fuzz/artifacts/config_loading",
+              "<evidence>/config_loading/artifacts"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "0000000000000000000000000000000000000000000000000000000000000003"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          }
+        ],
+        "containerfiles": [
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n",
+          "# Fuzz execution has no compiler, registry, repository, home, or credential mounts.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\nCOPY corpus /fuzz/corpus\nCOPY dictionary /fuzz/dictionary\nRUN [\"mkdir\",\"--parents\",\"/fuzz/artifacts/global_arguments\",\"/fuzz/artifacts/config_loading\",\"/fuzz/artifacts/config_schema\",\"/fuzz/artifacts/wrapper_controls\",\"/fuzz/artifacts/batch_reply\",\"/fuzz/artifacts/stage_listing\",\"/fuzz/artifacts/rules_file\",\"/fuzz/artifacts/final_newline\",\"/fuzz/artifacts/owner_records\",\"/fuzz/artifacts/index_lock_records\",\"/fuzz/artifacts/owner_claim_record\",\"/fuzz/artifacts/dependent_version\",\"/fuzz/artifacts/linter_output\",\"/fuzz/artifacts/event_path\",\"/fuzz/artifacts/linter_config\",\"/fuzz/artifacts/dbus_reply\"]\nWORKDIR /fuzz\n"
+        ]
+      }
+    },
+    {
+      "id": "fuzz-target-nonzero-exit",
+      "args": [
+        "--seconds-per-target=1",
+        "--targets=global_arguments"
+      ],
+      "environment": {
+        "FUZZ_STANDIN_FUZZ_GLOBAL_ARGUMENTS_STATUS": "7",
+        "FUZZ_STANDIN_FUZZ_GLOBAL_ARGUMENTS_STDERR": "fuzzer failed\n"
+      },
+      "outcome": {
+        "status": 1,
+        "stdout": "Base image <base-image> (<base-id>): <reason>\nFuzz evidence: <evidence>\nglobal_arguments: FAILED, exit 7, 7 executions; evidence <evidence>/global_arguments",
+        "stderr": "NativeVerificationError: global_arguments exited 7 after 7 verified executions; retained inputs and logs are in <evidence>.",
+        "evidence": [
+          {
+            "path": "build-state.json",
+            "kind": "file",
+            "content": "{\"OOMKilled\":false,\"Status\":\"exited\",\"ExitCode\":0}\n"
+          },
+          {
+            "path": "global_arguments",
+            "kind": "directory"
+          },
+          {
+            "path": "global_arguments/artifacts",
+            "kind": "directory"
+          },
+          {
+            "path": "global_arguments/corpus",
+            "kind": "directory"
+          },
+          {
+            "path": "global_arguments/corpus/seed.bin",
+            "kind": "file",
+            "content": "seed-global_arguments\n"
+          },
+          {
+            "path": "global_arguments/exit.json",
+            "kind": "file",
+            "content": "{\"status\":7,\"signal\":null,\"executedUnits\":7}\n"
+          },
+          {
+            "path": "global_arguments/stderr.log",
+            "kind": "file",
+            "content": "fuzzer failed\n"
+          },
+          {
+            "path": "global_arguments/stdout.log",
+            "kind": "file",
+            "content": "stat::number_of_executed_units: 7\n"
+          },
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 1,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"8g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
+          }
+        ],
+        "contextEntries": [],
+        "invocations": [
+          {
+            "program": "rustc",
+            "args": [
+              "--print",
+              "sysroot"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "rustc",
+            "args": [
+              "--version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "<base-image>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "<base-image>",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--locked",
+              "--offline",
+              "--versioned-dirs",
+              "<context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--extract",
+              "--gzip",
+              "--file=<root>/package/git-policy/cli.fuzz/target/verification/nextest-cache/cargo-nextest-0.9.148-musl.tar.gz",
+              "--directory=<context>",
+              "cargo-nextest"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=<base-image>",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "<context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "clippy",
+              "--lib",
+              "--offline",
+              "--locked",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "create",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "fuzz",
+              "build",
+              "--fuzz-dir",
+              ".",
+              "--sanitizer",
+              "address",
+              "--target",
+              "x86_64-unknown-linux-gnu",
+              "--target-dir",
+              "/work/build"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "start",
+              "--attach",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "inspect",
+              "--format",
+              "{{json .State}}",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/batch_reply",
+              "<context>/bin/batch_reply"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/config_loading",
+              "<context>/bin/config_loading"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/config_schema",
+              "<context>/bin/config_schema"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/dbus_reply",
+              "<context>/bin/dbus_reply"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/dependent_version",
+              "<context>/bin/dependent_version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/event_path",
+              "<context>/bin/event_path"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/final_newline",
+              "<context>/bin/final_newline"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/global_arguments",
+              "<context>/bin/global_arguments"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/index_lock_records",
+              "<context>/bin/index_lock_records"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/linter_config",
+              "<context>/bin/linter_config"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/linter_output",
+              "<context>/bin/linter_output"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/owner_claim_record",
+              "<context>/bin/owner_claim_record"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/owner_records",
+              "<context>/bin/owner_records"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/rules_file",
+              "<context>/bin/rules_file"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/stage_listing",
+              "<context>/bin/stage_listing"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/wrapper_controls",
+              "<context>/bin/wrapper_controls"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=<base-image>",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-cli-fuzz-run:development",
+              "--file",
+              "<context>/Run.Containerfile",
+              "<context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "create",
+              "--init",
+              "--network=none",
+              "--memory=2g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "localhost/git-policy-cli-fuzz-run:development",
+              "/fuzz/bin/global_arguments",
+              "/fuzz/corpus/global_arguments",
+              "-max_total_time=1",
+              "-max_len=4096",
+              "-rss_limit_mb=1536",
+              "-timeout=60",
+              "-print_final_stats=1",
+              "-artifact_prefix=/fuzz/artifacts/global_arguments/",
+              "-dict=/fuzz/dictionary/arguments.dict"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "start",
+              "--attach",
+              "0000000000000000000000000000000000000000000000000000000000000002"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000002:/fuzz/corpus/global_arguments",
+              "<evidence>/global_arguments/corpus"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000002:/fuzz/artifacts/global_arguments",
+              "<evidence>/global_arguments/artifacts"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "0000000000000000000000000000000000000000000000000000000000000002"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          }
+        ],
+        "containerfiles": [
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n",
+          "# Fuzz execution has no compiler, registry, repository, home, or credential mounts.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\nCOPY corpus /fuzz/corpus\nCOPY dictionary /fuzz/dictionary\nRUN [\"mkdir\",\"--parents\",\"/fuzz/artifacts/global_arguments\",\"/fuzz/artifacts/config_loading\",\"/fuzz/artifacts/config_schema\",\"/fuzz/artifacts/wrapper_controls\",\"/fuzz/artifacts/batch_reply\",\"/fuzz/artifacts/stage_listing\",\"/fuzz/artifacts/rules_file\",\"/fuzz/artifacts/final_newline\",\"/fuzz/artifacts/owner_records\",\"/fuzz/artifacts/index_lock_records\",\"/fuzz/artifacts/owner_claim_record\",\"/fuzz/artifacts/dependent_version\",\"/fuzz/artifacts/linter_output\",\"/fuzz/artifacts/event_path\",\"/fuzz/artifacts/linter_config\",\"/fuzz/artifacts/dbus_reply\"]\nWORKDIR /fuzz\n"
+        ]
+      }
+    },
+    {
+      "id": "instrumented-build-failure",
+      "args": [
+        "--build-only"
+      ],
+      "environment": {
+        "FUZZ_STANDIN_COMPILE_STATUS": "2",
+        "FUZZ_STANDIN_COMPILE_STDERR": "compile failed"
+      },
+      "outcome": {
+        "status": 1,
+        "stdout": "Base image <base-image> (<base-id>): <reason>",
+        "stderr": "compile failed\nNativeVerificationError: Instrumented build exited 2; container state retained in <evidence>.",
+        "evidence": [
+          {
+            "path": "build-state.json",
+            "kind": "file",
+            "content": "{\"OOMKilled\":false,\"Status\":\"exited\",\"ExitCode\":0}\n"
+          }
+        ],
+        "contextEntries": [],
+        "invocations": [
+          {
+            "program": "rustc",
+            "args": [
+              "--print",
+              "sysroot"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "rustc",
+            "args": [
+              "--version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "<base-image>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "<base-image>",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--locked",
+              "--offline",
+              "--versioned-dirs",
+              "<context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--extract",
+              "--gzip",
+              "--file=<root>/package/git-policy/cli.fuzz/target/verification/nextest-cache/cargo-nextest-0.9.148-musl.tar.gz",
+              "--directory=<context>",
+              "cargo-nextest"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=<base-image>",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "<context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "clippy",
+              "--lib",
+              "--offline",
+              "--locked",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "create",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "fuzz",
+              "build",
+              "--fuzz-dir",
+              ".",
+              "--sanitizer",
+              "address",
+              "--target",
+              "x86_64-unknown-linux-gnu",
+              "--target-dir",
+              "/work/build"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "start",
+              "--attach",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "inspect",
+              "--format",
+              "{{json .State}}",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          }
+        ],
+        "containerfiles": [
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n"
+        ]
+      }
+    },
+    {
+      "id": "non-nightly-rustc-refused",
+      "args": [
+        "--build-only"
+      ],
+      "environment": {
+        "FUZZ_STANDIN_RUSTC_VERSION": "rustc 1.93.0 (fixture 2026-01-01)"
+      },
+      "outcome": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "NativeVerificationError: Fuzz instrumentation requires the repository-managed nightly Rust toolchain.",
+        "evidence": [],
+        "contextEntries": [],
+        "invocations": [
+          {
+            "program": "rustc",
+            "args": [
+              "--print",
+              "sysroot"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "rustc",
+            "args": [
+              "--version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          }
+        ],
+        "containerfiles": []
+      }
+    },
+    {
+      "id": "missing-base-image-refused",
+      "args": [
+        "--build-only"
+      ],
+      "environment": {
+        "FUZZ_STANDIN_INSPECT_STATUS": "125",
+        "FUZZ_STANDIN_INSPECT_STDERR": "Error: image not known",
+        "FUZZ_STANDIN_INSPECT_STDOUT": "",
+        "FUZZ_STANDIN_PULL_STATUS": "125",
+        "FUZZ_STANDIN_PULL_STDERR": "Error: registry refused the pull"
+      },
+      "outcome": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "NativeVerificationError: Pulling <base-image> failed (status 125) and the host holds no copy. Error: registry refused the pull",
+        "evidence": [],
+        "contextEntries": [],
+        "invocations": [
+          {
+            "program": "rustc",
+            "args": [
+              "--print",
+              "sysroot"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "rustc",
+            "args": [
+              "--version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "<base-image>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "<base-image>",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          }
+        ],
+        "containerfiles": []
+      }
+    },
+    {
+      "id": "pull-failure-uses-host-copy",
+      "args": [
+        "--build-only"
+      ],
+      "environment": {
+        "FUZZ_STANDIN_PULL_STATUS": "125",
+        "FUZZ_STANDIN_PULL_STDERR": "Error: registry refused the pull"
+      },
+      "outcome": {
+        "status": 0,
+        "stdout": "Base image <base-image> (<base-id>): <reason>\nInstrumented binaries: <evidence>",
+        "stderr": "Pulling <base-image> failed (status 125); continuing with the copy the host holds, which may not be the registry's latest. Error: registry refused the pull",
+        "evidence": [
+          {
+            "path": "bin",
+            "kind": "directory"
+          },
+          {
+            "path": "bin/batch_reply",
+            "kind": "file",
+            "content": "instrumented-batch_reply\n"
+          },
+          {
+            "path": "bin/config_loading",
+            "kind": "file",
+            "content": "instrumented-config_loading\n"
+          },
+          {
+            "path": "bin/config_schema",
+            "kind": "file",
+            "content": "instrumented-config_schema\n"
+          },
+          {
+            "path": "bin/dbus_reply",
+            "kind": "file",
+            "content": "instrumented-dbus_reply\n"
+          },
+          {
+            "path": "bin/dependent_version",
+            "kind": "file",
+            "content": "instrumented-dependent_version\n"
+          },
+          {
+            "path": "bin/event_path",
+            "kind": "file",
+            "content": "instrumented-event_path\n"
+          },
+          {
+            "path": "bin/final_newline",
+            "kind": "file",
+            "content": "instrumented-final_newline\n"
+          },
+          {
+            "path": "bin/global_arguments",
+            "kind": "file",
+            "content": "instrumented-global_arguments\n"
+          },
+          {
+            "path": "bin/index_lock_records",
+            "kind": "file",
+            "content": "instrumented-index_lock_records\n"
+          },
+          {
+            "path": "bin/linter_config",
+            "kind": "file",
+            "content": "instrumented-linter_config\n"
+          },
+          {
+            "path": "bin/linter_output",
+            "kind": "file",
+            "content": "instrumented-linter_output\n"
+          },
+          {
+            "path": "bin/owner_claim_record",
+            "kind": "file",
+            "content": "instrumented-owner_claim_record\n"
+          },
+          {
+            "path": "bin/owner_records",
+            "kind": "file",
+            "content": "instrumented-owner_records\n"
+          },
+          {
+            "path": "bin/rules_file",
+            "kind": "file",
+            "content": "instrumented-rules_file\n"
+          },
+          {
+            "path": "bin/stage_listing",
+            "kind": "file",
+            "content": "instrumented-stage_listing\n"
+          },
+          {
+            "path": "bin/wrapper_controls",
+            "kind": "file",
+            "content": "instrumented-wrapper_controls\n"
+          },
+          {
+            "path": "build-state.json",
+            "kind": "file",
+            "content": "{\"OOMKilled\":false,\"Status\":\"exited\",\"ExitCode\":0}\n"
+          },
+          {
+            "path": "manifest.json",
+            "kind": "file",
+            "content": "{\n  \"baseImage\": \"<base-image>\",\n  \"baseImageId\": \"<base-id>\",\n  \"compilerVersion\": \"rustc 1.93.0-nightly (fixture 2026-01-01)\",\n  \"targets\": [\n    \"global_arguments\",\n    \"config_loading\",\n    \"config_schema\",\n    \"wrapper_controls\",\n    \"batch_reply\",\n    \"stage_listing\",\n    \"rules_file\",\n    \"final_newline\",\n    \"owner_records\",\n    \"index_lock_records\",\n    \"owner_claim_record\",\n    \"dependent_version\",\n    \"linter_output\",\n    \"event_path\",\n    \"linter_config\",\n    \"dbus_reply\"\n  ],\n  \"sanitizer\": \"address\",\n  \"maxInputBytes\": 4096,\n  \"secondsPerTarget\": 30,\n  \"memory\": \"2g\",\n  \"buildMemory\": \"8g\",\n  \"cpus\": 2,\n  \"pids\": 512,\n  \"compilerMount\": \"read-only during compilation with container label isolation disabled; absent during fuzzing\"\n}\n"
+          }
+        ],
+        "contextEntries": [],
+        "invocations": [
+          {
+            "program": "rustc",
+            "args": [
+              "--print",
+              "sysroot"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "rustc",
+            "args": [
+              "--version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "<base-image>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "<base-image>",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--locked",
+              "--offline",
+              "--versioned-dirs",
+              "<context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--extract",
+              "--gzip",
+              "--file=<root>/package/git-policy/cli.fuzz/target/verification/nextest-cache/cargo-nextest-0.9.148-musl.tar.gz",
+              "--directory=<context>",
+              "cargo-nextest"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=<base-image>",
+              "--memory=2g",
+              "--cpu-period=100000",
+              "--cpu-quota=200000",
+              "--tag",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "<context>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "nextest",
+              "run",
+              "--lib",
+              "--offline",
+              "--locked"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "run",
+              "--rm",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "clippy",
+              "--lib",
+              "--offline",
+              "--locked",
+              "--",
+              "-D",
+              "warnings"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "create",
+              "--init",
+              "--network=none",
+              "--memory=8g",
+              "--cpus=2",
+              "--pids-limit=512",
+              "--security-opt",
+              "label=disable",
+              "--volume",
+              "/fixture/rust-sysroot:/toolchain:ro",
+              "localhost/git-policy-cli-fuzz-build:development",
+              "cargo",
+              "fuzz",
+              "build",
+              "--fuzz-dir",
+              ".",
+              "--sanitizer",
+              "address",
+              "--target",
+              "x86_64-unknown-linux-gnu",
+              "--target-dir",
+              "/work/build"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "start",
+              "--attach",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "inspect",
+              "--format",
+              "{{json .State}}",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/batch_reply",
+              "<context>/bin/batch_reply"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/config_loading",
+              "<context>/bin/config_loading"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/config_schema",
+              "<context>/bin/config_schema"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/dbus_reply",
+              "<context>/bin/dbus_reply"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/dependent_version",
+              "<context>/bin/dependent_version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/event_path",
+              "<context>/bin/event_path"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/final_newline",
+              "<context>/bin/final_newline"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/global_arguments",
+              "<context>/bin/global_arguments"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/index_lock_records",
+              "<context>/bin/index_lock_records"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/linter_config",
+              "<context>/bin/linter_config"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/linter_output",
+              "<context>/bin/linter_output"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/owner_claim_record",
+              "<context>/bin/owner_claim_record"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/owner_records",
+              "<context>/bin/owner_records"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/rules_file",
+              "<context>/bin/rules_file"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/stage_listing",
+              "<context>/bin/stage_listing"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "cp",
+              "0000000000000000000000000000000000000000000000000000000000000001:/work/build/x86_64-unknown-linux-gnu/release/wrapper_controls",
+              "<context>/bin/wrapper_controls"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "rm",
+              "--force",
+              "0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          }
+        ],
+        "containerfiles": [
+          "# The base is the CachyOS image the resolver names on its latest tag; the compiler is a separate read-only input.\nARG CACHYOS_IMAGE=<base-image>\nFROM ${CACHYOS_IMAGE}\n# libfuzzer-sys compiles its bundled C++ with the cc crate and links libstdc++ (its build.rs: build.cpp(true) and\n# build.std(\"c++17\")), and rustc links through cc; the CachyOS image already carries gcc, g++, make and ld, so\n# nothing is installed here and the whole build stays offline.\n# The mounted nightly toolchain comes first on PATH, and this check needs that PATH too: the copied cargo-fuzz\n# lives in /usr/local/cargo/bin, which no base image keeps on its own PATH.\nENV PATH=\"/toolchain/bin:/usr/local/cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\"\nENV RUSTC=\"/toolchain/bin/rustc\" RUSTDOC=\"/toolchain/bin/rustdoc\"\nCOPY package /work/package\nCOPY vendor /work/vendor\nCOPY .cargo /work/.cargo\nCOPY cargo-fuzz /usr/local/cargo/bin/cargo-fuzz\nRUN [\"cargo-fuzz\", \"--version\"]\nCOPY cargo-nextest /usr/local/bin/cargo-nextest\nRUN [\"cargo-nextest\", \"--version\"]\nWORKDIR /work/package/git-policy/cli.fuzz\nENV CARGO_BUILD_JOBS=2 CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0\n"
+        ]
+      }
+    },
+    {
+      "id": "cargo-vendor-missing-mapping-refused",
+      "args": [
+        "--build-only"
+      ],
+      "environment": {
+        "FUZZ_STANDIN_CARGO_VENDOR_MISSING": "1"
+      },
+      "outcome": {
+        "status": 1,
+        "stdout": "Base image <base-image> (<base-id>): <reason>",
+        "stderr": "NativeVerificationError: Cargo vendor did not emit the expected source directory mapping.",
+        "evidence": [],
+        "contextEntries": [],
+        "invocations": [
+          {
+            "program": "rustc",
+            "args": [
+              "--print",
+              "sysroot"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "rustc",
+            "args": [
+              "--version"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "<base-image>"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "<base-image>",
+              "--format",
+              "{{.Id}}"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--locked",
+              "--offline",
+              "--versioned-dirs",
+              "<context>/vendor"
+            ],
+            "cwd": "<root>/package/git-policy/cli.fuzz"
+          }
+        ],
+        "containerfiles": []
+      }
+    },
+    {
+      "id": "unknown-option-refused",
+      "args": [
+        "--bogus"
+      ],
+      "environment": {},
+      "outcome": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "NativeVerificationError: Only --build-only, --seconds-per-target=<seconds> and --targets=<name,...> are accepted.",
+        "evidence": [],
+        "contextEntries": [],
+        "invocations": [],
+        "containerfiles": []
+      }
+    },
+    {
+      "id": "unknown-target-refused",
+      "args": [
+        "--build-only",
+        "--targets=global_arguments,missing_target"
+      ],
+      "environment": {},
+      "outcome": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "NativeVerificationError: Unknown fuzz targets: missing_target.",
+        "evidence": [],
+        "contextEntries": [],
+        "invocations": [],
+        "containerfiles": []
+      }
+    }
+  ]
+}

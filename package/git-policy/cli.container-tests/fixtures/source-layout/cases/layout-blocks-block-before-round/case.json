@@ -1,0 +1,27 @@
+{
+  "request": {
+    "operation": "layoutBlocksReadingOf",
+    "base": "layout-lists",
+    "childRequest": {
+      "covered": [
+        "disposable-test-folders"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [
+        {
+          "block": "layout-disposable-test-folders",
+          "job": "disposable-test-folders"
+        },
+        {
+          "block": "layout-a-package-the-plan-has-not-lifted",
+          "job": "a-package-the-plan-has-not-lifted"
+        }
+      ],
+      "faults": []
+    }
+  }
+}

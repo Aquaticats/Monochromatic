@@ -1,0 +1,28 @@
+{
+  "name": "list-does-not-stand",
+  "topic": "layout",
+  "request": {
+    "operation": "layout.layoutBlocksReadingOf",
+    "covered": [
+      "disposable-test-folders"
+    ]
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [
+        {
+          "block": "layout-disposable-test-folders",
+          "job": "disposable-test-folders"
+        }
+      ],
+      "faults": [
+        {
+          "block": "layout-disposable-test-folders",
+          "message": "The block \"layout-disposable-test-folders\" names rust/file-order-in-folder's allow list of disposable-test-folders at package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt, and no file stands there, so the linter refuses the list and names no file the block covers. <os-error>"
+        }
+      ]
+    }
+  }
+}

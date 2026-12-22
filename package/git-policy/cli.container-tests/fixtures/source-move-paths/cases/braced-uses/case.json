@@ -1,0 +1,256 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "error": {
+          "message": "'src/native/reader/a.rs' names the braced item 'crate::reader::{first::First, second::Second}', whose leaves land in 2 folders (the_first, the_second): a braced item names one folder, so it is split by hand before this move",
+          "name": "SourceFolderMoveRefusalError"
+        },
+        "ok": false
+      },
+      {
+        "error": {
+          "message": "'src/native/reader/a.rs' names the braced item 'crate::shelf::reader::{first::First, mod::Thing}', whose leaves land in 2 folders (the_first, reader): a braced item names one folder, so it is split by hand before this move",
+          "name": "SourceFolderMoveRefusalError"
+        },
+        "ok": false
+      },
+      {
+        "ok": true,
+        "value": []
+      },
+      {
+        "error": {
+          "message": "'src/native/reader/a.rs' names the braced item 'crate::reader::{first::First, missing::Thing}', whose leaves land in 2 folders (the_first, reader): a braced item names one folder, so it is split by hand before this move",
+          "name": "SourceFolderMoveRefusalError"
+        },
+        "ok": false
+      },
+      {
+        "ok": true,
+        "value": [
+          {
+            "from": "crate::shelf::reader::{",
+            "to": "crate::the_first::{"
+          },
+          {
+            "from": "crate::reader::{",
+            "to": "crate::the_first::{"
+          }
+        ]
+      }
+    ]
+  },
+  "name": "braced-uses",
+  "request": {
+    "inputs": [
+      {
+        "oldFolder": "reader",
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "reader/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_second",
+            "rule": "row",
+            "shelf": "the_second",
+            "source": "reader/second.rs",
+            "target": "the_second/second.rs",
+            "targetFolder": "the_second",
+            "targetModule": "second"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "reader/mod.rs",
+            "target": "the_first/mod.rs",
+            "targetFolder": "the_first",
+            "targetModule": "mod"
+          }
+        ],
+        "source": "src/native/reader/a.rs",
+        "text": "use crate::reader::{first::First, second::Second};",
+        "theFolderGoes": false
+      },
+      {
+        "oldFolder": "reader",
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "reader/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_second",
+            "rule": "row",
+            "shelf": "the_second",
+            "source": "reader/second.rs",
+            "target": "the_second/second.rs",
+            "targetFolder": "the_second",
+            "targetModule": "second"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "reader/mod.rs",
+            "target": "the_first/mod.rs",
+            "targetFolder": "the_first",
+            "targetModule": "mod"
+          }
+        ],
+        "source": "src/native/reader/a.rs",
+        "text": "use crate::shelf::reader::{first::First, mod::Thing};",
+        "theFolderGoes": false
+      },
+      {
+        "oldFolder": "reader",
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "reader/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_second",
+            "rule": "row",
+            "shelf": "the_second",
+            "source": "reader/second.rs",
+            "target": "the_second/second.rs",
+            "targetFolder": "the_second",
+            "targetModule": "second"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "reader/mod.rs",
+            "target": "the_first/mod.rs",
+            "targetFolder": "the_first",
+            "targetModule": "mod"
+          }
+        ],
+        "source": "src/native/reader/a.rs",
+        "text": "use crate::shelf::reader::{first::First, second::Second};",
+        "theFolderGoes": true
+      },
+      {
+        "oldFolder": "reader",
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "reader/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_second",
+            "rule": "row",
+            "shelf": "the_second",
+            "source": "reader/second.rs",
+            "target": "the_second/second.rs",
+            "targetFolder": "the_second",
+            "targetModule": "second"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "reader/mod.rs",
+            "target": "the_first/mod.rs",
+            "targetFolder": "the_first",
+            "targetModule": "mod"
+          }
+        ],
+        "source": "src/native/reader/a.rs",
+        "text": "use crate::reader::{first::First, missing::Thing};",
+        "theFolderGoes": false
+      },
+      {
+        "oldFolder": "reader",
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "reader/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_second",
+            "rule": "row",
+            "shelf": "the_second",
+            "source": "reader/second.rs",
+            "target": "the_second/second.rs",
+            "targetFolder": "the_second",
+            "targetModule": "second"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "reader/mod.rs",
+            "target": "the_first/mod.rs",
+            "targetFolder": "the_first",
+            "targetModule": "mod"
+          }
+        ],
+        "source": "src/native/reader/a.rs",
+        "text": "use crate::reader::{first::First}; use crate::shelf::reader::{first::First};",
+        "theFolderGoes": false
+      }
+    ],
+    "operation": "braced-uses"
+  }
+}

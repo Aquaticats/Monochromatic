@@ -1,0 +1,100 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/start-units.ts",
+  "cases": [
+    {
+      "id": "starts with captured error text",
+      "input": {
+        "unit": "u",
+        "systemdRunArguments": [
+          "--user",
+          "--unit=u"
+        ],
+        "response": {
+          "status": 0,
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "unit": "u",
+            "started": true,
+            "line": "u: started"
+          },
+          "calls": [
+            {
+              "program": "systemd-run",
+              "args": [
+                "--user",
+                "--unit=u"
+              ],
+              "inheritStdio": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "refused with trimmed error",
+      "input": {
+        "unit": "u",
+        "systemdRunArguments": [],
+        "response": {
+          "status": 1,
+          "stderr": "Unit u already exists.\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "unit": "u",
+            "started": false,
+            "line": "u: Unit u already exists."
+          },
+          "calls": [
+            {
+              "program": "systemd-run",
+              "args": [],
+              "inheritStdio": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "refused without error text",
+      "input": {
+        "unit": "u",
+        "systemdRunArguments": [
+          "--unit=u"
+        ],
+        "response": {
+          "status": 7,
+          "stderr": " \n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "unit": "u",
+            "started": false,
+            "line": "u: systemd-run ended with status 7"
+          },
+          "calls": [
+            {
+              "program": "systemd-run",
+              "args": [
+                "--unit=u"
+              ],
+              "inheritStdio": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

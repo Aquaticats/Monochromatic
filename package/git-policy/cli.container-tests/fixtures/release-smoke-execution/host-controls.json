@@ -1,0 +1,426 @@
+{
+  "about": "function cases reference cases captured from the TypeScript release smoke execution modules.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": {
+    "package/git-policy/cli/bin/native-release-smoke.ts": "b5a983545bf5a132daad2f931f8064550612c6b78495c6358a74a88bbc2570a7",
+    "package/git-policy/cli/bin/native-release-smoke-run.ts": "9432a163f13e8d62a07e0effa73e1470495a15e772172a54b93a0cd8671bbc5c",
+    "package/git-policy/cli/bin/native-release-host-control-requirements.ts": "e3bf0046bf7c7fb801e0a01dbcd06906ae5b3cffe96f55f67ad636b5e5bf4eaf",
+    "package/git-policy/cli/bin/native-release-host-control-run.ts": "fcc24ff58bb2e111873037ad688421c11730b584fdbda49b7cf697a5ee4e5d95",
+    "package/git-policy/cli/bin/native-release-host-controls.ts": "9a4162b66513de69cef3a29d5baadd27b9a072b7273b71b7bf01eeba51427e59",
+    "package/git-policy/cli/bin/release-archive-for-tests.ts": "97a2cc7361c5d022868ad0d953c9b8e1222d036dd0585f3e400cab33a5c85e8b"
+  },
+  "recordKind": "function cases",
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "passing-run",
+      "operation": "judgeHostControlRun",
+      "input": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 0
+          },
+          "output": "────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped",
+          "timedOut": false
+        }
+      },
+      "expected": {
+        "kind": "green",
+        "testsRun": 3,
+        "notices": []
+      }
+    },
+    {
+      "name": "passing-run-with-summary-not-run-line",
+      "operation": "judgeHostControlRun",
+      "input": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 0
+          },
+          "output": "────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\nnot run: BTRFS CONTROL NOT RUN: off-btrfs-ioctls\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped",
+          "timedOut": false
+        }
+      },
+      "expected": {
+        "kind": "green",
+        "testsRun": 3,
+        "notices": []
+      }
+    },
+    {
+      "name": "passing-lines-twice-count-once",
+      "operation": "judgeHostControlRun",
+      "input": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 0
+          },
+          "output": "────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped\n────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped",
+          "timedOut": false
+        }
+      },
+      "expected": {
+        "kind": "green",
+        "testsRun": 3,
+        "notices": []
+      }
+    },
+    {
+      "name": "required-suites-distinct",
+      "operation": "requiredSuitesDistinct",
+      "input": {},
+      "expected": true
+    },
+    {
+      "name": "other-failure-is-notice",
+      "operation": "judgeHostControlRun",
+      "input": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 100
+          },
+          "output": "────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped\n        FAIL [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary service::a_test_that_failed_under_load",
+          "timedOut": false
+        }
+      },
+      "expected": {
+        "kind": "green",
+        "testsRun": 3,
+        "notices": [
+          "These tests failed outside the btrfs controls this gate requires, so they do not hold the release: the container release gate judges the whole suite, and the owner set on 2026-11-10 \"Standing rule. Alphas don't even have to resolve all flakes.\"",
+          "This test failed: monochromatic-git-policy-cli::native_binary service::a_test_that_failed_under_load"
+        ]
+      }
+    },
+    {
+      "name": "required-failure-refused",
+      "operation": "judgeHostControlRun",
+      "input": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 1
+          },
+          "output": "────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped\n        FAIL [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once",
+          "timedOut": false
+        }
+      },
+      "expected": {
+        "kind": "refused",
+        "lines": [
+          "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.",
+          "This required control failed: monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once",
+          "If this host has no btrfs filesystem, use a host with a writable directory on a mounted Btrfs filesystem. Point CLI_GIT_TEST_ROOT at that directory and retry with CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd run //package/git-policy/cli:native.release -- <from> <to> <note>.",
+          "A --dry-run of the release skips these controls and starts the workflow's dry run instead, which proves nothing about them."
+        ]
+      }
+    },
+    {
+      "name": "other-not-run-refused",
+      "operation": "judgeHostControlRun",
+      "input": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 0
+          },
+          "output": "────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\nBTRFS CONTROL NOT RUN: worktree-snapshot (fixture root /btrfs/fixtures is on Btrfs; fixture root /btrfs/fixtures is on Ext4)\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped",
+          "timedOut": false
+        }
+      },
+      "expected": {
+        "kind": "refused",
+        "lines": [
+          "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.",
+          "This control did not run: BTRFS CONTROL NOT RUN: worktree-snapshot (fixture root /btrfs/fixtures is on Btrfs; fixture root /btrfs/fixtures is on Ext4)",
+          "If this host has no btrfs filesystem, use a host with a writable directory on a mounted Btrfs filesystem. Point CLI_GIT_TEST_ROOT at that directory and retry with CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd run //package/git-policy/cli:native.release -- <from> <to> <note>.",
+          "A --dry-run of the release skips these controls and starts the workflow's dry run instead, which proves nothing about them."
+        ]
+      }
+    },
+    {
+      "name": "nonzero-no-failing-test",
+      "operation": "judgeHostControlRun",
+      "input": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 101
+          },
+          "output": "error: could not compile `monochromatic-git-policy-cli`",
+          "timedOut": false
+        }
+      },
+      "expected": {
+        "kind": "refused",
+        "lines": [
+          "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.",
+          "The run ended with status 101 and named no failing test. Its last lines were: error: could not compile `monochromatic-git-policy-cli`",
+          "The run printed no passing status line for monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once, so this run is not evidence that the control ran.",
+          "The run printed no passing status line for monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data, so this run is not evidence that the control ran.",
+          "The run printed no passing status line for monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume, so this run is not evidence that the control ran.",
+          "If this host has no btrfs filesystem, use a host with a writable directory on a mounted Btrfs filesystem. Point CLI_GIT_TEST_ROOT at that directory and retry with CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd run //package/git-policy/cli:native.release -- <from> <to> <note>.",
+          "A --dry-run of the release skips these controls and starts the workflow's dry run instead, which proves nothing about them."
+        ]
+      }
+    },
+    {
+      "name": "missing-required-control",
+      "operation": "judgeHostControlRun",
+      "input": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 0
+          },
+          "output": "        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume",
+          "timedOut": false
+        }
+      },
+      "expected": {
+        "kind": "refused",
+        "lines": [
+          "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.",
+          "The run printed no passing status line for monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once, so this run is not evidence that the control ran.",
+          "If this host has no btrfs filesystem, use a host with a writable directory on a mounted Btrfs filesystem. Point CLI_GIT_TEST_ROOT at that directory and retry with CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd run //package/git-policy/cli:native.release -- <from> <to> <note>.",
+          "A --dry-run of the release skips these controls and starts the workflow's dry run instead, which proves nothing about them."
+        ]
+      }
+    },
+    {
+      "name": "stopped-at-deadline",
+      "operation": "judgeHostControlRun",
+      "input": {
+        "run": {
+          "ending": {
+            "kind": "stopped",
+            "signal": "SIGKILL"
+          },
+          "output": "────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped",
+          "timedOut": true
+        }
+      },
+      "expected": {
+        "kind": "refused",
+        "lines": [
+          "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.",
+          "The run was stopped after 10800 seconds, the deadline this gate gives it. The full run took 3286 seconds on 2026-11-10, which is what the deadline is sized from.",
+          "If this host has no btrfs filesystem, use a host with a writable directory on a mounted Btrfs filesystem. Point CLI_GIT_TEST_ROOT at that directory and retry with CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd run //package/git-policy/cli:native.release -- <from> <to> <note>.",
+          "A --dry-run of the release skips these controls and starts the workflow's dry run instead, which proves nothing about them."
+        ]
+      }
+    },
+    {
+      "name": "stopped-by-signal",
+      "operation": "judgeHostControlRun",
+      "input": {
+        "run": {
+          "ending": {
+            "kind": "stopped",
+            "signal": "SIGTERM"
+          },
+          "output": "────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped",
+          "timedOut": false
+        }
+      },
+      "expected": {
+        "kind": "refused",
+        "lines": [
+          "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.",
+          "The run was ended by SIGTERM before it finished, so it says nothing about the controls.",
+          "If this host has no btrfs filesystem, use a host with a writable directory on a mounted Btrfs filesystem. Point CLI_GIT_TEST_ROOT at that directory and retry with CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd run //package/git-policy/cli:native.release -- <from> <to> <note>.",
+          "A --dry-run of the release skips these controls and starts the workflow's dry run instead, which proves nothing about them."
+        ]
+      }
+    },
+    {
+      "name": "required-failure-with-outside-failure",
+      "operation": "judgeHostControlRun",
+      "input": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 1
+          },
+          "output": "────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped\n        FAIL [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        FAIL [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary service::a_test_that_failed_under_load",
+          "timedOut": false
+        }
+      },
+      "expected": {
+        "kind": "refused",
+        "lines": [
+          "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.",
+          "This required control failed: monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once",
+          "If this host has no btrfs filesystem, use a host with a writable directory on a mounted Btrfs filesystem. Point CLI_GIT_TEST_ROOT at that directory and retry with CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd run //package/git-policy/cli:native.release -- <from> <to> <note>.",
+          "A --dry-run of the release skips these controls and starts the workflow's dry run instead, which proves nothing about them."
+        ]
+      }
+    },
+    {
+      "name": "zero-status-missing-control",
+      "operation": "judgeHostControlRun",
+      "input": {
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 0
+          },
+          "output": "        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume",
+          "timedOut": false
+        }
+      },
+      "expected": {
+        "kind": "refused",
+        "lines": [
+          "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.",
+          "The run printed no passing status line for monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once, so this run is not evidence that the control ran.",
+          "If this host has no btrfs filesystem, use a host with a writable directory on a mounted Btrfs filesystem. Point CLI_GIT_TEST_ROOT at that directory and retry with CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd run //package/git-policy/cli:native.release -- <from> <to> <note>.",
+          "A --dry-run of the release skips these controls and starts the workflow's dry run instead, which proves nothing about them."
+        ]
+      }
+    },
+    {
+      "name": "gate-green",
+      "operation": "runHostControlGate",
+      "input": {
+        "filters": [],
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 0
+          },
+          "output": "────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped",
+          "timedOut": false
+        },
+        "error": null
+      },
+      "expected": {
+        "status": 0,
+        "printed": [
+          "Waiting for the btrfs controls on this host: pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs (deadline 10800 seconds; the full run took 3286 seconds on 2026-11-10).",
+          "BTRFS CONTROLS PASSED 3 tests ran here, and the 3 controls this gate requires each printed their passing status line."
+        ],
+        "recordedFilters": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "gate-noticed",
+      "operation": "runHostControlGate",
+      "input": {
+        "filters": [],
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 100
+          },
+          "output": "────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped\n        FAIL [   0.176s] (1/1) monochromatic-git-policy-cli push::a_test_that_failed_under_load",
+          "timedOut": false
+        },
+        "error": null
+      },
+      "expected": {
+        "status": 0,
+        "printed": [
+          "Waiting for the btrfs controls on this host: pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs (deadline 10800 seconds; the full run took 3286 seconds on 2026-11-10).",
+          "These tests failed outside the btrfs controls this gate requires, so they do not hold the release: the container release gate judges the whole suite, and the owner set on 2026-11-10 \"Standing rule. Alphas don't even have to resolve all flakes.\"",
+          "This test failed: monochromatic-git-policy-cli push::a_test_that_failed_under_load",
+          "BTRFS CONTROLS PASSED 3 tests ran here, and the 3 controls this gate requires each printed their passing status line."
+        ],
+        "recordedFilters": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "gate-refused",
+      "operation": "runHostControlGate",
+      "input": {
+        "filters": [],
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 1
+          },
+          "output": "        FAIL [   0.176s] (1/1) monochromatic-git-policy-cli subvolume::a_control",
+          "timedOut": false
+        },
+        "error": null
+      },
+      "expected": {
+        "status": 1,
+        "printed": [
+          "Waiting for the btrfs controls on this host: pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs (deadline 10800 seconds; the full run took 3286 seconds on 2026-11-10).",
+          "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.",
+          "The run printed no passing status line for monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once, so this run is not evidence that the control ran.",
+          "The run printed no passing status line for monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data, so this run is not evidence that the control ran.",
+          "The run printed no passing status line for monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume, so this run is not evidence that the control ran.",
+          "If this host has no btrfs filesystem, use a host with a writable directory on a mounted Btrfs filesystem. Point CLI_GIT_TEST_ROOT at that directory and retry with CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd run //package/git-policy/cli:native.release -- <from> <to> <note>.",
+          "A --dry-run of the release skips these controls and starts the workflow's dry run instead, which proves nothing about them."
+        ],
+        "recordedFilters": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "gate-runner-error",
+      "operation": "runHostControlGate",
+      "input": {
+        "filters": [],
+        "error": "the runner could not start"
+      },
+      "expected": {
+        "status": 1,
+        "printed": [
+          "Waiting for the btrfs controls on this host: pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs (deadline 10800 seconds; the full run took 3286 seconds on 2026-11-10).",
+          "REFUSED the wrapper release: the btrfs controls on this host did not pass, so nothing was dispatched.",
+          "The run could not start: the runner could not start",
+          "If this host has no btrfs filesystem, use a host with a writable directory on a mounted Btrfs filesystem. Point CLI_GIT_TEST_ROOT at that directory and retry with CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd run //package/git-policy/cli:native.release -- <from> <to> <note>.",
+          "A --dry-run of the release skips these controls and starts the workflow's dry run instead, which proves nothing about them."
+        ],
+        "recordedFilters": [
+          []
+        ]
+      }
+    },
+    {
+      "name": "gate-passes-filters",
+      "operation": "runHostControlGate",
+      "input": {
+        "filters": [
+          "subvolume::",
+          "other::"
+        ],
+        "run": {
+          "ending": {
+            "kind": "exited",
+            "status": 0
+          },
+          "output": "────────────\n Nextest run ID 59641e20 with nextest profile: default\n    Starting 3 tests across 2 binaries (6970 tests skipped)\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::btrfs_folder_copy_calls::tests::btrfs_create_snapshot_and_destroy_each_work_once\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli linux_file_and_disk_calls::fast_copies_and_swaps_on_linux::subvolume_btrfs_tests::a_real_migration_makes_subvolumes_and_clones_file_data\n        PASS [   0.176s] (1/1) monochromatic-git-policy-cli::native_binary worktree_ladder::a_worktree_added_from_the_main_checkout_is_a_subvolume\nBTRFS CONTROL NOT RUN: off-btrfs-ioctls (fixture root /btrfs/fixtures is on Btrfs; this control needs a filesystem that is not btrfs)\n────────────\n     Summary [ 2680.000s] 3 tests run: 3 passed, 6970 skipped",
+          "timedOut": false
+        },
+        "error": null
+      },
+      "expected": {
+        "status": 0,
+        "printed": [
+          "Waiting for the btrfs controls on this host: pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs (deadline 10800 seconds; the full run took 3286 seconds on 2026-11-10).",
+          "BTRFS CONTROLS PASSED 3 tests ran here, and the 3 controls this gate requires each printed their passing status line."
+        ],
+        "recordedFilters": [
+          [
+            "subvolume::",
+            "other::"
+          ]
+        ]
+      }
+    }
+  ]
+}

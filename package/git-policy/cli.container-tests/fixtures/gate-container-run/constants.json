@@ -1,0 +1,23 @@
+{
+  "about": "Exported constants of the gate container runner, ID file reader and process reader.",
+  "captureCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-container.ts",
+    "package/git-policy/cli/bin/native-gate-container-id-file.ts",
+    "package/git-policy/cli/bin/native-gate-container-processes.ts"
+  ],
+  "cases": [
+    {
+      "name": "containerRemovalDeadlineMilliseconds",
+      "value": 120000
+    },
+    {
+      "name": "containerIdDeadlineMilliseconds",
+      "value": 120000
+    },
+    {
+      "name": "gateProcessPollMilliseconds",
+      "value": 1000
+    }
+  ]
+}

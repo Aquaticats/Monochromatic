@@ -1,0 +1,34 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "fields": [],
+      "text": "pub(super) fn named_beside_it() {}\n",
+      "widened": []
+    }
+  },
+  "name": "widened-text-same-folder-user",
+  "request": {
+    "base": "empty",
+    "folderOf": {
+      "src/native/split_folder/gamma.rs": "target_two"
+    },
+    "oldSourceText": {
+      "src/native/split_folder/beta.rs": "pub(super) fn named_beside_it() {}\n",
+      "src/native/split_folder/gamma.rs": "pub fn uses() { named_beside_it(); }\n"
+    },
+    "operation": "widenedTextOf",
+    "placement": {
+      "crate": "cli",
+      "module": "beta",
+      "modulePath": "target_two",
+      "rule": "fixture row",
+      "source": "native/split_folder/beta.rs",
+      "target": "native/target_two/beta.rs",
+      "targetFolder": "target_two",
+      "targetModule": "beta"
+    },
+    "source": "src/native/split_folder/beta.rs",
+    "text": "pub(super) fn named_beside_it() {}\n"
+  }
+}

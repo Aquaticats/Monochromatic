@@ -1,0 +1,44 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "a/b": {
+        "files": [
+          {
+            "name": "c.rs",
+            "sentence": "The nested module."
+          }
+        ]
+      },
+      "broken": {
+        "files": []
+      },
+      "target_folder": {
+        "files": [
+          {
+            "name": "alpha.rs",
+            "sentence": "The alpha module of the fixture."
+          },
+          {
+            "name": "beta.rs",
+            "sentence": "The beta module of the fixture."
+          },
+          {
+            "name": "no_sentence.rs",
+            "sentence": ""
+          }
+        ],
+        "jobSentence": "The fixture target folder's job sentence.",
+        "usesRow": [
+          "native/source_folder",
+          "native/target_one"
+        ]
+      }
+    }
+  },
+  "name": "read-target-blocks",
+  "request": {
+    "operation": "read-target-blocks",
+    "path": "doc/target-tree.md"
+  }
+}

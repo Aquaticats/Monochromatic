@@ -36,6 +36,119 @@ pub mod container_image_containerfile;
 /// Repository settings-file name lookup for the gate image.
 pub mod container_image_settings_file;
 
+/// What:
+///  The typed errors of the base image command group with their captured class names.
+/// Why:
+///  Callers branch on a deadline ending while tests compare the exact name and sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { NativeVerificationError, CommandStoppedAtItsDeadlineError } from './native-verification-process.ts';
+/// ```
+pub mod base_image_command_error;
+
+/// What:
+///  One command run through the shared program watch library with optional capture and deadline.
+/// Why:
+///  Every Podman query and build of the base image group runs through one process path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCommand } from './native-verification-process.ts';
+/// ```
+pub mod base_image_command_process;
+
+/// What:
+///  Host CachyOS image resolution by glibc loader report with injectable inputs.
+/// Why:
+///  No shared Rust resolver exists yet,
+///  and the fuzz base image and base lookup need one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveBaseImage } from '@monochromatic-dev/test-harness-core-matrix/ts/cachyos-image.ts';
+/// ```
+pub mod base_image_command_resolver;
+
+/// What:
+///  Local image lookup,
+///  the CachyOS pull and the shared container limit arguments.
+/// Why:
+///  This is the store part of `native-test-base-the-base-image.ts` and its reuse by the gate base.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { localImageIds, pullCachyosLatest } from './native-test-base-the-base-image.ts';
+/// ```
+pub mod base_image_command_store;
+
+/// What:
+///  Locked toolchain reading,
+///  derived image builds and the gate and end-to-end lookups.
+/// Why:
+///  This is the build part of `native-test-base.ts`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureTestBase, ensureEndToEndBase } from './native-test-base.ts';
+/// ```
+pub mod base_image_command_derived;
+
+/// What:
+///  Re-exports the reusable records and functions of the base image command group.
+/// Why:
+///  Callers import one facade while the implementation stays in two sibling files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureTestBase, ensureEndToEndBase } from './native-test-base.ts';
+/// ```
+pub mod base_image_command;
+
+/// What:
+///  The fuzz sidecars' base image resolution and pull under measured deadlines.
+/// Why:
+///  This is the runtime behavior of `native-fuzz-base-image.ts`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fuzzBaseImage } from './native-fuzz-base-image.ts';
+/// ```
+pub mod base_image_command_fuzz;
+
+/// What:
+///  Clap grammars and limit validation for the base image CLI commands.
+/// Why:
+///  Option parsing and refusal sentences stay one implementation for both commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseContainerLimitOptions } from './container-limits.ts';
+/// ```
+pub mod base_image_command_cli_arguments;
+
+/// What:
+///  The `build-git-test-image` command body and evidence record.
+/// Why:
+///  The runnable base-test-image CLI wraps this reusable body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // build-git-test-image.ts body
+/// ```
+pub mod base_image_command_build_test_image;
+
+/// What:
+///  The `native-test-base-download-control` command body.
+/// Why:
+///  The runnable download control CLI wraps this reusable body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // native-test-base-download-control.ts body
+/// ```
+pub mod base_image_command_download_control;
+
 /// Memory size validation and byte conversion used by gate limit comparison.
 pub(crate) mod gate_proof_memory_size;
 
@@ -90,6 +203,47 @@ pub mod gate_verdict_check_lines;
 
 /// Asking systemd whether one user unit still runs.
 pub mod gate_verdict_unit_running;
+
+/// The exported constants of the gate syscall profile module.
+pub mod gate_profile_constants;
+
+/// Ordered JSON reading and writing that keeps host profile field order and JavaScript spelling.
+pub mod gate_profile_ordered_json;
+
+/// Deserializing JSON text into the ordered value with serde's streaming visitor.
+mod gate_profile_ordered_json_reading;
+
+/// Writing the ordered value with tab indentation and `JSON.stringify` escaping.
+pub mod gate_profile_ordered_json_writing;
+
+/// The typed records the gate syscall profile readers and writers exchange.
+pub mod gate_profile_records;
+
+/// The Linux signal names a signaled podman query prints.
+pub mod gate_profile_signal_name;
+
+/// The typed refusals of the gate syscall profile readers and writer.
+pub mod gate_profile_error;
+
+/// JSON parsing and the profile and podman report shape checks.
+pub mod gate_profile_rule_shapes;
+
+/// Profile parsing,
+/// mount rule selection and selected-rule name editing.
+pub mod gate_profile_rule_editing;
+
+/// Deriving the gate's profile from the host's own seccomp profile.
+pub mod gate_profile_derivation;
+
+/// Running one bounded podman security query through the shared program supervisor.
+pub mod gate_profile_podman_command;
+
+/// Reading podman's reported security settings and the injectable query seam.
+pub mod gate_profile_podman_report;
+
+/// Choosing the container seccomp profile,
+/// arguments and printed lines.
+pub mod gate_profile_syscall_profile;
 
 /// Bounds and file modes every guest driver shares.
 /// What:
@@ -443,6 +597,39 @@ pub mod release_smoke_checks;
 /// Real tar archive extraction and executable discovery for release archives.
 pub mod release_smoke_archive;
 
+/// What the shared one-shot supervisor keeps and does not keep for release smoke runs.
+pub mod smoke_execution_runner_support;
+
+/// The typed response and invocation records of the native fixture program.
+pub mod smoke_execution_fixture_response;
+
+/// The typed names and run records shared by host control execution modules.
+pub mod smoke_execution_host_control_records;
+
+/// The host control requirements,
+/// nextest line readers and required controls.
+pub mod smoke_execution_host_control_requirements;
+
+/// The host control run judgement,
+/// notices,
+/// refusals and gate.
+pub mod smoke_execution_host_controls;
+
+/// The host control task runner over `pants` and a typed stand-in program.
+pub mod smoke_execution_host_control_run;
+
+/// The release smoke command runner with environment override and capture limit.
+pub mod smoke_execution_command_runner;
+
+/// The release fixture archive builder with executable entries and tar refusal.
+pub mod smoke_execution_release_archive_builder;
+
+/// The release smoke command:
+/// parsing,
+/// archive way in,
+/// route checks and statuses.
+pub mod smoke_execution_release_smoke_program;
+
 /// What:
 ///  Path resolution and path text helpers shared by the fuzz plan modules.
 /// Why:
@@ -566,6 +753,24 @@ pub mod sidecar_locks_traversal;
 /// repair task naming and diagnostic report lines.
 pub mod sidecar_locks_problems;
 
+/// Shared package-directory option and working-directory default of the sidecar check commands.
+pub mod sidecar_command_arguments;
+
+/// Typed refusals of the sidecar compile check.
+pub mod sidecar_command_compile_error;
+
+/// Sidecar compile problem records,
+/// cargo refusal line selection and diagnostic lines.
+pub mod sidecar_command_compile_problem;
+
+/// Cargo compile arguments,
+/// sidecar compile refusal reading and sidecar problem discovery.
+pub mod sidecar_command_compile_reader;
+
+/// Sidecar compile report lines,
+/// exit code and problem list.
+pub mod sidecar_command_compile_report;
+
 /// Operating-system error codes for absent,
 /// removed and wrong-shaped control-group paths.
 pub mod scope_accounting_file_error_codes;
@@ -680,6 +885,124 @@ pub mod installation_global_lock;
 /// import { gitCommonDirectory } from './native-install-steps.ts';
 /// ```
 pub mod installation_git_common_directory;
+
+/// What:
+///  End trimming with the captured ECMAScript whitespace set.
+/// Why:
+///  The install prints lock diffs and journal answers with only trailing whitespace removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.trimEnd();
+/// ```
+pub mod install_execution_text;
+
+/// What:
+///  Bounded command execution and captured failure sentences for an install.
+/// Why:
+///  The install and step runner start no shell,
+///  keep every argument whole and name failed steps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGateCommand, runGateCommandOrThrow } from './native-gate-run.ts';
+/// ```
+pub mod install_execution_command;
+
+/// What:
+///  The install step runner's exit line,
+///  summary lines and refusal wrapping.
+/// Why:
+///  One step's printed report and returned streams are decided without process-wide state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runStep } from './native-install-step-runner.ts';
+/// ```
+pub mod install_execution_step_runner;
+
+/// What:
+///  The install command line,
+///  clap grammar,
+///  captured refusals and deadline conversion.
+/// Why:
+///  A mistyped,
+///  repeated or unbounded command line refuses before any step runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gateOptions, deadlineMillisecondsOption } from './native-gate-arguments.ts';
+/// ```
+pub mod install_execution_options;
+
+/// What:
+///  Checkout resolution,
+///  path normalization and captured install timing constants.
+/// Why:
+///  The install finds its checkout from the option or folder tree without asking Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gateRepositoryOf } from './native-gate-paths.ts';
+/// ```
+pub mod install_execution_paths;
+
+/// What:
+///  The printed lines of an install dry run.
+/// Why:
+///  A dry run shows the same steps and release checks and changes nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // native-install.ts dry-run branch
+/// ```
+pub mod install_execution_dry_run;
+
+/// What:
+///  Bounded Git queries for the lock diff,
+///  common directory and installed version.
+/// Why:
+///  The install asks Git with promptless settings and the captured bound.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // native-install.ts askGit and version checks
+/// ```
+pub mod install_execution_git_query;
+
+/// What:
+///  The sample commit timing report and bounded service journal read.
+/// Why:
+///  An install prints the released wrapper's record and the journal of its sample commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // native-install.ts printSampleEvidence
+/// ```
+pub mod install_execution_sample_evidence;
+
+/// What:
+///  The installed wrapper version and root-mode word checks.
+/// Why:
+///  A wrong release or lost root-mode dispatch refuses before any lock commit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // native-install.ts release checks
+/// ```
+pub mod install_execution_release_checks;
+
+/// What:
+///  The complete `native:install` flow over an injected command runner and clock.
+/// Why:
+///  The binary and tests run the same order of steps,
+///  refusals and printed lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/git-policy/cli/bin/native-install.ts
+/// ```
+pub mod install_execution_install;
 
 /// Pure group record types consumed by placement path rules.
 pub mod source_placement_group_record;
@@ -857,6 +1180,58 @@ pub mod module_index_index_writing;
 /// Splitting one old folder index into one index per target folder.
 pub mod module_index_one_index_per_target_folder;
 
+/// Narrow records,
+/// sentinels and refusal type of the source-move index planning group.
+pub mod source_move_index_types;
+
+/// File reads and path helpers shared by the source-move index planners.
+pub mod source_move_index_files_and_paths;
+
+/// Target folder files,
+/// sentences and index merging used by the source-move index planners.
+pub mod source_move_index_target_folder_files;
+
+/// Index file lists,
+/// entries and entry lines of the source-move index planners.
+pub mod source_move_index_file_list;
+
+/// Dependency order of one target folder's files.
+pub mod source_move_index_dependency_order;
+
+/// Shelf doc line breaking and level sentences.
+pub mod source_move_index_top_docs_of_a_shelf;
+
+/// Writing the index of each shelf a move creates or adds a child to.
+pub mod source_move_index_shelf_indexes;
+
+/// Re-exports of files leaving a folder and relative include rewrites.
+pub mod source_move_index_crate_root_reexports;
+
+/// Crate root declarations,
+/// replacement and manifest path rewrites.
+pub mod source_move_index_crate_root;
+
+/// The crate root's text after a move.
+pub mod source_move_index_crate_roots_text;
+
+/// Published-name list and item row rewriting.
+pub mod source_move_index_published_name_list;
+
+/// Re-exports of moved indexes.
+pub mod source_move_index_old_index_reexports;
+
+/// The page keeping the top docs of replaced indexes.
+pub mod source_move_index_top_docs_of_replaced;
+
+/// The index of one target folder.
+pub mod source_move_index_one_target_folder;
+
+/// The indexes of a folder whose files leave it.
+pub mod source_move_index_split_folder_indexes;
+
+/// Planning every target folder's index after a move.
+pub mod source_move_index_plan;
+
 /// Order-preserving JSON tree for the crate-loop fixture readers.
 pub mod crate_loop_json_order;
 
@@ -1024,3 +1399,1324 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// Path kinds and checkout marker name shared by the check result searches.
+pub mod check_results_paths;
+
+/// Task labels,
+/// answer records and atomic record writers for one gate's checks.
+pub mod check_results_answers;
+
+/// Reading one gate's answer records back from the folder its log path names.
+pub mod check_results_answers_reading;
+
+/// The checkout and commit line one check prints,
+/// and why it could not read one.
+pub mod check_results_commit_line;
+
+/// Task expectations,
+/// unit test file discovery and suite pass line counting.
+pub mod check_results_ran_expectations;
+
+/// Complete passing suite line parsing and named suite and test expectations.
+pub mod check_results_named_expectations;
+
+/// What a passing check says it ran,
+/// its refusals and named expectation verification.
+pub mod check_results_ran_what_it_says;
+
+/// Typed refusal branches of the image retention,
+/// scratch and ID file helpers.
+pub mod image_retention_refusal;
+
+/// Disposable native check contexts that own and remove their own directories.
+pub mod image_retention_scratch;
+
+/// Gate container run identities,
+/// labels and printed lines.
+pub mod image_retention_gate_identity;
+
+/// Image store listing parsing and replaced-image retention decisions.
+pub mod image_retention_image_names;
+
+/// Bounded container ID file wait,
+/// cancellation and ID announcement.
+pub mod image_retention_container_id_file;
+
+/// Gate container roles,
+/// ordered counters and memory reading records.
+pub mod gate_measurements_types;
+
+/// Where one gate container's control group lives in this host's hierarchy.
+pub mod gate_measurements_cgroup_path;
+
+/// Counter parsing and one container's own memory accounting.
+pub mod gate_measurements_cgroup_memory;
+
+/// The gate container memory watch and its memory kill line.
+pub mod gate_measurements_memory;
+
+/// Process naming,
+/// status reading and heaviest-first container processes.
+pub mod gate_measurements_processes;
+
+/// Gate evidence directory discovery,
+/// appended log reads and container ID files.
+pub mod gate_measurements_evidence;
+
+/// Records one gate peak recording keeps and writes.
+pub mod gate_measurements_peaks_types;
+
+/// Log reading,
+/// role sampling and JSON peak lines for one poll.
+pub mod gate_measurements_peaks_reading;
+
+/// Recording gate container peaks until every role ends or the deadline comes.
+pub mod gate_measurements_peaks_recording;
+
+/// The `native-gate-container-peaks` command line and closing line.
+pub mod gate_measurements_peaks_cli;
+
+/// The operating-system error wrapper and Node error code names shared by the
+/// gate manifest and evidence readers.
+pub mod gate_manifest_io_error;
+
+/// The gate manifest record shape and its atomic partial-file writer.
+pub mod gate_manifest;
+
+/// Gate path constants,
+/// path kind checks,
+/// checkout search and path selection.
+pub mod gate_manifest_paths;
+
+/// Evidence directory extraction,
+/// appended log reads and container ID readers.
+pub mod gate_manifest_evidence_directory;
+
+/// Serialized gate manifest writer ordering.
+pub mod gate_manifest_writer;
+
+/// Gate run container identities,
+/// CID files and records.
+pub mod gate_manifest_run_containers;
+
+/// The gate run manifest built from fixed fields and recorded container IDs.
+pub mod gate_manifest_run_manifest;
+
+/// Fixture root constants and tmpfs mount arguments.
+pub mod gate_manifest_fixture_root;
+
+/// Gate image repository,
+/// tag lookup and launcher arguments.
+pub mod gate_manifest_image_tag;
+
+/// Gate refusal types and the verification refusal helpers return.
+pub mod gate_arguments_error;
+
+/// Gate and scope caps,
+/// defaults and every refusal check.
+pub mod gate_arguments_caps;
+
+/// Gate command-line splitting,
+/// whole-number and deadline readers,
+/// and caps resolution.
+pub mod gate_arguments;
+
+/// The gate test filter,
+/// unknown option refusal and suite container command words.
+pub mod gate_arguments_test_filter;
+
+/// Gate labels,
+/// local timestamp stamps and unit names.
+pub mod gate_arguments_unit_name;
+
+/// The locked Rust toolchain and Clippy component the gate mounts.
+pub mod gate_arguments_clippy_toolchain;
+
+/// Typed clap arguments for the new gate and check-scope command lines.
+pub mod gate_arguments_clap;
+
+/// Typed refusals with the captured TypeScript error names and sentences.
+pub mod source_snapshot_error;
+
+/// Bounded shell-free Cargo and tar command execution through the shared supervisor.
+pub mod source_snapshot_command;
+
+/// Wrapper crate snapshot entries and recursive verbatim-symlink copying.
+pub mod source_snapshot_wrapper;
+
+/// Gate source snapshot with the repository settings and placement files.
+pub mod source_snapshot_test_tree;
+
+/// Vendored registry dependency mapping for the offline image.
+pub mod source_snapshot_vendor;
+
+/// Pinned cargo-nextest archive checksum,
+/// cache and extraction.
+pub mod source_snapshot_nextest;
+
+/// Dependency stand-ins and layered Cargo build lines.
+pub mod source_snapshot_layered;
+
+/// Typed fresh-build refusals with their TypeScript class names and sentences.
+pub mod fresh_build_error;
+
+/// Cargo metadata answer reading,
+/// member lookup and target directory refusal.
+pub mod fresh_build_workspace;
+
+/// Captured and streamed command execution for the fresh-build step.
+pub mod fresh_build_process;
+
+/// The fresh-build profile parser,
+/// artifact guard and build step.
+pub mod fresh_build_steps;
+
+/// The fresh-build command-line parser and printed outcome.
+pub mod fresh_build_command;
+
+/// Paths,
+/// names and bounds shared by the service-manager proofs.
+pub mod service_manager_proof_constants;
+
+/// The refusal type of the service-manager proof commands.
+pub mod service_manager_proof_error;
+
+/// Typed machine records and the injected container identity.
+pub mod service_manager_proof_machine_types;
+
+/// The command execution seam and shared bounded runner.
+pub mod service_manager_proof_command_runner;
+
+/// The explicit proof context holding effects and accepted machines.
+pub mod service_manager_proof_context;
+
+/// Starting and provisioning the disposable proof container.
+pub mod service_manager_proof_machine;
+
+/// The earlier release's service unit text.
+pub mod service_manager_proof_unit_text;
+
+/// The worktree script and background caller lines.
+pub mod service_manager_proof_worktrees;
+
+/// The desktop stand-in,
+/// its state and the manager reload records.
+pub mod service_manager_proof_desktop;
+
+/// The pair readers of both proof command lines.
+pub mod service_manager_proof_options;
+
+/// Clap-backed raw argument collection for the proof entries.
+pub mod service_manager_proof_cli;
+
+/// The install proof's status,
+/// failed-unit and journal readers.
+pub mod service_manager_proof_install_answers;
+
+/// The reload scenario's commit,
+/// desktop-reading and caller steps.
+pub mod service_manager_proof_scenario_steps;
+
+/// The fixture's planted manager-wide reload.
+pub mod service_manager_proof_planted_reload;
+
+/// One arm of the reload proof's scenario.
+pub mod service_manager_proof_scenario;
+
+/// The install proof's commit,
+/// worktree and wrapper steps.
+pub mod service_manager_proof_install_parts;
+
+/// The install proof's steps and judgement.
+pub mod service_manager_proof_install_proof;
+
+/// The reload proof's arm runner and verdict.
+pub mod service_manager_proof_run;
+
+/// What:
+///  Planted defect records, exact edit matching and JavaScript replacement rules.
+/// Why:
+///  The planted controls apply text edits that must match exactly once and report exact refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { plants, type Plant } from './planted-table.ts';
+/// ```
+pub mod fuzz_controls_plant;
+
+/// What:
+///  The eighteen wrapper crate planted defects in captured table order.
+/// Why:
+///  The combined table keeps these rows ahead of the dependent-version and Markdown rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // wrapper rows spread into plants
+/// ```
+pub mod fuzz_controls_plants_wrapper;
+
+/// What:
+///  The three dependent-version planner planted defects in captured order.
+/// Why:
+///  The combined table spreads these rows after the wrapper rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { dependentVersionPlants } from './planted-dependent-version.ts';
+/// ```
+pub mod fuzz_controls_plants_dependent_version;
+
+/// What:
+///  The seven Markdown policy planted defects in captured order.
+/// Why:
+///  The combined table spreads these rows last.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { markdownPlants } from './planted-markdown.ts';
+/// ```
+pub mod fuzz_controls_plants_markdown;
+
+/// What:
+///  The complete ordered planted-defect table.
+/// Why:
+///  The workflow indexes this list to number evidence logs and judge notice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { plants } from './planted-table.ts';
+/// ```
+pub mod fuzz_controls_plant_table;
+
+/// What:
+///  Nextest result-line scanning and the parsed generator-controls outcome.
+/// Why:
+///  Failed names, pass count, combined output and the notice verdict feed the planted workflow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { controls, type ControlsOutcome } from './running-the-generator-controls-in-a-copy.ts';
+/// ```
+pub mod fuzz_controls_outcome;
+
+/// What:
+///  Running the generator controls through the shared process supervisor.
+/// Why:
+///  The command words, working folder, target folder and bounded wait match the TypeScript runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { controls } from './running-the-generator-controls-in-a-copy.ts';
+/// ```
+pub mod fuzz_controls_runner;
+
+/// What:
+///  The repository inputs a planted run copies into its fresh disposable copy.
+/// Why:
+///  Wrapper snapshot entries and cli.fuzz inputs must reach the copy before baseline controls run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const ownInputs = ['package/git-policy/cli.fuzz/Cargo.toml', ...];
+/// ```
+pub mod fuzz_controls_planted_inputs;
+
+/// What:
+///  One planted-defect run over a fresh disposable copy and its observation record.
+/// Why:
+///  The workflow finds the module, edits it, restores it and writes its evidence log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { plants } from './planted-table.ts';
+/// // await runPlant({ root, evidence, plant, index });
+/// ```
+pub mod fuzz_controls_planted_run;
+
+/// What:
+///  The complete planted-control workflow and its typed report or failure.
+/// Why:
+///  It checks the baseline, runs plants in order, writes results.json and refuses unnoticed defects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // planted-controls.ts top-level observations over a disposable copy
+/// ```
+pub mod fuzz_controls_planted_workflow;
+
+/// The typed refusal of the fuzz container command and its captured class names.
+pub mod fuzz_command_error;
+
+/// Output sinks the fuzz container command writes progress and warnings to.
+pub mod fuzz_command_output;
+
+/// Ordered child environments and Node-compatible host facts for the fuzz container command.
+pub mod fuzz_command_environment;
+
+/// The shared env,
+/// working folder and output sink of one fuzz container run.
+pub mod fuzz_command_runtime;
+
+/// Shell-free commands,
+/// bounded capture,
+/// container creation and forced removal for the fuzz container command.
+pub mod fuzz_command_process;
+
+/// Host and fixed glibc loader report providers for base image resolution.
+pub mod fuzz_command_base_image_loader;
+
+/// CachyOS base image resolution,
+/// pull and inspect for the fuzz container campaign.
+pub mod fuzz_command_base_image;
+
+/// Pinned cargo-nextest cache verification and context extraction.
+pub mod fuzz_command_nextest;
+
+/// Shared container bounds for fuzz build and run containers.
+pub mod fuzz_command_bounds;
+
+/// Generated fuzz Containerfiles and vendored Cargo configuration.
+pub mod fuzz_command_containerfile;
+
+/// Control proof,
+/// instrumented compilation and target binary copies.
+pub mod fuzz_command_compile;
+
+/// Fuzz build context preparation and build image creation.
+pub mod fuzz_command_build;
+
+/// Fuzz run image construction from the compiled binaries and corpus.
+pub mod fuzz_command_run_image;
+
+/// Fuzzer target execution,
+/// log tails and executed-unit reading.
+pub mod fuzz_command_run;
+
+/// Campaign manifest rendering.
+pub mod fuzz_command_manifest;
+
+/// The complete fuzz container campaign entry used by the CLI and fixture tests.
+pub mod fuzz_command_campaign;
+
+/// The sentence rules one target-folder row's `what_it_holds` meets.
+pub mod source_groups_group_sentence_rules;
+
+/// The group record read in document order,
+/// reusing the shared shelf validation.
+pub mod source_groups_group_record;
+
+/// The JSON-with-comments linter configuration reader.
+pub mod source_groups_layout_jsonc;
+
+/// The constants,
+/// shapes and field readers of one lifted package's layout block.
+pub mod source_groups_layout_block_record;
+
+/// Every fault one layout block of a lifted package draws.
+pub mod source_groups_layout_block_faults;
+
+/// What one linter configuration says about lifted packages' layout blocks.
+pub mod source_groups_layout_configuration;
+
+/// What one line of the folder rule's allow list means.
+pub mod source_groups_folder_rule_line;
+
+/// What the tree holds at an allow-list line's paths,
+/// which folders are groups and the link plan.
+pub mod source_groups_folder_rule_standing;
+
+/// The loops of tolerated uses and the lines inside them.
+pub mod source_groups_folder_rule_loops;
+
+/// The answer one allow-list line gets:
+/// a written link,
+/// a refusal or a tree fault.
+pub mod source_groups_link_answers;
+
+/// Writing the allow-list links and deleting their lines.
+pub mod source_groups_write_uses_links;
+
+/// The folded and lifted crate lists read from the lifts file.
+pub mod source_groups_group_libraries;
+
+/// The target folders the placement data,
+/// the decided rows and the lifts file name,
+pub mod source_groups_group_row_sources;
+
+/// Every disagreement between the group record and its placement lists.
+pub mod source_groups_group_check;
+
+/// Gate unit and container caps and their refusal sentences.
+pub mod gate_scope_caps;
+
+/// Gate worktree, log folder, checkout search and environment answers.
+pub mod gate_scope_paths;
+
+/// Gate option names, deadlines and caps read from a parsed command line.
+pub mod gate_scope_arguments;
+
+/// Gate labels, local stamps and systemd unit names.
+pub mod gate_scope_unit_name;
+
+/// The one gate unit's task, shell command and start arguments.
+pub mod gate_scope_unit;
+
+/// Bounded shell-free command starts and refusal sentences for gate commands.
+pub mod gate_scope_run;
+
+/// The injected unit-launch operation over the shared runner.
+pub mod gate_scope_unit_launcher;
+
+/// The package checks started beside one gate.
+pub mod gate_scope_checks_start;
+
+/// Image listing parsing and retention decisions for one gate build.
+pub mod gate_scope_image_retention;
+
+/// Removal of the gate image one build replaced.
+pub mod gate_scope_replaced_image;
+
+/// Starting one release gate as a transient systemd unit.
+pub mod gate_scope_start;
+
+/// Shared clap refusal wording for gate launch command lines.
+pub mod gate_scope_cli_options;
+
+/// The shared exit path of the gate commands.
+pub mod gate_scope_gate_main;
+
+/// The `native:gate` launch command.
+pub mod gate_scope_launch;
+
+/// Clap option table and refusal mapping for the main tip command.
+pub mod gate_scope_main_tip_options;
+
+/// The `native:gate:main-tip` command.
+pub mod gate_scope_main_tip;
+
+/// What:
+///  The shared typed records of the gate container runner,
+///  ID file,
+///  process reader and gate command runner.
+/// Why:
+///  One role,
+///  identity and outcome shape is passed between the runner, hooks and records.
+pub mod gate_child_types;
+
+/// What:
+///  The typed naming integration point for the gate container runner and ID file.
+/// Why:
+///  Naming is a concurrent module,
+///  and this group consumes its values through this hook.
+pub mod gate_child_naming_hook;
+
+/// What:
+///  The typed memory measurement integration point for a running gate container.
+/// Why:
+///  Measurement is a concurrent module,
+///  and this group starts,
+///  stops and reports its watch through this hook.
+pub mod gate_child_memory_hook;
+
+/// What:
+///  The verification refusal type of the gate container client and ID file.
+/// Why:
+///  Callers distinguish an ordinary verification failure from a deadline stop by
+///  its TypeScript class name.
+pub mod gate_child_error;
+
+/// What:
+///  Bounded reads of one child's captured output pipe.
+/// Why:
+///  A command or container client stops reading at its capture limit.
+pub(crate) mod gate_child_captured_stream;
+
+/// What:
+///  Stopping a bounded program's process group and reaping its child.
+/// Why:
+///  A deadline or overflow ends every helper the client started.
+pub(crate) mod gate_child_process_group;
+
+/// What:
+///  One shell-free program run with a deadline,
+///  process group,
+///  bounded capture and cleanup.
+/// Why:
+///  The command runner and container client share one bounded start and stop.
+pub mod gate_child_bounded_process;
+
+/// What:
+///  The bounded gate command runner and its refusal sentence.
+/// Why:
+///  Gate steps ask programs one bounded question and quote a failure's last lines.
+pub mod gate_child_command_runner;
+
+/// What:
+///  The container ID file wait,
+///  unreadable-file refusal and printed lines.
+/// Why:
+///  A container's ID must appear before its output so a person can stop it.
+pub mod gate_child_container_id_file;
+
+/// What:
+///  The processes of one running gate container,
+///  named and charged heaviest first.
+/// Why:
+///  A memory sample names the holders through this process reader.
+pub mod gate_child_container_processes;
+
+/// What:
+///  The two containers of one gate run and the IDs each client reported.
+/// Why:
+///  The run records each container's role,
+///  identity and ID file in suite-then-clippy order.
+pub mod gate_child_run_containers;
+
+/// What:
+///  One gate container's run,
+///  ID announcement,
+///  memory kill line and forced removal.
+/// Why:
+///  A stopped client leaves its container running unless the runner removes it.
+pub mod gate_child_container;
+
+/// Node POSIX path join and relative results for the mover path rules.
+pub mod source_move_model_node_paths;
+
+/// Runtime constants and sentinels of the source move model.
+pub mod source_move_model_constants;
+
+/// Refusal class and typed failures of the source move model.
+pub mod source_move_model_error;
+
+/// JSON wire shape of the group record inside mover records.
+pub mod source_move_model_group_wire;
+
+/// Report records one source-folder move answers with.
+pub mod source_move_model_report_records;
+
+/// Plan, option, block, path and undo records of the mover.
+pub mod source_move_model_records;
+
+/// Allow-list line options, context and answer records.
+pub mod source_move_model_allow_line_records;
+
+/// Path helpers of the source-folder mover.
+pub mod source_move_model_path_of_each_move;
+
+/// Files one folder keeps, with sidecars and staying placements.
+pub mod source_move_model_files_a_folder_keeps;
+
+/// Typed integration seams for sibling modules the model calls.
+pub mod source_move_model_boundaries;
+
+/// Target folder maps and nested-folder rewrite pairs of a move.
+pub mod source_move_model_folder_paths_of_a_move;
+
+/// Target tree block reader and checked line and word lookups.
+pub mod source_move_model_reading_the_target_blocks;
+
+/// Target folder files, standing files and test-only mounted names.
+pub mod source_move_model_files_a_target_folder_holds;
+
+/// Placement reading with single-item proof and collision checks.
+pub mod source_move_model_reading_the_placement;
+
+/// Files one folder leaves, read from its rows and placements.
+pub mod source_move_model_files_a_folder_leaves;
+
+/// Paths one source-folder move writes, worked out before any write.
+pub mod source_move_model_paths_a_move_writes;
+
+/// Authoritative shared data model of the source-folder mover.
+pub mod source_move_model;
+
+/// Narrow source-move path records,
+/// rewrites,
+/// refinements and reference-facing spellings.
+pub mod source_move_path_types;
+
+/// Linear string matchers preserving literals,
+/// attributes and byte offsets.
+pub mod source_move_path_lexing;
+
+/// POSIX path helpers shared by the source-move path rewrites.
+pub mod source_move_path_paths;
+
+/// Path pairs a move rewrites and the folders it carries away.
+pub mod source_move_path_rewrites;
+
+/// Include literals,
+/// braced `use` prefixes,
+/// `super::` paths and changed lines.
+pub mod source_move_path_includes;
+
+/// Braced `use` prefix rewrites for moved folders.
+pub mod source_move_path_braced_uses;
+
+/// `super::` sibling path rewrites for moved files.
+pub mod source_move_path_super_rewrites;
+
+/// Reading one file's text when it stands there.
+pub mod source_move_path_file_reading;
+
+/// Declared `#[path]` module pairs of placed files.
+pub mod source_move_path_path_attributes_declared;
+
+/// Rewrites of a moved file's `#[path]` values.
+pub mod source_move_path_path_attributes_of_file;
+
+/// Folder spellings a file writes and folder module chains.
+pub mod source_move_path_spellings;
+
+/// Folder disagreement refusals,
+/// renamed-use preservation and whole-path replacement.
+pub mod source_move_path_folder_twice;
+
+/// Test-file predicate and production text readers.
+pub mod source_move_path_production_text;
+
+/// Files a move rewrites,
+/// level moves and source texts.
+pub mod source_move_path_files_to_rewrite;
+
+/// One file's single path-rewriting pass.
+pub mod source_move_path_rewrite_text;
+
+/// Every file's rewritten text after a move with typed collaborator points.
+pub mod source_move_path_new_text_types;
+
+/// Every file's rewritten text after a move.
+pub mod source_move_path_new_text;
+
+/// Typed failures of the source move apply family.
+pub mod source_move_apply_error;
+
+/// Failed process exit code and output tail helpers.
+pub mod source_move_apply_process_error;
+
+/// Node path spelling helpers for the source move apply family.
+pub mod source_move_apply_paths;
+
+/// Narrow option and Git context records of the source move apply family.
+pub mod source_move_apply_options;
+
+/// Folder planning and presence checks for applying a move.
+pub mod source_move_apply_folders;
+
+/// Reading one file's text or its missing answer.
+pub mod source_move_apply_texts;
+
+/// Git command boundary with an injected backend.
+pub mod source_move_apply_git_command;
+
+/// Shared Git boundary wrapper for commit helpers.
+pub mod source_move_apply_commit_paths_git_boundary;
+
+/// Bounded check command boundary.
+pub mod source_move_apply_check;
+
+/// Narrow apply plan records and integration traits.
+pub mod source_move_apply_plan_types;
+
+/// Refusing a move from an uncommitted tree.
+pub mod source_move_apply_refuse_dirty_tree;
+
+/// Repository paths, emptied folders and staging.
+pub mod source_move_apply_commit_paths;
+
+/// Uncommitted-path refusal, unstaging and committing.
+pub mod source_move_apply_commit;
+
+/// Undo log recording and restoring move writes.
+pub mod source_move_apply_undo_log;
+
+/// Every path an apply plan writes in touch order.
+pub mod source_move_apply_written_paths;
+
+/// Rename and link re-aiming step of plan application.
+pub mod source_move_apply_plan_moves;
+
+/// Text, list, removal, folder and link steps of plan application.
+pub mod source_move_apply_plan_files;
+
+/// Applying a plan to a disposable crate root.
+pub mod source_move_apply_plan;
+
+/// Bounded formatter run over written Rust files.
+pub mod source_move_apply_format;
+
+/// What:
+///  Node POSIX path `relative` matching the layout readers' error sentences.
+/// Why:
+///  Module and lifted file places are named relative to a crate or repository root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { relative } from 'node:path';
+/// ```
+pub mod source_layout_node_paths;
+
+/// The source layout refusal classes and the failures a layout read propagates.
+pub mod source_layout_error;
+
+/// Reading `[lib]` and `[[bin]]` paths and the edition from a manifest.
+pub mod source_layout_manifest_paths;
+
+/// The no-link source tree walk in UTF-16 code-unit order.
+pub mod source_layout_source_tree;
+
+/// The planning data's crate names and the program crate's own name.
+pub mod source_layout_crate_names;
+
+/// The one source folder every manifest target path shares.
+pub mod source_layout_source_folder;
+
+/// The lifted and folded crate lists of the libraries file.
+pub mod source_layout_lifted_crates;
+
+/// The program crate's name, source root and edition read from the layout files.
+pub mod source_layout;
+
+/// Finding one Rust module's file by the module's own name.
+pub mod source_layout_rust_module;
+
+/// The configuration block parser for JSONC linter configuration text.
+pub mod source_layout_jsonc_configuration;
+
+/// One lifted package's layout block and its two rules' faults.
+pub mod source_layout_layout_block;
+
+/// The repository linter configuration's layout block reading.
+pub mod source_layout_layout_blocks;
+
+/// The typed failure of the repair layout readers.
+pub mod source_layout_repair_error;
+
+/// The lifted libraries' own sources under their package folders.
+pub mod source_layout_lifted_library_sources;
+
+/// The shared placement facts the repair layout readers need.
+pub mod source_layout_repair_placement;
+
+/// The repair library's test files and their module names.
+pub mod source_layout_repair_library_tests;
+
+/// Placing crate files named by their own file names.
+pub mod source_layout_repair_placings;
+
+/// Release records and pinned tool versions the rented machine scripts install.
+pub mod remote_prepare_release_types;
+
+/// Constants of the releases a rented machine downloads and installs.
+pub mod remote_prepare_downloaded_release_constants;
+
+/// Install lines for manual pages,
+/// git-lfs,
+/// pnpm,
+/// Pants,
+/// the launcher and OpenSSH.
+pub mod remote_prepare_downloaded_release_lines;
+
+/// Machine paths,
+/// releases and packages the rented preparation and gate scripts name.
+pub mod remote_prepare_machine_constants;
+
+/// Shell lines that download,
+/// verify and prepare a running kernel's source tree.
+pub mod remote_prepare_kernel_source_lines;
+
+/// The everyday preparation script a rented machine runs before compiling this crate.
+pub mod remote_prepare_prepare_script;
+
+/// The locked tool releases read from chromapm.lock.json.
+pub mod remote_prepare_machine_pins;
+
+/// The extra gate preparation script a rented machine runs for a whole gate.
+pub mod remote_prepare_gate_prepare_script;
+
+/// A bounded shell-free host command and its gate-style refusal sentences.
+pub mod remote_prepare_gate_command;
+
+/// Account,
+/// check and path words the rented gate scripts repeat.
+pub mod remote_prepare_gate_script_words;
+
+/// The tree-laying lines of the gate scripts,
+/// archive or fetched commit.
+pub mod remote_prepare_gate_tree_lines;
+
+/// Sampler,
+/// timeline mark and detached check-start lines of the gate scripts.
+pub mod remote_prepare_gate_check_lines;
+
+/// The whole-gate and checks-only scripts a rented machine runs.
+pub mod remote_prepare_gate_scripts;
+
+/// Snapshot entries and worktree-relative names for the worktree archive.
+pub mod remote_prepare_snapshot_entries;
+
+/// Host command seam and typed refusals for pushing snapshots.
+pub mod remote_prepare_snapshot_host;
+
+/// The worktree archive a rented machine receives when its remote cannot be fetched.
+pub mod remote_prepare_worktree_snapshot;
+
+/// The tracked-worktree archive a rented gate receives when its remote cannot be fetched.
+pub mod remote_prepare_gate_snapshot;
+
+/// The four PID-namespace controls,
+/// marks and control program words.
+pub mod remote_prepare_pid_control_words;
+
+/// Reading one nextest call's answer for a PID-namespace control and running all four.
+pub mod remote_prepare_pid_controls;
+
+/// The NativeVerificationError refusal type of the image helpers.
+pub mod remote_prepare_verification_error;
+
+/// Running one verification command and turning failures into a typed refusal.
+pub mod remote_prepare_verification_command;
+
+/// One rented gate step's report line and timing.
+pub mod remote_prepare_gate_step;
+
+/// Container limits and podman argument arrays for the rented gate's containers.
+pub mod remote_prepare_gate_images_bounds;
+
+/// Pulling the CachyOS base image and reading the local copy the host holds.
+pub mod remote_prepare_gate_images_pull;
+
+/// Ensuring the derived gate base image exists for the pulled CachyOS base.
+pub mod remote_prepare_gate_images_base;
+
+/// Building the derived gate base image and reporting its stage.
+pub mod remote_prepare_gate_images_derived;
+
+/// Writing the Cargo dependency stand-in tree for the test image build context.
+pub mod remote_prepare_gate_images_stubs;
+
+/// Vendoring locked Cargo dependencies into the test image build context.
+pub mod remote_prepare_gate_images_vendor;
+
+/// Filling the test image's build context and writing its Containerfile.
+pub mod remote_prepare_gate_images_context;
+
+/// Building the rented gate's test image and its public image helpers.
+pub mod remote_prepare_gate_images;
+
+/// The fuzz sidecar compile lines the check action runs.
+pub mod remote_prepare_sidecar_check;
+
+/// The rented gate refusal type with its stable class name.
+pub mod remote_verdict_error;
+
+/// Constant names from the gate script module this group reads.
+pub mod remote_verdict_script_constants;
+
+/// The terminal and clock seam of a rented gate call.
+pub mod remote_verdict_console;
+
+/// Step reports and stage lines of a rented gate run.
+pub mod remote_verdict_step;
+
+/// Gate evidence paths and file-size lines.
+pub mod remote_verdict_evidence;
+
+/// Check answer lines and whole-gate verdict.
+pub mod remote_verdict_verdict;
+
+/// Typed machine and preparation operations for the gate run module.
+pub mod remote_verdict_machine_operations;
+
+/// Typed podman, image and toolchain operations for the gate program.
+pub mod remote_verdict_program_operations;
+
+/// Gate preparation, script run and machine file reads.
+pub mod remote_verdict_run;
+
+/// Container bounds and argument helpers of the gate program.
+pub mod remote_verdict_program_bounds;
+
+/// The gate program lifecycle on a rented machine.
+pub mod remote_verdict_program;
+
+/// Reading a gate call's files, printing its report and verdict.
+pub mod remote_verdict_gate_report;
+
+/// One whole rented gate call and its verdict.
+pub mod remote_verdict_gate;
+
+/// Process and random-token helpers of the production integrations.
+pub mod remote_verdict_production_process;
+
+/// Production machine operations of the rented gate command.
+pub mod remote_verdict_production_machine;
+
+/// Production gate program operations.
+pub mod remote_verdict_production_program;
+
+/// The live steps one guest driver holds and the watch a signal ends.
+pub mod guest_execution_live_steps;
+
+/// The production signal backend and process-wide live-step holds.
+pub mod guest_execution_live_steps_process;
+
+/// Bounded waits for a grouped child through the shared supervisor.
+pub mod guest_execution_program_runner_wait;
+
+/// The create, prepare, work and destroy lifecycle of a whole guest run.
+pub mod guest_execution_whole_run;
+
+/// The injectable program runner and its shared-supervisor implementation.
+pub mod guest_execution_program_runner;
+
+/// The step and host command helpers over the injectable runner.
+pub mod guest_execution_step_commands;
+
+/// Host commands, recipe steps and the checkout snapshot push.
+pub mod guest_execution_host_command;
+
+/// The hooks connecting guest CLI options, backend words, script arguments,
+/// shared folders and detached completion.
+pub mod guest_execution_guest_cli_hooks;
+
+/// Detached script completion through the run's real `mvm` readers.
+pub mod guest_execution_guest_cli_completion;
+
+/// Ordered string maps and sets matching JavaScript insertion order.
+pub mod source_move_allow_collections;
+
+/// Typed allow-list change set and narrow input records.
+pub mod source_move_allow_model;
+
+/// Allow-list refusal type and word reader.
+pub mod source_move_allow_refusal;
+
+/// Path spelling and ordering helpers for the allow-list port.
+pub mod source_move_allow_paths;
+
+/// Production-text, folder-name and entry-walking readers.
+pub mod source_move_allow_source_text;
+
+/// Crate-path scanners for uses and moved item names.
+pub mod source_move_allow_scan;
+
+/// Shared path, text and scanner helpers for the allow-list port.
+pub mod source_move_allow_text;
+
+/// Allow-list line proofs and the refusal sentence.
+pub mod source_move_allow_proof;
+
+/// The folders a allow-list line names.
+pub mod source_move_allow_folders;
+
+/// Use proofs and split use lines.
+pub mod source_move_allow_use_proof;
+
+/// Summary-missing line expansion.
+pub mod source_move_allow_summary_missing;
+
+/// Per-line allow-list context.
+pub mod source_move_allow_context;
+
+/// Allow-list branch for a nested folder.
+pub mod source_move_allow_folder_named;
+
+/// Group, summary and group-file allow-list branches.
+pub mod source_move_allow_group_lines;
+
+/// Link and glob allow-list branches.
+pub mod source_move_allow_link_lines;
+
+/// Missing-link allow-list branches.
+pub mod source_move_allow_missing_lines;
+
+/// Two-ended allow-list line branch.
+pub mod source_move_allow_two_ended;
+
+/// Allow-list line dispatch.
+pub mod source_move_allow_lines;
+
+/// Post-move folder graph, loop walk and line counts.
+pub mod source_move_allow_graph;
+
+/// Allow-list reconciliation and stale-line refusal.
+pub mod source_move_allow_reconcile;
+
+/// Allow-list planning and report generation.
+pub mod source_move_allow_plan;
+
+/// Typed visibility, link and refusal inputs and answers.
+pub mod source_move_visibility_types;
+
+/// Regex-free visibility, declaration and word-boundary scanners.
+pub mod source_move_visibility_rust_scanner;
+
+/// POSIX path arithmetic and link-target resolution.
+pub mod source_move_visibility_source_paths;
+
+/// Narrow Rust item declarations read from one text.
+pub mod source_move_visibility_narrow_items;
+
+/// Restricted Rust fields and their owning types.
+pub mod source_move_visibility_restricted_fields;
+
+/// A moved file text with proved narrow items widened.
+pub mod source_move_visibility_widened_text;
+
+/// Every widening read from a crate tree and its summary.
+pub mod source_move_visibility_widenings_of_move;
+
+/// Source-root folders and folder entry names without following links.
+pub mod source_move_visibility_source_tree;
+
+/// Folders used by rewritten source text.
+pub mod source_move_visibility_links_of_a_move;
+
+/// Links of a standing folder whose files partly leave.
+pub mod source_move_visibility_links_of_files_leaving;
+
+/// Links a move renames, makes and removes.
+pub mod source_move_visibility_link_moves;
+
+/// Collisions and retired-index refusals before a first write.
+pub mod source_move_visibility_taken_targets;
+
+/// Already-aimed links, taken link names and symlink tests.
+pub mod source_move_visibility_link_targets;
+
+/// Narrow report view traits read by the source-move sweep and runner printers.
+pub mod source_move_sweep_report_views;
+
+/// The typed boundary failure and refusal classification of the source-move sweep.
+pub mod source_move_sweep_failure;
+
+/// Entry existence and folder name filesystem probes for the source-move sweep.
+pub mod source_move_sweep_paths;
+
+/// The sweep command's parsed words and defaults.
+pub mod source_move_sweep_options;
+
+/// The folders standing under a source root and the folders a sweep reads.
+pub mod source_move_sweep_folders_standing;
+
+/// The visited and unnamed folder lists of one sweep.
+pub mod source_move_sweep_folders_visits;
+
+/// The `uses/` graph and bottom-first folder order of one sweep.
+pub mod source_move_sweep_order;
+
+/// The target folders of the data and already-at-target check.
+pub mod source_move_sweep_folders_placed;
+
+/// Typed boundary values and callbacks connecting concrete movers.
+pub mod source_move_sweep_boundary;
+
+/// Everything a sweep reads before its first folder moves.
+pub mod source_move_sweep_reading;
+
+/// The walk over one sweep's folders, one move at a time.
+pub mod source_move_sweep_walk;
+
+/// What one every-folder run prints and its failure decision.
+pub mod source_move_sweep_printing;
+
+/// What one file-keyed run prints.
+pub mod source_move_sweep_file_report;
+
+/// What one single-folder run prints.
+pub mod source_move_sweep_folder_report;
+
+/// The file-keyed runner's parsed words and `clap` parser.
+pub mod source_move_sweep_file_words;
+
+/// The file-keyed runner with typed move and guard callbacks.
+pub mod source_move_sweep_file_runner;
+
+/// The single-folder runner's parsed words and `clap` parser.
+pub mod source_move_sweep_folder_runner;
+
+/// The every-folder command with typed move and guard callbacks.
+pub mod source_move_sweep_command;
+
+/// Shared defaults and unconnected-operation helpers for the source-move binaries.
+pub mod source_move_sweep_binary;
+
+/// Error types shared by the rented machine controls.
+pub mod remote_machine_error;
+
+/// Host and machine path layout used by rented machine action scripts.
+pub mod remote_machine_layout;
+
+/// Action words,
+/// fail modes and shell word lines.
+pub mod remote_machine_action_words;
+
+/// Guest action script,
+/// tree manifests and memory sampler lines.
+pub mod remote_machine_script;
+
+/// Log page lines,
+/// memory sample lines and peak memory.
+pub mod remote_machine_log_pages;
+
+/// Per-call log names inside a machine's shared folder.
+pub mod remote_machine_log_names;
+
+/// Deletion request lines and the interrupt notice watch.
+pub mod remote_machine_interrupt_notice;
+
+/// Rented machine options and account wrapping.
+pub mod remote_machine_options;
+
+/// Machine prefix checks and printed round sentences.
+pub mod remote_machine_machines_of_a_round;
+
+/// Injected external program runner and its bounded CLI adapter.
+pub mod remote_machine_program_runner;
+
+/// Backend listing reads and listing refusal sentences.
+pub mod remote_machine_listing;
+
+/// One guest recipe step through the injected runner.
+pub mod remote_machine_recipe_step;
+
+/// One round's create over the injected runner.
+pub mod remote_machine_create;
+
+/// One round's destroy over the injected runner.
+pub mod remote_machine_destroy;
+
+/// Pinned tool releases read from the repository lockfile.
+pub mod remote_machine_pins;
+
+/// Log page reading and the bounded follow wait.
+pub mod remote_machine_log_follow;
+
+/// Detached script start through the injected runner.
+pub mod remote_machine_detached;
+
+/// Per-step orchestration of one rented machine call.
+pub mod remote_machine_steps;
+
+/// Peak memory reading from the machine samples.
+pub mod remote_machine_peak_memory;
+
+/// One complete rented machine call and its integration hooks.
+pub mod remote_machine_main;
+
+/// The verification refusal type shared by the ported gate checks modules.
+pub mod gate_checks_error;
+
+/// Bounded gate command runs,
+/// outcomes and refusal sentences.
+pub mod gate_checks_command;
+
+/// The gate's two checks started and judged together.
+pub mod gate_checks_pair;
+
+/// The shared gate command exit path and line printer.
+pub mod gate_checks_main;
+
+/// Scope caps validation for a gate's checks unit.
+pub mod gate_checks_caps;
+
+/// Starting a gate's checks unit beside a gate.
+pub mod gate_checks_start;
+
+/// Pass one test selection for a two-pass mutation campaign.
+pub mod gate_checks_pass_one;
+
+/// Injected layers,
+/// build context and path layout for the test base images.
+pub mod gate_checks_test_base_layers;
+
+/// Test base image pull,
+/// inspect,
+/// build and reuse decisions.
+pub mod gate_checks_test_base_image;
+
+/// The gate and end-to-end base image entry points and lock lookup.
+pub mod gate_checks_test_base;
+
+/// The gate base image download-step control runner.
+pub mod gate_checks_test_base_download_control;
+
+/// Clap command line types of the gate checks wrapper.
+pub mod gate_checks_wrapper_cli;
+
+/// The unbound wrapper layers that refuse every operation.
+pub mod gate_checks_wrapper_unbound;
+
+/// Parse and dispatch adapter for the ported gate checks operations.
+pub mod gate_checks_wrapper;
+
+/// Shared readers and scratch folders for the gate checks fixture tests.
+#[cfg(test)]
+pub(crate) mod gate_checks_fixture_support;
+
+/// Scripted test base command layers for the captured test base controls.
+#[cfg(test)]
+pub(crate) mod gate_checks_test_base_fixture_support;
+
+/// Disposable repository mirrors and assertions for the test base controls.
+#[cfg(test)]
+pub(crate) mod gate_checks_test_base_mirror_support;
+
+/// The typed refusal of a rented branch check with its class name and sentence.
+pub mod remote_branch_error;
+
+/// The supported known-failure pattern forms of a branch settings file.
+pub mod remote_branch_pattern;
+
+/// The printed lines of a rented branch check.
+pub mod remote_branch_lines;
+
+/// Machine text masking of one rented step's output.
+pub mod remote_branch_mask_text;
+
+/// Masking and judging one rented step's output.
+pub mod remote_branch_mask;
+
+/// The settings file one rented branch check reads.
+pub mod remote_branch_settings;
+
+/// Task words,
+/// log names and the account-full test of a branch step.
+pub mod remote_branch_task;
+
+/// The typed command seam for Git,
+/// rented tasks,
+/// prefix listings and landing.
+pub mod remote_branch_commands;
+
+/// The branch worktree lookup,
+/// creation,
+/// removal and file checks.
+pub mod remote_branch_worktree;
+
+/// Worktree cleanliness,
+/// main merge,
+/// head reading and branch publication.
+pub mod remote_branch_branching;
+
+/// Landing command selection,
+/// log writing and summary printing.
+pub mod remote_branch_landing;
+
+/// Machine prefix destroy and listing proof at the end of a branch check.
+pub mod remote_branch_cleanup;
+
+/// One rented branch step with account-full wait,
+/// log and printed line.
+pub mod remote_branch_step;
+
+/// The caller options,
+/// clock,
+/// sleep and default root of one branch check.
+pub mod remote_branch_options;
+
+/// The branch check orchestration equivalent to `native:rented:branch`.
+pub mod remote_branch;

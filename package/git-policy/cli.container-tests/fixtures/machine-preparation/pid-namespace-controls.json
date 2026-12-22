@@ -1,0 +1,566 @@
+{
+  "about": "Recorded TypeScript pid-namespace control words, outcomes and reasons.",
+  "captureCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "controls": [
+    {
+      "targetWords": [
+        "--lib"
+      ],
+      "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number"
+    },
+    {
+      "targetWords": [
+        "--lib"
+      ],
+      "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number"
+    },
+    {
+      "targetWords": [
+        "--lib"
+      ],
+      "control": "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone"
+    },
+    {
+      "targetWords": [
+        "--test",
+        "native_binary"
+      ],
+      "control": "service_commit::a_commit_from_a_pid_namespace_lands"
+    }
+  ],
+  "reasonCases": [
+    {
+      "name": "last-lines",
+      "input": "   Compiling a\nrunuser: cannot set groups\n",
+      "expected": "Compiling a | runuser: cannot set groups"
+    },
+    {
+      "name": "blank-lines",
+      "input": "\n\n",
+      "expected": "it printed nothing at all"
+    },
+    {
+      "name": "long-line",
+      "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n",
+      "expected": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+      "name": "panic-capture",
+      "input": "        FAIL [   1.321s] (1/1) monochromatic-git-policy-cli::native_binary service_commit::a_control\n  stdout ───\n\n    running 1 test\n    test service_commit::a_control ... FAILED\n\n  stderr ───\n    socket directory: Os { code: 13, kind: PermissionDenied, message: \"Permission denied\" }\n\n    thread 'service_commit::a_control' (32797) panicked at src/native/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_commit_tests.rs:225:10:\n    socket directory: Os { code: 13, kind: PermissionDenied, message: \"Permission denied\" }\n    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n  Cancelling due to test failure\n────────────\n     Summary [   1.324s] 1 test run: 0 passed, 1 failed, 1460 skipped\n        FAIL [   1.321s] (1/1) monochromatic-git-policy-cli::native_binary service_commit::a_control\nerror: test run failed",
+      "expected": "thread 'service_commit::a_control' (32797) panicked at src/native/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_service_commit_tests.rs:225:10: | socket directory: Os { code: 13, kind: PermissionDenied, message: \"Permission denied\" } | note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+    },
+    {
+      "name": "stderr-only",
+      "input": "  stderr ───\n    refusal line\n    note line\n  Summary [ 1.0s] 1 test run\n",
+      "expected": "refusal line | note line"
+    }
+  ],
+  "outcomeCases": [
+    {
+      "name": "single-pass",
+      "input": {
+        "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number",
+        "status": 0,
+        "output": "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number\n     Summary [ 0.4s] 1 test run: 1 passed\n"
+      },
+      "expected": {
+        "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number",
+        "passed": true,
+        "passLine": "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number",
+        "failedBecause": ""
+      }
+    },
+    {
+      "name": "two-passes",
+      "input": {
+        "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number",
+        "status": 0,
+        "output": "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number\n        PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number_beside_it\n"
+      },
+      "expected": {
+        "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number",
+        "passed": false,
+        "passLine": "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number",
+        "failedBecause": "nextest printed 2 pass lines, and exactly one proves that this control and no neighbour ran"
+      }
+    },
+    {
+      "name": "wrong-pass",
+      "input": {
+        "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number",
+        "status": 0,
+        "output": "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number_beside_it\n"
+      },
+      "expected": {
+        "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number",
+        "passed": false,
+        "passLine": "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number_beside_it",
+        "failedBecause": "the one test that ran is not this control"
+      }
+    },
+    {
+      "name": "no-pass",
+      "input": {
+        "control": "service_commit::a_commit_from_a_pid_namespace_lands",
+        "status": 0,
+        "output": "error: no tests to run\n"
+      },
+      "expected": {
+        "control": "service_commit::a_commit_from_a_pid_namespace_lands",
+        "passed": false,
+        "passLine": "",
+        "failedBecause": "nextest printed 0 pass lines, and exactly one proves that this control and no neighbour ran"
+      }
+    },
+    {
+      "name": "failure-beside-pass",
+      "input": {
+        "control": "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone",
+        "status": 0,
+        "output": "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone\n        FAIL [   0.500s] (2/2) monochromatic-git-policy-cli a_module::tests::a_failing_control\n"
+      },
+      "expected": {
+        "control": "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone",
+        "passed": false,
+        "passLine": "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone",
+        "failedBecause": "nextest named a failure:         FAIL [   0.500s] (2/2) monochromatic-git-policy-cli a_module::tests::a_failing_control"
+      }
+    },
+    {
+      "name": "exited-nonzero",
+      "input": {
+        "control": "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone",
+        "status": 100,
+        "output": "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone\n"
+      },
+      "expected": {
+        "control": "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone",
+        "passed": false,
+        "passLine": "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone",
+        "failedBecause": "the call exited 100: PASS [   0.091s] (1/1) monochromatic-git-policy-cli running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone"
+      }
+    },
+    {
+      "name": "timeout-line",
+      "input": {
+        "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number",
+        "status": 0,
+        "output": "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number\n        TIMEOUT [   1.000s] (2/2) pkg other\n"
+      },
+      "expected": {
+        "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number",
+        "passed": false,
+        "passLine": "        PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number",
+        "failedBecause": "nextest named a failure:         TIMEOUT [   1.000s] (2/2) pkg other"
+      }
+    }
+  ],
+  "controlsRanLineCases": [
+    {
+      "passed": 0,
+      "expected": "PID NAMESPACE CONTROLS RAN: 0 of 4"
+    },
+    {
+      "passed": 1,
+      "expected": "PID NAMESPACE CONTROLS RAN: 1 of 4"
+    },
+    {
+      "passed": 2,
+      "expected": "PID NAMESPACE CONTROLS RAN: 2 of 4"
+    },
+    {
+      "passed": 3,
+      "expected": "PID NAMESPACE CONTROLS RAN: 3 of 4"
+    },
+    {
+      "passed": 4,
+      "expected": "PID NAMESPACE CONTROLS RAN: 4 of 4"
+    }
+  ],
+  "controlsRanCountCases": [
+    {
+      "name": "three",
+      "input": "PID NAMESPACE CONTROLS RAN: 3 of 4\n",
+      "expected": {
+        "kind": "stated",
+        "count": 3
+      }
+    },
+    {
+      "name": "absent",
+      "input": "stage suite: 10 s, status 0\n",
+      "expected": {
+        "kind": "absent"
+      }
+    },
+    {
+      "name": "last-line-wins",
+      "input": "PID NAMESPACE CONTROLS RAN: 1 of 4\nPID NAMESPACE CONTROLS RAN: 4 of 4\n",
+      "expected": {
+        "kind": "stated",
+        "count": 4
+      }
+    },
+    {
+      "name": "decimal-zero",
+      "input": "PID NAMESPACE CONTROLS RAN: 4.0 of 4\n",
+      "expected": {
+        "kind": "stated",
+        "count": 4
+      }
+    },
+    {
+      "name": "hex",
+      "input": "PID NAMESPACE CONTROLS RAN: 0x4 of 4\n",
+      "expected": {
+        "kind": "stated",
+        "count": 4
+      }
+    },
+    {
+      "name": "unsafe",
+      "input": "PID NAMESPACE CONTROLS RAN: 9007199254740992 of 4\n",
+      "expected": {
+        "kind": "absent"
+      }
+    }
+  ],
+  "summaryCases": [
+    {
+      "name": "green",
+      "input": "PID NAMESPACE CONTROL PASSED: PASS [ 0.051s] (1/1) pkg a\nPID NAMESPACE CONTROLS RAN: 4 of 4\n",
+      "expected": {
+        "controlsRan": true,
+        "lines": [
+          "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started"
+        ]
+      }
+    },
+    {
+      "name": "three",
+      "input": "PID NAMESPACE CONTROL FAILED: a_module::tests::a_control (the call exited 1)\nPID NAMESPACE CONTROLS RAN: 3 of 4\n",
+      "expected": {
+        "controlsRan": false,
+        "lines": [
+          "pid-namespace controls: 3 of 4 passed outside the containers, so this gate is not green"
+        ]
+      }
+    },
+    {
+      "name": "none",
+      "input": "stage suite: 10 s, status 0\n",
+      "expected": {
+        "controlsRan": false,
+        "lines": [
+          "pid-namespace controls: not shown by this run, whose log holds no PID NAMESPACE CONTROLS RAN: line, so this gate is not green"
+        ]
+      }
+    }
+  ],
+  "stepEnvironmentWords": [
+    "HOME=/home/ubuntu",
+    "CARGO_HOME=/home/ubuntu/.cargo",
+    "RUSTUP_HOME=/home/ubuntu/.rustup",
+    "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+    "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+    "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+    "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target"
+  ],
+  "controlProgramWords": [
+    {
+      "name": "control-0-root",
+      "input": {
+        "controlIndex": 0,
+        "runAsRoot": true
+      },
+      "expected": {
+        "program": "runuser",
+        "args": [
+          "--user",
+          "ubuntu",
+          "--",
+          "env",
+          "--unset",
+          "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+          "HOME=/home/ubuntu",
+          "CARGO_HOME=/home/ubuntu/.cargo",
+          "RUSTUP_HOME=/home/ubuntu/.rustup",
+          "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number"
+        ]
+      }
+    },
+    {
+      "name": "control-0-account",
+      "input": {
+        "controlIndex": 0,
+        "runAsRoot": false
+      },
+      "expected": {
+        "program": "env",
+        "args": [
+          "--unset",
+          "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+          "HOME=/home/ubuntu",
+          "CARGO_HOME=/home/ubuntu/.cargo",
+          "RUSTUP_HOME=/home/ubuntu/.rustup",
+          "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number"
+        ]
+      }
+    },
+    {
+      "name": "control-1-root",
+      "input": {
+        "controlIndex": 1,
+        "runAsRoot": true
+      },
+      "expected": {
+        "program": "runuser",
+        "args": [
+          "--user",
+          "ubuntu",
+          "--",
+          "env",
+          "--unset",
+          "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+          "HOME=/home/ubuntu",
+          "CARGO_HOME=/home/ubuntu/.cargo",
+          "RUSTUP_HOME=/home/ubuntu/.rustup",
+          "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number"
+        ]
+      }
+    },
+    {
+      "name": "control-1-account",
+      "input": {
+        "controlIndex": 1,
+        "runAsRoot": false
+      },
+      "expected": {
+        "program": "env",
+        "args": [
+          "--unset",
+          "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+          "HOME=/home/ubuntu",
+          "CARGO_HOME=/home/ubuntu/.cargo",
+          "RUSTUP_HOME=/home/ubuntu/.rustup",
+          "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number"
+        ]
+      }
+    },
+    {
+      "name": "control-2-root",
+      "input": {
+        "controlIndex": 2,
+        "runAsRoot": true
+      },
+      "expected": {
+        "program": "runuser",
+        "args": [
+          "--user",
+          "ubuntu",
+          "--",
+          "env",
+          "--unset",
+          "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+          "HOME=/home/ubuntu",
+          "CARGO_HOME=/home/ubuntu/.cargo",
+          "RUSTUP_HOME=/home/ubuntu/.rustup",
+          "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone"
+        ]
+      }
+    },
+    {
+      "name": "control-2-account",
+      "input": {
+        "controlIndex": 2,
+        "runAsRoot": false
+      },
+      "expected": {
+        "program": "env",
+        "args": [
+          "--unset",
+          "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+          "HOME=/home/ubuntu",
+          "CARGO_HOME=/home/ubuntu/.cargo",
+          "RUSTUP_HOME=/home/ubuntu/.rustup",
+          "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--lib",
+          "--features",
+          "test-only-switches",
+          "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone"
+        ]
+      }
+    },
+    {
+      "name": "control-3-root",
+      "input": {
+        "controlIndex": 3,
+        "runAsRoot": true
+      },
+      "expected": {
+        "program": "runuser",
+        "args": [
+          "--user",
+          "ubuntu",
+          "--",
+          "env",
+          "--unset",
+          "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+          "HOME=/home/ubuntu",
+          "CARGO_HOME=/home/ubuntu/.cargo",
+          "RUSTUP_HOME=/home/ubuntu/.rustup",
+          "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--test",
+          "native_binary",
+          "--features",
+          "test-only-switches",
+          "service_commit::a_commit_from_a_pid_namespace_lands"
+        ]
+      }
+    },
+    {
+      "name": "control-3-account",
+      "input": {
+        "controlIndex": 3,
+        "runAsRoot": false
+      },
+      "expected": {
+        "program": "env",
+        "args": [
+          "--unset",
+          "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+          "HOME=/home/ubuntu",
+          "CARGO_HOME=/home/ubuntu/.cargo",
+          "RUSTUP_HOME=/home/ubuntu/.rustup",
+          "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+          "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+          "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+          "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+          "cargo",
+          "nextest",
+          "run",
+          "--locked",
+          "--offline",
+          "--test",
+          "native_binary",
+          "--features",
+          "test-only-switches",
+          "service_commit::a_commit_from_a_pid_namespace_lands"
+        ]
+      }
+    }
+  ],
+  "constants": {
+    "PID_NAMESPACE_CONTROLS": [
+      {
+        "targetWords": [
+          "--lib"
+        ],
+        "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number"
+      },
+      {
+        "targetWords": [
+          "--lib"
+        ],
+        "control": "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number"
+      },
+      {
+        "targetWords": [
+          "--lib"
+        ],
+        "control": "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone"
+      },
+      {
+        "targetWords": [
+          "--test",
+          "native_binary"
+        ],
+        "control": "service_commit::a_commit_from_a_pid_namespace_lands"
+      }
+    ],
+    "CONTROL_PASSED_MARK": "PID NAMESPACE CONTROL PASSED:",
+    "CONTROL_FAILED_MARK": "PID NAMESPACE CONTROL FAILED:",
+    "CONTROLS_RAN_MARK": "PID NAMESPACE CONTROLS RAN:",
+    "NEXTEST_PASS_MARK": "PASS [",
+    "RAN_ELSEWHERE_VARIABLE": "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+    "ROOT_CONTROL_PROGRAM": "runuser",
+    "ACCOUNT_CONTROL_PROGRAM": "env",
+    "CONTROL_DEADLINE_MILLISECONDS": 1800000
+  }
+}

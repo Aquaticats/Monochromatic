@@ -1,0 +1,15 @@
+{
+  "name": "standing-absent",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.standingAt",
+    "path": "src/no"
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "kind": "absent"
+    }
+  }
+}

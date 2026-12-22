@@ -1,0 +1,21 @@
+{
+  "name": "block-naming-two-packages",
+  "topic": "layout",
+  "request": {
+    "operation": "layout.layoutBlocksReadingOf",
+    "covered": []
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [],
+      "faults": [
+        {
+          "block": "layout-disposable-test-folders",
+          "message": "The block \"layout-disposable-test-folders\" names 2 package folders under package/<job>/core-rust (disposable-test-folders, dependent-version-bump-check), and a layout block of a lifted package names exactly one."
+        }
+      ]
+    }
+  }
+}

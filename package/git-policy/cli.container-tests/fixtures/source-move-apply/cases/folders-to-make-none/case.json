@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": []
+  },
+  "input": {
+    "path": "src/a/file.rs",
+    "tree": {
+      "dirs": [
+        "src/a"
+      ]
+    }
+  },
+  "name": "folders-to-make-none",
+  "operation": "foldersToMake"
+}

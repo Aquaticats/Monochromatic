@@ -6,7 +6,6 @@ use crate::container_image_base_image_constants::{
     BROWSERSLIST_DATA_LOCK_ARGUMENT,
     END_TO_END_REPOSITORY,
     GATE_REPOSITORY,
-    LOCK_FILE_NAME,
     PODMAN_BUILD_TEMP_DIRECTORY,
     RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME,
     browserslist_data_download_path,
@@ -153,14 +152,16 @@ fn host_constants_and_paths_match_the_fixture() {
 fn locked_rust_toolchain_reads_and_rejects_the_fixture_cases() {
     let fixture: Value = read_fixture_json("base/lock-toolchain.json");
     let cases: &Vec<Value> = fixture["cases"].as_array().expect("cases are a list");
-    let repository_lock_path: PathBuf = repository_root().join(LOCK_FILE_NAME);
-    let repository_lock_text: String =
-        std::fs::read_to_string(&repository_lock_path).expect("repository lock is readable");
+    let repository_lock_text = read_fixture_text("inputs/chromapm.lock.json.fixture");
     for test_case in cases {
         let name: &str = test_case["name"].as_str().expect("case name is a string");
         let text: String = match test_case["input"].get("text") {
             Some(field) => field.as_str().expect("lock text is a string").to_string(),
-            None => repository_lock_text.clone(),
+            None => {
+                let digest = crate::container_image_sha256::sha256_hex(repository_lock_text.as_bytes());
+                assert_eq!(test_case["input"]["sha256"], digest, "captured lock for {name}");
+                repository_lock_text.clone()
+            }
         };
         let outcome: &Value = &test_case["outcome"];
         let actual: Result<String, LockedRustToolchainError> =
@@ -211,9 +212,7 @@ fn locked_rust_toolchain_reads_and_rejects_the_fixture_cases() {
 fn test_base_tag_matches_the_fixture_vectors() {
     let fixture: Value = read_fixture_json("base/tag-vectors.json");
     let cases: &Vec<Value> = fixture["cases"].as_array().expect("cases are a list");
-    let repository_lock_path: PathBuf = repository_root().join(LOCK_FILE_NAME);
-    let repository_lock_text: String =
-        std::fs::read_to_string(&repository_lock_path).expect("repository lock is readable");
+    let repository_lock_text = read_fixture_text("inputs/chromapm.lock.json.fixture");
     let toolchain: String = locked_rust_toolchain_from_text(&repository_lock_text)
         .expect("the repository lock names a Rust toolchain");
     for test_case in cases {

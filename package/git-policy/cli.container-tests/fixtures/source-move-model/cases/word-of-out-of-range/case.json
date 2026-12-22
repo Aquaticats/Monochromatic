@@ -1,0 +1,18 @@
+{
+  "expected": {
+    "error": {
+      "message": "the line 'uses a' holds no word 2",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "name": "word-of-out-of-range",
+  "request": {
+    "operation": "word-of",
+    "position": 2,
+    "words": [
+      "uses",
+      "a"
+    ]
+  }
+}

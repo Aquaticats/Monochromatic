@@ -1,0 +1,101 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "crate": "cli",
+        "module": "index_lock",
+        "modulePath": "lock",
+        "rule": "the file stays in its folder",
+        "source": "native/lock/index_lock.rs",
+        "target": "native/lock/index_lock.rs",
+        "targetFolder": "lock",
+        "targetModule": "index_lock"
+      },
+      {
+        "crate": "cli",
+        "module": "source",
+        "modulePath": ".",
+        "rule": "the file stays in its folder",
+        "source": "source.rs",
+        "target": "source.rs",
+        "targetFolder": ".",
+        "targetModule": "source"
+      },
+      {
+        "crate": "cli",
+        "module": "c",
+        "modulePath": "native::a::b",
+        "rule": "the file stays in its folder",
+        "source": "native/a/b/c.rs",
+        "target": "native/a/b/c.rs",
+        "targetFolder": "b",
+        "targetModule": "c"
+      },
+      {
+        "crate": "cli",
+        "module": "x",
+        "modulePath": "other::lock",
+        "rule": "the file stays in its folder",
+        "source": "other/lock/x.rs",
+        "target": "other/lock/x.rs",
+        "targetFolder": "lock",
+        "targetModule": "x"
+      }
+    ]
+  },
+  "name": "staying-placement",
+  "request": {
+    "cases": [
+      {
+        "file": {
+          "declaredBy": [],
+          "module": "index_lock",
+          "path": "native/lock/index_lock.rs",
+          "sidecar": false,
+          "testTarget": false,
+          "text": ""
+        },
+        "programCrate": "cli",
+        "sourceRoot": "native"
+      },
+      {
+        "file": {
+          "declaredBy": [],
+          "module": "source",
+          "path": "source.rs",
+          "sidecar": false,
+          "testTarget": false,
+          "text": ""
+        },
+        "programCrate": "cli",
+        "sourceRoot": "native"
+      },
+      {
+        "file": {
+          "declaredBy": [],
+          "module": "c",
+          "path": "native/a/b/c.rs",
+          "sidecar": false,
+          "testTarget": false,
+          "text": ""
+        },
+        "programCrate": "cli",
+        "sourceRoot": ""
+      },
+      {
+        "file": {
+          "declaredBy": [],
+          "module": "x",
+          "path": "other/lock/x.rs",
+          "sidecar": false,
+          "testTarget": false,
+          "text": ""
+        },
+        "programCrate": "cli",
+        "sourceRoot": "native"
+      }
+    ],
+    "operation": "staying-placement"
+  }
+}

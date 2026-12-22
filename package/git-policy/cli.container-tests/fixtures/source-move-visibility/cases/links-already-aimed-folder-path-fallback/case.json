@@ -1,0 +1,23 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      "src/native/reader_folder/uses/source_folder"
+    ]
+  },
+  "name": "links-already-aimed-folder-path-fallback",
+  "request": {
+    "base": "links",
+    "folderPaths": {},
+    "levelTake": false,
+    "links": [
+      {
+        "from": "src/native/reader_folder/uses/source_folder",
+        "to": "src/native/reader_folder/uses/target_one"
+      }
+    ],
+    "operation": "linksAlreadyAimed",
+    "sourceFolder": "native/source_folder",
+    "sourceRoot": "native"
+  }
+}

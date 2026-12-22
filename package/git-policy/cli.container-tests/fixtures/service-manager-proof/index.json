@@ -1,0 +1,41 @@
+{
+  "captureCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sourceFiles": [
+    "package/git-policy/cli/bin/service-manager-desktop.ts",
+    "package/git-policy/cli/bin/service-manager-earlier-unit-text.data.ts",
+    "package/git-policy/cli/bin/service-manager-install-proof-answers.ts",
+    "package/git-policy/cli/bin/service-manager-install-proof-options.ts",
+    "package/git-policy/cli/bin/service-manager-install-proof-the-proof-parts.ts",
+    "package/git-policy/cli/bin/service-manager-install-proof.ts",
+    "package/git-policy/cli/bin/service-manager-machine-the-machine-commands.ts",
+    "package/git-policy/cli/bin/service-manager-machine.ts",
+    "package/git-policy/cli/bin/service-manager-proof.ts",
+    "package/git-policy/cli/bin/service-manager-scenario-planted-reload.ts",
+    "package/git-policy/cli/bin/service-manager-scenario-steps.ts",
+    "package/git-policy/cli/bin/service-manager-scenario.ts",
+    "package/git-policy/cli/bin/service-manager-worktrees.ts",
+    "package/git-policy/cli/bin/container-limits.ts",
+    "package/git-policy/cli/bin/native-container-scratch.ts",
+    "package/git-policy/cli/bin/native-verification-process.ts",
+    "package/git-policy/cli/bin/command-deadline.ts",
+    "package/git-policy/cli/bin/process-group-stop.ts"
+  ],
+  "fixtures": [
+    {
+      "path": "install-proof-runs.json",
+      "bytes": 172870
+    },
+    {
+      "path": "machine-commands.json",
+      "bytes": 1970
+    },
+    {
+      "path": "pure-cases.json",
+      "bytes": 16133
+    },
+    {
+      "path": "service-proof-runs.json",
+      "bytes": 290717
+    }
+  ]
+}

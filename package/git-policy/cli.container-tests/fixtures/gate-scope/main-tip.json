@@ -1,0 +1,372 @@
+{
+  "about": "The native:gate:main-tip command: moving the gate worktree, starting the gate and the checks beside it.",
+  "captureRevision": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-main-tip.ts",
+    "package/git-policy/cli/bin/native-gate-main-tip.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-start.ts",
+    "package/git-policy/cli/bin/native-gate-checks-start.ts",
+    "package/git-policy/cli/bin/native-gate-paths.ts",
+    "package/git-policy/cli/bin/native-gate-arguments.ts",
+    "package/git-policy/cli/bin/native-gate-caps.ts"
+  ],
+  "recordKind": "command exits, output, recorded systemd-run argument arrays, moved worktree commit and written check answers",
+  "normalizedFields": [
+    "scratch root is recorded as <root>, dynamic stamps as <stamp>, main commit as <main-sha> and prior gate commit as <gate-sha>",
+    "git commits are made by plain git in a disposable repository under the scratch root with isolated HOME and XDG_RUNTIME_DIR"
+  ],
+  "cases": [
+    {
+      "name": "accepted-main-tip-clean",
+      "operation": "main-tip-cli",
+      "input": {
+        "scenario": "clean",
+        "args": [
+          "--repository",
+          "<root>/repo",
+          "--worktree",
+          "gate-under-test",
+          "--log-directory",
+          "<root>/logs"
+        ]
+      },
+      "expected": {
+        "status": 0,
+        "signal": null,
+        "stdout": "gate worktree at <main-sha>\nRunning as unit: gpc-gate-under-test-on-<main-sha>-<stamp>.service\ngpc-gate-under-test-on-<main-sha>-<stamp>.service=<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>.log\nRunning as unit: gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks.service\ngpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks.service=<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks.log\nlaunch status 0\nchecks status 0\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--unit=gpc-gate-under-test-on-<main-sha>-<stamp>",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-under-test-on-<main-sha>-<stamp>",
+            "--property=CPUQuota=1000%",
+            "--property=MemoryMax=20G",
+            "--property=TasksMax=4000",
+            "--property=IOWeight=10",
+            "--property=StandardOutput=truncate:<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>.log",
+            "--property=StandardError=inherit",
+            "--",
+            "sh",
+            "-c",
+            "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+          ],
+          [
+            "--user",
+            "--unit=gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--property=CPUQuota=200%",
+            "--property=MemoryMax=1G",
+            "--property=TasksMax=256",
+            "--property=IOWeight=1",
+            "--property=StandardOutput=truncate:<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks.log",
+            "--property=StandardError=inherit",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/git-policy/cli:native.ts-checks",
+            "--",
+            "--worktree",
+            "<root>/repo/.claude/worktrees/gate-under-test",
+            "--results-directory",
+            "<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks"
+          ]
+        ],
+        "worktreeHead": "<main-sha>",
+        "logDirectoryExists": true,
+        "logDirectoryEntries": [
+          "gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks"
+        ],
+        "startedRecords": [
+          {
+            "entry": "gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks",
+            "startedRecordText": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-under-test-on-<main-sha>-<stamp>\",\n  \"unit\": \"gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks\",\n  \"commit\": \"<main-sha>\",\n  \"worktree\": \"<root>/repo/.claude/worktrees/gate-under-test\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-main-tip-worktree-from-environment",
+      "operation": "main-tip-cli",
+      "input": {
+        "scenario": "clean-env-worktree",
+        "args": [
+          "--repository",
+          "<root>/repo",
+          "--log-directory",
+          "<root>/logs"
+        ],
+        "env": {
+          "GIT_POLICY_GATE_WORKTREE": "gate-under-test"
+        }
+      },
+      "expected": {
+        "status": 0,
+        "signal": null,
+        "stdout": "gate worktree at <main-sha>\nRunning as unit: gpc-gate-under-test-on-<main-sha>-<stamp>.service\ngpc-gate-under-test-on-<main-sha>-<stamp>.service=<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>.log\nRunning as unit: gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks.service\ngpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks.service=<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks.log\nlaunch status 0\nchecks status 0\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--unit=gpc-gate-under-test-on-<main-sha>-<stamp>",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-under-test-on-<main-sha>-<stamp>",
+            "--property=CPUQuota=1000%",
+            "--property=MemoryMax=20G",
+            "--property=TasksMax=4000",
+            "--property=IOWeight=10",
+            "--property=StandardOutput=truncate:<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>.log",
+            "--property=StandardError=inherit",
+            "--",
+            "sh",
+            "-c",
+            "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+          ],
+          [
+            "--user",
+            "--unit=gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--property=CPUQuota=200%",
+            "--property=MemoryMax=1G",
+            "--property=TasksMax=256",
+            "--property=IOWeight=1",
+            "--property=StandardOutput=truncate:<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks.log",
+            "--property=StandardError=inherit",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/git-policy/cli:native.ts-checks",
+            "--",
+            "--worktree",
+            "<root>/repo/.claude/worktrees/gate-under-test",
+            "--results-directory",
+            "<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks"
+          ]
+        ],
+        "worktreeHead": "<main-sha>",
+        "logDirectoryExists": true,
+        "logDirectoryEntries": [
+          "gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks"
+        ],
+        "startedRecords": [
+          {
+            "entry": "gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks",
+            "startedRecordText": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-under-test-on-<main-sha>-<stamp>\",\n  \"unit\": \"gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks\",\n  \"commit\": \"<main-sha>\",\n  \"worktree\": \"<root>/repo/.claude/worktrees/gate-under-test\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejected-main-tip-dirty-worktree",
+      "operation": "main-tip-cli",
+      "input": {
+        "scenario": "dirty",
+        "args": [
+          "--repository",
+          "<root>/repo",
+          "--worktree",
+          "gate-under-test",
+          "--log-directory",
+          "<root>/logs"
+        ]
+      },
+      "expected": {
+        "status": 2,
+        "signal": null,
+        "stdout": "the gate worktree is not clean, so it was not moved:\n?? uncommitted.txt\n\n",
+        "stderr": "",
+        "starts": [],
+        "worktreeHead": "<gate-sha>",
+        "logDirectoryExists": false,
+        "logDirectoryEntries": [],
+        "startedRecords": []
+      }
+    },
+    {
+      "name": "rejected-main-tip-start-refused",
+      "operation": "main-tip-cli",
+      "input": {
+        "scenario": "clean",
+        "args": [
+          "--repository",
+          "<root>/repo",
+          "--worktree",
+          "gate-under-test",
+          "--log-directory",
+          "<root>/logs"
+        ],
+        "extraEnvironment": {
+          "GATE_STAND_IN_FAIL": "1"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "signal": null,
+        "stdout": "gate worktree at <main-sha>\nlaunch status 1\nchecks status 1\n",
+        "stderr": "systemd-run --user failed with status 1 and said: Failed to start transient service unit: the stand-in was asked to refuse this start\n",
+        "starts": [
+          [
+            "--user",
+            "--unit=gpc-gate-under-test-on-<main-sha>-<stamp>",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-under-test-on-<main-sha>-<stamp>",
+            "--property=CPUQuota=1000%",
+            "--property=MemoryMax=20G",
+            "--property=TasksMax=4000",
+            "--property=IOWeight=10",
+            "--property=StandardOutput=truncate:<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>.log",
+            "--property=StandardError=inherit",
+            "--",
+            "sh",
+            "-c",
+            "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+          ]
+        ],
+        "worktreeHead": "<main-sha>",
+        "logDirectoryExists": true,
+        "logDirectoryEntries": [],
+        "startedRecords": []
+      }
+    },
+    {
+      "name": "rejected-main-tip-checks-start-refused",
+      "operation": "main-tip-cli",
+      "input": {
+        "scenario": "clean",
+        "args": [
+          "--repository",
+          "<root>/repo",
+          "--worktree",
+          "gate-under-test",
+          "--log-directory",
+          "<root>/logs"
+        ],
+        "extraEnvironment": {
+          "GATE_STAND_IN_FAIL_CALL": "2"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "signal": null,
+        "stdout": "gate worktree at <main-sha>\nRunning as unit: gpc-gate-under-test-on-<main-sha>-<stamp>.service\ngpc-gate-under-test-on-<main-sha>-<stamp>.service=<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>.log\nlaunch status 0\nchecks status 1\n",
+        "stderr": "systemd-run --user failed with status 1 and said: Failed to start transient service unit: the stand-in was asked to refuse this start\n",
+        "starts": [
+          [
+            "--user",
+            "--unit=gpc-gate-under-test-on-<main-sha>-<stamp>",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-under-test-on-<main-sha>-<stamp>",
+            "--property=CPUQuota=1000%",
+            "--property=MemoryMax=20G",
+            "--property=TasksMax=4000",
+            "--property=IOWeight=10",
+            "--property=StandardOutput=truncate:<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>.log",
+            "--property=StandardError=inherit",
+            "--",
+            "sh",
+            "-c",
+            "pants --no-pantsd run //package/git-policy/cli:native.test.container -- --pids-limit 512; status=$?; printf \"\\ngate-exit-status=%s\\n\" \"$status\"; exit \"$status\""
+          ],
+          [
+            "--user",
+            "--unit=gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks",
+            "--collect",
+            "--expand-environment=no",
+            "--working-directory=<root>/repo/.claude/worktrees/gate-under-test",
+            "--property=CPUQuota=200%",
+            "--property=MemoryMax=1G",
+            "--property=TasksMax=256",
+            "--property=IOWeight=1",
+            "--property=StandardOutput=truncate:<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks.log",
+            "--property=StandardError=inherit",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "run",
+            "//package/git-policy/cli:native.ts-checks",
+            "--",
+            "--worktree",
+            "<root>/repo/.claude/worktrees/gate-under-test",
+            "--results-directory",
+            "<root>/logs/gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks"
+          ]
+        ],
+        "worktreeHead": "<main-sha>",
+        "logDirectoryExists": true,
+        "logDirectoryEntries": [
+          "gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks"
+        ],
+        "startedRecords": [
+          {
+            "entry": "gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks",
+            "startedRecordText": "{\n  \"schemaVersion\": 1,\n  \"gate\": \"gpc-gate-under-test-on-<main-sha>-<stamp>\",\n  \"unit\": \"gpc-gate-under-test-on-<main-sha>-<stamp>-ts-checks\",\n  \"commit\": \"<main-sha>\",\n  \"worktree\": \"<root>/repo/.claude/worktrees/gate-under-test\",\n  \"checks\": [\n    {\n      \"task\": \"//package/git-policy/cli:test.unit\",\n      \"label\": \"package-git-policy-cli-test-unit\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.types\",\n      \"label\": \"package-git-policy-cli-lint-types\"\n    },\n    {\n      \"task\": \"//package/git-policy/cli:lint.oxlint\",\n      \"label\": \"package-git-policy-cli-lint-oxlint\"\n    }\n  ]\n}\n"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejected-main-tip-positional",
+      "operation": "main-tip-cli",
+      "input": {
+        "scenario": "clean",
+        "args": [
+          "--repository",
+          "<root>/repo",
+          "--log-directory",
+          "<root>/logs",
+          "stray"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "signal": null,
+        "stdout": "",
+        "stderr": "native:gate:main-tip takes no positional arguments, and \"stray\" is one. usage: native:gate:main-tip [--repository <path>] [--worktree <name>] [--log-directory <path>] [--unit-cpu-quota <value>] [--unit-memory-max <value>] [--unit-tasks-max <count>] [--unit-io-weight <weight>] [--container-pids-limit <count>]\n",
+        "starts": [],
+        "worktreeHead": "<gate-sha>",
+        "logDirectoryExists": false,
+        "logDirectoryEntries": [],
+        "startedRecords": []
+      }
+    },
+    {
+      "name": "rejected-main-tip-git-cannot-name-main",
+      "operation": "main-tip-cli",
+      "input": {
+        "scenario": "no-repository",
+        "args": [
+          "--repository",
+          "<root>",
+          "--log-directory",
+          "<root>/logs"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "signal": null,
+        "stdout": "",
+        "stderr": "git -C failed with status 128 and said: fatal: not a git repository (or any parent up to mount point /) | Stopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n",
+        "starts": [],
+        "worktreeHead": null,
+        "logDirectoryExists": false,
+        "logDirectoryEntries": [],
+        "startedRecords": []
+      }
+    }
+  ]
+}

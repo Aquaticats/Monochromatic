@@ -1,0 +1,103 @@
+{
+  "inside-transport-retry": {
+    "commands": [
+      [
+        "exec",
+        "--user=0",
+        "--env=XDG_RUNTIME_DIR=/run/user/0",
+        "--env=HOME=/root",
+        "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+        "<container>",
+        "/bin/sh",
+        "-ec",
+        "true"
+      ],
+      [
+        "exec",
+        "--user=0",
+        "--env=XDG_RUNTIME_DIR=/run/user/0",
+        "--env=HOME=/root",
+        "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+        "<container>",
+        "/bin/sh",
+        "-ec",
+        "true"
+      ]
+    ],
+    "errors": [],
+    "lines": [],
+    "ok": true,
+    "results": [
+      {
+        "name": "inside-transport-retry",
+        "ok": true,
+        "value": ""
+      }
+    ]
+  },
+  "asked-or-nothing-failing": {
+    "commands": [
+      [
+        "exec",
+        "--user=0",
+        "--env=XDG_RUNTIME_DIR=/run/user/0",
+        "--env=HOME=/root",
+        "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+        "<container>",
+        "/bin/sh",
+        "-ec",
+        "refused-script"
+      ]
+    ],
+    "errors": [],
+    "lines": [],
+    "ok": true,
+    "results": [
+      {
+        "name": "asked-or-nothing-failing",
+        "ok": true,
+        "value": ""
+      }
+    ]
+  },
+  "stop-machine-success": {
+    "commands": [
+      [
+        "rm",
+        "--force",
+        "<container>"
+      ]
+    ],
+    "errors": [],
+    "lines": [],
+    "ok": true,
+    "results": [
+      {
+        "identityExists": false,
+        "name": "stop-machine",
+        "ok": true
+      }
+    ]
+  },
+  "stop-machine-failure": {
+    "commands": [
+      [
+        "rm",
+        "--force",
+        "<container>"
+      ]
+    ],
+    "errors": [
+      "the container <container> could not be removed: container removal refused"
+    ],
+    "lines": [],
+    "ok": true,
+    "results": [
+      {
+        "identityExists": false,
+        "name": "stop-machine",
+        "ok": true
+      }
+    ]
+  }
+}

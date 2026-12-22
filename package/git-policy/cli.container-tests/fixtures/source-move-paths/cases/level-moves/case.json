@@ -1,0 +1,44 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "from": "src/native/items_nameable_from_outside_release.txt",
+        "to": "src/items_nameable_from_outside_release.txt"
+      },
+      {
+        "from": "src/native/lock/first_tests.rs",
+        "to": "src/lock/first_tests.rs"
+      },
+      {
+        "from": "src/native/lock/mod.rs",
+        "to": "src/lock/mod.rs"
+      },
+      {
+        "from": "src/native/lock/table.json",
+        "to": "src/lock/table.json"
+      },
+      {
+        "from": "src/native/lock/word_merge_corpus/data.json",
+        "to": "src/lock/word_merge_corpus/data.json"
+      },
+      {
+        "from": "src/native/notes.txt",
+        "to": "src/notes.txt"
+      },
+      {
+        "from": "src/native/page.md",
+        "to": "src/page.md"
+      }
+    ]
+  },
+  "name": "level-moves",
+  "request": {
+    "base": "files-base",
+    "operation": "level-moves",
+    "sourceRoot": "native",
+    "taken": [
+      "src/native/lock/first.rs"
+    ]
+  }
+}

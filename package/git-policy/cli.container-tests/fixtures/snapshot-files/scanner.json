@@ -1,0 +1,124 @@
+{
+  "cases": [
+    {
+      "contextTree": [
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "cargo-config"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "cargo-config/config.toml",
+          "text": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = \"/work/vendor\"\n"
+        }
+      ],
+      "invocation": {
+        "args": [
+          "vendor",
+          "--manifest-path",
+          "<root>/context/package/git-policy/cli/Cargo.toml",
+          "--offline",
+          "--locked",
+          "--versioned-dirs",
+          "<root>/context/vendor"
+        ],
+        "cwd": "<root>/cwd"
+      },
+      "name": "vendor-default-names-rewrites-mapping",
+      "outcome": {
+        "ok": true
+      }
+    },
+    {
+      "contextTree": [
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "cargo-mapping"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "cargo-mapping/config.toml",
+          "text": "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = \"/work/vendor\"\n"
+        }
+      ],
+      "invocation": {
+        "args": [
+          "vendor",
+          "--manifest-path",
+          "<root>/context/package/other/Cargo.toml",
+          "--offline",
+          "--locked",
+          "--versioned-dirs",
+          "<root>/context/third-party"
+        ],
+        "cwd": "<root>/cwd"
+      },
+      "name": "vendor-custom-manifest-vendor-and-config-names",
+      "outcome": {
+        "ok": true
+      }
+    },
+    {
+      "contextTree": [],
+      "invocation": {
+        "args": [
+          "vendor",
+          "--manifest-path",
+          "<root>/context/package/git-policy/cli/Cargo.toml",
+          "--offline",
+          "--locked",
+          "--versioned-dirs",
+          "<root>/context/vendor"
+        ],
+        "cwd": "<root>/cwd"
+      },
+      "name": "vendor-missing-expected-mapping-refusal",
+      "outcome": {
+        "error": {
+          "message": "Cargo vendor did not provide the expected offline source mapping.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      }
+    },
+    {
+      "contextTree": [],
+      "invocation": {
+        "args": [
+          "vendor",
+          "--manifest-path",
+          "<root>/context/package/git-policy/cli/Cargo.toml",
+          "--offline",
+          "--locked",
+          "--versioned-dirs",
+          "<root>/context/vendor"
+        ],
+        "cwd": "<root>/cwd"
+      },
+      "name": "vendor-cargo-nonzero-refusal",
+      "outcome": {
+        "error": {
+          "message": "cargo vendor failed (status 1, signal none). error: failed to vendor\n",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      }
+    },
+    {
+      "contextTree": [],
+      "invocation": null,
+      "name": "vendor-cargo-start-refusal",
+      "outcome": {
+        "error": {
+          "message": "cargo vendor could not start or its output could not be read.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      }
+    }
+  ]
+}

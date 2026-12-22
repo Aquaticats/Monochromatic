@@ -1,0 +1,35 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        "safe_file_saving::saving_files_so_a_crash_leaves_no_half_file"
+      ],
+      [
+        "lock",
+        "native::lock"
+      ],
+      [
+        "lock"
+      ]
+    ]
+  },
+  "name": "crate-chains",
+  "request": {
+    "inputs": [
+      {
+        "path": "safe_file_saving/saving_files_so_a_crash_leaves_no_half_file",
+        "sourceRoot": ""
+      },
+      {
+        "path": "native/lock",
+        "sourceRoot": "native"
+      },
+      {
+        "path": "lock",
+        "sourceRoot": ""
+      }
+    ],
+    "operation": "crate-chains"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "operation": "readLiftedCrates",
+    "childRequest": {
+      "path": "no_such_lifts.json"
+    }
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "SourceLayoutError",
+      "message": "the libraries file '<root>/no_such_lifts.json' could not be read: <os-error>"
+    }
+  }
+}

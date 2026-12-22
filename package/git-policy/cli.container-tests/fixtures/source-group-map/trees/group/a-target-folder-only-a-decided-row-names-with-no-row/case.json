@@ -1,0 +1,25 @@
+{
+  "name": "a-target-folder-only-a-decided-row-names-with-no-row",
+  "topic": "group",
+  "request": {
+    "operation": "group.findingsAndCheckFromRoot"
+  },
+  "links": [],
+  "expected": {
+    "findings": [
+      "the target folder cli/the_decided_folder has no row",
+      "the target folder cli/the_decided_folder stands under no shelf"
+    ],
+    "check": {
+      "ok": false,
+      "error": {
+        "name": "TheGroupOfEachTargetFolderError",
+        "message": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it:\n  the target folder cli/the_decided_folder has no row\n  the target folder cli/the_decided_folder stands under no shelf",
+        "findings": [
+          "the target folder cli/the_decided_folder has no row",
+          "the target folder cli/the_decided_folder stands under no shelf"
+        ]
+      }
+    }
+  }
+}

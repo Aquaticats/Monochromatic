@@ -1,0 +1,374 @@
+{
+  "about": "The checkout and commit line a check prints, including refusal paths, from native-check-commit-line.ts.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "name": "found-root-directory",
+      "input": {
+        "directories": [
+          "worktree/.git",
+          "worktree/nested"
+        ],
+        "files": {},
+        "worktree": "worktree/nested",
+        "git": {
+          "mode": "output",
+          "stdout": "abc1234567\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "expected": {
+        "kind": "lines",
+        "lines": [
+          "<case>/worktree/nested at abc1234567"
+        ],
+        "invocation": {
+          "program": "git",
+          "args": [
+            "-C",
+            "<case>/worktree",
+            "rev-parse",
+            "--short=10",
+            "HEAD"
+          ],
+          "askpass": "",
+          "prompt": "0",
+          "deadlineMilliseconds": 600000
+        }
+      }
+    },
+    {
+      "name": "found-worktree-file-marker",
+      "input": {
+        "directories": [
+          "worktree/sub/deep"
+        ],
+        "files": {
+          "worktree/.git": "gitdir: elsewhere\n"
+        },
+        "worktree": "worktree/sub/deep",
+        "git": {
+          "mode": "output",
+          "stdout": "def9876543",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "expected": {
+        "kind": "lines",
+        "lines": [
+          "<case>/worktree/sub/deep at def9876543"
+        ],
+        "invocation": {
+          "program": "git",
+          "args": [
+            "-C",
+            "<case>/worktree",
+            "rev-parse",
+            "--short=10",
+            "HEAD"
+          ],
+          "askpass": "",
+          "prompt": "0",
+          "deadlineMilliseconds": 600000
+        }
+      }
+    },
+    {
+      "name": "nearest-marker-wins",
+      "input": {
+        "directories": [
+          "outer/.git",
+          "outer/inner/.git",
+          "outer/inner/work"
+        ],
+        "files": {},
+        "worktree": "outer/inner/work",
+        "git": {
+          "mode": "output",
+          "stdout": "1111111111\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "expected": {
+        "kind": "lines",
+        "lines": [
+          "<case>/outer/inner/work at 1111111111"
+        ],
+        "invocation": {
+          "program": "git",
+          "args": [
+            "-C",
+            "<case>/outer/inner",
+            "rev-parse",
+            "--short=10",
+            "HEAD"
+          ],
+          "askpass": "",
+          "prompt": "0",
+          "deadlineMilliseconds": 600000
+        }
+      }
+    },
+    {
+      "name": "no-marker",
+      "input": {
+        "directories": [
+          "worktree/sub"
+        ],
+        "files": {},
+        "worktree": "worktree/sub",
+        "git": {
+          "mode": "output",
+          "stdout": "ignored\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "expected": {
+        "kind": "lines",
+        "lines": [
+          "<case>/worktree/sub: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from"
+        ],
+        "invocation": null
+      }
+    },
+    {
+      "name": "nonzero-exit-quotes-last-lines",
+      "input": {
+        "directories": [
+          "worktree/.git"
+        ],
+        "files": {},
+        "worktree": "worktree",
+        "git": {
+          "mode": "fail",
+          "status": 128,
+          "stderr": "line one\n\nline two\nline three\n",
+          "stdout": "out one\nout two\n"
+        }
+      },
+      "expected": {
+        "kind": "lines",
+        "lines": [
+          "<case>/worktree: the commit could not be read: git rev-parse --short=10 HEAD at the checkout root <case>/worktree exited 128 and said: line one | line two | line three | out one | out two"
+        ],
+        "invocation": {
+          "program": "git",
+          "args": [
+            "-C",
+            "<case>/worktree",
+            "rev-parse",
+            "--short=10",
+            "HEAD"
+          ],
+          "askpass": "",
+          "prompt": "0",
+          "deadlineMilliseconds": 600000
+        }
+      }
+    },
+    {
+      "name": "empty-stdout",
+      "input": {
+        "directories": [
+          "worktree/.git"
+        ],
+        "files": {},
+        "worktree": "worktree",
+        "git": {
+          "mode": "output",
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "expected": {
+        "kind": "lines",
+        "lines": [
+          "<case>/worktree: the commit could not be read: git rev-parse --short=10 HEAD at the checkout root <case>/worktree exited 0 and printed no commit"
+        ],
+        "invocation": {
+          "program": "git",
+          "args": [
+            "-C",
+            "<case>/worktree",
+            "rev-parse",
+            "--short=10",
+            "HEAD"
+          ],
+          "askpass": "",
+          "prompt": "0",
+          "deadlineMilliseconds": 600000
+        }
+      }
+    },
+    {
+      "name": "whitespace-stdout",
+      "input": {
+        "directories": [
+          "worktree/.git"
+        ],
+        "files": {},
+        "worktree": "worktree",
+        "git": {
+          "mode": "output",
+          "stdout": " \n\t\r\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "expected": {
+        "kind": "lines",
+        "lines": [
+          "<case>/worktree: the commit could not be read: git rev-parse --short=10 HEAD at the checkout root <case>/worktree exited 0 and printed no commit"
+        ],
+        "invocation": {
+          "program": "git",
+          "args": [
+            "-C",
+            "<case>/worktree",
+            "rev-parse",
+            "--short=10",
+            "HEAD"
+          ],
+          "askpass": "",
+          "prompt": "0",
+          "deadlineMilliseconds": 600000
+        }
+      }
+    },
+    {
+      "name": "bom-wrapped-commit",
+      "input": {
+        "directories": [
+          "worktree/.git"
+        ],
+        "files": {},
+        "worktree": "worktree",
+        "git": {
+          "mode": "output",
+          "stdout": "﻿abc1234567﻿\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "expected": {
+        "kind": "lines",
+        "lines": [
+          "<case>/worktree at abc1234567"
+        ],
+        "invocation": {
+          "program": "git",
+          "args": [
+            "-C",
+            "<case>/worktree",
+            "rev-parse",
+            "--short=10",
+            "HEAD"
+          ],
+          "askpass": "",
+          "prompt": "0",
+          "deadlineMilliseconds": 600000
+        }
+      }
+    },
+    {
+      "name": "missing-git-program",
+      "input": {
+        "directories": [
+          "worktree/.git"
+        ],
+        "files": {},
+        "worktree": "worktree",
+        "git": {
+          "mode": "missing",
+          "stdout": "",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "expected": {
+        "kind": "lines",
+        "lines": [
+          "<case>/worktree: the commit could not be read: git rev-parse --short=10 HEAD at the checkout root <case>/worktree could not be run: <start-error>"
+        ],
+        "invocation": null
+      }
+    },
+    {
+      "name": "nonzero-exit-many-lines",
+      "input": {
+        "directories": [
+          "worktree/.git"
+        ],
+        "files": {},
+        "worktree": "worktree",
+        "git": {
+          "mode": "fail",
+          "status": 1,
+          "stderr": "a1\na2\na3\na4\na5\na6",
+          "stdout": "b1\nb2\nb3\nb4\nb5\nb6\nb7"
+        }
+      },
+      "expected": {
+        "kind": "lines",
+        "lines": [
+          "<case>/worktree: the commit could not be read: git rev-parse --short=10 HEAD at the checkout root <case>/worktree exited 1 and said: a4 | a5 | a6 | b1 | b2 | b3 | b4 | b5 | b6 | b7"
+        ],
+        "invocation": {
+          "program": "git",
+          "args": [
+            "-C",
+            "<case>/worktree",
+            "rev-parse",
+            "--short=10",
+            "HEAD"
+          ],
+          "askpass": "",
+          "prompt": "0",
+          "deadlineMilliseconds": 600000
+        }
+      }
+    },
+    {
+      "name": "marker-other-entry",
+      "input": {
+        "directories": [
+          "worktree"
+        ],
+        "files": {
+          "worktree/.git": "gitdir: elsewhere\n"
+        },
+        "worktree": "worktree",
+        "git": {
+          "mode": "output",
+          "stdout": "fed9876543\n",
+          "stderr": "",
+          "status": 0
+        }
+      },
+      "expected": {
+        "kind": "lines",
+        "lines": [
+          "<case>/worktree at fed9876543"
+        ],
+        "invocation": {
+          "program": "git",
+          "args": [
+            "-C",
+            "<case>/worktree",
+            "rev-parse",
+            "--short=10",
+            "HEAD"
+          ],
+          "askpass": "",
+          "prompt": "0",
+          "deadlineMilliseconds": 600000
+        }
+      }
+    }
+  ]
+}

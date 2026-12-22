@@ -1,0 +1,707 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "modules": [
+    "package/mutation-test/cli-cargo-mutants/src/gate-slot.ts"
+  ],
+  "workingDirectory": "/",
+  "cases": [
+    {
+      "id": "defaults",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "pants",
+        "--no-pantsd",
+        "run"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": true,
+        "value": {
+          "slotCount": 6,
+          "lockDirectory": "/h/temp/agent/gate-slots",
+          "pollIntervalMs": 15000,
+          "noticeIntervalMs": 10000,
+          "command": [
+            "pants",
+            "--no-pantsd",
+            "run"
+          ]
+        }
+      }
+    },
+    {
+      "id": "all options before command",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "2",
+        "--lock-dir",
+        "/l",
+        "--poll-interval-ms",
+        "9",
+        "--notice-interval-ms",
+        "5",
+        "c",
+        "a"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": true,
+        "value": {
+          "slotCount": 2,
+          "lockDirectory": "/l",
+          "pollIntervalMs": 9,
+          "noticeIntervalMs": 5,
+          "command": [
+            "c",
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "id": "flags after command stay with command",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "pants",
+        "--no-pantsd",
+        "run",
+        "--slot-count",
+        "2"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": true,
+        "value": {
+          "slotCount": 6,
+          "lockDirectory": "/h/temp/agent/gate-slots",
+          "pollIntervalMs": 15000,
+          "noticeIntervalMs": 10000,
+          "command": [
+            "pants",
+            "--no-pantsd",
+            "run",
+            "--slot-count",
+            "2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "double hyphen ends options",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "2",
+        "--",
+        "--weird",
+        "x"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": true,
+        "value": {
+          "slotCount": 2,
+          "lockDirectory": "/h/temp/agent/gate-slots",
+          "pollIntervalMs": 15000,
+          "noticeIntervalMs": 10000,
+          "command": [
+            "--weird",
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "environment fallback",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "c"
+      ],
+      "environment": {
+        "GATE_SLOT_COUNT": "4",
+        "GATE_SLOT_DIRECTORY": "/env"
+      },
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": true,
+        "value": {
+          "slotCount": 4,
+          "lockDirectory": "/env",
+          "pollIntervalMs": 15000,
+          "noticeIntervalMs": 10000,
+          "command": [
+            "c"
+          ]
+        }
+      }
+    },
+    {
+      "id": "flag beats environment",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "2",
+        "c"
+      ],
+      "environment": {
+        "GATE_SLOT_COUNT": "4"
+      },
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": true,
+        "value": {
+          "slotCount": 2,
+          "lockDirectory": "/h/temp/agent/gate-slots",
+          "pollIntervalMs": 15000,
+          "noticeIntervalMs": 10000,
+          "command": [
+            "c"
+          ]
+        }
+      }
+    },
+    {
+      "id": "relative flag lock dir resolves",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--lock-dir",
+        "rel",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": true,
+        "value": {
+          "slotCount": 6,
+          "lockDirectory": "/rel",
+          "pollIntervalMs": 15000,
+          "noticeIntervalMs": 10000,
+          "command": [
+            "c"
+          ]
+        }
+      }
+    },
+    {
+      "id": "relative environment lock dir resolves",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "c"
+      ],
+      "environment": {
+        "GATE_SLOT_DIRECTORY": "env-rel"
+      },
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": true,
+        "value": {
+          "slotCount": 6,
+          "lockDirectory": "/env-rel",
+          "pollIntervalMs": 15000,
+          "noticeIntervalMs": 10000,
+          "command": [
+            "c"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repeated option uses last value",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "2",
+        "--slot-count",
+        "3",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": true,
+        "value": {
+          "slotCount": 3,
+          "lockDirectory": "/h/temp/agent/gate-slots",
+          "pollIntervalMs": 15000,
+          "noticeIntervalMs": 10000,
+          "command": [
+            "c"
+          ]
+        }
+      }
+    },
+    {
+      "id": "option value may look like a flag",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--lock-dir",
+        "--weird",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": true,
+        "value": {
+          "slotCount": 6,
+          "lockDirectory": "/--weird",
+          "pollIntervalMs": 15000,
+          "noticeIntervalMs": 10000,
+          "command": [
+            "c"
+          ]
+        }
+      }
+    },
+    {
+      "id": "single hyphen starts command",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "-x",
+        "a"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": true,
+        "value": {
+          "slotCount": 6,
+          "lockDirectory": "/h/temp/agent/gate-slots",
+          "pollIntervalMs": 15000,
+          "noticeIntervalMs": 10000,
+          "command": [
+            "-x",
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "id": "no command",
+      "operation": "parseGateSlotArguments",
+      "argv": [],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "A command is required.\n\nUsage: gate-slot.ts [--slot-count <count>] [--lock-dir <dir>] [--poll-interval-ms <ms>] [--notice-interval-ms <ms>] [--] <command> [arguments...]\n\nTakes one of the host-wide slots at once when one is free, otherwise waits until a holder releases one (or dies),\nruns the command in it at the lowest nice priority with inherited stdio, and exits with the command status.\nWhile every slot is held it writes a notice naming the holders, and repeats it at the notice interval.\nThe poll interval only bounds how long the wait goes without looking again; a release wakes it at once.\nThe slot count defaults to $GATE_SLOT_COUNT, then 6; the lock directory to\n$GATE_SLOT_DIRECTORY, then <home>/temp/agent/gate-slots."
+      }
+    },
+    {
+      "id": "only options",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "2"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "A command is required.\n\nUsage: gate-slot.ts [--slot-count <count>] [--lock-dir <dir>] [--poll-interval-ms <ms>] [--notice-interval-ms <ms>] [--] <command> [arguments...]\n\nTakes one of the host-wide slots at once when one is free, otherwise waits until a holder releases one (or dies),\nruns the command in it at the lowest nice priority with inherited stdio, and exits with the command status.\nWhile every slot is held it writes a notice naming the holders, and repeats it at the notice interval.\nThe poll interval only bounds how long the wait goes without looking again; a release wakes it at once.\nThe slot count defaults to $GATE_SLOT_COUNT, then 6; the lock directory to\n$GATE_SLOT_DIRECTORY, then <home>/temp/agent/gate-slots."
+      }
+    },
+    {
+      "id": "double hyphen with no command",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "A command is required.\n\nUsage: gate-slot.ts [--slot-count <count>] [--lock-dir <dir>] [--poll-interval-ms <ms>] [--notice-interval-ms <ms>] [--] <command> [arguments...]\n\nTakes one of the host-wide slots at once when one is free, otherwise waits until a holder releases one (or dies),\nruns the command in it at the lowest nice priority with inherited stdio, and exits with the command status.\nWhile every slot is held it writes a notice naming the holders, and repeats it at the notice interval.\nThe poll interval only bounds how long the wait goes without looking again; a release wakes it at once.\nThe slot count defaults to $GATE_SLOT_COUNT, then 6; the lock directory to\n$GATE_SLOT_DIRECTORY, then <home>/temp/agent/gate-slots."
+      }
+    },
+    {
+      "id": "unknown option",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--bogus",
+        "x",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "Unknown option --bogus.\n\nUsage: gate-slot.ts [--slot-count <count>] [--lock-dir <dir>] [--poll-interval-ms <ms>] [--notice-interval-ms <ms>] [--] <command> [arguments...]\n\nTakes one of the host-wide slots at once when one is free, otherwise waits until a holder releases one (or dies),\nruns the command in it at the lowest nice priority with inherited stdio, and exits with the command status.\nWhile every slot is held it writes a notice naming the holders, and repeats it at the notice interval.\nThe poll interval only bounds how long the wait goes without looking again; a release wakes it at once.\nThe slot count defaults to $GATE_SLOT_COUNT, then 6; the lock directory to\n$GATE_SLOT_DIRECTORY, then <home>/temp/agent/gate-slots."
+      }
+    },
+    {
+      "id": "unknown option without value",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--bogus"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "Unknown option --bogus.\n\nUsage: gate-slot.ts [--slot-count <count>] [--lock-dir <dir>] [--poll-interval-ms <ms>] [--notice-interval-ms <ms>] [--] <command> [arguments...]\n\nTakes one of the host-wide slots at once when one is free, otherwise waits until a holder releases one (or dies),\nruns the command in it at the lowest nice priority with inherited stdio, and exits with the command status.\nWhile every slot is held it writes a notice naming the holders, and repeats it at the notice interval.\nThe poll interval only bounds how long the wait goes without looking again; a release wakes it at once.\nThe slot count defaults to $GATE_SLOT_COUNT, then 6; the lock directory to\n$GATE_SLOT_DIRECTORY, then <home>/temp/agent/gate-slots."
+      }
+    },
+    {
+      "id": "option without value",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--slot-count"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "--slot-count needs a value.\n\nUsage: gate-slot.ts [--slot-count <count>] [--lock-dir <dir>] [--poll-interval-ms <ms>] [--notice-interval-ms <ms>] [--] <command> [arguments...]\n\nTakes one of the host-wide slots at once when one is free, otherwise waits until a holder releases one (or dies),\nruns the command in it at the lowest nice priority with inherited stdio, and exits with the command status.\nWhile every slot is held it writes a notice naming the holders, and repeats it at the notice interval.\nThe poll interval only bounds how long the wait goes without looking again; a release wakes it at once.\nThe slot count defaults to $GATE_SLOT_COUNT, then 6; the lock directory to\n$GATE_SLOT_DIRECTORY, then <home>/temp/agent/gate-slots."
+      }
+    },
+    {
+      "id": "option consumes command word as value",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "A command is required.\n\nUsage: gate-slot.ts [--slot-count <count>] [--lock-dir <dir>] [--poll-interval-ms <ms>] [--notice-interval-ms <ms>] [--] <command> [arguments...]\n\nTakes one of the host-wide slots at once when one is free, otherwise waits until a holder releases one (or dies),\nruns the command in it at the lowest nice priority with inherited stdio, and exits with the command status.\nWhile every slot is held it writes a notice naming the holders, and repeats it at the notice interval.\nThe poll interval only bounds how long the wait goes without looking again; a release wakes it at once.\nThe slot count defaults to $GATE_SLOT_COUNT, then 6; the lock directory to\n$GATE_SLOT_DIRECTORY, then <home>/temp/agent/gate-slots."
+      }
+    },
+    {
+      "id": "zero slot count",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "0",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "--slot-count must be a positive whole number, got \"0\"."
+      }
+    },
+    {
+      "id": "negative slot count",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "-1",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "--slot-count must be a positive whole number, got \"-1\"."
+      }
+    },
+    {
+      "id": "leading zero slot count",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "02",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "--slot-count must be a positive whole number, got \"02\"."
+      }
+    },
+    {
+      "id": "too many digits slot count",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "12345678901",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "--slot-count must be a positive whole number, got \"12345678901\"."
+      }
+    },
+    {
+      "id": "invalid environment slot count",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "c"
+      ],
+      "environment": {
+        "GATE_SLOT_COUNT": "many"
+      },
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "--slot-count must be a positive whole number, got \"many\"."
+      }
+    },
+    {
+      "id": "non-numeric poll interval",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--poll-interval-ms",
+        "soon",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "--poll-interval-ms must be a positive whole number, got \"soon\"."
+      }
+    },
+    {
+      "id": "non-numeric notice interval",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--notice-interval-ms",
+        "soon",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "--notice-interval-ms must be a positive whole number, got \"soon\"."
+      }
+    },
+    {
+      "id": "zero poll interval",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--poll-interval-ms",
+        "0",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "--poll-interval-ms must be a positive whole number, got \"0\"."
+      }
+    },
+    {
+      "id": "zero notice interval",
+      "operation": "parseGateSlotArguments",
+      "argv": [
+        "--notice-interval-ms",
+        "0",
+        "c"
+      ],
+      "environment": {},
+      "home": "/h",
+      "workingDirectory": "/",
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "--notice-interval-ms must be a positive whole number, got \"0\"."
+      }
+    },
+    {
+      "id": "split options and command",
+      "operation": "splitGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "2",
+        "--lock-dir",
+        "/l",
+        "c",
+        "a"
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "options": {
+            "--slot-count": "2",
+            "--lock-dir": "/l"
+          },
+          "command": [
+            "c",
+            "a"
+          ]
+        }
+      }
+    },
+    {
+      "id": "split stops at command",
+      "operation": "splitGateSlotArguments",
+      "argv": [
+        "pants",
+        "--no-pantsd",
+        "--slot-count",
+        "2"
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "options": {},
+          "command": [
+            "pants",
+            "--no-pantsd",
+            "--slot-count",
+            "2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "split double hyphen",
+      "operation": "splitGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "2",
+        "--",
+        "--weird",
+        "x"
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "options": {
+            "--slot-count": "2"
+          },
+          "command": [
+            "--weird",
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "split only options",
+      "operation": "splitGateSlotArguments",
+      "argv": [
+        "--slot-count",
+        "2"
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "options": {
+            "--slot-count": "2"
+          },
+          "command": []
+        }
+      }
+    },
+    {
+      "id": "split unknown option",
+      "operation": "splitGateSlotArguments",
+      "argv": [
+        "--bogus",
+        "x",
+        "c"
+      ],
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "Unknown option --bogus.\n\nUsage: gate-slot.ts [--slot-count <count>] [--lock-dir <dir>] [--poll-interval-ms <ms>] [--notice-interval-ms <ms>] [--] <command> [arguments...]\n\nTakes one of the host-wide slots at once when one is free, otherwise waits until a holder releases one (or dies),\nruns the command in it at the lowest nice priority with inherited stdio, and exits with the command status.\nWhile every slot is held it writes a notice naming the holders, and repeats it at the notice interval.\nThe poll interval only bounds how long the wait goes without looking again; a release wakes it at once.\nThe slot count defaults to $GATE_SLOT_COUNT, then 6; the lock directory to\n$GATE_SLOT_DIRECTORY, then <home>/temp/agent/gate-slots."
+      }
+    },
+    {
+      "id": "split missing value",
+      "operation": "splitGateSlotArguments",
+      "argv": [
+        "--slot-count"
+      ],
+      "expected": {
+        "ok": false,
+        "kind": "tooling",
+        "name": "CargoMutantsToolingError",
+        "message": "--slot-count needs a value.\n\nUsage: gate-slot.ts [--slot-count <count>] [--lock-dir <dir>] [--poll-interval-ms <ms>] [--notice-interval-ms <ms>] [--] <command> [arguments...]\n\nTakes one of the host-wide slots at once when one is free, otherwise waits until a holder releases one (or dies),\nruns the command in it at the lowest nice priority with inherited stdio, and exits with the command status.\nWhile every slot is held it writes a notice naming the holders, and repeats it at the notice interval.\nThe poll interval only bounds how long the wait goes without looking again; a release wakes it at once.\nThe slot count defaults to $GATE_SLOT_COUNT, then 6; the lock directory to\n$GATE_SLOT_DIRECTORY, then <home>/temp/agent/gate-slots."
+      }
+    },
+    {
+      "id": "slot lock path",
+      "operation": "slotLockPath",
+      "lockDirectory": "/locks",
+      "slot": 3,
+      "expected": {
+        "ok": true,
+        "value": "/locks/slot-3.lock"
+      }
+    },
+    {
+      "id": "slot claim prefix",
+      "operation": "slotClaimPrefix",
+      "slot": 3,
+      "expected": {
+        "ok": true,
+        "value": "slot-3.owner"
+      }
+    }
+  ]
+}

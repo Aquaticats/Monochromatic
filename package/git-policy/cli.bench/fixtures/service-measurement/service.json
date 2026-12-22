@@ -1,0 +1,151 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-perf-service.ts",
+    "package/git-policy/cli/e2e/service-launch-fixture.ts",
+    "package/git-policy/cli/bin/native-perf-evidence.ts"
+  ],
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "make-signing-key-stand-in",
+      "operation": "makeSigningKey",
+      "input": null,
+      "expected": {
+        "value": {
+          "key": "<root>/signing-key",
+          "allowedSigners": "<root>/allowed-signers",
+          "allowedSignersContent": "perf@example.invalid ssh-ed25519 AAAATESTFIXED perf\n"
+        }
+      }
+    },
+    {
+      "id": "make-signing-key-command-fails",
+      "operation": "makeSigningKey",
+      "input": {
+        "failing": true
+      },
+      "expected": {
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "ssh-keygen -q failed (status 1, signal none). keygen refused\n"
+        }
+      }
+    },
+    {
+      "id": "make-service-serves-two-worktrees-and-stops",
+      "operation": "makeService",
+      "input": {
+        "mode": "serve-two"
+      },
+      "expected": {
+        "value": {
+          "distinctInstances": true,
+          "served": [
+            {
+              "accepted": true,
+              "arguments": [
+                "monochromatic-git-policy-cli",
+                "service",
+                "run",
+                "--journal",
+                "<root>/journal",
+                "--path",
+                "<runtime>/monochromatic-git-policy-cli/<instance-first>.sock",
+                "--instance",
+                "<instance-first>"
+              ],
+              "instanceShape": true
+            },
+            {
+              "accepted": true,
+              "arguments": [
+                "monochromatic-git-policy-cli",
+                "service",
+                "run",
+                "--journal",
+                "<root>/journal",
+                "--path",
+                "<runtime>/monochromatic-git-policy-cli/<instance-second>.sock",
+                "--instance",
+                "<instance-second>"
+              ],
+              "instanceShape": true
+            }
+          ],
+          "runtimeRemoved": true
+        }
+      }
+    },
+    {
+      "id": "service-ends-without-listening",
+      "operation": "makeService",
+      "input": {
+        "mode": "failing"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "the commit service of <root>/repo/.git did not listen at <runtime>/monochromatic-git-policy-cli/<instance>.sock"
+        },
+        "value": {
+          "runtimeRemoved": true
+        }
+      }
+    },
+    {
+      "id": "service-refuses-long-socket-path",
+      "operation": "makeService",
+      "input": {
+        "mode": "long-socket"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "the socket path is longer than 107 bytes, which a socket cannot bind: <runtime>/monochromatic-git-policy-cli/<instance>.sock"
+        },
+        "value": {
+          "runtimeRemoved": true
+        }
+      }
+    },
+    {
+      "id": "assert-service-answers-passes",
+      "operation": "assertServiceAnswers",
+      "input": {
+        "status": 0,
+        "stderr": ""
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "id": "assert-service-answers-refused",
+      "operation": "assertServiceAnswers",
+      "input": {
+        "status": 1,
+        "stderr": "does not answer here"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "a wrapped commit in <root> cannot reach its commit service; `git monochromatic-git-policy-cli service status` ended with status 1: does not answer here"
+        }
+      }
+    },
+    {
+      "id": "assert-service-answers-signal-status",
+      "operation": "assertServiceAnswers",
+      "input": {
+        "status": null,
+        "stderr": "terminated"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "a wrapped commit in <root> cannot reach its commit service; `git monochromatic-git-policy-cli service status` ended with status undefined: terminated"
+        }
+      }
+    }
+  ]
+}

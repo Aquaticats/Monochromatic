@@ -1,0 +1,10 @@
+{
+	"defaultAction": "SCMP_ACT_ALLOW",
+	"defaultErrnoRet": 38.0,
+	"syscalls": [
+		{
+			"names": ["mount"],
+			"action": "SCMP_ACT_ALLOW"
+		}
+	]
+}

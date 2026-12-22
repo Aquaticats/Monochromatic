@@ -1,0 +1,29 @@
+{
+  "request": {
+    "operation": "layoutBlocksReadingOf",
+    "base": "layout-lists",
+    "childRequest": {
+      "covered": [
+        "disposable-test-folders",
+        "disposable-test-folders"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [
+        {
+          "block": "layout-disposable-test-folders",
+          "job": "disposable-test-folders"
+        }
+      ],
+      "faults": [
+        {
+          "block": "monochromatic-lint.config.jsonc",
+          "message": "The package disposable-test-folders is named more than once among the packages this project has covered, and each package is named once there."
+        }
+      ]
+    }
+  }
+}

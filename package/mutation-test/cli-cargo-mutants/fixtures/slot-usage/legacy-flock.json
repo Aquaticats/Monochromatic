@@ -1,0 +1,278 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "modules": [
+    "package/mutation-test/cli-cargo-mutants/src/legacy-flock.ts",
+    "package/mutation-test/cli-cargo-mutants/src/legacy-hold-or-give-back.ts"
+  ],
+  "cases": [
+    {
+      "id": "probe absent",
+      "operation": "probeLegacyLock",
+      "case": {
+        "setup": "absent",
+        "retireWhenFree": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "standing": "absent",
+          "exists": false
+        }
+      }
+    },
+    {
+      "id": "probe free retires file",
+      "operation": "probeLegacyLock",
+      "case": {
+        "setup": "free-file",
+        "retireWhenFree": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "standing": "retired",
+          "exists": false
+        }
+      }
+    },
+    {
+      "id": "probe free keeps file when asked only to probe",
+      "operation": "probeLegacyLock",
+      "case": {
+        "setup": "free-probe-only",
+        "retireWhenFree": false
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "standing": "free",
+          "exists": true
+        }
+      }
+    },
+    {
+      "id": "probe held by old command keeps file",
+      "operation": "probeLegacyLock",
+      "case": {
+        "setup": "held",
+        "retireWhenFree": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "standing": "held",
+          "exists": true
+        }
+      }
+    },
+    {
+      "id": "probe removes file after old holder killed",
+      "operation": "probeLegacyLock",
+      "case": {
+        "setup": "killed",
+        "retireWhenFree": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "before": "held",
+          "after": "retired",
+          "exists": false
+        }
+      }
+    },
+    {
+      "id": "probe directory lock held then free keeps directory",
+      "operation": "probeLegacyLock",
+      "case": {
+        "setup": "directory",
+        "retireWhenFree": false
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "held": "held",
+          "free": "free",
+          "isDirectory": true
+        }
+      }
+    },
+    {
+      "id": "probe refuses symlink and leaves it",
+      "operation": "probeLegacyLock",
+      "case": {
+        "setup": "symlink",
+        "retireWhenFree": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "ok": false,
+            "kind": "tooling",
+            "name": "CargoMutantsToolingError",
+            "message": "Cannot open <root>/slot-1.lock to probe the lock of the earlier release (<system error>); nothing was changed."
+          },
+          "link": true,
+          "targetFile": true
+        }
+      }
+    },
+    {
+      "id": "probe fails closed when flock missing",
+      "operation": "probeLegacyLock",
+      "case": {
+        "setup": "fake-flock-missing",
+        "retireWhenFree": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "ok": false,
+            "kind": "tooling",
+            "name": "CargoMutantsToolingError",
+            "message": "Could not probe the lock of the earlier release with <root>/no-such-flock (status -1): "
+          },
+          "exists": true
+        }
+      }
+    },
+    {
+      "id": "probe fails closed when flock exits unknown status",
+      "operation": "probeLegacyLock",
+      "case": {
+        "setup": "fake-flock-exit",
+        "retireWhenFree": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "ok": false,
+            "kind": "tooling",
+            "name": "CargoMutantsToolingError",
+            "message": "Could not probe the lock of the earlier release with <root>/flock (status 3): boom"
+          },
+          "exists": true
+        }
+      }
+    },
+    {
+      "id": "probe fails closed when flock is killed",
+      "operation": "probeLegacyLock",
+      "case": {
+        "setup": "fake-flock-killed",
+        "retireWhenFree": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "ok": false,
+            "kind": "tooling",
+            "name": "CargoMutantsToolingError",
+            "message": "Could not probe the lock of the earlier release with <root>/flock (status -1): "
+          },
+          "exists": true
+        }
+      }
+    },
+    {
+      "id": "hold creates missing slot file and keeps lock until disposed",
+      "operation": "holdLegacyLock",
+      "case": {
+        "setup": "create-missing",
+        "create": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "kept",
+          "during": "held",
+          "after": "free",
+          "exists": true
+        }
+      }
+    },
+    {
+      "id": "hold reports busy and absent",
+      "operation": "holdLegacyLock",
+      "case": {
+        "setup": "busy-and-missing",
+        "create": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "busy": {
+            "kind": "busy"
+          },
+          "missing": {
+            "kind": "absent"
+          }
+        }
+      }
+    },
+    {
+      "id": "hold keeps directory lock and refuses second hold",
+      "operation": "holdLegacyLock",
+      "case": {
+        "setup": "directory",
+        "create": false
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "kept",
+          "second": {
+            "kind": "busy"
+          },
+          "againKind": "kept"
+        }
+      }
+    },
+    {
+      "id": "hold refuses directory at slot file",
+      "operation": "holdLegacyLock",
+      "case": {
+        "setup": "directory",
+        "create": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "ok": false,
+            "kind": "tooling",
+            "name": "CargoMutantsToolingError",
+            "message": "Cannot open or create <root>/slot-1.lock to keep the lock of the earlier release (<system error>); nothing was changed."
+          },
+          "stillDirectory": true,
+          "stillFifo": false
+        }
+      }
+    },
+    {
+      "id": "hold refuses named pipe at slot file",
+      "operation": "holdLegacyLock",
+      "case": {
+        "setup": "pipe",
+        "create": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "ok": false,
+            "kind": "tooling",
+            "name": "CargoMutantsToolingError",
+            "message": "<root>/slot-1.lock is not a plain file, and no run of the earlier release makes anything else at a slot file, so it cannot hold the slot and nothing was changed. Move it away or remove it, then run the command again."
+          },
+          "stillDirectory": false,
+          "stillFifo": true
+        }
+      }
+    }
+  ]
+}

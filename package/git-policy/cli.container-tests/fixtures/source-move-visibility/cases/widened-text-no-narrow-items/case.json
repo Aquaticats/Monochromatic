@@ -1,0 +1,34 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "fields": [],
+      "text": "pub fn public_one() {}\npub(crate) fn crate_one() {}\n",
+      "widened": []
+    }
+  },
+  "name": "widened-text-no-narrow-items",
+  "request": {
+    "base": "empty",
+    "folderOf": {
+      "src/native/reader_folder/reader.rs": "reader_folder"
+    },
+    "oldSourceText": {
+      "src/native/reader_folder/reader.rs": "pub fn reader() { public_one(); }\n",
+      "src/native/split_folder/beta.rs": "pub fn public_one() {}\npub(crate) fn crate_one() {}\n"
+    },
+    "operation": "widenedTextOf",
+    "placement": {
+      "crate": "cli",
+      "module": "beta",
+      "modulePath": "target_two",
+      "rule": "fixture row",
+      "source": "native/split_folder/beta.rs",
+      "target": "native/target_two/beta.rs",
+      "targetFolder": "target_two",
+      "targetModule": "beta"
+    },
+    "source": "src/native/split_folder/beta.rs",
+    "text": "pub fn public_one() {}\npub(crate) fn crate_one() {}\n"
+  }
+}

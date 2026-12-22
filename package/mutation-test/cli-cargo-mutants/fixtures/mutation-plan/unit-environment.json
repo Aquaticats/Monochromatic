@@ -1,0 +1,191 @@
+{
+  "suite": "shared mutation unit environment",
+  "sourceRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "nodeVersion": "v26.15.1",
+  "sourceFiles": [
+    "package/mutation-test/cli-cargo-mutants/src/unit-environment.ts"
+  ],
+  "normalization": "workingDirectory is fixed at /; no disposable paths enter these cases.",
+  "cases": [
+    {
+      "id": "puts-tag-person-entries-tmpdir-path-home-in-order",
+      "operation": "buildUnitEnvironment",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--root",
+          "/w",
+          "--setenv",
+          "CONTAINERS_STORAGE_CONF=/s.conf",
+          "w5",
+          "a.rs"
+        ],
+        "environment": {
+          "PATH": "/usr/bin:/bin"
+        },
+        "home": "/h",
+        "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+        "workingDirectory": "/",
+        "tag": "w50"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "IMG_TAG=w50",
+          "CONTAINERS_STORAGE_CONF=/s.conf",
+          "TMPDIR=/h/temp/agent/tmp",
+          "PATH=/usr/bin:/bin",
+          "HOME=/h"
+        ]
+      }
+    },
+    {
+      "id": "keeps-multiple-person-entries-in-order",
+      "operation": "buildUnitEnvironment",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--root",
+          "/w",
+          "--setenv",
+          "A=1",
+          "--setenv",
+          "B=2",
+          "w5",
+          "a.rs"
+        ],
+        "environment": {
+          "PATH": "/usr/bin:/bin"
+        },
+        "home": "/h",
+        "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+        "workingDirectory": "/",
+        "tag": "w50"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "IMG_TAG=w50",
+          "A=1",
+          "B=2",
+          "TMPDIR=/h/temp/agent/tmp",
+          "PATH=/usr/bin:/bin",
+          "HOME=/h"
+        ]
+      }
+    },
+    {
+      "id": "leaves-path-out-when-launcher-has-none",
+      "operation": "buildUnitEnvironment",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--root",
+          "/w",
+          "w5",
+          "a.rs"
+        ],
+        "environment": {},
+        "home": "/h",
+        "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+        "workingDirectory": "/",
+        "tag": "w50"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "IMG_TAG=w50",
+          "TMPDIR=/h/temp/agent/tmp",
+          "HOME=/h"
+        ]
+      }
+    },
+    {
+      "id": "passes-an-empty-path-value-when-present",
+      "operation": "buildUnitEnvironment",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--root",
+          "/w",
+          "w5",
+          "a.rs"
+        ],
+        "environment": {
+          "PATH": ""
+        },
+        "home": "/h",
+        "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+        "workingDirectory": "/",
+        "tag": "w50"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "IMG_TAG=w50",
+          "TMPDIR=/h/temp/agent/tmp",
+          "PATH=",
+          "HOME=/h"
+        ]
+      }
+    },
+    {
+      "id": "uses-custom-tag-variable-and-home",
+      "operation": "buildUnitEnvironment",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--root",
+          "/w",
+          "--tag-env",
+          "OTHER_TAG",
+          "--tmp-dir",
+          "/custom/tmp",
+          "w5",
+          "a.rs"
+        ],
+        "environment": {
+          "PATH": "/bin"
+        },
+        "home": "/home/example",
+        "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+        "workingDirectory": "/",
+        "tag": "tag-9"
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          "OTHER_TAG=tag-9",
+          "TMPDIR=/custom/tmp",
+          "PATH=/bin",
+          "HOME=/home/example"
+        ]
+      }
+    }
+  ]
+}
