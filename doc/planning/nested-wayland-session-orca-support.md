@@ -71,10 +71,39 @@ Orca 51.2 spoke app content from a `zenity` dialog:
 This retracts an earlier reading in this interview that a running Orca stops focus events:
 in a run with the same environment for both arms, the arm with Orca got the events and the arm without got none.
 
+### Focus events explained and fixed on 2026-12-22
+
+The cause was in this package's `new_toplevel` handler, not in GTK or Orca.
+`new_toplevel` called `crate::focus::focus_surface` when the client created `xdg_toplevel`,
+before the client's first commit made `handle_commit` send the initial configure.
+The server therefore queued `wl_keyboard.enter` before the initial configure.
+GTK 4 turns `wl_keyboard.enter` into a focus-in event and sets the window active from it;
+before the fix that event could be dispatched while the surface had not received its initial configure,
+so `gtk_window_handle_focus` never set `is-active` or a focused widget.
+The race was whether the client dispatched the keyboard enter before it processed the configure,
+which explains why the failure was intermittent and why an unrelated Orca startup changed the outcome.
+
+The probe ran a `zenity --question` dialog in a headless `--accessibility` session,
+with a private `at-spi2-registryd` and a listener for `object:state-changed:focused` and `object:state-changed:active`.
+
+- Before the fix, the dialog tree had `modal,sensitive,showing,visible` with no `active` state,
+  both buttons had no `focused` state,
+  and the listener recorded `events []`.
+  The client protocol log showed keyboard enter serial 1 and `xdg_surface.configure` serial 2,
+  so the keyboard focus serial was allocated before the configure serial.
+- After the fix, the same probe and dialog tree had `active,modal,sensitive,showing,visible`,
+  the Yes button had `focused`,
+  and the listener recorded six events,
+  including `object:state-changed:active` for the dialog
+  and `object:state-changed:focused` for Yes and No.
+  The client protocol log showed `xdg_surface.configure` serial 1 and keyboard enter serial 2.
+
+The fix moves first keyboard focus from `new_toplevel` into `handle_commit`,
+after `send_configure`, through `crate::focus::configure_then_focus`.
+The unit test `first_configure_is_sent_before_keyboard_focus` checks the ordering helper.
+
 Still unexplained:
 
-- Focus events are intermittent. In some runs `zenity` had no focused widget and sent none.
-  Those runs include one where it started two seconds after the registry.
 - Orca did not announce the dialog when it opened; no `window:activate` reached it.
 
 ## Design details from the reviews
