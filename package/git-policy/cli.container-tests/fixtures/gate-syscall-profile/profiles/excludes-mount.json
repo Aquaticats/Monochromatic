@@ -1,0 +1,16 @@
+{
+	"defaultAction": "SCMP_ACT_ERRNO",
+	"syscalls": [
+		{
+			"names": [
+				"mount"
+			],
+			"action": "SCMP_ACT_ALLOW",
+			"excludes": {
+				"caps": [
+					"CAP_SYS_ADMIN"
+				]
+			}
+		}
+	]
+}
