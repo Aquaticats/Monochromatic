@@ -1,0 +1,17 @@
+{
+  "command": "file-enforcer",
+  "entry": "target/release/file-enforcer",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts",
+        "build",
+        "--locked",
+        "--release",
+        "--manifest-path",
+        "package/file-enforcer/cli/Cargo.toml"
+      ]
+    }
+  ]
+}
