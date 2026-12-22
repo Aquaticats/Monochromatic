@@ -241,7 +241,8 @@ fn nested_and_negated_gitignore_rules_still_choose_manifests() {
     );
 }
 
-/// A symlinked directory and a symlinked manifest are not followed, while the real files still are.
+/// A symlinked directory and a symlinked manifest are not followed,
+/// while the real files still are.
 #[test]
 fn symbolic_links_are_not_followed_in_the_walk() {
     let workspace = scratch();
@@ -289,7 +290,8 @@ fn a_named_pipe_at_a_nested_gitignore_is_a_note_and_not_a_stop() {
     );
 }
 
-/// A named pipe at `.ignore` or `.git/info/exclude` is refused with a note, never read as a rule file.
+/// A named pipe at `.ignore` or `.git/info/exclude` is refused with a note,
+/// never read as a rule file.
 #[test]
 fn named_pipes_at_the_other_ignore_files_are_notes_and_never_read() {
     let workspace = scratch();
@@ -317,7 +319,8 @@ fn named_pipes_at_the_other_ignore_files_are_notes_and_never_read() {
     );
 }
 
-/// A named pipe at a manifest name is not read as a manifest, and its regular sibling is still checked.
+/// A named pipe at a manifest name is not read as a manifest,
+/// and its regular sibling is still checked.
 #[test]
 fn a_named_pipe_at_a_manifest_is_not_read_and_its_sibling_is_still_checked() {
     let workspace = scratch();

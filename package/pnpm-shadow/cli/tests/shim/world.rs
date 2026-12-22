@@ -621,7 +621,8 @@ pub(crate) fn write_a_named_pipe(path: &Path) {
 /// `fn run_shadow_limited` starts the built shadow under `timeout` with the world's own environment and status.
 /// Why:
 /// The same run that normally passes through `run_shadow` would hang the test process when the scan blocks on a
-/// named pipe, so this arm bounds the start and hands back what it wrote.
+/// named pipe,
+/// so this arm bounds the start and hands back what it wrote.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

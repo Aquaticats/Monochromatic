@@ -1,6 +1,7 @@
 //! What:
 //! The ignore rules of the workspace walk,
-//! read from `.gitignore`, `.ignore` and `.git/info/exclude` files that are regular files,
+//! read from `.gitignore`,
+//! `.ignore` and `.git/info/exclude` files that are regular files,
 //! and matched with the `ignore` crate's own glob parser and matcher.
 //! Why:
 //! The `ignore` crate's walker opens every ignore file with a blocking open,
@@ -27,10 +28,12 @@ use ignore::gitignore::{
 /// Imports the options that pass `O_NONBLOCK` to an open.
 use std::fs::OpenOptions;
 
-/// Imports `Read` for `read_to_end`, which fills the owned byte list.
+/// Imports `Read` for `read_to_end`,
+/// which fills the owned byte list.
 use std::io::Read;
 
-/// Imports `OpenOptionsExt`, which adds `custom_flags` on Unix.
+/// Imports `OpenOptionsExt`,
+/// which adds `custom_flags` on Unix.
 use std::os::unix::fs::OpenOptionsExt;
 
 /// Imports the borrowed and owned path types.
@@ -55,7 +58,8 @@ use std::sync::{
 use super::relative_path_text;
 
 /// What:
-/// `const NOT_A_REGULAR_FILE: &str = ...` is the error text for a pipe, socket or device standing where an ignore
+/// `const NOT_A_REGULAR_FILE: &str = ...` is the error text for a pipe,
+/// socket or device standing where an ignore
 /// file belongs.
 /// Why:
 /// The report's note names the file and why it could not be read,
@@ -131,7 +135,8 @@ enum IgnoreKind {
 /// type IgnoreNode = { parent: IgnoreNode | undefined; ignore: Gitignore; gitignore: Gitignore; exclude: Gitignore; notes: string[] };
 /// ```
 struct IgnoreNode {
-    /// The parent directory's node, or none above the top checked directory.
+    /// The parent directory's node,
+    /// or none above the top checked directory.
     parent: Option<Arc<IgnoreNode>>,
     /// The matcher for this directory's `.ignore` file.
     ignore_matcher: Gitignore,
@@ -171,7 +176,8 @@ pub(crate) struct WorkspaceIgnore {
 /// reading a special file.
 /// Why:
 /// `O_NONBLOCK` makes an open of a named pipe return at once,
-/// and checking the opened descriptor's own metadata before reading refuses a pipe, socket or device,
+/// and checking the opened descriptor's own metadata before reading refuses a pipe,
+/// socket or device,
 /// while a symlink to a regular file is still read as before.
 ///
 /// In TS you'd write (pseudocode):
@@ -247,7 +253,8 @@ fn read_regular_file(path: &Path) -> RegularFileRead {
 }
 
 /// What:
-/// `fn first_line(bytes: &[u8]) -> &[u8]` returns the bytes before the first newline, without a trailing carriage
+/// `fn first_line(bytes: &[u8]) -> &[u8]` returns the bytes before the first newline,
+/// without a trailing carriage
 /// return.
 /// Why:
 /// A `.git` file and a `commondir` file hold one text line per pointer,
@@ -492,7 +499,8 @@ fn exclude_file_of(directory: &Path) -> Option<PathBuf> {
 }
 
 /// What:
-/// `impl WorkspaceIgnore` holds the methods that build, read and query the root's ignore chain.
+/// `impl WorkspaceIgnore` holds the methods that build,
+/// read and query the root's ignore chain.
 /// Why:
 /// One object owns the cache and the root path so the walker's filter and the notes returned after the walk agree.
 impl WorkspaceIgnore {
@@ -645,7 +653,8 @@ impl WorkspaceIgnore {
 
     /// What:
     /// `fn node_for_directory(&self, directory: &Path) -> Option<Arc<IgnoreNode>>` returns the cached node for
-    /// `directory`, building its missing ancestors from the top down first.
+    /// `directory`,
+    /// building its missing ancestors from the top down first.
     /// Why:
     /// A walker thread visits entries in arbitrary order and may ask for a deep directory before its parent node exists.
     ///
