@@ -15,12 +15,42 @@ Authored 2026-08-29.
 Tracking issue:
 [#470](https://github.com/Aquaticat/Monochromatic/issues/470).
 
+## How the workspace supplies Pi at 2026-12-21T19:16:30-05:00
+
+The [owner's clarification](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md)
+supersedes the launcher link in the August plan and the extra link proposed in December.
+Keep `pi` in the Monochromatic workspace.
+Do not create either `~/.pi/agent/bin/pi` or `~/.local/bin/pi`.
+The parts about the session and command limits still apply.
+
+Codex checked fresh Fish with `type --all --path pi`.
+It found 24 workspace commands and chose
+`package/agent-harness-shared/truncate/node_modules/.bin/pi`.
+The last line of this pnpm command names the Pi bundle as its target.
+On this shell path the checkout's `node_modules/.bin` stood at position 29
+and the directory of the selected Pi command stood at position 32.
+In [the configuration](../../file-enforcer.config.jsonc)
+the `shell-path` rule generates `.cache/path.fish` and `.cache/path.bash`.
+The Fish file puts the root bin ahead of package bins.
+The [path record][workspace-path]
+records who writes and loads the files.
+The checkout path has an owner already.
+
+Test a root workspace dependency on the Pi launcher package.
+Let pnpm install its `pi` bin as it does the other root commands.
+Keep the launcher usable from a clean install and check it in both shells.
+Check the inactive checkout, the active checkout, a settings rollback and the Pi driver separately.
+Do not change the driver's own run limits or the user's project settings.
+No approval of the resulting implementation is cited here.
+
+[workspace-path]: ../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
+
 ## The shell entry on 2026-12-21T17:24:25-05:00
 
 Codex checked the confirmed design against the installed Pi and a report by Pi.
 The [assignment](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md)
 includes the older issue.
-The scope of the installation now needs a decision about one additional link.
+The shell entry question was settled on 2026-12-21T19:16:30-05:00.
 
 Pi 1.10.0 prepends its own bin directory for commands it launches.
 A terminal starting Pi does something different.
@@ -34,7 +64,7 @@ Adding a link in `~/.local/bin` to the agent bin entry selected the local link.
 The fixture used a harmless executable in place of the launcher.
 This checked command lookup alone.
 
-Codex ranks a second owned link first.
+Codex proposed a second owned link before checking the root workspace option.
 It covers the normal terminal entry and the in-session path without editing shell startup.
 It takes precedence over the checkout's shims and must be included in the rollback.
 Keeping only the confirmed link leaves ordinary terminal launches outside the session limits.

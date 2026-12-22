@@ -120,6 +120,25 @@ The first publish saw HTTP 502 while reading the search plugin.
 The [retry](https://github.com/Aquaticats/Monochromatic/actions/runs/50906354660) succeeded.
 Codex checked the published `agent-harness-shared-config-file` at `0.0.0`.
 
+## Pi messages and verification at 2026-12-21T19:16:30-05:00
+
+Pi wrote the [text reader](../../package/agent-harness-shared/text-scan/README.md)
+and changed the spawn reader in `73ff9c1b5f3`.
+Codex checked the implementation and merged it in `1b3c2a1067f`.
+At `1b3c5cb01cd` the same text predicate serves the spawn package's public guard.
+Advisor keeps empty user lines like spawn.
+Bash-poke skips empty lines when it renders a result.
+The four packages passed their built unit suites, type checks and lint.
+The cases include malformed blocks, images, empty blocks, the newest assistant message and mixed user content.
+The Bash-poke and spawn extension checks passed.
+The file-enforcer check reported zero drift.
+In `f237ac5ea79` the goal verifier began using the same entry predicate as replay.
+It checks the newest tagged record, including a malformed last one that must hide an older success.
+The built suite, extension discovery, Pi runtime checks and lint passed.
+The verifier saw malformed payloads ignored during replay and a malformed latest completion rejected.
+The retired auto-mode code has no current model ordering, notification or context copy to migrate.
+This records the checks for [issue 624][pi] and cites no acceptance of the implementation.
+
 ## The Pi detector's event key at 2026-12-21T17:45:52-05:00
 
 The [decision to leave both writers off](../decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#the-cost-dismissal-hook-and-the-pi-extension-stay-off)
@@ -128,13 +147,14 @@ Codex used the built writer on a disposable log.
 An identical block at the same sentence, pattern and event across two sessions left only the first session's row.
 Changing the event from `turn_end` to `tool_call` added a row in the second session.
 The Claude Code writer shares this log and also omits session identity.
-The issue leaves the intended meaning open.
+The [owner's choice](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md) now settles the key.
 
 Codex ranks including a session identifier in the Pi writer first for measuring recurrence.
 It keeps one hit for each session and event and can fill the bounded log sooner.
 Keeping the shared key records fewer rows and loses repetitions in other sessions.
 The decision about the key would not turn on either writer.
-No owner acceptance is recorded here.
+The owner chose per-session and per-event counting in Pi on 2026-12-21.
+Both writers remain off.
 
 [mvm]: https://github.com/Aquaticats/Monochromatic/issues/645
 [pi]: https://github.com/Aquaticats/Monochromatic/issues/624

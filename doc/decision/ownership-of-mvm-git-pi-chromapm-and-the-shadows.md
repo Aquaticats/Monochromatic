@@ -152,3 +152,35 @@ This decision records the scope and cites no acceptance of the implementation.
 [commands]: https://github.com/Aquaticats/Monochromatic/issues/645
 [readers]: https://github.com/Aquaticats/Monochromatic/issues/624
 [share-plan]: ../planning/sharing-guest-operations-and-pi-configuration-across-commands.md
+
+## Workspace Pi and repeated hits at 2026-12-21T19:16:30-05:00
+
+Asked whether to add another launcher link for [issue 470](https://github.com/Aquaticats/Monochromatic/issues/470),
+the owner answered,
+"It's fine for pi to only exist in ~/Monochromatic
+and pnpm is supposed to install it to the workspace
+and chromapm is supposed to make pnpm links on path.
+The issue might be wrong?"
+
+Codex checked command lookup with Fish and the generated shell configuration.
+The issue's assumption that the Pi agent bin directory leads the shell path is wrong.
+Keep the Pi command in the workspace.
+Use the existing checkout lookup and leave both proposed home links alone.
+The [shell path record][shell-path] explains how the path is built after Mise.
+This answer does not request a transfer of path generation from file-enforcer to chromapm.
+The [execution plan][pi-entry] records the distinction between lookup and limits.
+There is no acceptance of the implementation here.
+
+For [issue 3584](https://github.com/Aquaticats/Monochromatic/issues/3584)
+the owner chose
+"A. Count once per session and event in Pi.
+More repetitions are visible and old rows may be trimmed sooner. (Recommended)"
+
+Pi includes the session in the identity of a hit along with its event, block, sentence and pattern.
+Keep the existing size limit and the [decision to leave both writers off][writers-off].
+The choice covers Pi.
+It does not change what the Claude Code writer counts.
+
+[shell-path]: owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
+[pi-entry]: ../planning/pi-resource-limited-execution.md
+[writers-off]: owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#the-cost-dismissal-hook-and-the-pi-extension-stay-off
