@@ -50,6 +50,9 @@ fn gate_call_success_prints_report_and_delivers_all_lines() {
     assert_eq!(status, 0);
     assert!(log_dir.is_dir());
     assert!(console.stdout.contains(&String::from("gate status: 0")));
+    assert!(!console.stdout.iter().any(|line| {
+        return line.contains("gate wall time: not shown by this run");
+    }));
     assert!(console.stdout.iter().any(|line| {
         return line.contains("pid-namespace controls: 4 of 4 passed");
     }));
@@ -165,9 +168,18 @@ fn checks_call_prints_only_its_checks_and_reads_no_gate_file() {
     let mut console = RecordingConsole::new(Vec::new(), 0);
     let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("checks returns");
     assert_eq!(status, 0);
-    assert!(console.stdout.contains(&String::from("check test.unit: exit 0")));
+    for task in ["test.unit", "lint.types", "lint.oxlint"] {
+        assert!(
+            console
+                .stdout
+                .contains(&format!("check {task}: exit 0"))
+        );
+    }
     assert!(!console.stdout.iter().any(|line| return line.contains("stage ")));
     assert!(!console.stdout.iter().any(|line| return line.contains("gate status:")));
+    assert!(!console.stdout.iter().any(|line| {
+        return line.contains("gate wall time:");
+    }));
     assert!(console.stderr.iter().any(|line| {
         return line.contains("stands on the libvirt provider");
     }));
@@ -206,6 +218,95 @@ fn checks_call_red_mark_ends_one() {
     assert_eq!(status, 1);
     assert!(console.stdout.iter().any(|line| {
         return line.contains("check lint.types: exit 2, so this gate is not green");
+    }));
+}
+
+/// What:
+///  Runs a whole checks call whose script ended zero and whose checks log holds no lint.types mark.
+/// Why:
+///  a script that passed must still end one and name the check that left no answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(status).toBe(1);
+/// expect(stdout).toContain("check lint.types: left no answer in the checks' log, so this gate is not green");
+/// ```
+#[test]
+fn checks_call_with_a_missing_check_mark_ends_one_and_names_it() {
+    let scratch = scratch_dir("checks-missing-mark");
+    let log_dir: PathBuf = scratch.path().join("logs");
+    // What: `marked_checks_log` holds marks for all three checks at zero.
+    // Why:  filtering out the lint.types line derives this fixture from the shared helper.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const marked = checksLogOf([0, 0, 0]);
+    // ```
+    let marked_checks_log: String = checks_log_of([0, 0, 0]);
+    // What: `checks_log` keeps test.unit and lint.oxlint marks and drops lint.types.
+    // Why:  the missing mark is the fault this case names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const log = marked.split('\n').filter((line) => !line.includes('lint.types')).join('\n') + '\n';
+    // ```
+    let checks_log: String = marked_checks_log
+        .lines()
+        .filter(|line| return !line.contains("lint.types"))
+        .collect::<Vec<&str>>()
+        .join("\n")
+        + "\n";
+    let machine = machine_with_files("", checks_log.as_str());
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "checks", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("checks returns");
+    assert_eq!(status, 1);
+    assert!(console.stdout.contains(&String::from(
+        "check lint.types: left no answer in the checks' log, so this gate is not green"
+    )));
+    assert!(console.stdout.contains(&String::from("check test.unit: exit 0")));
+    assert!(console.stdout.contains(&String::from("check lint.oxlint: exit 0")));
+}
+
+/// What:
+///  Runs a whole gate call whose gate log ended zero with four controls passed and one red check.
+/// Why:
+///  a red check alone must end the call one while the report still names the green gate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(status).toBe(1);
+/// expect(stdout).toContain("check test.unit: exit 1, so this gate is not green");
+/// ```
+#[test]
+fn gate_call_green_gate_with_one_red_check_ends_one_and_prints_report() {
+    let scratch = scratch_dir("gate-green-red-check");
+    let log_dir: PathBuf = scratch.path().join("logs");
+    let gate_log: String = gate_log_of(0);
+    let checks_log: String = checks_log_of([1, 0, 0]);
+    let machine = machine_with_files(gate_log.as_str(), checks_log.as_str());
+    let call = call_of(
+        &["--prefix", "zb-", "--backend", "libvirt", "gate", "zb-r1"],
+        scratch.path().join("root"),
+        log_dir,
+        push_source(),
+    );
+    let mut console = RecordingConsole::new(Vec::new(), 0);
+    let status: i32 = remote_gate_main(&machine, &call, &mut console).expect("gate returns");
+    assert_eq!(status, 1);
+    assert!(console.stdout.contains(&String::from(
+        "check test.unit: exit 1, so this gate is not green"
+    )));
+    assert!(console.stdout.contains(&String::from("check lint.types: exit 0")));
+    assert!(console.stdout.contains(&String::from("check lint.oxlint: exit 0")));
+    assert!(console.stdout.contains(&String::from("gate status: 0")));
+    assert!(console.stdout.iter().any(|line| {
+        return line.contains("pid-namespace controls: 4 of 4 passed");
     }));
 }
 

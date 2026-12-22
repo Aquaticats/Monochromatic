@@ -15,7 +15,8 @@ use git_policy_cli_container_tests::guest_options_backend::{
     guest_backend_of, GuestBackendKind,
 };
 use git_policy_cli_container_tests::remote_branch_commands::{
-    BranchEnvironment, MachineSlot, RentedTaskRequest,
+    BranchEnvironment, MachineSlot, PlainRemoteBranchCommands, RemoteBranchCommands,
+    RentedTaskRequest,
 };
 use git_policy_cli_container_tests::remote_branch_error::RemoteBranchError;
 use git_policy_cli_container_tests::remote_branch_pattern::KnownPattern;
@@ -24,7 +25,10 @@ use git_policy_cli_container_tests::remote_branch_task::{
 };
 use serde_json::Value;
 use std::fs;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::Command;
 
 fn task_request_of(worktree: &Path) -> RentedTaskRequest {
@@ -76,6 +80,141 @@ fn task_words_follow_the_rented_machine_script_line() {
         ["test-binary", "--backend", "local-beam-gcloud", "qa-r1", "a_filter"]
     );
     assert_eq!(step_log_name_of("ovh", "qa", "r2", "test", &[String::new()]), "ovh-qa-r2-test-.log");
+}
+
+/// What:
+///  Runs `PlainRemoteBranchCommands::rented_task` with a native Cargo stand-in first on its search path.
+/// Why:
+///  the branch's rented action must hand the worktree script the `check` action,
+///  backend words,
+///  machine name and `MVM_BACKEND`,
+///  and the seam must return its exit status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = await runRentedTaskInWorktree({ action: 'check', ... });
+/// expect(answer.status).toBe(0);
+/// expect(recorded.argv).toEqual(['check', '--backend', 'local-beam-gcloud', 'qa-r1', 'a_filter']);
+/// expect(recorded.MVM_BACKEND).toBe('local-beam-gcloud');
+/// ```
+#[test]
+fn rented_task_runs_the_branch_worktree_script_with_the_backend_word_and_variable() {
+    let temp = scratch_root("rented-task");
+    // What: `worktree` is the folder the seam's Cargo child runs in.
+    // Why:  `rented_task` sets the child's working directory to the branch worktree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const worktree = join(scratch.path, 'worktree');
+    // ```
+    let worktree: PathBuf = temp.path().join("worktree");
+    fs::create_dir_all(worktree.as_path()).expect("the fixture worktree folder is made");
+    // What: `program_directory` holds the `cargo` link to the stand-in.
+    // Why:  the request's PATH makes Command::new("cargo") find the stand-in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const programDirectory = join(scratch.path, 'program');
+    // ```
+    let program_directory: PathBuf = temp.path().join("program");
+    fs::create_dir_all(program_directory.as_path()).expect("the program folder is made");
+    std::os::unix::fs::symlink(
+        env!("CARGO_BIN_EXE_remote_branch_cargo_stand_in"),
+        program_directory.join("cargo").as_path(),
+    )
+    .expect("the cargo stand-in link is made");
+    // What: `record_path` is where the stand-in writes its one invocation record.
+    // Why:  the test reads the arguments and MVM_BACKEND it received.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recordPath = join(scratch.path, 'task-record.json');
+    // ```
+    let record_path: PathBuf = temp.path().join("task-record.json");
+    // What: `environment` carries the stand-in search path,
+    //  record path and an older MVM_BACKEND.
+    // Why:  a resolved backend must overwrite the caller's own variable value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const environment = { PATH: `${programDirectory}:/usr/bin:/bin`, MVM_BACKEND: 'beam', REMOTE_BRANCH_CARGO_STAND_IN_RECORD: recordPath };
+    // ```
+    let mut environment: BranchEnvironment = BranchEnvironment::empty();
+    environment.insert(
+        "PATH",
+        format!("{}:/usr/bin:/bin", program_directory.to_string_lossy()),
+    );
+    environment.insert("MVM_BACKEND", "beam");
+    environment.insert(
+        "REMOTE_BRANCH_CARGO_STAND_IN_RECORD",
+        record_path.to_string_lossy().into_owned(),
+    );
+    let request = RentedTaskRequest {
+        worktree: worktree.to_string_lossy().into_owned(),
+        backend: guest_backend_of(GuestBackendKind::LocalBeamGcloud),
+        action: String::from("check"),
+        slot: MachineSlot::R1,
+        machine: String::from("qa-r1"),
+        filter_words: vec![String::from("a_filter")],
+        environment,
+    };
+    // What: `commands` is the production seam with Cargo resolved from the request PATH.
+    // Why:  this exercises the real `rented_task` runner instead of a test seam.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const commands = new PlainRemoteBranchCommands();
+    // ```
+    let commands: PlainRemoteBranchCommands = PlainRemoteBranchCommands::new();
+    let answer = commands
+        .rented_task(&request)
+        .expect("the rented task runs");
+    assert_eq!(
+        answer.status, 0,
+        "the stand-in cargo exits zero: {}",
+        answer.stderr
+    );
+    let record_text: String =
+        fs::read_to_string(record_path.as_path()).expect("the stand-in record is written");
+    // What: `recorded` is the JSON object the stand-in wrote.
+    // Why:  the test reads its `args`, `cwd` and `MVM_BACKEND` fields.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const recorded = JSON.parse(recordText);
+    // ```
+    let recorded: Value =
+        serde_json::from_str(record_text.as_str()).expect("the stand-in record is JSON");
+    let recorded_args: Vec<String> = recorded["args"]
+        .as_array()
+        .expect("recorded args are a list")
+        .iter()
+        .map(|word| return word.as_str().expect("argument text").to_owned())
+        .collect();
+    // What: `separator` is the position of Cargo's `--` word.
+    // Why:  everything after it is what the worktree's rented-machine program receives.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const separator = recordedArgs.indexOf('--');
+    // ```
+    let separator: usize = recorded_args
+        .iter()
+        .position(|word| return word == "--")
+        .expect("the Cargo arguments hold a separator");
+    let program_words: &[String] = &recorded_args[separator + 1..];
+    assert_eq!(
+        program_words,
+        ["check", "--backend", "local-beam-gcloud", "qa-r1", "a_filter"]
+    );
+    assert_eq!(
+        recorded["MVM_BACKEND"],
+        Value::String(String::from("local-beam-gcloud"))
+    );
+    assert_eq!(
+        recorded["cwd"],
+        Value::String(worktree.to_string_lossy().into_owned())
+    );
 }
 
 #[test]
