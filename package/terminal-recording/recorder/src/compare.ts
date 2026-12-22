@@ -192,7 +192,10 @@ function comparableRecordingImage(image: string,): string {
     if (!isHex)
       return image;
   }
-  return `${image.slice(0, markerAt,)}${IMAGE_DIGEST_MARKER}<image-digest>`;
+  return `${image.slice(
+    0,
+    markerAt,
+  )}${IMAGE_DIGEST_MARKER}<image-digest>`;
 }
 
 /**
@@ -219,11 +222,14 @@ function comparableHeader({
     ? undefined
     : {
       ...header.env,
-      ...header.env.RECORDING_IMAGE === undefined
+      ...header.env
+        .RECORDING_IMAGE
+        === undefined
         ? {}
         : {
           RECORDING_IMAGE: comparableRecordingImage(
-            header.env.RECORDING_IMAGE,
+            header.env
+              .RECORDING_IMAGE,
           ),
         },
     };
