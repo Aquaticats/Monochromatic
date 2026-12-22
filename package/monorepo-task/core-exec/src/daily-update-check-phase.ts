@@ -17,7 +17,7 @@ import {
 } from './daily-update-check-after-update.ts';
 import {
   landedCommitsLogLines,
-  landedCommitsOf,
+  historyForReport,
 } from './daily-update-landed-commits.ts';
 import { prepareBeforeUpdate, } from './daily-update-check-before-update.ts';
 import { retryPendingIssues, } from './daily-update-check-pending-issues.ts';
@@ -130,7 +130,18 @@ export async function runUpdateWithChecks({
   /**
    Commit the run started at, where commits that landed during the run are counted from.
    */
-  const startHead = await effects.headCommit();
+  const initial = await attemptStep({
+    effects,
+    problems,
+    name: 'Reading the starting commit for the daily report',
+    run: function readStart() {
+      return effects.headCommit();
+    },
+  },);
+  /**
+   Never ask Git to guess a missing starting point from the current branch.
+   */
+  const startHead = initial.failed ? '' : initial.value;
   await attemptStep({
     effects,
     problems,
@@ -220,8 +231,9 @@ export async function runUpdateWithChecks({
   /**
    Commits that landed on the branch during the run, not made by the update.
    */
-  const landed = await landedCommitsOf({
+  const { landedCommits: landed, } = await historyForReport({
     effects,
+    problems,
     startHead,
     updateCommits: reports.map(function commitOf(report,) {
       return report.commit;

@@ -293,6 +293,8 @@ export function landedCommitsText(commits: readonly LandedCommit[],): string {
 
  @param landedCommits - commits that landed on the branch during the run, not made by the update
 
+ @param historyUnavailable - prevents missing history from implying a verified absence of other changes
+
  @returns the title, body, comment and labels
 
  @example
@@ -308,6 +310,7 @@ export function renderIssue({
   moves,
   buildFailed = false,
   landedCommits = [],
+  historyUnavailable = false,
 }: {
   readonly check: PackageCheck;
   readonly firstError: FirstError;
@@ -316,6 +319,7 @@ export function renderIssue({
   readonly moves: readonly MoveSource[];
   readonly buildFailed?: boolean;
   readonly landedCommits?: readonly LandedCommit[];
+  readonly historyUnavailable?: boolean;
 },): RenderedIssue {
   /**
    The hidden line later runs search for.
@@ -393,6 +397,7 @@ export function renderIssue({
     `- Update commits: ${commits}.`,
     baselineLine,
     ...landedLines,
+    ...(historyUnavailable ? ['- The daily update could not check for other commits during the run.',] : []),
     '',
     '## What moved',
     '',

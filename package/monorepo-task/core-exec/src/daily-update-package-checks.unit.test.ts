@@ -1379,7 +1379,7 @@ await describe({
               groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
             },);
             expect(result.exitCode,).toBe(0,);
-            expect(result.checks.selected,).toBe(1,);
+            expect(result.checks.selected.length,).toBe(1,);
             const creates = world.ghCalls.filter((call,) => call.args[1] === 'create',);
             expect(creates.length,).toBe(1,);
             expect(creates[0]?.stdin,).toContain('could not check for other commits',);
