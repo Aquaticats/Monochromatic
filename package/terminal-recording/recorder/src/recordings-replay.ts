@@ -51,6 +51,9 @@ import {
   manifestOrFailure,
   replayOneScenario,
 } from './replay-scenario-check.ts';
+import {
+  stagedCommandFilesOf,
+} from './staged-command-files.ts';
 
 export {
   describeReplayResult,
@@ -191,7 +194,16 @@ export async function replayRecordings(
      Manifest read for this package.
      */
     const { manifest, } = loaded;
+    /**
+     Container paths of the command files this package stages.
+     */
+    let stagedCommandFiles: readonly string[] = [];
     try {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each package's staged command files are read before its replays.
+      stagedCommandFiles = await stagedCommandFilesOf({
+        manifest,
+        packageDirectory: pkg.packageDirectory,
+      },);
       // oxlint-disable-next-line eslint/no-await-in-loop -- package builds run one after another because a build uses every processor.
       await buildPackageProgram({
         manifest,
@@ -230,6 +242,7 @@ export async function replayRecordings(
           ...options.stagingRoot === undefined ? {} : { stagingRoot: options.stagingRoot, },
           ...options.environment === undefined ? {} : { environment: options.environment, },
           ...options.scanOptions === undefined ? {} : { scanOptions: options.scanOptions, },
+          stagedCommandFiles,
           ...signal === undefined ? {} : { signal, },
         },],
       },),);

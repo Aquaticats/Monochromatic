@@ -58,6 +58,7 @@ export type ScenarioReplayTask = {
   readonly stagingRoot?: string;
   readonly environment?: RecordingEnvironment;
   readonly scanOptions?: PrivateDataScanOptions;
+  readonly stagedCommandFiles: readonly string[];
   readonly signal?: AbortSignal;
 };
 
@@ -178,6 +179,7 @@ export async function replayOneScenario(
     const comparison = compareCasts({
       left: committedText,
       right: replayedText,
+      stagedCommandFiles: task.stagedCommandFiles,
       leftName: castPath,
       rightName: `replay of ${castPath}`,
       ...scenario.unorderedLines === undefined

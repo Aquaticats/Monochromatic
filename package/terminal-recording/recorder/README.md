@@ -549,12 +549,22 @@ It then applies these declared masks to both sides:
   a mechanism name from `monochromatic-fs-id` and the value after its
   underscore replaced by `<fs-id>`,
   keeping the mechanism name.
+- `staged-command-position`:
+  line and column numbers in `<file>:<line>` or `<file>:<line>:<column>`
+  only after the path of a staged command file,
+  keeping the file path,
+  the source excerpt and its caret line unmasked.
 
 A declared change outside those masks is reported.
-`compare` takes two casts and has no scenario,
-so it compares every session line in order;
+`replay` passes the manifest's staged command file paths to this mask,
+so a moved position in the rebuilt command still matches,
+while a changed message,
+file name or number elsewhere is reported.
+`compare` takes two casts and has no manifest,
+so it applies only the masks shared by every package and compares every session line in order;
 `replay` passes the scenario's `unorderedLines` and `knownDefectLines` declarations to the comparison.
 The unit tests cover each mask,
+the staged command positions and the caret line they leave unmasked,
 the declared line orders,
 known-defect line presence,
 and still-reporting cases,

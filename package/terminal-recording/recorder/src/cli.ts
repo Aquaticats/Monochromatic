@@ -45,6 +45,8 @@ import {
 } from './recordings-issue.ts';
 import {
   describeReplayResult,
+} from './replay-result.ts';
+import {
   replayRecordings,
   replayReportHasProblems,
 } from './recordings-replay.ts';

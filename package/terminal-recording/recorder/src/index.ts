@@ -72,6 +72,7 @@ export {
   FS_ID_MASK,
   LOG_FILE_MASK,
   PROCESS_MASK,
+  stagedCommandPositionMask,
   VERSION_MASK,
   type TextMask,
 } from './masks.ts';
@@ -206,6 +207,8 @@ export {
 } from './replay-scenario.ts';
 export {
   describeReplayResult,
+} from './replay-result.ts';
+export {
   replayRecordings,
   replayReportHasProblems,
   type RecordingReplayResult,
