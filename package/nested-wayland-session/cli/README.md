@@ -2111,6 +2111,10 @@ and why.
   text ranges,
   and change events:
   `a11y` reads the tree only.
+- Screen readers, such as Orca:
+  `--accessibility` does not support one.
+  Orca 51.2 started inside a headless session cannot list the applications,
+  because the registry serves only `org.a11y.atspi.Socket.Embed`.
 
 ## Changes in 0.6.2
 
