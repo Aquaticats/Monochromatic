@@ -18,6 +18,9 @@ toml = { workspace = true }
 monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.129" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
+# Shared engine owns the same Podman options across Git, the gate and campaigns.
+monochromatic-mutation-test-cli-cargo-mutants = { path = "../../mutation-test/cli-cargo-mutants", version = "=0.0.0" }
+
 [dev-dependencies]
 tempfile = { workspace = true }
 

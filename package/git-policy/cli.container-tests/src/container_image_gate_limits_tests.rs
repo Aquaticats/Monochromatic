@@ -1,7 +1,7 @@
 //! Sidecar tests for the captured gate-limit fixture.
 
 use super::*;
-use crate::container_image_disk_weight::{
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::{
     DISK_WEIGHT_OFF,
     DISK_WEIGHT_SWITCH,
 };
@@ -163,7 +163,7 @@ fn gate_limit_constants_and_functions_match_the_fixture() {
         String::from(DISK_WEIGHT_OFF),
     )]);
     let mut options: DiskWeightOptions<'_> = DiskWeightOptions {
-        environment: &wrapper_environment,
+        environment: Some(&wrapper_environment),
         control_group_root: Some(Path::new(MISSING_CGROUP_ROOT)),
         user_id: Some(1000),
         rootful: None,

@@ -18,27 +18,13 @@ pub mod container_image_base_image;
 /// Naming rules for resolved base image references and fuzz Containerfiles.
 pub mod container_image_base_image_names;
 
-/// Shared constants and result types for the disk-weight helpers.
-pub mod container_image_disk_weight_types;
+/// Replay the Git container captures on the shared engine's argument and CPU limits.
+#[cfg(test)]
+mod container_image_limits_tests;
 
-/// Read-only control-group file probes for disk-weight support.
-pub mod container_image_cgroup_files;
-
-/// Rootful and rootless cgroup hierarchy support checks for `io.weight`.
-pub mod container_image_cgroup_support;
-
-/// Lowest disk-weight Podman arguments and control-group support dispatch.
-pub mod container_image_disk_weight;
-
-/// Container limits.
-/// Memory and CPU arithmetic and validation.
-pub mod container_image_limits;
-
-/// Podman argument arrays built from container limits.
-pub mod container_image_limit_arguments;
-
-/// Parsing of container-limit options from task arguments.
-pub mod container_image_limit_options;
+/// Check the shared filesystem probes against the Git test fixtures.
+#[cfg(test)]
+mod container_image_disk_weight_tests;
 
 /// Release-gate container limits and complete argument arrays.
 pub mod container_image_gate_limits;

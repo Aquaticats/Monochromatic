@@ -1,6 +1,7 @@
 //! Sidecar tests for the disk-weight switch and control-group support probes.
 
-use super::*;
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight::*;
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::*;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{
@@ -36,7 +37,7 @@ fn switch_off_returns_no_weight_arguments() {
     let environment: BTreeMap<String, String> = switch_off_environment();
     let missing_root: PathBuf = build_directory().join("missing-cgroup-root-switch-off");
     let mut options: DiskWeightOptions<'_> = DiskWeightOptions {
-        environment: &environment,
+        environment: Some(&environment),
         control_group_root: Some(&missing_root),
         user_id: Some(1000),
         rootful: None,
@@ -54,7 +55,7 @@ fn missing_root_keeps_the_weight_arguments() {
         DiskWeightSupport::Unclear
     );
     let mut options: DiskWeightOptions<'_> = DiskWeightOptions {
-        environment: &environment,
+        environment: Some(&environment),
         control_group_root: Some(&missing_root),
         user_id: Some(1000),
         rootful: None,
@@ -85,7 +86,7 @@ fn a_v1_hierarchy_is_absent_and_writes_the_note() {
     let arguments: Vec<String>;
     {
         let mut options: DiskWeightOptions<'_> = DiskWeightOptions {
-            environment: &environment,
+            environment: Some(&environment),
             control_group_root: Some(&root),
             user_id: Some(1000),
             rootful: Some(false),
@@ -121,7 +122,7 @@ fn a_rootful_v2_hierarchy_with_io_weight_is_available() {
     let arguments: Vec<String>;
     {
         let mut options: DiskWeightOptions<'_> = DiskWeightOptions {
-            environment: &environment,
+            environment: Some(&environment),
             control_group_root: Some(&root),
             user_id: None,
             rootful: Some(true),
