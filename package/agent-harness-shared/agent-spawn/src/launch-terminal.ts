@@ -10,7 +10,10 @@ import { once, } from 'node:events';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { SpawnRecord, } from './child-record.ts';
-import { discardUnclaimedChild, writeInitialChild, } from './child-updates.ts';
+import {
+  discardUnclaimedChild,
+  writeInitialChild,
+} from './child-updates.ts';
 
 //region Terminal launch
 
@@ -43,17 +46,24 @@ async function retract(pending: PendingChild,): Promise<string> {
   /**
    The host has already picked the state directory.
    */
-  const { directory, record, } = pending;
+  const {
+    directory,
+    record,
+  } = pending;
   try {
     /**
      A later claim belongs to another process.
      */
-    const discarded = await discardUnclaimedChild({ directory, spawnId: record.spawnId, },);
+    const discarded = await discardUnclaimedChild({
+      directory,
+      spawnId: record.spawnId,
+    },);
     return discarded
       ? 'The unclaimed spawn state file was removed.'
       : 'The state was already claimed or absent. No state file was removed.';
   } catch (error) {
-    tagged({ tag: retract.name, },).warn(String(error,),);
+    tagged({ tag: retract.name, },)
+      .warn(String(error,),);
     return `Check the record for ${record.spawnId} in ${directory}. Cleanup failed (${String(error,)}).`;
   }
 }
@@ -74,6 +84,7 @@ async function retract(pending: PendingChild,): Promise<string> {
  @param pending - record to create for a parent expecting a result
 
  @throws TerminalLaunchError when Node cannot start the terminal
+ 
  @throws when a linked child's initial state cannot be reserved
 
  @example
@@ -101,24 +112,38 @@ export async function launchTerminal({
     /**
      Creation failure can be a synchronous exception or an asynchronous error.
      */
-    const child = spawn(command, args, {
-      cwd,
-      env: { ...env, },
-      detached: true,
-      stdio: 'ignore',
-    },);
-    await once(child, 'spawn',);
+    const child = spawn(
+      command,
+      args,
+      {
+        cwd,
+        env: { ...env, },
+        detached: true,
+        stdio: 'ignore',
+      },
+    );
+    await once(
+      child,
+      'spawn',
+    );
     // A later error cannot prove that the child never started. Keep its state.
-    child.on('error', function reportLateError(error,) {
-      tagged({ tag: launchTerminal.name, },).warn(`The ${command} launcher reported an error after starting (${String(error,)}). Check the child terminal.`,);
-    },);
+    child.on(
+      'error',
+      function reportLateError(error,) {
+        tagged({ tag: launchTerminal.name, },)
+          .warn(`The ${command} launcher reported an error after starting (${String(error,)}). Check the child terminal.`,);
+      },
+    );
     child.unref();
   } catch (error) {
     /**
      The diagnostic states whether the pending file was actually removed.
      */
     const cleanup = pending === undefined ? 'No spawn record was created.' : await retract(pending,);
-    throw new TerminalLaunchError(`spawn-${product}: could not start ${command} in ${cwd} (${String(error,)}). Check the working directory, the launcher on PATH and its execute permission. ${cleanup}`, { cause: error, },);
+    throw new TerminalLaunchError(
+      `spawn-${product}: could not start ${command} in ${cwd} (${String(error,)}). Check the working directory, the launcher on PATH and its execute permission. ${cleanup}`,
+      { cause: error, },
+    );
   }
 }
 
