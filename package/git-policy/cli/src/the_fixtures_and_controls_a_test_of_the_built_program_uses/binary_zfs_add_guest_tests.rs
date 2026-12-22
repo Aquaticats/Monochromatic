@@ -4494,3 +4494,61 @@ fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
     assert!(fixture.binding(name).is_none(), "{out}{err}");
     fixture.clear_the_slot(name);
 }
+
+/// What:
+///  A refused proof can stop after the unmount but before the dataset goes away.
+/// Why:
+///  Issue 7191 reached ordinary folder cleanup through the indexless registration.
+///  The first call must leave a usable route for an explicit, verified removal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// unmount(afterProofRefusal);
+/// expectOrdinaryRemovalToPreserveBothPointers();
+/// expectManagedRemovalToFinish();
+/// ```
+#[test]
+fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
+    if !guest() {
+        return;
+    }
+    let fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name = "unmounted-settle";
+    let _refusal = fixture.leave_a_half_filled_worktree(name);
+    fixture.write_the_cache_pin();
+    let slot = fixture.slot(name);
+    let dataset = fixture.clone(name);
+    let binding = fixture.binding(name).expect("the settling record");
+    let registration = binding.registration_path().expect("the registered slot");
+    assert!(fixture.unmount(name));
+    let pointer = std::fs::read(slot.join(".git")).expect("the original pointer");
+    let registered = std::fs::read(registration.join("gitdir")).expect("back pointer");
+    let refused = fixture.run_wrapper_at_with_handler(
+        &fixture.root,
+        &["worktree", "remove", "--", slot.to_str().expect("the slot path")],
+    );
+    let diagnostic = String::from_utf8_lossy(&refused.stderr);
+    assert!(!refused.status.success(), "an ordinary removal lost the registration: {diagnostic}");
+    assert!(diagnostic.contains("is unmounted from its slot"), "{diagnostic}");
+    assert_eq!(std::fs::read(slot.join(".git")).expect("the slot pointer"), pointer);
+    assert_eq!(std::fs::read(registration.join("gitdir")).expect("the registration"), registered);
+    assert!(fixture.dataset_stands(&dataset));
+    let mut removal = fixture.remove_command(name);
+    let child = spawn_owned(&mut removal).expect("the managed removal starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    let removed = output_of_the_started_child(child);
+    assert!(
+        removed.status.success(),
+        "the managed removal must finish: {}{}",
+        String::from_utf8_lossy(&removed.stdout),
+        String::from_utf8_lossy(&removed.stderr)
+    );
+    assert!(!fixture.dataset_stands(&dataset));
+    assert!(!slot.exists());
+    assert!(!registration.exists());
+    assert!(fixture.binding(name).is_none());
+    fixture.clear_the_slot(name);
+    fixture.restore_the_proof_retry_file();
+    fixture.write_the_cache_pin();
+}
