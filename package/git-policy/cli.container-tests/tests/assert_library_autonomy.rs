@@ -234,7 +234,8 @@ fn differential_fixture_names() -> Vec<String> {
 
 //region Parallel library live and negative placement controls
 
-/// Every live row of the parallel library stands in its package, not the program crate.
+/// Every live row of the parallel library stands in its package,
+/// not the program crate.
 #[test]
 fn parallel_library_rows_stand_in_its_package_not_the_program_crate() {
     // What: The live placement reading of the parallel library.
@@ -377,7 +378,8 @@ fn transaction_git_awaiting_control_stands_beside_it_and_is_declared() {
     );
 }
 
-/// Removing, moving or undeclaring the transaction control makes its guard fail.
+/// Removing,
+/// moving or undeclaring the transaction control makes its guard fail.
 #[test]
 fn transaction_git_awaiting_control_faults_when_removed_moved_or_undeclared() {
     // What: The committed control fixture tree.
@@ -434,7 +436,9 @@ fn a_panic_that_ends_one_item_control_stands_beside_its_subject() {
     );
 }
 
-/// Moving, undeclaring, deleting or naming `crate::merge::` in the panic control faults it.
+/// Moving,
+/// undeclaring,
+/// deleting or naming `crate::merge::` in the panic control faults it.
 #[test]
 fn a_panic_that_ends_one_item_control_faults_on_move_missing_path_or_crate_merge() {
     // What: The committed control fixture tree.
