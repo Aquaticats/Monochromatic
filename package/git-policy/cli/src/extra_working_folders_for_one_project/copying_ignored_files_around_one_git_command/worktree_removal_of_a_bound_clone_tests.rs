@@ -464,7 +464,7 @@ fn a_whole_worktree_refuses_its_removal() {
 
 /// What:
 ///  A slot with no record,
-///  and a slot whose record says the add is unfinished,
+///  and a slot whose add has recorded a snapshot but no clone,
 ///  are left to Git.
 /// Why:
 ///  The add's own refusal names `git worktree remove <slot>` as its way forward,
