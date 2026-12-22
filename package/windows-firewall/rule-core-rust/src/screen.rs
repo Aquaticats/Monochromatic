@@ -20,6 +20,22 @@
 ///     folder and port answer deletion wording lives beside the other change screens.
 mod answer_deletion;
 /// What:
+///     `screen::command_states` builds the command-state screens the recording does not show.
+/// Why:
+///     Long searches,
+///     changed facts and unanswered services need one shared voice too.
+mod command_states;
+/// What:
+///     `screen::command_values` holds the plain setup and duration-change screen values.
+/// Why:
+///     Setup and duration screens take plain records like every other screen.
+mod command_values;
+/// What:
+///     `screen::duration_confirmation` builds the screen that confirms a new rule duration.
+/// Why:
+///     Changing how long an answer lasts asks once with both durations named.
+mod duration_confirmation;
+/// What:
 ///     `screen::changes` builds confirmation screens for allowing,
 ///     blocking,
 ///     opening a port and undoing.
@@ -81,6 +97,11 @@ mod rule_rows;
 ///     `wfwc rules` and deleting one of Windows' rules live together.
 mod rules;
 /// What:
+///     `screen::setup_screens` builds the setup plan and outcome screens.
+/// Why:
+///     `wfwc setup` says what it will do and what holds at the end.
+mod setup_screens;
+/// What:
 ///     `screen::stopped` builds the stopped list and the first notices and errors around a word.
 /// Why:
 ///     Plain `wfwc` and typing a missing name share the stopped and lookup wording.
@@ -110,6 +131,49 @@ mod values;
 /// export { deleteOwnAnswerConfirmationScreen } from './answer_deletion.ts';
 /// ```
 pub use answer_deletion::delete_own_answer_confirmation_screen;
+/// What:
+///     The command-state screen builders re-exported here.
+/// Why:
+///     Callers import every screen builder from the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { allowedButRefusedScreen, emptyWordScreen, notAsSeenScreen, otherRulesEmptyScreen, serviceNotAnsweringScreen, stillSearchingScreen, yesRequiredScreen } from './command_states.ts';
+/// ```
+pub use command_states::{
+    allowed_but_refused_screen,
+    empty_word_screen,
+    not_as_seen_screen,
+    other_rules_empty_screen,
+    service_not_answering_screen,
+    still_searching_screen,
+    yes_required_screen,
+};
+/// What:
+///     The command screen values re-exported here.
+/// Why:
+///     Setup and duration screens take these plain values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { OwnDurationChange, SetupHolds, SetupPlan, SetupStep } from './command_values.ts';
+/// ```
+pub use command_values::{
+    OwnDurationChange,
+    SetupHolds,
+    SetupPlan,
+    SetupStep,
+};
+/// What:
+///     The duration confirmation builder re-exported here.
+/// Why:
+///     Callers import every screen builder from the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { ownDurationConfirmationScreen } from './duration_confirmation.ts';
+/// ```
+pub use duration_confirmation::own_duration_confirmation_screen;
 /// What:
 ///     The change-confirmation and conflict screen builders re-exported here.
 /// Why:
@@ -254,6 +318,20 @@ pub use rules::{
 ///   programSuggestionsScreen, refusalsNotRecordedScreen, serviceNotRunningScreen,
 ///   stoppedEmptyScreen, stoppedListScreen, unknownCommandScreen } from './stopped.ts';
 /// ```
+/// What:
+///     The setup screen builders re-exported here.
+/// Why:
+///     Callers import every screen builder from the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { setupHoldsScreen, setupOlderVersionScreen, setupPlanScreen } from './setup_screens.ts';
+/// ```
+pub use setup_screens::{
+    setup_holds_screen,
+    setup_older_version_screen,
+    setup_plan_screen,
+};
 pub use stopped::{
     missing_path_screen,
     no_match_screen,
@@ -451,6 +529,11 @@ pub fn render_screen(
 #[cfg(test)]
 #[path = "screen_added_tests.rs"]
 mod added_tests;
+/// Command and setup screen controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_command_states_tests.rs"]
+mod command_states_tests;
 /// Own-answer deletion screen controls,
 /// compiled only for a test run.
 #[cfg(test)]

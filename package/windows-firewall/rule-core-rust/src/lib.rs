@@ -78,6 +78,14 @@
 //! - `screen/changes.rs`:
 //!   confirmations before a change,
 //!   conflicts and undo.
+//! - `screen/command_values.rs`:
+//!   the plain setup and duration-change screen values.
+//! - `screen/command_states.rs`:
+//!   command states the recording does not show.
+//! - `screen/setup_screens.rs`:
+//!   the setup plan and what holds at the end.
+//! - `screen/duration_confirmation.rs`:
+//!   the question before changing how long one answer lasts.
 //! - `screen/answer_deletion.rs`:
 //!   forgetting one of the person's own program,
 //!   folder or port answers.

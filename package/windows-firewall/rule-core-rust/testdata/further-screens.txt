@@ -204,3 +204,73 @@
   C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
 
   Type y to do it, or press Enter to leave it: 
+
+
+# Added for the commands (piece 5, the second half)
+
+=== Still searching a folder
+  Still searching C:\Program Files\Adobe ...
+
+=== Something changed since the person saw it
+  Something changed since you looked, so nothing was changed.
+  Look again:  wfwc
+
+=== The service did not answer
+  The background part of wfwc did not answer.
+  To start or repair it:  wfwc setup
+
+=== An allowed program is still refused
+  chrome.exe was allowed, but it is still refused.
+  A rule named "File sharing" blocks it, and Windows lets a block win over an allow.
+  To find that rule:  wfwc rules
+
+=== A change without a terminal and without --yes
+  Nothing was asked because this is not a terminal, so nothing was changed.
+  To do it, add  --yes  to the command.
+
+=== No rule on this PC has the words in its name
+  No rule on this PC has "vpn tunnel" in its name.
+  See what you have decided:  wfwc rules
+
+=== An empty word was typed
+  Type a program name, a full path, or a number from the list.
+  See what was stopped:  wfwc
+
+=== An older version of wfwc is installed
+  An older version of wfwc is installed on this PC.
+  This build leaves it alone and changes nothing.
+  Remove the older version first if you want to replace it.
+
+=== wfwc setup, with nothing wrong
+  Everything is already set up.
+
+=== wfwc setup, what it will do
+  wfwc setup will:
+
+    1  put the programs in C:\Program Files\wfwc
+    2  install the background service
+    3  start the background service
+    4  switch on recording of refused connections
+    5  put C:\Program Files\wfwc on the PATH
+
+  Type y to do it, or press Enter to leave it: 
+
+=== wfwc setup, what holds at the end
+  wfwc is set up.
+  The programs are in C:\Program Files\wfwc.
+  The background service is installed and running.
+  Refused connections are recorded.
+  wfwc is on the PATH. Open a new terminal to use it.
+
+=== wfwc setup, something did not hold
+  wfwc setup finished, but not everything holds.
+  The programs are in C:\Program Files\wfwc.
+  The background service is installed and running.
+  Refused connections are not recorded.
+  wfwc is on the PATH. Open a new terminal to use it.
+
+=== Changing how long one of your own answers lasts
+  Blocked: C:\Program Files\Adobe will now last 1 hour.
+  Until now it lasted until you change it.
+
+  Type y to do it, or press Enter to leave it: 
