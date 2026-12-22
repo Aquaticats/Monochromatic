@@ -861,7 +861,9 @@ A failed,
 interrupted or unreadable create removes its instance and any labelled disk it left;
 a name-conflict refusal leaves another caller's machine alone.
 The default image family is `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`,
-with a 20 GiB boot disk whose type follows the machine family:
+with a 50 GiB boot disk,
+the size a guest on this host gets too,
+whose type follows the machine family:
 N4,
 N4A,
 N4D,
@@ -2974,7 +2976,7 @@ rather than a failure of its own.
 
 ```text
 # package/mvm/cli/README.md
-# What an interrupted run prints, on standard output. The last line is the
+# What an interrupted run prints, on standard error. The last line is the
 # terminal's own echo of the key, not mvm's.
 [info] [2026-11-30T14:36:37.918Z] [mvm] [ephemeralRun] ephemeral VM: ephemeral-<eight hex digits> (fresh)
 [info] [2026-11-30T14:36:37.967Z] [mvm] [ephemeralRun] received SIGINT, cleaning up...
@@ -2990,9 +2992,11 @@ the machine's name and the clock are that run's own.
 The run's name is written `ephemeral-<eight hex digits>` here,
 a placeholder standing for the name that run generated,
 and it is the only edit made to the capture this page quotes.
-The log's own lines go through the logger's console sink,
-which writes `info` to standard output unless `MONOCHROMATIC_LOG_CONSOLE` is `stderr`;
-the sentence the next section is about is written to standard error instead.
+The standard output of `mvm run`,
+`mvm exec` and `mvm run-commit` is the guest command's alone:
+mvm's own lines go to standard error there,
+unless `MONOCHROMATIC_LOG_CONSOLE` names another place.
+Every other command logs to standard output.
 
 A second Ctrl+C ends the process at once,
 instead of waiting for the destroy already asked for,
@@ -3022,7 +3026,7 @@ the command that lists the machines the backend holds,
 and the command that ends this one,
 because those three are what a person acts with.
 What the destroy itself answered stays in the log record the run writes when the destroy fails,
-which goes to standard output with every other log record.
+which goes to standard error with every other log record of a run.
 
 A run whose destroy could not confirm the machine gone ends with `3` when the command it ran succeeded.
 No other status of a one-shot run means that:
@@ -4122,7 +4126,7 @@ see [Choosing a machine's size](#choosing-a-machines-size).
 
 - 4 vCPUs
 - 8 GiB RAM (8,192 MiB)
-- 20 GiB root disk (thin-provisioned via qcow2)
+- 50 GiB root disk (thin-provisioned via qcow2)
 - Serial console auto-login (disconnect with `Ctrl+]`)
 - Outbound internet access through QEMU user-mode networking (SLIRP),
   which `--network none` takes away by leaving the network device out of the definition;

@@ -8,7 +8,7 @@ import {
   gateCheckDeadlineMilliseconds,
   runGateChecks,
 } from './native-gate-checks.ts';
-import { NativeVerificationError, } from './native-verification-process.ts';
+import { NativeVerificationError, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  A Clippy run that found nothing to say, which is what a clean Clippy prints.

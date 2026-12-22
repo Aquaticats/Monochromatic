@@ -7,6 +7,10 @@
 //!  folder modes and streams.
 //!  This module builds each case with native stand-ins and records the reusable
 //!  driver's exact normalized result.
+/// The machine records a driver called as a library reads.
+#[path = "../machine_records_of_a_case/a_library_call_reads_this_cases_machine_records.rs"]
+mod machine_records;
+
 use crate::case_files::{
     list_log_files,
     make_snapshot_placeholders,
@@ -218,6 +222,17 @@ pub fn run_captured_case(
             }
         }
     }
+    machine_records::a_library_call_reads_this_cases_machine_records(
+        Path::new(
+            variables
+                .get("HOME")
+                .expect("the case names a home")
+                .as_str(),
+        ),
+        variables
+            .get("MVM_PROVIDER_RECORDS_DIR")
+            .map(String::as_str),
+    );
     let process_environment: ProcessEnvironment = ProcessEnvironment { variables };
     let driver_environment: DriverEnvironment =
         DriverEnvironment::from_process_environment(&process_environment);

@@ -18,7 +18,7 @@ import {
   gateContainerNoIdLineOf,
   gateContainerNotCreatedLineOf,
 } from './native-gate-container-identity.ts';
-import { NativeVerificationError, } from './native-verification-process.ts';
+import { NativeVerificationError, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  Milliseconds the gate waits for a container's ID to reach the ID file its client was given.

@@ -15,6 +15,10 @@
 //! for (const testCase of fixture.cases) expect(replay(testCase)).toEqual(testCase.expected);
 //! ```
 
+/// The machine records a driver called as a library reads.
+#[path = "../machine_records_of_a_case/a_library_call_reads_this_cases_machine_records.rs"]
+mod machine_records;
+
 /// Import the driver CLI entry under test.
 /// What:
 ///     `RemovalForceCliEnvironment` and `run_removal_force_cli` are the
@@ -237,6 +241,12 @@ fn environment_of(
     for (key, value) in &input.env {
         materialized_env.insert(key.clone(), materialize_text(value, case_dir, repo_dir));
     }
+    machine_records::a_library_call_reads_this_cases_machine_records(
+        case_dir.join("home").as_path(),
+        materialized_env
+            .get("MVM_PROVIDER_RECORDS_DIR")
+            .map(String::as_str),
+    );
     return RemovalForceCliEnvironment {
         mvm_backend: materialized_env.get("MVM_BACKEND").cloned(),
         home: case_dir.join("home").to_string_lossy().into_owned(),

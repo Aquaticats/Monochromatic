@@ -5,7 +5,7 @@
  it, and this module is where that reading happens. It asks nothing of a container and reads no file, so a unit test holds
  every answer it gives.
  */
-import { NativeVerificationError, } from './native-verification-process.ts';
+import { NativeVerificationError, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  The arguments one option takes: its own name and the value after it.

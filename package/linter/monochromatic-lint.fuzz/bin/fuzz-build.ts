@@ -12,8 +12,8 @@ import { mapInSequence } from '@monochromatic-dev/mutation-test-cli-cargo-mutant
 import {
   createContainer,
   runCommand,
-} from '../../../git-policy/cli/bin/native-verification-process.ts';
-import type { FuzzBaseImage } from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
+import type { FuzzBaseImage } from '@monochromatic-dev/test-container-core/ts/native-fuzz-base-image.ts';
 import {
   buildBounds,
   buildImage,

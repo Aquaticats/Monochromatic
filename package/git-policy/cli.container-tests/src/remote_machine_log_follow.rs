@@ -18,6 +18,45 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 /// in milliseconds.
 pub const FOLLOW_INTERVAL_MS: i64 = 2_000;
 
+/// How long reads of a log may fail one after another before the follower gives the machine up,
+/// in milliseconds.
+///
+/// `mvm` waits up to 120 seconds for one connection (`GCLOUD_SSH_READY_TIMEOUT_MS` in its Google Cloud backend),
+/// about four times the slowest it measured.
+/// This is five such waits,
+/// so a network that comes back is waited for,
+/// and a cheap machine the provider took back costs ten minutes and not the whole bound of a gate.
+pub const UNREADABLE_LOG_BOUND_MS: i64 = 600_000;
+
+/// What:
+///  One answer to the question for a log's next page.
+/// Why:
+///  A machine that is gone answers with no text,
+///  as a log with nothing new does,
+///  so the text alone cannot tell the two apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type PageRead = { text: string; failure?: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct PageRead {
+    /// What the log held from the asked line on.
+    pub text: String,
+    /// What the command that read it said when it failed.
+    pub failure: Option<String>,
+}
+
+impl PageRead {
+    /// A page that was read.
+    pub fn of_text(text: String) -> Self {
+        return Self {
+            text,
+            failure: None,
+        };
+    }
+}
+
 /// Whether a page ended the script and the status it named.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PageEnd {
@@ -88,21 +127,42 @@ pub fn follow_guest_log_with(
     finish_timeout_milliseconds: i64,
     write: &mut dyn FnMut(&str),
     summarize_not_run_controls: bool,
-    read_page: &mut dyn FnMut(u64) -> String,
+    read_page: &mut dyn FnMut(u64) -> PageRead,
     now: &mut dyn FnMut() -> i64,
     wait: &mut dyn FnMut(i64),
 ) -> Result<i32, RentedMachineError> {
     let deadline: i64 = now().saturating_add(finish_timeout_milliseconds);
     let mut from_line: u64 = 1;
     let mut not_run_lines: Vec<String> = Vec::new();
+    // What: when the reads began to fail,
+    //  or `None` while they get through.
+    // Why:  one read that gets through ends the count,
+    //  so only a machine nobody reaches for the whole bound is given up.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let failingSince: number | undefined;
+    // ```
+    let mut failing_since: Option<i64> = None;
     loop {
         if now() >= deadline {
             return Err(RentedMachineError::new(format!(
                 "{log}: the action wrote no status line inside the bound this call gave it, so this call stopped following it and the machine keeps it; read {log} in the machine's shared folder, or delete the machine"
             )));
         }
-        let chunk: String = read_page(from_line);
-        let page: LogPage = log_page_of(chunk.as_str());
+        let read: PageRead = read_page(from_line);
+        if let Some(failure) = &read.failure {
+            let since: i64 = *failing_since.get_or_insert_with(&mut *now);
+            if now().saturating_sub(since) >= UNREADABLE_LOG_BOUND_MS {
+                return Err(RentedMachineError::new(format!(
+                    "{log}: no read of it got through for {} minutes, so this call stopped following it. The last read said: {failure}. A provider can take a cheap machine back at any time; when this one still stands, {log} is in its shared folder",
+                    UNREADABLE_LOG_BOUND_MS / 60_000
+                )));
+            }
+        } else {
+            failing_since = None;
+        }
+        let page: LogPage = log_page_of(read.text.as_str());
         let mut collected: Vec<String> = not_run_lines.clone();
         if summarize_not_run_controls {
             for line in page.text.split('\n') {
@@ -146,14 +206,24 @@ pub fn follow_guest_log<R: RemoteMachineProgramRunner>(
     summarize_not_run_controls: bool,
 ) -> Result<i32, RentedMachineError> {
     let log_path: String = format!("{}/{log}", backend.guest_shared_folder);
-    let mut read_page = |from_line: u64| -> String {
+    let mut read_page = |from_line: u64| -> PageRead {
         let mut args: Vec<String> = backend.mvm_argument_words.clone();
         args.push(String::from("exec"));
         args.push(chosen.name.clone());
         args.push(String::from("--"));
         args.push(tail_line_of(log_path.as_str(), from_line));
         let outcome = runner.run_command("mvm", args.as_slice(), HOST_COMMAND_TIMEOUT_MS);
-        return outcome.stdout;
+        let failure: Option<String> = if outcome.timed_out {
+            Some(String::from("mvm did not answer in time"))
+        } else if outcome.status == 0 {
+            None
+        } else {
+            Some(outcome.stderr.trim().to_owned())
+        };
+        return PageRead {
+            text: outcome.stdout,
+            failure,
+        };
     };
     let mut now = || -> i64 {
         return match SystemTime::now().duration_since(UNIX_EPOCH) {

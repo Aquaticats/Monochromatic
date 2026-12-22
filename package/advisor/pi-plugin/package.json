@@ -4,7 +4,7 @@
   "description": "Scoped secondary reviewer tool for pi, modelled after Claude Code Advisor",
   "type": "module",
   "private": true,
-  "version": "0.0.104",
+  "version": "0.0.105",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

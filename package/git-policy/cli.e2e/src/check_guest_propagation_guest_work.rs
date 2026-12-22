@@ -174,14 +174,16 @@ pub fn run_arm<Runner: ProgramRunner>(
     // await clearTheOldLog({ chosen, log: 'guest-propagation-arm.log' });
     // ```
     clear_the_old_log(runner, target, chosen, ARM_RUN_LOG)?;
-    // Prepare the arm script text for the chosen guest name.
-    // Why: The arm reads the guest name from the script's export line.
+    // Prepare the arm script text for the name the guest gives itself.
+    // Why: The arm compares that name with the script's export line,
+    // and Google Cloud's machines put `mvm-` before the chosen one,
+    // so the arm skipped itself there.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const script = [...].join('\n');
+    // const script = runScript(target.words.hostnameOf(chosen.name));
     // ```
-    let script: String = run_script(chosen.name.as_str());
+    let script: String = run_script(target.words.hostname_of(chosen.name.as_str()).as_str());
     // Run the arm detached and wait for its status line.
     // Why: The arm outlives one `mvm exec` and reports its own end.
     //

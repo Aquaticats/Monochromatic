@@ -19,6 +19,7 @@ import {
 import {
   DEFAULT_FLOOR_MEMORY_GIB,
   DEFAULT_FLOOR_VCPUS,
+  DEFAULT_LINUX_DISK_GIB,
   DEFAULT_MEMORY_MIB,
   DEFAULT_VCPUS,
   describeGuestAllocation,
@@ -55,7 +56,7 @@ await describe({
         const allocation = guestAllocation({ guest: LINUX_GUEST, },);
         expect(allocation.vcpus,).toBe(4,);
         expect(allocation.memoryMiB,).toBe(8_192,);
-        expect(allocation.diskSize,).toBe('20G',);
+        expect(allocation.diskSize,).toBe(`${String(DEFAULT_LINUX_DISK_GIB,)}G`,);
         expect(describeGuestAllocation({ allocation, },),).toContain('4 vCPUs, 8192 MiB',);
       },
     },),

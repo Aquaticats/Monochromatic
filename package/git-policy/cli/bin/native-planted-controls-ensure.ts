@@ -3,7 +3,7 @@
  record. The record's shape is in `native-planted-controls-record.ts` and its reader in `native-planted-controls-proof.ts`.
  */
 import { containerLimitsOf } from './native-gate-proof.ts';
-import { NativeVerificationError } from './native-verification-process.ts';
+import { NativeVerificationError } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import { plantedHarnessId } from './native-planted-controls-harness.ts';
 import {
   controlsKeyOf,

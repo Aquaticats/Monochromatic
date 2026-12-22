@@ -1,0 +1,7 @@
+{
+  "name": "@invented/agent-cli",
+  "version": "1.4.0",
+  "dependencies": {
+    "@invented/rocket": "^1.4.0"
+  }
+}

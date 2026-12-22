@@ -11,7 +11,7 @@ import { join, } from 'node:path';
 import {
   type CommandDeadline,
   stopAtDeadline,
-} from './command-deadline.ts';
+} from '@monochromatic-dev/test-container-core/ts/command-deadline.ts';
 import { LOG_FILE_MODE, } from './mvm-guest-bounds.ts';
 import {
   GuestDriverError,

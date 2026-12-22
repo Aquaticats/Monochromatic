@@ -31,6 +31,7 @@ use super::zfs_sweep_guest::{
     make_the_designs_layout,
     make_the_slot,
     mount_request,
+    mount_the_clone_where_no_service_has_a_copy,
     prepare_the_store,
     printed_line_about,
     required,
@@ -55,6 +56,10 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::LiveStagingCalls;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_contract::StagingCalls;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::passwd_home_of;
+use git_policy_cli::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_staging_folder::{
+    LiveRemovalStagingFolder,
+    RemovalStagingFolder,
+};
 use std::os::unix::fs::{
     MetadataExt,
     PermissionsExt,
@@ -142,7 +147,7 @@ fn guest() -> bool {
         );
         return false;
     };
-    let running: String = std::fs::read_to_string("/etc/hostname")
+    let running: String = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .map(|text| return text.trim().to_string())
         .unwrap_or_default();
     assert_eq!(running, name, "this arm runs only in the guest {name}");
@@ -188,6 +193,8 @@ fn make_the_cache_and_pin(
             cache_dataset.as_str(),
         ],
     );
+    // The cache is the account's, whose commands make their staging folders in it.
+    command_ok("chown", &["ubuntu:ubuntu", account_cache().as_str()]);
     let facts: std::fs::Metadata =
         std::fs::metadata(account_cache()).expect("the cache's metadata reads");
     let pin: String = format!(
@@ -203,17 +210,118 @@ fn make_the_cache_and_pin(
     return cache_dataset;
 }
 
-/// Make one clone's staging folder and return its path.
-fn make_the_staging_folder(
-    cache: &str,
+/// One clone's staging folder.
+fn staging_folder_of(guid: &str) -> PathBuf {
+    return Path::new(account_cache().as_str()).join(staging_name(guid));
+}
+
+/// What:
+///  Run one step as the account that owns the checkout.
+/// Why:
+///  A command of that account makes the staging folder and the claim,
+///  and both sides check that they belong to it,
+///  while this arm runs as root.
+///  The group goes first and comes back last,
+///  because only root may change it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.setegid(account); process.seteuid(account); try { return run(); } finally { process.seteuid(0); process.setegid(0); }
+/// ```
+fn as_the_account<T>(run: impl FnOnce() -> T) -> T {
+    // What: the groups this process has beside its own one,
+    //  read into a list as long as the kernel says it needs.
+    // Why:  root's shell gives the group `root` along,
+    //  and root's home grants that group nothing.
+    //  The kernel reads the group's rights before those of all others,
+    //  so a process that kept the group could not pass where the account can.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rootsGroups = process.getgroups();
+    // ```
+    // SAFETY: a size of zero asks for the count alone, and the list then handed over has that many places.
+    let roots_groups: Vec<libc::gid_t> = unsafe {
+        let count: i32 = libc::getgroups(0, std::ptr::null_mut());
+        let places: usize = usize::try_from(count).expect("the groups are counted");
+        let mut groups: Vec<libc::gid_t> = vec![0; places];
+        assert_eq!(
+            libc::getgroups(count, groups.as_mut_ptr()),
+            count,
+            "the groups are read"
+        );
+        groups
+    };
+    let accounts_groups: [libc::gid_t; 1] = [ACCOUNT];
+    // SAFETY: the list outlives the call, its length is handed over with it, and the other two calls take plain numbers.
+    unsafe {
+        assert_eq!(
+            libc::setgroups(accounts_groups.len(), accounts_groups.as_ptr()),
+            0,
+            "root's other groups are laid down"
+        );
+        assert_eq!(libc::setegid(ACCOUNT), 0, "the account's group is taken");
+        assert_eq!(libc::seteuid(ACCOUNT), 0, "the account's user is taken");
+    }
+    let answer: T = run();
+    // SAFETY: as for the calls before.
+    unsafe {
+        assert_eq!(libc::seteuid(0), 0, "root's user is taken back");
+        assert_eq!(libc::setegid(0), 0, "root's group is taken back");
+        assert_eq!(
+            libc::setgroups(roots_groups.len(), roots_groups.as_ptr()),
+            0,
+            "root's other groups are taken back"
+        );
+    }
+    return answer;
+}
+
+/// What:
+///  A command of the account that waits for one clone's unmount:
+///  its staging folder and its claim,
+///  which stand for a waiting command until the answered value is dropped.
+/// Why:
+///  The root handler answers no unmount that neither such a claim nor a destruction plan stands for
+///  (`sweep_unmount_request_may_be_answered.rs`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const waiting = aWaitingCommand(checkout, guid, nonce); // drop it once the handler answered
+/// ```
+fn a_waiting_command(
+    checkout: &Path,
     guid: &str,
-) -> PathBuf {
-    let folder: PathBuf = Path::new(cache).join(staging_name(guid));
-    let _ = std::fs::remove_dir_all(folder.as_path());
-    std::fs::create_dir_all(folder.as_path()).expect("the staging folder is made");
-    std::fs::set_permissions(folder.as_path(), std::fs::Permissions::from_mode(0o700))
-        .expect("the staging folder holds its mode");
-    return folder;
+    nonce: &str,
+) -> LiveRemovalStagingFolder {
+    let _gone: std::io::Result<()> = std::fs::remove_dir_all(staging_folder_of(guid));
+    let waiting: LiveRemovalStagingFolder = LiveRemovalStagingFolder::new();
+    it_waits_for(&waiting, checkout, guid, nonce);
+    return waiting;
+}
+
+/// Let one waiting command ask for its clone's unmount under a request number.
+fn it_waits_for(
+    waiting: &LiveRemovalStagingFolder,
+    checkout: &Path,
+    guid: &str,
+    nonce: &str,
+) {
+    let clone: DatasetGuid = DatasetGuid::parse(guid).expect("the clone GUID parses");
+    let common: PathBuf = checkout.join(".git");
+    as_the_account(|| return waiting.make_the_folder(clone, common.as_path(), nonce))
+        .expect("the account's command makes its staging folder and its claim");
+}
+
+/// What:
+///  Let the account reach the checkout,
+///  which these arms keep under root's home.
+/// Why:
+///  A command of the account opens the checkout's Git folder for its claim,
+///  and root's home lets no other account through.
+fn let_the_account_reach(checkout: &Path) {
+    let parent: &Path = checkout.parent().expect("the checkout has a parent");
+    command_ok("chmod", &["o+x", parent.display().to_string().as_str()]);
 }
 
 /// Write the unmount intent on one clone.
@@ -321,9 +429,12 @@ fn zfs_unmount_guest() {
         Some(container.as_str()),
         Some(checkout_dataset.as_str()),
     );
+    let_the_account_reach(checkout.as_path());
     write_passing_probe_record();
     prepare_the_store(checkout.as_path());
-    std::fs::create_dir_all(checkout.join(".git/worktrees").as_path())
+    // The account makes it, as its Git would: a command of the account puts its claim there, and one that root made
+    // refuses it.
+    as_the_account(|| return std::fs::create_dir_all(checkout.join(".git/worktrees").as_path()))
         .expect("the Git administration folder is made");
     let cache: String = make_the_cache_and_pin(sbin.as_str(), pool.as_str());
 
@@ -346,13 +457,13 @@ fn zfs_unmount_guest() {
     );
     println!("UNMOUNT attached clone={one}");
     let one_guid: String = guid_of(sbin.as_str(), one.as_str());
-    let one_folder: PathBuf = make_the_staging_folder(account_cache().as_str(), one_guid.as_str());
-    ask_to_unmount(
-        sbin.as_str(),
-        one.as_str(),
-        "11111111111111111111111111111111",
-    );
+    let one_folder: PathBuf = staging_folder_of(one_guid.as_str());
+    let one_nonce: &str = "11111111111111111111111111111111";
+    let one_waits: LiveRemovalStagingFolder =
+        a_waiting_command(checkout.as_path(), one_guid.as_str(), one_nonce);
+    ask_to_unmount(sbin.as_str(), one.as_str(), one_nonce);
     let unmounted: Run = sweep();
+    drop(one_waits);
     assert!(
         line_about(unmounted.said.as_str(), one.as_str())
             .is_some_and(|line| return line.starts_with("unmounted ")),
@@ -397,14 +508,12 @@ fn zfs_unmount_guest() {
         two_attached.said
     );
     let two_guid: String = guid_of(sbin.as_str(), two.as_str());
-    make_the_staging_folder(account_cache().as_str(), two_guid.as_str());
+    let two_nonce: &str = "22222222222222222222222222222222";
+    let two_waits: LiveRemovalStagingFolder =
+        a_waiting_command(checkout.as_path(), two_guid.as_str(), two_nonce);
     let two_slot: PathBuf = checkout.join(".claude/worktrees/two");
     let mut holder: Child = hold_inside(two_slot.as_path());
-    ask_to_unmount(
-        sbin.as_str(),
-        two.as_str(),
-        "22222222222222222222222222222222",
-    );
+    ask_to_unmount(sbin.as_str(), two.as_str(), two_nonce);
     let busy: Run = sweep();
     assert!(
         line_about(busy.said.as_str(), two.as_str())
@@ -434,12 +543,16 @@ fn zfs_unmount_guest() {
     // The holder is this arm's own child, so its reap is waited for within `A_STOPPED_HOLDERS_END_CEILING`.
     let _waited: std::io::Result<ExitStatus> = wait_within(holder, A_STOPPED_HOLDERS_END_CEILING);
     println!("UNMOUNT busy=reattached holder=ended");
-    ask_to_unmount(
-        sbin.as_str(),
-        two.as_str(),
-        "33333333333333333333333333333333",
+    let two_again: &str = "33333333333333333333333333333333";
+    it_waits_for(
+        &two_waits,
+        checkout.as_path(),
+        two_guid.as_str(),
+        two_again,
     );
+    ask_to_unmount(sbin.as_str(), two.as_str(), two_again);
     let after: Run = sweep();
+    drop(two_waits);
     assert!(
         line_about(after.said.as_str(), two.as_str())
             .is_some_and(|line| return line.starts_with("unmounted ")),
@@ -483,18 +596,14 @@ fn zfs_unmount_guest() {
     );
     let three_guid: String = guid_of(sbin.as_str(), three.as_str());
     let four_guid: String = guid_of(sbin.as_str(), four.as_str());
-    make_the_staging_folder(account_cache().as_str(), three_guid.as_str());
-    make_the_staging_folder(account_cache().as_str(), four_guid.as_str());
-    ask_to_unmount(
-        sbin.as_str(),
-        three.as_str(),
-        "44444444444444444444444444444444",
-    );
-    ask_to_unmount(
-        sbin.as_str(),
-        four.as_str(),
-        "55555555555555555555555555555555",
-    );
+    let three_nonce: &str = "44444444444444444444444444444444";
+    let four_nonce: &str = "55555555555555555555555555555555";
+    let three_waits: LiveRemovalStagingFolder =
+        a_waiting_command(checkout.as_path(), three_guid.as_str(), three_nonce);
+    let four_waits: LiveRemovalStagingFolder =
+        a_waiting_command(checkout.as_path(), four_guid.as_str(), four_nonce);
+    ask_to_unmount(sbin.as_str(), three.as_str(), three_nonce);
+    ask_to_unmount(sbin.as_str(), four.as_str(), four_nonce);
     let binary: PathBuf = crate::support_installed_name::installed_name("unmount");
     let first_link: PathBuf = binary.clone();
     let second_link: PathBuf = binary.clone();
@@ -513,6 +622,8 @@ fn zfs_unmount_guest() {
     });
     let first_output: Output = first.join().expect("the first handler ends");
     let second_output: Output = second.join().expect("the second handler ends");
+    drop(three_waits);
+    drop(four_waits);
     let said: String = format!(
         "{}{}{}{}",
         String::from_utf8_lossy(first_output.stdout.as_slice()),
@@ -716,9 +827,12 @@ fn zfs_unmount_guest_kill_points() {
         Some(container.as_str()),
         Some(checkout_dataset.as_str()),
     );
+    let_the_account_reach(checkout.as_path());
     write_passing_probe_record();
     prepare_the_store(checkout.as_path());
-    std::fs::create_dir_all(checkout.join(".git/worktrees").as_path())
+    // The account makes it, as its Git would: a command of the account puts its claim there, and one that root made
+    // refuses it.
+    as_the_account(|| return std::fs::create_dir_all(checkout.join(".git/worktrees").as_path()))
         .expect("the Git administration folder is made");
     let _ = make_the_cache_and_pin(sbin.as_str(), pool.as_str());
     let _wall: std::path::PathBuf = std::path::PathBuf::from(account_cache());
@@ -788,13 +902,11 @@ fn zfs_unmount_guest_kill_points() {
             let _unmounted: std::io::Result<Output> =
                 output_of_within_bound(&mut command, A_HANDLERS_CEILING);
         }
-        let _ = std::fs::remove_dir_all(folder_path.as_path());
-        std::fs::create_dir_all(folder_path.as_path()).expect("the staging folder is made");
-        std::fs::set_permissions(
-            folder_path.as_path(),
-            std::fs::Permissions::from_mode(0o700),
-        )
-        .expect("the staging folder holds 0700");
+        // The command that finishes the interrupted unmount has its claim before the state is built, because the folder's
+        // mounts would hide the folder from it afterwards.
+        let nonce: &str = "77777777777777777777777777777777";
+        let waits: LiveRemovalStagingFolder =
+            a_waiting_command(checkout.as_path(), guid.file_name().as_str(), nonce);
         let slot_path: PathBuf = checkout.join(".claude/worktrees").join(slot);
         let written: StagedFolderRecord =
             record_of(guid, folder_path.as_path(), clone.as_str(), boot.as_str());
@@ -815,6 +927,13 @@ fn zfs_unmount_guest_kill_points() {
             .expect("the bind is private");
         drop(bind);
         if label != "bind-over-slot" {
+            // The release that left this state kept the checkout's mount private, and the kernel moves no mount whose
+            // parent is shared (`man 2 mount`, `MS_MOVE`).
+            mount_the_clone_where_no_service_has_a_copy(
+                checkout.as_path(),
+                slot_path.as_path(),
+                clone.as_str(),
+            );
             let clone_at_slot: std::fs::File =
                 std::fs::File::open(slot_path.as_path()).expect("the clone's slot opens");
             let bind_again: std::fs::File = LiveStagingCalls
@@ -826,6 +945,10 @@ fn zfs_unmount_guest_kill_points() {
             LiveStagingCalls
                 .move_clone(&clone_at_slot, &bind_again)
                 .expect("the clone moves onto the bind");
+            command_ok(
+                "mount",
+                &["--make-shared", checkout.display().to_string().as_str()],
+            );
             drop(clone_at_slot);
             drop(bind_again);
             if label == "between-unmounts" || label == "none" {
@@ -840,12 +963,9 @@ fn zfs_unmount_guest_kill_points() {
                 .unmount_top(&folder)
                 .expect("the bind's unmount works");
         }
-        ask_to_unmount(
-            sbin.as_str(),
-            clone.as_str(),
-            "77777777777777777777777777777777",
-        );
+        ask_to_unmount(sbin.as_str(), clone.as_str(), nonce);
         let finished: Run = sweep();
+        drop(waits);
         let line: &str = line_about(finished.said.as_str(), clone.as_str()).unwrap_or("");
         assert!(
             line.starts_with("unmounted "),

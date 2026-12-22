@@ -14,11 +14,16 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
-- `package/deps-update/cli`.
-- `package/dependency-catalog/cli-cube`.
-- `package/llm/image-diff`.
-- `package/open-code-review-issue/cli`.
-- `package/rgffplay/cli`.
+- `package/android-exempt-unused/cli`.
+- `package/config/opensnitch-ebpf-module-rebuild`.
+- `package/cpu-temperature/cli`.
+- `package/firewall/ivpn-ipv6-rule-repair`.
+- `package/mutation-test/cli`.
+- `package/repository-move/cli`.
+- `package/vmsync/cli`.
+- `package/wg/cli-quicker-exempt`.
+- `package/browserslist/core-rust`.
+- `package/monorepo-task/pants-build`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -51,7 +56,12 @@ and may change `package/terminal-recording`.
 `package/terminal-exec/cli`,
 `package/repository-link/check`,
 `package/llm/token-count`,
-`package/search-fetch/cli` and `package/claude-code-plugin/session-transcript`.
+`package/search-fetch/cli`,
+`package/claude-code-plugin/session-transcript`,
+`package/llm/image-diff`,
+`package/open-code-review-issue/cli`,
+`package/dependency-catalog/cli-cube`,
+`package/rgffplay/cli` and `package/deps-update/cli`.
 
 ## When you change the output of a recorded tool
 

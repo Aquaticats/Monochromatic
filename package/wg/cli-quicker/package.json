@@ -36,7 +36,7 @@
     "@monochromatic-dev/scratch-parent": "workspace:*",
     "string-dedent": "catalog:"
   },
-  "version": "0.0.89",
+  "version": "0.0.90",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

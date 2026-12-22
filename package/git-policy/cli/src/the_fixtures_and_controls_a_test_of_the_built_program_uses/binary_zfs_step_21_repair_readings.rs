@@ -66,7 +66,20 @@ pub(super) fn the_repair_line(said: &str) -> Option<&str> {
 /// ```
 fn the_tools_credited(line: &str) -> Vec<TimedTool> {
     let mut credited: Vec<TimedTool> = Vec::new();
-    let Some((_before, rest)) = line.split_once("work at its new location: ") else {
+    // What: the tools stand after one of two openings of the line.
+    // Why:  the repair says "has work queued" where a part of it is left for the commit service,
+    //  and it credits the tools that did run in the same words either way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const rest = line.split('work at its new location: ')[1] ?? line.split('has work queued: ')[1];
+    // ```
+    let finished: Option<(&str, &str)> = line.split_once("work at its new location: ");
+    let Some((_before, rest)) = (if finished.is_some() {
+        finished
+    } else {
+        line.split_once("has work queued: ")
+    }) else {
         return credited;
     };
     // A detail may hold a semicolon of its own, which the Cargo repair's does when a clean displaced a lock, so the

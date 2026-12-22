@@ -26,7 +26,7 @@ import {
 import {
   type CommandOutcome,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  Milliseconds removing one gate container may take before that removal is stopped.

@@ -104,6 +104,36 @@ pub fn failing_half(
     return all.join("\n");
 }
 
+/// What:
+///  The line that prints every mount in the checkout.
+/// Why:
+///  An unmount refused as busy names nothing,
+///  so the step's log has to show what stood there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `findmnt --noheadings --raw --output TARGET,SOURCE --submounts ${checkoutPath}`;
+/// ```
+fn list_what_stands_in_the_checkout() -> String {
+    return format!(
+        "findmnt --noheadings --raw --output TARGET,SOURCE --submounts {CHECKOUT_PATH}"
+    );
+}
+
+/// What:
+///  The line that unmounts the checkout with every mount in it.
+/// Why:
+///  The restored pool's sweep puts the worktree clone back at its slot in the checkout,
+///  and nothing unmounts a folder another mount stands in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `umount --recursive ${checkoutPath}`;
+/// ```
+fn unmount_the_checkout_and_all_in_it() -> String {
+    return format!("umount --recursive {CHECKOUT_PATH}");
+}
+
 /// One provider's breaks and restores for one failing boot.
 pub fn failing_provider(
     name: &str,
@@ -132,7 +162,8 @@ pub fn failing_provider(
                 format!(
                     "zfs unmount {DIRECT_CHILD_MOUNTPOINT} > /dev/null 2>&1 || true"
                 ),
-                format!("zfs unmount {CHECKOUT_PATH}"),
+                list_what_stands_in_the_checkout(),
+                unmount_the_checkout_and_all_in_it(),
                 format!(
                     "mv {FIXTURE_ROOT}/checkout-key {FIXTURE_ROOT}/checkout-key.aside"
                 ),
@@ -152,6 +183,8 @@ pub fn failing_provider(
                 format!(
                     "zfs unmount {DIRECT_CHILD_MOUNTPOINT} > /dev/null 2>&1 || true"
                 ),
+                list_what_stands_in_the_checkout(),
+                unmount_the_checkout_and_all_in_it(),
                 format!("zfs set canmount=off {CHECKOUT_DATASET}"),
             ],
             vec![

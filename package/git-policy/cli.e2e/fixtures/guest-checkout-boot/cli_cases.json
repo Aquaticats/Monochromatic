@@ -1,5 +1,5 @@
 {
-  "about": "Captured TypeScript behavior of zfs-step-19-guest.ts and step-19-guest-arms before the Rust port",
+  "about": "Captured TypeScript behavior of zfs-step-19-guest.ts and step-19-guest-arms before the Rust port, except that both whole runs also build the wrapper in the guest, which the TypeScript driver never did",
   "cases": [
     {
       "name": "create-defaults-libvirt",
@@ -1505,7 +1505,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-key\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nmv /var/lib/zfs-step19-fixture/checkout-key /var/lib/zfs-step19-fixture/checkout-key.aside'"
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-key\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nfindmnt --noheadings --raw --output TARGET,SOURCE --submounts /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\numount --recursive /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nmv /var/lib/zfs-step19-fixture/checkout-key /var/lib/zfs-step19-fixture/checkout-key.aside'"
             ]
           },
           {
@@ -1582,7 +1582,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-checkout-mount\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nzfs set canmount=off zfsstep19/ROOT/home/monochromatic-git-checkout'"
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-checkout-mount\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nfindmnt --noheadings --raw --output TARGET,SOURCE --submounts /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\numount --recursive /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nzfs set canmount=off zfsstep19/ROOT/home/monochromatic-git-checkout'"
             ]
           },
           {
@@ -3102,6 +3102,110 @@
             ]
           },
           {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-step19-build.log.step.sh",
+              "/shared/guest-step19-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-step19-build.log.launch.sh",
+              "/shared/guest-step19-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/guest-step19-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/guest-step19-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/guest-step19-build.log",
+              "<case>/logs/guest-step19-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 240 sh -ec 'set -eu\ninstall --directory --mode=0755 /usr/libexec/monochromatic-git-policy-cli\ninstall --directory --mode=0755 /etc/zfs/zed.d\ninstall --mode=0755 --owner=root --group=root /opt/git-policy-cli-step19/package/git-policy/cli/target/release/monochromatic-git-policy-cli /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets\nln --symbolic --force /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets\n/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets monochromatic-git-policy-cli zfs-root --version'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = guest-a && timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nif test \"$(zfs get -H -o value keystatus zfsstep19/ROOT/home/monochromatic-git-checkout)\" = unavailable; then zfs load-key zfsstep19/ROOT/home/monochromatic-git-checkout; fi\nif ! findmnt --target /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout --noheadings --output SOURCE | grep --quiet --fixed-strings \"zfsstep19/ROOT/home/monochromatic-git-checkout\"; then zfs mount zfsstep19/ROOT/home/monochromatic-git-checkout; mount --make-rprivate /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout; fi\n/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets monochromatic-git-policy-cli zfs-root record-checkout --checkout /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\ncat /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json\nls -la /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities 2>/dev/null || true'"
+            ]
+          },
+          {
             "program": "mvm",
             "args": [
               "--backend",
@@ -3417,7 +3521,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-key\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nmv /var/lib/zfs-step19-fixture/checkout-key /var/lib/zfs-step19-fixture/checkout-key.aside'"
+              "test \"$(hostname)\" = guest-a && timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-key\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nfindmnt --noheadings --raw --output TARGET,SOURCE --submounts /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\numount --recursive /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nmv /var/lib/zfs-step19-fixture/checkout-key /var/lib/zfs-step19-fixture/checkout-key.aside'"
             ]
           },
           {
@@ -3494,7 +3598,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = guest-a && timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-checkout-mount\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nzfs set canmount=off zfsstep19/ROOT/home/monochromatic-git-checkout'"
+              "test \"$(hostname)\" = guest-a && timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-checkout-mount\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nfindmnt --noheadings --raw --output TARGET,SOURCE --submounts /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\numount --recursive /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nzfs set canmount=off zfsstep19/ROOT/home/monochromatic-git-checkout'"
             ]
           },
           {
@@ -4234,6 +4338,12 @@
               "text": ""
             },
             {
+              "name": "guest-step19-record-checkout.log",
+              "kind": "file",
+              "mode": "0600",
+              "text": "STEP19-GUEST verified=/etc/systemd/system/reconcile-git-worktree-clone-mounts.service\nSTEP19-GUEST propagation-pair-offline-limit=\nSTEP19-GUEST verified=/etc/systemd/system/git-worktree-nested-output-mount.service\nSTEP19-GUEST gate-orders-and-bounds-read\nSTEP19-GUEST drop-ins-read\nSTEP19-GUEST nested-unit-orders-after-the-gate\nSTEP19-GUEST plan-written-parsed-and-removed\nSTEP19-UNDERLAY plain verdict=unprotected same-device-as-parent=true immutable=false attributes-reported=true\nSTEP19-UNDERLAY flagged verdict=protected same-device-as-parent=true immutable=true attributes-reported=true\nSTEP19-UNDERLAY mounted verdict=unprotected same-device-as-parent=false\nSTEP19-UNDERLAY unmounted-again verdict=protected\nSTEP19-UNDERLAY other-owner verdict=unprotected\nSTEP19-UNDERLAY rolled-back verdict=unprotected\nSTEP19-UNDERLAY done\nSNAPDIR-INHERITANCE checkout=disabled local\nSNAPDIR-INHERITANCE container=disabled local\nSNAPDIR-INHERITANCE clone=disabled inherited-from=\nSNAPDIR-INHERITANCE clone-hides-the-directory=true\nSNAPDIR-INHERITANCE done\nSTEP19-BOOT healthy-boot read\nSTEP19-BOOT clone-attached=\nSTEP19-BOOT failed-boot read\nSTEP19-CHANGEOVER old=0.6.1-alpha.106 new=0.6.1-alpha.110\nSTEP19-CHANGEOVER before=private\nSTEP19-CHANGEOVER step1=root-copy-replaced\nSTEP19-CHANGEOVER step2=nonroot-refused units=one-changed\nSTEP19-CHANGEOVER step3=manager-reloaded\nSTEP19-CHANGEOVER step4=shared\nSTEP19-CHANGEOVER step5=add-remove-done\nSTEP19-CHANGEOVER step6=root-run-already-shared\nSTEP19-CHANGEOVER before-done\nSTEP19-CHANGEOVER step7=postboot-shared-dirty-intact\nSTEP19-CHANGEOVER step8=way-back-old-private\nSTEP19-CHANGEOVER restored=shared\nSTEP19-CHANGEOVER done\nSTEP19-MIGRATION-DOCTOR section=stands-under-the-marker\nSTEP19-MIGRATION-DOCTOR one-line-per-check=32\nSTEP19-MIGRATION-DOCTOR boot-setup-line=names-provider-bounds-files-and-datasets\nSTEP19-MIGRATION-DOCTOR boot-protection-line=finding-mount\nSTEP19-MIGRATION-DOCTOR boot-protection-checkout=/var/lib/zfs-step19-migration/Monochromatic\nSTEP19-MIGRATION-DOCTOR checkout-dataset=zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout\nSTEP19-MIGRATION-DOCTOR exit-status=0\nSTEP19-MIGRATION nested-mount=zfsstep19mig/nosnap-vm-builder-output at=/var/lib/zfs-step19-migration/Monochromatic/package/vm-builder-output type=zfs\nSTEP19-MIGRATION unmounted-entry=pass-immutable-true checkout=/var/lib/zfs-step19-migration/Monochromatic\nSTEP19-MIGRATION empty-while-unmounted=/var/lib/zfs-step19-migration/Monochromatic\nSTEP19-MIGRATION unmounted-entry=left-as-found\nSTEP19-MIGRATION unmounted-entry=finding-immutable\nSTEP19-MIGRATION restored=original-and-linked-worktree preserved=copy-and-nested-dataset\nSTEP19-MIGRATION rolled-back=yes\nSTEP19-MIGRATION protected=yes\nSTEP19-MIGRATION switched=yes\nSTEP19-STOP scene=start\nSTEP19-STOP clone slot=one\nSTEP19-STOP clone slot=two\nSTEP19-STOP mounted slot=one\nSTEP19-STOP mounted slot=two\nSTEP19-STOP holder=started\nSTEP19-STOP readiness=published\nSTEP19-STOP journal=kept\nSTEP19-STOP scene=ready\nSTEP19-STOP read=start\nSTEP19-STOP stop-line=\nSTEP19-STOP readiness=withdrawn-by-the-stop\nSTEP19-STOP idle=unmounted\nSTEP19-STOP busy=held\nSTEP19-STOP counts=2-1-1-0\nSTEP19-STOP intent=unchanged\nSTEP19-STOP holder=named\nSTEP19-STOP holder=ended\nSTEP19-STOP read=done\nENCLOSED-UNIT arm=idle-copy worktree=gone clone=gone\nREFUSED-REMOVAL arm=ended request=withdrawn worktree=mounted file=kept\nREFUSED-REMOVAL arm=ended done\nREFUSED-REMOVAL arm=killed request=refused worktree=mounted file=kept cancel=reversed\nREFUSED-REMOVAL arm=killed done\nBUILT-REMOVAL root-copy=answered unmount=reached clone=gone slot=unmounted\nzfs_enclosed_unit_guest::zfs_enclosed_unit_guest\nzfs_refused_removal_guest::zfs_refused_removal_guest_the_ended_command_leaves_the_worktree_mounted\nzfs_refused_removal_guest::zfs_refused_removal_guest_the_killed_command_leaves_the_worktree_mounted\nthe_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::guest_tests::the_plan_parses_and_reports_the_owner_s_order_in_a_guest\nthe_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::guest_tests::reboot_tests::the_plan_the_setup_writes_orders_a_real_boot_in_a_guest\nthe_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_verdict::guest_tests::the_verdict_reads_a_real_immutable_folder_in_a_guest\nremoving_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_one_clone::tests::an_account_owned_claim_is_answered_by_a_handler_of_another_user\n"
+            },
+            {
               "name": "guest-step19-refusals.log",
               "kind": "file",
               "mode": "0600",
@@ -4419,6 +4529,135 @@
               "guest-a",
               "--",
               "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nnames=$(zpool list -H -o name)\ncase \"\n$names\n\" in *'\\''\nzfsstep19\n'\\''*)\n  echo '\\''Pool zfsstep19 already exists. Inspect it with zpool status -P and use a fresh guest.'\\'' >&2\n  exit 1 ;;\nesac\nfor place in '\\''/var/lib/zfs-step19-fixture'\\''; do\n  if test -e \"$place\" || test -L \"$place\"; then\n    echo \"Keeping existing path $place. Inspect the fixture and use a fresh guest.\" >&2\n    exit 1\n  fi\ndone\nmkdir /var/lib/zfs-step19-fixture /var/lib/zfs-step19-fixture/home-underlay\nchmod 0755 /var/lib/zfs-step19-fixture /var/lib/zfs-step19-fixture/home-underlay\ntruncate --size 2G /var/lib/zfs-step19-fixture/pool.img\nhead --bytes 32 /dev/urandom > /var/lib/zfs-step19-fixture/checkout-key\nsync /var/lib/zfs-step19-fixture/pool.img /var/lib/zfs-step19-fixture/checkout-key\ncache_path=$(readlink --canonicalize /opt/openzfs-2.4.4/etc/zfs/zpool.cache)\nzpool create -o cachefile=\"$cache_path\" -O mountpoint=none zfsstep19 /var/lib/zfs-step19-fixture/pool.img\nzfs create -o mountpoint=none zfsstep19/ROOT\nzfs create -o mountpoint=none zfsstep19/ROOT/home\nzfs create -o mountpoint=/var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout -o snapdir=disabled -o encryption=aes-256-gcm -o keyformat=raw -o keylocation=file:///var/lib/zfs-step19-fixture/checkout-key zfsstep19/ROOT/home/monochromatic-git-checkout\nmount --make-rprivate /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nzfs create -o mountpoint=legacy -o canmount=off -o setuid=off -o devices=off -o snapdir=disabled zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets\nzfs create -o mountpoint=/var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output -o canmount=noauto zfsstep19/ROOT/home/vm-builder-output\nzfs unmount zfsstep19/ROOT/home/vm-builder-output || true\nzfs create -o mountpoint=/var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output -o canmount=noauto zfsstep19/ROOT/home/nested-output\nzfs unmount zfsstep19/ROOT/home/nested-output || true\nzfs create -o mountpoint=/var/lib/monochromatic-git-policy-cli zfsstep19/store\ninstall --directory --owner=root --group=root --mode=0755 /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities\nzfs create -o mountpoint=legacy -o canmount=off zfsstep19/nosnap\nzfs create -o mountpoint=legacy -o canmount=off zfsstep19/nosnap/git-worktree-probe\nzfs snapshot zfsstep19/nosnap/git-worktree-probe@ready\nmkdir --parents /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli\ngit -C /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout init --quiet --initial-branch=main\ngit -C /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout -c user.name=step19 -c user.email=step19@example.invalid commit --quiet --allow-empty -m '\\''the step 19 guest layout'\\''\nmkdir --parents /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/.claude/worktrees\nchmod 0755 /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/.claude /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/.claude/worktrees\nzfs allow -l -u 0 snapshot zfsstep19/ROOT/home/monochromatic-git-checkout\nzfs allow -d -u 0 clone,mount,destroy zfsstep19/ROOT/home/monochromatic-git-checkout\nzfs allow -l -u 0 create,mount zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets\nzfs allow -d -u 0 mount,destroy,userprop zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets\nmkdir --parents /etc/monochromatic-git-policy-cli\ncat > /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc <<'\\''JSONC'\\''\n{\n  // written by plan step 19'\\''s guest layout\n  \"cloneMounts\": {\n    \"checkout\": \"/var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\",\n    \"checkoutDataset\": \"zfsstep19/ROOT/home/monochromatic-git-checkout\",\n    \"parent\": \"zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets\"\n  }\n}\nJSONC\nchmod 0644 /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc\nchown root:root /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc\ninstall --mode=0644 /root/zfs-2.4.4/etc/systemd/system/zfs-mount.service /etc/systemd/system/zfs-mount.service\ninstall --mode=0644 /root/zfs-2.4.4/etc/systemd/system/zfs-import-cache.service /etc/systemd/system/zfs-import-cache.service\ninstall --mode=0644 /root/zfs-2.4.4/etc/systemd/system/zfs-import.target /etc/systemd/system/zfs-import.target\ninstall --mode=0644 /root/zfs-2.4.4/etc/systemd/system/zfs.target /etc/systemd/system/zfs.target\nprintf \"zfs\\n\" > /etc/modules-load.d/zfs.conf\nmodules=/lib/modules/$(uname --kernel-release)\nmkdir --parents \"$modules/updates\"\ncp \"$modules/extra/zfs.ko\" \"$modules/updates/zfs.ko\"\ncp \"$modules/extra/spl.ko\" \"$modules/updates/spl.ko\"\ndepmod --all\ntest \"$(modinfo --field filename zfs)\" = \"$modules/updates/zfs.ko\"\ntest \"$(modinfo --field filename spl)\" = \"$modules/updates/spl.ko\"\nmodule=\"$modules/updates/zfs.ko\"\nspl=\"$modules/updates/spl.ko\"\nif test \"$(cat /sys/module/zfs/version 2>/dev/null)\" != \"$(modinfo --field version \"$module\")\"; then\n  modprobe --remove zfs 2>/dev/null || true\n  modprobe --quiet spl 2>/dev/null || insmod \"$spl\"\n  insmod \"$module\"\nfi\ntest \"$(cat /sys/module/zfs/version)\" = \"$(modinfo --field version \"$module\")\"\nprintf '\\''%s\\n'\\'' '\\''# The key provider this guest has, standing in for the packaged zfs-load-key.service.'\\'' '\\''[Unit]'\\'' '\\''Description=Load the ZFS keys this boot can load (stand-in for the packaged unit)'\\'' '\\''DefaultDependencies=no'\\'' '\\''After=zfs-import.target'\\'' '\\''Before=zfs-mount.service'\\'' '\\''ConditionPathIsDirectory=/sys/module/zfs'\\'' '\\'''\\'' '\\''[Service]'\\'' '\\''Type=oneshot'\\'' '\\''RemainAfterExit=yes'\\'' '\\''ExecStart=/opt/openzfs-2.4.4/sbin/zfs load-key -a'\\'' '\\'''\\'' '\\''[Install]'\\'' '\\''WantedBy=zfs.target'\\'' > /etc/systemd/system/zfs-key-provider-stand-in.service\nchmod 0644 /etc/systemd/system/zfs-key-provider-stand-in.service\nsystemctl daemon-reload\nsystemctl enable zfs.target zfs-import.target zfs-import-cache.service zfs-key-provider-stand-in.service zfs-mount.service\ntest -s /opt/openzfs-2.4.4/etc/zfs/zpool.cache\nzfs list -H -o name,mountpoint,mounted,canmount -r zfsstep19\nzfs get -H -o property,value,source snapdir zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets zfsstep19/ROOT/home/monochromatic-git-checkout\nfindmnt --list --noheadings --output TARGET,SOURCE --type zfs | grep --fixed-strings \"/var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\"\necho \"STEP19-LAYOUT pool-cache-file=/opt/openzfs-2.4.4/etc/zfs/zpool.cache\"\necho \"STEP19-LAYOUT modules zfs-version=$(cat /sys/module/zfs/version) zfs-file=$(modinfo --field filename zfs) spl-file=$(modinfo --field filename spl)\"\necho \"STEP19-LAYOUT checkout=/var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout container=zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets nested=/var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output slot=one\"\necho \"STEP19-LAYOUT direct=/var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output\"'"
+            ]
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-step19-build.log.step.sh",
+              "/mnt/shared/guest-step19-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/guest-step19-build.log.launch.sh",
+              "/mnt/shared/guest-step19-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/guest-step19-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/guest-step19-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/guest-step19-build.log",
+              "<case>/logs/guest-step19-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'set -eu\ninstall --directory --mode=0755 /usr/libexec/monochromatic-git-policy-cli\ninstall --directory --mode=0755 /etc/zfs/zed.d\ninstall --mode=0755 --owner=root --group=root /opt/git-policy-cli-step19/package/git-policy/cli/target/release/monochromatic-git-policy-cli /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets\nln --symbolic --force /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets /etc/zfs/zed.d/history_event-mount_git_worktree_clone_datasets\n/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets monochromatic-git-policy-cli zfs-root --version'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nif test \"$(zfs get -H -o value keystatus zfsstep19/ROOT/home/monochromatic-git-checkout)\" = unavailable; then zfs load-key zfsstep19/ROOT/home/monochromatic-git-checkout; fi\nif ! findmnt --target /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout --noheadings --output SOURCE | grep --quiet --fixed-strings \"zfsstep19/ROOT/home/monochromatic-git-checkout\"; then zfs mount zfsstep19/ROOT/home/monochromatic-git-checkout; mount --make-rprivate /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout; fi\n/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets monochromatic-git-policy-cli zfs-root record-checkout --checkout /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\ncat /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json\nls -la /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities 2>/dev/null || true'"
             ]
           },
           {
@@ -4737,7 +4976,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-key\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nmv /var/lib/zfs-step19-fixture/checkout-key /var/lib/zfs-step19-fixture/checkout-key.aside'"
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-key\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nfindmnt --noheadings --raw --output TARGET,SOURCE --submounts /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\numount --recursive /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nmv /var/lib/zfs-step19-fixture/checkout-key /var/lib/zfs-step19-fixture/checkout-key.aside'"
             ]
           },
           {
@@ -4814,7 +5053,7 @@
               "exec",
               "guest-a",
               "--",
-              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-checkout-mount\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nzfs set canmount=off zfsstep19/ROOT/home/monochromatic-git-checkout'"
+              "test \"$(hostname)\" = mvm-guest-a && sudo --non-interactive -- timeout 240 sh -ec 'export PATH=/opt/openzfs-2.4.4/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\nexport LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib\nset -eu\necho \"STEP19-FAILING half=break-checkout-mount\"\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/package/vm-builder/cli/output > /dev/null 2>&1 || true\nzfs unmount /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout/nested-output > /dev/null 2>&1 || true\nfindmnt --noheadings --raw --output TARGET,SOURCE --submounts /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\numount --recursive /var/lib/zfs-step19-fixture/home-underlay/monochromatic-git-checkout\nzfs set canmount=off zfsstep19/ROOT/home/monochromatic-git-checkout'"
             ]
           },
           {
@@ -4905,28 +5144,6 @@
               "guest-a",
               "<case>/logs/subject.tar.gz",
               "/mnt/shared/subject.tar.gz"
-            ]
-          },
-          {
-            "program": "mvm",
-            "args": [
-              "--backend",
-              "ovh",
-              "exec",
-              "guest-a",
-              "--",
-              "sudo",
-              "--non-interactive",
-              "--",
-              "install",
-              "--directory",
-              "--owner",
-              "ubuntu",
-              "--group",
-              "ubuntu",
-              "--mode",
-              "0755",
-              "/mnt/shared"
             ]
           },
           {
@@ -5570,6 +5787,12 @@
               "kind": "file",
               "mode": "0600",
               "text": ""
+            },
+            {
+              "name": "guest-step19-record-checkout.log",
+              "kind": "file",
+              "mode": "0600",
+              "text": "STEP19-GUEST verified=/etc/systemd/system/reconcile-git-worktree-clone-mounts.service\nSTEP19-GUEST propagation-pair-offline-limit=\nSTEP19-GUEST verified=/etc/systemd/system/git-worktree-nested-output-mount.service\nSTEP19-GUEST gate-orders-and-bounds-read\nSTEP19-GUEST drop-ins-read\nSTEP19-GUEST nested-unit-orders-after-the-gate\nSTEP19-GUEST plan-written-parsed-and-removed\nSTEP19-UNDERLAY plain verdict=unprotected same-device-as-parent=true immutable=false attributes-reported=true\nSTEP19-UNDERLAY flagged verdict=protected same-device-as-parent=true immutable=true attributes-reported=true\nSTEP19-UNDERLAY mounted verdict=unprotected same-device-as-parent=false\nSTEP19-UNDERLAY unmounted-again verdict=protected\nSTEP19-UNDERLAY other-owner verdict=unprotected\nSTEP19-UNDERLAY rolled-back verdict=unprotected\nSTEP19-UNDERLAY done\nSNAPDIR-INHERITANCE checkout=disabled local\nSNAPDIR-INHERITANCE container=disabled local\nSNAPDIR-INHERITANCE clone=disabled inherited-from=\nSNAPDIR-INHERITANCE clone-hides-the-directory=true\nSNAPDIR-INHERITANCE done\nSTEP19-BOOT healthy-boot read\nSTEP19-BOOT clone-attached=\nSTEP19-BOOT failed-boot read\nSTEP19-CHANGEOVER old=0.6.1-alpha.106 new=0.6.1-alpha.110\nSTEP19-CHANGEOVER before=private\nSTEP19-CHANGEOVER step1=root-copy-replaced\nSTEP19-CHANGEOVER step2=nonroot-refused units=one-changed\nSTEP19-CHANGEOVER step3=manager-reloaded\nSTEP19-CHANGEOVER step4=shared\nSTEP19-CHANGEOVER step5=add-remove-done\nSTEP19-CHANGEOVER step6=root-run-already-shared\nSTEP19-CHANGEOVER before-done\nSTEP19-CHANGEOVER step7=postboot-shared-dirty-intact\nSTEP19-CHANGEOVER step8=way-back-old-private\nSTEP19-CHANGEOVER restored=shared\nSTEP19-CHANGEOVER done\nSTEP19-MIGRATION-DOCTOR section=stands-under-the-marker\nSTEP19-MIGRATION-DOCTOR one-line-per-check=32\nSTEP19-MIGRATION-DOCTOR boot-setup-line=names-provider-bounds-files-and-datasets\nSTEP19-MIGRATION-DOCTOR boot-protection-line=finding-mount\nSTEP19-MIGRATION-DOCTOR boot-protection-checkout=/var/lib/zfs-step19-migration/Monochromatic\nSTEP19-MIGRATION-DOCTOR checkout-dataset=zfsstep19mig/ROOT/cos/home/monochromatic-git-checkout\nSTEP19-MIGRATION-DOCTOR exit-status=0\nSTEP19-MIGRATION nested-mount=zfsstep19mig/nosnap-vm-builder-output at=/var/lib/zfs-step19-migration/Monochromatic/package/vm-builder-output type=zfs\nSTEP19-MIGRATION unmounted-entry=pass-immutable-true checkout=/var/lib/zfs-step19-migration/Monochromatic\nSTEP19-MIGRATION empty-while-unmounted=/var/lib/zfs-step19-migration/Monochromatic\nSTEP19-MIGRATION unmounted-entry=left-as-found\nSTEP19-MIGRATION unmounted-entry=finding-immutable\nSTEP19-MIGRATION restored=original-and-linked-worktree preserved=copy-and-nested-dataset\nSTEP19-MIGRATION rolled-back=yes\nSTEP19-MIGRATION protected=yes\nSTEP19-MIGRATION switched=yes\nSTEP19-STOP scene=start\nSTEP19-STOP clone slot=one\nSTEP19-STOP clone slot=two\nSTEP19-STOP mounted slot=one\nSTEP19-STOP mounted slot=two\nSTEP19-STOP holder=started\nSTEP19-STOP readiness=published\nSTEP19-STOP journal=kept\nSTEP19-STOP scene=ready\nSTEP19-STOP read=start\nSTEP19-STOP stop-line=\nSTEP19-STOP readiness=withdrawn-by-the-stop\nSTEP19-STOP idle=unmounted\nSTEP19-STOP busy=held\nSTEP19-STOP counts=2-1-1-0\nSTEP19-STOP intent=unchanged\nSTEP19-STOP holder=named\nSTEP19-STOP holder=ended\nSTEP19-STOP read=done\nENCLOSED-UNIT arm=idle-copy worktree=gone clone=gone\nREFUSED-REMOVAL arm=ended request=withdrawn worktree=mounted file=kept\nREFUSED-REMOVAL arm=ended done\nREFUSED-REMOVAL arm=killed request=refused worktree=mounted file=kept cancel=reversed\nREFUSED-REMOVAL arm=killed done\nBUILT-REMOVAL root-copy=answered unmount=reached clone=gone slot=unmounted\nzfs_enclosed_unit_guest::zfs_enclosed_unit_guest\nzfs_refused_removal_guest::zfs_refused_removal_guest_the_ended_command_leaves_the_worktree_mounted\nzfs_refused_removal_guest::zfs_refused_removal_guest_the_killed_command_leaves_the_worktree_mounted\nthe_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::guest_tests::the_plan_parses_and_reports_the_owner_s_order_in_a_guest\nthe_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::guest_tests::reboot_tests::the_plan_the_setup_writes_orders_a_real_boot_in_a_guest\nthe_programs_a_machine_start_runs_and_the_dataset_it_reads::the_dataset_the_checkout_sits_on::underlay_entry_verdict::guest_tests::the_verdict_reads_a_real_immutable_folder_in_a_guest\nremoving_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::sweep_one_clone::tests::an_account_owned_claim_is_answered_by_a_handler_of_another_user\n"
             },
             {
               "name": "guest-step19-refusals.log",

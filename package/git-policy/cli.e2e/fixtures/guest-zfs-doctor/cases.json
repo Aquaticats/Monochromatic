@@ -1,5 +1,5 @@
 {
-  "about": "Deterministic reference corpus for e2e/doctor-zfs-route-guest.ts captured from live TypeScript",
+  "about": "Deterministic reference corpus for e2e/doctor-zfs-route-guest.ts captured from live TypeScript The recorded TypeScript also made the shared folder on a local machine; since 2026-12-22 that is left to the host.",
   "captureCommit": "4a41056d5f0927d0543cc1a8cdb0cb0249f04242",
   "sourceFiles": [
     "package/git-policy/cli/e2e/doctor-zfs-route-guest.ts",
@@ -3260,9 +3260,6 @@
               "status": 0
             },
             {
-              "status": 0
-            },
-            {
               "status": 0,
               "stdout": "DONE=0\n"
             },
@@ -3285,34 +3282,6 @@
         "stdout": "doctor route arm passed 32 claim(s)\n",
         "stderr": "",
         "calls": [
-          {
-            "program": "mvm",
-            "args": [
-              "--backend",
-              "local-beam-gcloud",
-              "exec",
-              "g1",
-              "--",
-              "sudo",
-              "--non-interactive",
-              "--",
-              "install",
-              "--directory",
-              "--owner",
-              "ubuntu",
-              "--group",
-              "ubuntu",
-              "--mode",
-              "0755",
-              "/mnt/shared"
-            ],
-            "env": {
-              "HOME": "<case>/home",
-              "TMPDIR": "<case>/tmp",
-              "XDG_RUNTIME_DIR": "<case>/runtime",
-              "PATH": "<case>/bin"
-            }
-          },
           {
             "program": "mvm",
             "args": [
@@ -3432,12 +3401,6 @@
           },
           {
             "path": "guest-push-doctor-arm.log.log",
-            "directory": false,
-            "mode": 384,
-            "content": ""
-          },
-          {
-            "path": "guest-shared-folder.log",
             "directory": false,
             "mode": 384,
             "content": ""

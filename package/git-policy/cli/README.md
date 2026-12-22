@@ -3372,8 +3372,10 @@ from the first observation that publishes it to the unmount that ends it;
 after the record has ended,
 a replacement folder at that name is recorded on first observation and root mounts there inside the checkout.
 A removal killed between the unmount and the end of the record leaves the record standing,
-and that one name gets an ordinary checkout until a later removal that root serves ends it;
-a removal run again after such a kill answers from the finished staged unmount and ends no record.
+and that one name gets an ordinary checkout until a removal that root serves ends it.
+The same removal run again does that:
+root finds the clone mounted nowhere,
+answers the unmount as done and ends the record (issue 7217).
 A record whose folder is gone without such an unmount,
 including one an earlier release left,
 can still stand after its worktree folder has gone.
@@ -11053,7 +11055,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend l
   are in `doc/the-gate-machines-image-and-what-its-kernel-answers-2026-12-02.md`.
 - The gate's steps are the modules `native:test:container` runs,
   in its order:
-  `bin/native-test-base.ts` pulls the CachyOS image and builds the derived base,
+  `package/test-container/core/src/native-test-base.ts` pulls the CachyOS image and builds the derived base,
   `bin/native-test-containerfile.ts` is the test image whose last layers are the compile,
   the suite's container is started with the gate's own fixture tmpfs and container bounds,
   and Clippy runs from the repository's locked toolchain.
@@ -11854,7 +11856,7 @@ so it is the only Rust package there
 This doesn't break "pacman for everything it has" if you're implying pacman doesn't have nightly.
 And the lock's nightly is always the latest nightly anyway.").
 The name arrives as the build argument `RUST_TOOLCHAIN`,
-read from `.tools.rust.version` by `bin/native-test-base.ts`,
+read from `.tools.rust.version` by `package/test-container/core/src/native-test-base.ts`,
 so no date is written in this package's sources,
 and a lock that moves the date builds a new base
 (issue 6435).
@@ -11950,7 +11952,7 @@ once) and every run after that finds it.
 The gate image then builds from the base's ID with no network,
 exactly as before,
 and its layer cache is keyed on that ID.
-`bin/native-test-base.ts` holds the pull,
+`package/test-container/core/src/native-test-base.ts` holds the pull,
 the tag and the build.
 The resolver that picks `cachyos-v4`,
 `cachyos-v3` or `cachyos` is `package/test-harness/core-matrix`;
@@ -12314,7 +12316,7 @@ The record also holds `harnessId`,
 the `plantedHarnessId` literal in `bin/native-planted-controls-harness.ts`:
 the digest of the sources that run and judge the controls
 (`bin/native-planted-controls.ts`,
-`bin/native-planted-controls-outcome.ts` and `bin/native-verification-process.ts`).
+`bin/native-planted-controls-outcome.ts` and `package/test-container/core/src/native-verification-process.ts`).
 It is part of the loaded code,
 not hashed from disk afterwards,
 so an edit between loading and writing cannot publish a record for code that never ran,

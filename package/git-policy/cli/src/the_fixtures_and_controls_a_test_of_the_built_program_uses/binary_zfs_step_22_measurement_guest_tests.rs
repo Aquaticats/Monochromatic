@@ -287,7 +287,7 @@ fn guest() -> bool {
         );
         return false;
     };
-    let running: String = std::fs::read_to_string("/etc/hostname")
+    let running: String = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .map(|text| return text.trim().to_string())
         .unwrap_or_default();
     assert_eq!(running, name, "this arm runs only in the guest {name}");
@@ -924,12 +924,18 @@ fn make_the_designs_layout(
     );
     assert!(made.0, "the checkout dataset is made: {}", made.2);
     std::fs::create_dir_all(checkout).expect("the checkout's mount point");
-    // What: the `mount --make-private` of the checkout, built as the command the bounded wait takes.
-    // Why:  a `mount` the kernel holds answering would hold the guest run.
-    let mut private: Command = Command::new("/usr/bin/mount");
-    private.args(["--make-private", checkout.to_str().expect("a text path")]);
-    let _private: Output = output_of_within_bound(&mut private, COMMAND_CEILING)
-        .expect("the private mount runs and answers within the arm's ceiling");
+    // What: the `mount --make-shared` of the checkout, built as the command the bounded wait takes.
+    // Why:  the route refuses a checkout whose mount is not shared,
+    //  and a `mount` the kernel holds answering would hold the guest run.
+    let mut share: Command = Command::new("/usr/bin/mount");
+    share.args(["--make-shared", checkout.to_str().expect("a text path")]);
+    let shared: Output = output_of_within_bound(&mut share, COMMAND_CEILING)
+        .expect("the shared mount runs and answers within the arm's ceiling");
+    assert!(
+        shared.status.success(),
+        "the checkout's mount is made shared: {}",
+        String::from_utf8_lossy(shared.stderr.as_slice())
+    );
     let container_made: (bool, String, String) = zfs(
         sbin,
         "zfs",

@@ -12,7 +12,7 @@ import {
   resolve,
 } from 'node:path';
 
-import { createNativeContext, } from './native-container-scratch.ts';
+import { createNativeContext, } from '@monochromatic-dev/test-container-core/ts/native-container-scratch.ts';
 import {
   buildLimitArguments,
   parallelJobs,
@@ -51,7 +51,7 @@ import {
   imageRootDirectory,
   writeDependencyStubs,
 } from './native-layered-build.ts';
-import { ensureTestBase, } from './native-test-base.ts';
+import { ensureTestBase, } from '@monochromatic-dev/test-container-core/ts/native-test-base.ts';
 import { vendorLockedDependencies, } from './native-scanner-snapshot.ts';
 import {
   describeProblem,
@@ -67,7 +67,7 @@ import { copySourceSnapshot, } from './native-test-snapshot.ts';
 import {
   NativeVerificationError,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import { wrapperCrates, } from './native-wrapper-snapshot.ts';
 
 // Resource limits default to the repository's test-container bounds, with the gate's own CPU count; `--memory`, `--cpus`

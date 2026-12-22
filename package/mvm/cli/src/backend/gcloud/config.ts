@@ -14,6 +14,7 @@
 
 import { VM_PREFIX, } from '../../config.ts';
 import { parseToolCommand, } from '../../libvirt-tools.ts';
+import { DEFAULT_LINUX_DISK_GIB, } from '../size-request.ts';
 
 //region Command
 
@@ -275,10 +276,17 @@ export function gcloudNetworkRoute(): GcloudNetworkRoute {
 //region Machines and naming
 
 /**
- Default boot disk size in gibibytes, matching the local backend's default disk
- of 20G in `package/mvm/cli/src/config.ts`.
+ Boot disk size in gibibytes of a created machine, the same as this host's
+ default.
  */
-export const GCLOUD_BOOT_DISK_SIZE_GB = 20;
+export const GCLOUD_BOOT_DISK_SIZE_GB: number = DEFAULT_LINUX_DISK_GIB;
+
+/**
+ Size in gibibytes of the disk a `run-commit` job prepares and keeps as a
+ template. A kept disk is billed for as long as it stands, so it stays at the size
+ such jobs have run with.
+ */
+export const GCLOUD_RUN_COMMIT_DISK_SIZE_GB = 20;
 
 /**
  Default public image family booted when `--image` names none.

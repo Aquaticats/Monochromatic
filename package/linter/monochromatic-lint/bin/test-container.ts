@@ -21,7 +21,7 @@ import {
 } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
 
 // The gate image runs the suite with the runner the git-policy/cli gate pins by version and checksum.
-import { copyNextest } from '../../../git-policy/cli/bin/native-nextest-snapshot.ts';
+import { copyNextest } from '@monochromatic-dev/test-container-core/ts/native-nextest-snapshot.ts';
 import {
   refusePinnedBase,
   type TestBaseImage,

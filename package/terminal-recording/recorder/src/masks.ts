@@ -29,7 +29,7 @@ export type TextMask = {
  Two replays made at different moments differ here and nowhere else.
  */
 // oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed clock syntax over one recorded session; no nested quantifiers, linear scan.
-const CLOCK_PATTERN = /(?:\d{4}-\d{2}-\d{2}[T ](?:\d{2}:\d{2}:\d{2}|\d{6})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?|(?<!\d)\d{2}:\d{2}:\d{2}(?:\.\d+)?(?!\d))/gu;
+const CLOCK_PATTERN = /(?:\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z|\d{4}-\d{2}-\d{2}[T ](?:\d{2}:\d{2}:\d{2}|\d{6})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?|(?<!\d)\d{2}:\d{2}:\d{2}(?:\.\d+)?(?!\d))/gu;
 
 /**
  Duration-shaped text: a number followed by a time unit.
@@ -73,7 +73,7 @@ const LOG_FILE_PATTERN = /\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}
 export const CLOCK_MASK: TextMask = {
   name: 'clock',
   description:
-    'ISO 8601 date-times, including colon-stripped basic times, and times of day with seconds, including after ANSI style sequences',
+    'ISO 8601 date-times, including colon-stripped basic times and hyphen-separated times, and times of day with seconds, including after ANSI style sequences',
   apply: function applyClockMask(text,): string {
     return text.replaceAll(
       CLOCK_PATTERN,
@@ -164,6 +164,133 @@ export const FS_ID_MASK: TextMask = {
     );
   },
 };
+
+/**
+ Name of the mask for positions inside the staged command file.
+ */
+const STAGED_COMMAND_POSITION_MASK_NAME = 'staged-command-position';
+
+/**
+ Description of the mask for positions inside the staged command file.
+ */
+const STAGED_COMMAND_POSITION_MASK_DESCRIPTION =
+  'line and column positions inside the staged command file only';
+
+/**
+ Regular-expression syntax characters escaped in a literal file path.
+ */
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- character class of regex syntax; linear scan.
+const REGEX_SYNTAX_PATTERN = /[.*+?^${}()|[\]\\]/gu;
+
+/**
+ Escapes regular-expression syntax in a literal file path.
+
+ @param text - literal path text
+
+ @returns the path with syntax characters escaped
+ */
+function escapeRegexText(text: string,): string {
+  return text.replaceAll(
+    REGEX_SYNTAX_PATTERN,
+    String.raw`\$&`,
+  );
+}
+
+/**
+ Returns text unchanged when no staged command path is named.
+
+ @param text - text to leave unchanged
+
+ @returns the same text
+ */
+function applyWithoutStagedCommand(text: string,): string {
+  return text;
+}
+
+/**
+ Declared mask for line and column positions inside a staged command file.
+
+ Only positions in the given staged command files are masked; the file path,
+ the source excerpt and its caret line stay unmasked, and a changed message,
+ file name or number elsewhere still counts as a difference.
+
+ @param stagedCommandFiles - absolute container paths of the staged command files
+
+ @returns mask replacing line and column positions after those paths
+
+ @example
+ ```ts
+ const mask = stagedCommandPositionMask({
+   stagedCommandFiles: ['/recording/input/bin/deps-update'],
+ });
+ mask.apply('file:///recording/input/bin/deps-update:12288:8');
+ // 'file:///recording/input/bin/deps-update:<line>:<column>'
+ ```
+ */
+export function stagedCommandPositionMask({
+  stagedCommandFiles,
+}: {
+  readonly stagedCommandFiles: readonly string[];
+},): TextMask {
+  /**
+   Non-empty staged command paths whose positions are masked.
+   */
+  const files = stagedCommandFiles.filter(function nonEmpty(file,): boolean {
+    return file.length > 0;
+  },);
+  /**
+   Alternation of escaped staged command paths, longest first.
+   */
+  const filePattern = files
+    .toSorted(function longestFirst(
+      left,
+      right,
+    ): number {
+      return right.length - left.length;
+    },)
+    .map(function escapePath(file,): string {
+      return escapeRegexText(file,);
+    },)
+    .join('|',);
+  if (filePattern.length === 0) {
+    return {
+      name: STAGED_COMMAND_POSITION_MASK_NAME,
+      description: STAGED_COMMAND_POSITION_MASK_DESCRIPTION,
+      apply: applyWithoutStagedCommand,
+    };
+  }
+  /**
+   Pattern matching a staged command path followed by a line and a column.
+   */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- exact staged command paths and one line/column pair; linear scan.
+  const withColumnPattern = new RegExp(
+    `(?<![A-Za-z0-9._/-])(?<file>(?:file://)?(?:${filePattern})):\\d+:\\d+`,
+    'gu',
+  );
+  /**
+   Pattern matching a staged command path followed by a line only.
+   */
+  // oxlint-disable-next-line no-restricted-syntax/no-regex -- exact staged command paths and one line number; linear scan.
+  const withLinePattern = new RegExp(
+    `(?<![A-Za-z0-9._/-])(?<file>(?:file://)?(?:${filePattern})):\\d+`,
+    'gu',
+  );
+  return {
+    name: STAGED_COMMAND_POSITION_MASK_NAME,
+    description: STAGED_COMMAND_POSITION_MASK_DESCRIPTION,
+    apply: function applyStagedCommandPositionMask(text,): string {
+      return text
+        .replaceAll(
+        withColumnPattern,
+        '$<file>:<line>:<column>',
+        )
+        .replaceAll(
+        withLinePattern,
+        '$<file>:<line>',
+        );
+    },
+  };
+}
 
 /**
  Every declared mask, in the order the comparison applies them.

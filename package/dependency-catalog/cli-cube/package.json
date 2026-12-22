@@ -22,6 +22,7 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/terminal-recording-recorder": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
   },
@@ -41,7 +42,7 @@
     "rolldown": "catalog:",
     "type-fest": "catalog:"
   },
-  "version": "0.0.76",
+  "version": "0.0.78",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

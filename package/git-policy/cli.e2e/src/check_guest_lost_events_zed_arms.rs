@@ -77,6 +77,15 @@ pub fn cases_script() -> String {
         format!("guid=$(zfs get -H -p -o value guid {POOL}/clones/one)"),
         String::from("echo \"LOST-EVENT fixture-pool=$guid\""),
         String::from("systemctl stop zfs-zed.service"),
+        // What: forget the pool's own setup events while nothing reads them.
+        // Why:  a ZED that stopped before it had read them all is handed the rest at its next start, so the setup's
+        //  `elsewhere` counted as a third dropped event, and the backlog's pass answered the caller of case 3.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // await run('zpool', ['events', '-c']);
+        // ```
+        String::from("zpool events -c"),
         format!(
             "printf '#!/bin/sh\\nexec \"$(cat /opt/lost-events/binary)\" --exact {ZEDLET_TEST}\\n' > /opt/lost-events/zedlet"
         ),
@@ -207,8 +216,10 @@ pub fn judge_arguments() -> String {
         String::from("set -eu"),
         format!("export PATH={OPEN_ZFS_PATH}"),
         String::from("export LD_LIBRARY_PATH=/opt/openzfs-2.4.4/lib"),
-        String::from("test -s /etc/hostname"),
-        format!("export {GUEST_VARIABLE}=$(cat /etc/hostname)"),
+        // A file in `/proc` reports size zero whatever it holds,
+        // so the name itself is tested and not the file's size.
+        String::from("test -n \"$(cat /proc/sys/kernel/hostname)\""),
+        format!("export {GUEST_VARIABLE}=$(cat /proc/sys/kernel/hostname)"),
         String::from("built=$(cat /opt/lost-events/binary)"),
         format!("\"$built\" --exact {JUDGE_TEST} --nocapture"),
     ];
@@ -265,3 +276,9 @@ pub fn case_script<Runner: ProgramRunner>(
         timeout_milliseconds,
     );
 }
+
+/// The lines a judge runs before its test,
+/// run for real.
+#[cfg(test)]
+#[path = "check_guest_lost_events_judge_tests.rs"]
+mod judge_tests;
