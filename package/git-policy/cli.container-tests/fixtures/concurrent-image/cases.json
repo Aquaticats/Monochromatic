@@ -1,7 +1,7 @@
 {
   "about": "Concurrent end-to-end host runner reference cases captured from package/git-policy/cli/bin/e2e-native-container.ts",
-  "captureCommit": "9d78fe0a37abd263bfef4b5f7e7d4f8239f4a0fb",
-  "captureStartedAt": "2026-12-22T08:55:20.106Z",
+  "captureCommit": "6d2784f571cdbca9f39e2906dc7915a35e2dbbbb",
+  "captureStartedAt": "2026-12-22T08:58:17.379Z",
   "cases": [
     {
       "description": "base finds the derived end-to-end base image and prints found with elapsed seconds",
@@ -635,7 +635,7 @@
       "description": "base refuses with the pull sentence when pull fails and the host holds no copy",
       "expected": {
         "error": {
-          "message": "Pulling docker.io/cachyos/cachyos-v4:latest failed (status 1) and the host holds no copy. registry unreachable",
+          "message": "Pulling docker.io/cachyos/cachyos-v4:latest failed (status 1) and the host holds no copy. registry unreachable\n",
           "name": "NativeVerificationError"
         },
         "invocations": [
@@ -1780,7 +1780,7 @@
       "description": "image refuses when cargo vendor exits nonzero and removes its context",
       "expected": {
         "error": {
-          "message": "cargo vendor failed (status 1, signal none). cargo vendor failed",
+          "message": "cargo vendor failed (status 1, signal none). cargo vendor failed\n",
           "name": "NativeVerificationError"
         },
         "invocations": [
