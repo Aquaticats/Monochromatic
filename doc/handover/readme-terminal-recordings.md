@@ -50,6 +50,23 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs replay <package
 
 A moved entry file or build command also needs a change in the package's `asset/readme/recordings.json`.
 
+## Next group, not started
+
+These start once the packages under "Held now" are merged and reviewed.
+If you are changing the commands of one,
+write it under "Coming later" and it moves back:
+
+- `package/fy/cli`.
+- `package/fy/cli-rust`.
+- `package/search-shadow/cli`.
+- `package/pnpm-shadow/cli`.
+- `package/cargo-shadow/cli`.
+- `package/chromapm/cli`.
+- `package/before-enter/cli`.
+- `package/environment/launcher`.
+- `package/env-local-json/core`.
+- `package/git-clone-size/cli`.
+
 ## Coming later
 
 A package that another session is rebuilding is recorded after that work lands.
