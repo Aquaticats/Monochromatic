@@ -9,12 +9,67 @@ import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import { parseArgs, } from 'node:util';
 
-import { realCheckEffects, } from './daily-update-check-effects.ts';
+import {
+  realCheckEffects,
+  runGh,
+} from './daily-update-check-effects.ts';
 import { runUpdateWithChecks, } from './daily-update-check-phase.ts';
 import { realEffects, } from './daily-update-effects.ts';
 import { takeRunLock, } from './daily-update-lock.ts';
 import { DAILY_UPDATE_LOCK_FILE, } from './cache-folder-paths.ts';
 import { dailyUpdateGroups, } from './daily-update-plan.ts';
+
+/**
+ Ask the same GitHub client that files the issues while the checkout is still available.
+ A later local Git failure should affect only the evidence that requires that checkout.
+ The query runs alongside the update. Only issue calls consume its answer.
+
+ @param repository - checkout whose GitHub selection to honor for this run
+
+ @param log - journal receiving a failed early lookup
+
+ @returns host and repository chosen by gh, or an empty string to use ordinary resolution at filing time
+ */
+async function issueDestination({
+  repository,
+  log,
+}: {
+  readonly repository: string;
+  readonly log: (message: string,) => void;
+},): Promise<string> {
+  if (process.env.GH_REPO !== undefined && process.env.GH_REPO !== '')
+    return process.env.GH_REPO;
+  try {
+    /**
+     Use gh's own choice of default remote and host, including enterprise installations.
+     */
+    const answer = await runGh({
+      directory: repository,
+      request: {
+        args: [
+          'repo',
+          'view',
+          '--json',
+          'url',
+          '--jq',
+          '.url | ltrimstr("https://")',
+        ],
+        stdin: '',
+      },
+    },);
+    /**
+     A command emitting no repository must never supply a partial destination.
+     */
+    const target = answer.stdout.trim();
+    if (answer.exitCode === 0 && /^[A-Za-z0-9.\-]+\/[A-Za-z0-9_.\-]+\/[A-Za-z0-9_.\-]+$/v.test(target,))
+      return target;
+    log(`gh repo view did not identify the repository before the update (exit ${String(answer.exitCode,)}). Issue filing will ask gh in the checkout again.`,);
+  }
+  catch (error) {
+    log(`gh repo view could not run before the update. Issue filing will ask gh in the checkout again. ${String(error,)}`,);
+  }
+  return '';
+}
 
 /**
  Runs the daily update with the real effects.
@@ -73,11 +128,31 @@ export async function main(argv: readonly string[],): Promise<number> {
     return 1;
   }
   /**
+   The journal and update effects for this checkout.
+   */
+  const effects = realEffects(repository,);
+  /**
+   Start the optional lookup concurrently. Updating packages never needs the issue destination.
+   */
+  const destination = issueDestination({
+    repository,
+    log: effects.log,
+  },);
+  /**
    What the groups did and what the package checks found; only the groups decide the exit code.
    */
   const result = await runUpdateWithChecks({
-    effects: realEffects(repository,),
-    checkEffects: realCheckEffects(repository,),
+    effects,
+    checkEffects: {
+      ...realCheckEffects(repository,),
+      gh: async function issue(request,) {
+        return await runGh({
+          directory: repository,
+          request,
+          destination: await destination,
+        },);
+      },
+    },
     groups: dailyUpdateGroups({ globalLockPath: globalLock, },),
   },);
   return result.exitCode;
