@@ -123,9 +123,6 @@ including the line endings in the recorded manifests.
   Keep the unregistered branch verification clone and both unmounted registrations for the owner decision.
   Do not infer the absence of edits from the space used.
   The installed writer and service checks are [recorded with the release][repairs].
-  Check the installed command when an inaccessible record follows a snapshot cleanup for issue 7196.
-  For issue 7162 verify the first concurrent add through a release without test holds.
-  The release retry already protects both drafts.
   Keep automatic rollback and continue looking for a cheaper proof for issue 7138.
   The conditional include,
   staged LFS input and changed working file controls failed before the repairs

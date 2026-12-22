@@ -537,3 +537,59 @@ The full container suite was not run for this alpha.
 
 [concurrent-capture]: https://github.com/Aquaticats/Monochromatic/issues/7162
 [gate-choice]: ../../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md#the-coordinating-session-decides-when-an-alpha-skips-its-gate
+
+## Release and ordinary cleanup at 2026-12-22T08:27:17-05:00
+
+Codex verified the [release revision][dispatch135],
+signed commit `ecf4184fb88`,
+tag and [publication][publication135] of `0.6.1-alpha.135`.
+The Linux archive passed its SHA256 check and the workflow attestation check.
+The normal installer changed this tool alone in both locks.
+The workspace lock commit is `481a3200c37`.
+Both launchers reported this version.
+Codex installed the root handler atomically under the standing permission,
+without a manual backup.
+The installed program,
+the handler and the guest copy matched the executable in the archive.
+
+On a fresh encrypted guest the interrupted-add selection passed 11 tests.
+The log named this release for both the command and the handler on all 21 selections.
+These included every interruption before and during the exchange.
+The following comparisons used the production executable from the beginning of each add.
+
+### A concurrent commit and two drafts
+
+Codex used filesystem notifications in the guest to pause the [add process][installed7162]
+when it started writing its capture and when it published the first fill digest.
+A commit in main during the first pause changed the index.
+During the second pause Codex wrote a draft in the mounted worktree and another under its copied Git directory.
+The first add reported the frozen proof mismatch.
+It refused the retry when it could no longer prove the tree unchanged.
+A fresh process refused the edited slot too.
+Both files kept their exact bytes,
+the binding recorded `settling` and `git rev-parse --show-toplevel` from main succeeded.
+The release ran without test switches.
+
+### A held snapshot and an unwritable record
+
+Codex held [a disposable origin][installed7196] through removal,
+prevented updates to the remaining record and released the hold.
+A worktree listing succeeded.
+Only the recorded snapshot disappeared,
+and the report named the destruction and the record failure together.
+The next listing reported that the snapshot was absent.
+The file still held its original bytes.
+Restoring access allowed the next listing to retire the record without another destruction report.
+
+For a different origin,
+Codex kept the hold through the first listing.
+The report included the pin and the write error together.
+Restoring writes left that unchanged blocker quiet.
+Releasing the hold let the next listing finish the cleanup.
+Both drafts in the unrelated checkout still matched.
+These checks cite no owner acceptance of the implementation.
+
+[dispatch135]: https://github.com/Aquaticats/Monochromatic/actions/runs/51065647366
+[publication135]: https://github.com/Aquaticats/Monochromatic/actions/runs/51066014885
+[installed7162]: https://github.com/Aquaticats/Monochromatic/issues/7162#issuecomment-7952643845
+[installed7196]: https://github.com/Aquaticats/Monochromatic/issues/7196#issuecomment-7952691001
