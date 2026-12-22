@@ -338,5 +338,10 @@ mutants.out.old/
 !/package/music-player/design/vendor/react-dom-18.3.1.production.min.js
 !/package/music-player/design/vendor/babel-standalone-7.29.0.min.js
 
+# The terminal recording player page ships the pinned asciinema-player 3.19.0 bundle as tracked source;
+# its build verifies the digest recorded in doc/audit/tech-asciinema-player-vet-2026-12-21.md, so the
+# blanket `*.js` ignore must not hide it.
+!/package/terminal-recording/player-page/src/vendor/asciinema-player.min.js
+
 # Pants's own work folder in each checkout (doc/runbook/pants.md)
 /.pants.d/

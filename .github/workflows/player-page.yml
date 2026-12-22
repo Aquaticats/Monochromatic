@@ -1,0 +1,70 @@
+name: player-page
+
+# Builds the terminal recording player page from main and deploys it as this
+# repository's GitHub Pages site. The page owns only the site root: its built
+# directory is dist/site under the package, and the deployment action uploads
+# that directory as the one github-pages artifact.
+#
+# Trigger: a push to main that touches this package or this workflow, plus a
+# manual run from main. Repository Pages must be configured to deploy from
+# GitHub Actions before the first run; this workflow does not enable Pages.
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - 'package/terminal-recording/player-page/**'
+      - '.github/workflows/player-page.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the player page
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'true'
+          native-binaries: 'runner'
+
+      - name: Build the player page
+        run: pants --no-pantsd export-codegen //package/terminal-recording/player-page:build
+
+      - name: Upload the page artifact
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: package/terminal-recording/player-page/dist/site
+
+  deploy:
+    name: Deploy the player page
+    needs: [build]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
