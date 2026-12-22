@@ -58,6 +58,9 @@
 //! - `worktree_removal_nested_repository.rs`:
 //!   the branches a nested repository holds,
 //!   named in that same log before the removal that takes the repository deletes their objects.
+//! - `worktree_removal_deletions_for_service_work.rs`:
+//!   the deletion-record fingerprint tied to one service work item,
+//!   so only a retry of that work skips unchanged entries.
 //! - `worktree_removal_deletions.rs`:
 //!   the entries a removal takes from a worktree,
 //!   named in the repository's log before anything of them goes.
@@ -537,6 +540,10 @@ pub mod worktree_removal_clears_the_ahead_pool;
 /// The branches a nested repository holds,
 /// named in that same log before the removal that takes the repository deletes their objects.
 pub mod worktree_removal_nested_repository;
+
+/// The deletion-record fingerprint tied to one service work item,
+/// so only a retry of that work skips unchanged entries.
+pub(crate) mod worktree_removal_deletions_for_service_work;
 
 /// The entries a removal takes from a worktree,
 /// named in the repository's log before anything of them goes.

@@ -44,8 +44,8 @@ pub enum RemoveOutcome {
     LeftToGit,
     /// Nothing was destroyed after this wrapper wrote the deletion record,
     /// and real Git removes the worktree or states its refusal;
-    /// the fallback must not record the same removal again.
-    LeftToGitAfterRecording,
+    /// the fingerprint names the entries written when the caller keeps it for one service work item.
+    LeftToGitAfterRecording(Option<String>),
     /// The subvolume and the administrative directory are gone.
     Removed,
     /// The worktree and its registration are gone,

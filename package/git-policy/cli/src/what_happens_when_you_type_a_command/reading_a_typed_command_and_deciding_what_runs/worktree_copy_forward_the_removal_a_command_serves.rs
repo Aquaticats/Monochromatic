@@ -238,7 +238,7 @@ pub(super) fn remove_by_subvolume(
             );
             return None;
         }
-        RemoveOutcome::LeftToGitAfterRecording => {
+        RemoveOutcome::LeftToGitAfterRecording(_) => {
             return crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_already_the_state::the_removal_is_already_the_state(facts);
         }
         RemoveOutcome::Removed | RemoveOutcome::DestroyedInPlace => {

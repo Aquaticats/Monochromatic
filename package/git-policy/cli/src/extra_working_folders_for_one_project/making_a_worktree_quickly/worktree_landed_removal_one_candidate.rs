@@ -36,7 +36,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     SecondLook,
     why_the_worktree_stays_and_the_programs_it_went_past,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::hand_over_worktree_removal;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::hand_over_worktree_removal_recording;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::RemoveOperations;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::RemoveRequest;
@@ -128,7 +128,7 @@ fn remove_here_or_hand_over(
         common_dir: place.common_dir,
         last_look: Some(&look),
     };
-    match remove_with(operations, &request) {
+    let recorded_deletions: Option<String> = match remove_with(operations, &request) {
         RemoveOutcome::Removed => {
             crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 TAG,
@@ -145,15 +145,17 @@ fn remove_here_or_hand_over(
         // The volume went away during the pass, so the emptied root went with one `rmdir` and nothing of this removal's
         // deleted files is what freed the space its snapshot held: the sweep says so in its own line.
         RemoveOutcome::RemovedAroundNothingLeft => return Attempt::EmptiedAround,
-        RemoveOutcome::LeftToGit | RemoveOutcome::LeftToGitAfterRecording => {}
-    }
-    let record: WorkItem = match hand_over_worktree_removal(
+        RemoveOutcome::LeftToGit => None,
+        RemoveOutcome::LeftToGitAfterRecording(fingerprint) => fingerprint,
+    };
+    let record: WorkItem = match hand_over_worktree_removal_recording(
         place.context,
         place.git_dir,
         one.worktree.as_path(),
         one.admin.as_path(),
         source_root,
         told,
+        recorded_deletions.as_deref(),
     ) {
         Ok(record) => record,
         Err(reason) => return Attempt::Kept(reason),
