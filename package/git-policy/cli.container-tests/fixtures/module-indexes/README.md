@@ -50,8 +50,8 @@ No timings, temporary paths, host names, addresses or machine identifiers appear
 ## Limitations and gaps
 
 - The module writes no file, so no file-writing behavior is captured.
-- Folder names in the corpus are ASCII,
-  because JavaScript string sorting and byte sorting agree there and the Rust port matches ASCII ordering.
+- Folder names in the corpus are ASCII;
+  the Rust port compares folder names by UTF-16 code units like JavaScript.
 - Calls that need a caller-owned parsed object directly, such as a bare `writeEachIndex` call,
   are captured through the top-level operation that builds those parts.
 - No source was moved and no live repository state was read or changed.
