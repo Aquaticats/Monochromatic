@@ -24,7 +24,9 @@
     "where-each-target-folder-no-target-folders",
     "where-each-target-folder-not-json",
     "where-each-target-folder-not-object",
+    "where-each-target-folder-row-shelf-not-text",
     "where-each-target-folder-row-without-shelf",
+    "where-each-target-folder-scalar",
     "where-each-target-folder-stands"
   ],
   "fixtures": [
@@ -234,6 +236,16 @@
       "bytes": 3
     },
     {
+      "path": "cases/where-each-target-folder-row-shelf-not-text/case.json",
+      "sha256": "bfcf212c928ac3ee1f296aae3c6c3993b1ccc609d9a0766159d4887691657297",
+      "bytes": 383
+    },
+    {
+      "path": "cases/where-each-target-folder-row-shelf-not-text/files/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "9fc2cf3398d184cc1dd76e8db7209bf40058182a632822b67a1aeae55057a8e4",
+      "bytes": 103
+    },
+    {
       "path": "cases/where-each-target-folder-row-without-shelf/case.json",
       "sha256": "180b6a42fdbb023935e5a3b584a74606c3acc802d2817a34c2b1cfcf0a767a3e",
       "bytes": 380
@@ -242,6 +254,16 @@
       "path": "cases/where-each-target-folder-row-without-shelf/files/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
       "sha256": "bb1bb360509341165e5605230239b199552f81a448671169b7a655b9e312f10b",
       "bytes": 137
+    },
+    {
+      "path": "cases/where-each-target-folder-scalar/case.json",
+      "sha256": "deb2e8917b8c5ac63c931ddfddc2f8a61da26abcfafd528cfd8f1a3e390925ec",
+      "bytes": 337
+    },
+    {
+      "path": "cases/where-each-target-folder-scalar/files/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "94237fe0b1981d34be006b8d86130c75f50f78fcd4a0206dbed4fe952c4a88f0",
+      "bytes": 11
     },
     {
       "path": "cases/where-each-target-folder-stands/case.json",
