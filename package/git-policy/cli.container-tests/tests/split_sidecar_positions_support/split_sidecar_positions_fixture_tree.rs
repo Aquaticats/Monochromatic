@@ -133,7 +133,8 @@ pub(super) fn materialize_case(case_name: &str) -> (tempfile::TempDir, PathBuf, 
     return (temporary, root, case);
 }
 
-/// Every regular file below one folder, as relative slash paths in sorted order.
+/// Every regular file below one folder,
+/// as relative slash paths in sorted order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

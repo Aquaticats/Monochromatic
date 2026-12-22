@@ -26,7 +26,8 @@ use std::fmt;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RoundSevenError {
-    /// The placement data, tree or manifest reader refused the tree.
+    /// The placement data,
+    /// tree or manifest reader refused the tree.
     PlacementData(SplitPlacementTreeError),
     /// One file's placement refused the tree.
     Placement(PlacementError),

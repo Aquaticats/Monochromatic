@@ -1,7 +1,9 @@
 //! What:
-//!  Round 7 of the crate split: every release file stands at the whole path
-//!  its placement names, every target folder has its shelf, every sidecar
-//!  follows a subject and no old index file is left behind.
+//!  Round 7 of the crate split:
+//!  every release file stands at the whole path
+//!  its placement names,
+//!  every target folder has its shelf,
+//!  every sidecar follows a subject and no old index file is left behind.
 //! Why:
 //!  The whole path is read from the group file,
 //!  and the placement tree and placement reading are wired from real input.

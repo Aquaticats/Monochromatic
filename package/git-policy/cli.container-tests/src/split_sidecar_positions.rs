@@ -1,10 +1,13 @@
 //! What:
-//!  The public surface of the split sidecar positions group: the leftover
-//!  target folder set, the sidecar and old-index reading, and round seven over
+//!  The public surface of the split sidecar positions group:
+//!  the leftover target folder set,
+//!  the sidecar and old-index reading,
+//!  and round seven over
 //!  the placement tree and placement reading.
 //! Why:
 //!  Follow-up modules import one path for the ported sidecar and old-index
-//!  checks, the round-seven reading and the shared types they consume.
+//!  checks,
+//!  the round-seven reading and the shared types they consume.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

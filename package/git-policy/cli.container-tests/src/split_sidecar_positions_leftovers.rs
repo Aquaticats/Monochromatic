@@ -1,10 +1,13 @@
 //! What:
 //!  The sidecars and old folder index files the move places by no row of their
-//!  own: where a sidecar's subject puts it, and which old index files the move
+//!  own:
+//!  where a sidecar's subject puts it,
+//!  and which old index files the move
 //!  left behind.
 //! Why:
-//!  A sidecar follows its subject, an old index is replaced by a new index, and
-//!  round 7 prints the counts and paths of both.
+//!  A sidecar follows its subject,
+//!  an old index is replaced by a new index,
+//!  and round 7 prints the counts and paths of both.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,7 +40,8 @@ use crate::split_rust_source_paths::{
 };
 /// Import one file's placement reading.
 use crate::split_file_placement::Placements;
-/// Import the placement row, target path and crate folding helpers.
+/// Import the placement row,
+/// target path and crate folding helpers.
 use crate::split_file_placement::{
     PlacementRow,
     crate_of_row,
@@ -154,7 +158,8 @@ impl From<TestTargetsError> for LeftoversError {
 pub struct LeftoversInput<'a, 'p> {
     /// Repository root the program manifest is read from.
     pub root: &'a Path,
-    /// The crate's sources, read once for every predicate.
+    /// The crate's sources,
+    /// read once for every predicate.
     pub sources: &'a TreeSources,
     /// The plan's placement data.
     pub data: &'a PlacementDataWithTheFacts,
@@ -177,7 +182,8 @@ pub struct LeftoversInput<'a, 'p> {
 /// { inPlace?: boolean; countedApart?: string };
 /// ```
 enum SidecarPlacement {
-    /// The sidecar stands where the placement names, or elsewhere.
+    /// The sidecar stands where the placement names,
+    /// or elsewhere.
     InPlace(bool),
     /// The chain cannot be followed to a place.
     Unfollowed,
@@ -196,7 +202,8 @@ struct SidecarPlaces<'a, 'p> {
     stands: &'a WhereEachTargetFolderStands,
     /// The folded crate names.
     folded: &'a BTreeSet<String>,
-    /// Each declared file's declaration, by its absolute path.
+    /// Each declared file's declaration,
+    /// by its absolute path.
     subjects: &'a BTreeMap<String, Declaration>,
     /// Each source's path under `src`.
     under_of: &'a BTreeMap<String, String>,
@@ -262,7 +269,8 @@ fn place_of_sidecar_chain(
     return place_of_sidecar(places, sidecar, next.as_str(), &next_chain);
 }
 
-/// Where a sidecar's subject puts it, or why the chain cannot say.
+/// Where a sidecar's subject puts it,
+/// or why the chain cannot say.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

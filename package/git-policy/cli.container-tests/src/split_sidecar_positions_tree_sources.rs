@@ -4,7 +4,8 @@
 //! Why:
 //!  The placement tree,
 //!  folder file lists and sidecar subject readers all take the tree source
-//!  record, while the rounds are handed the shared source walk.
+//!  record,
+//!  while the rounds are handed the shared source walk.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
