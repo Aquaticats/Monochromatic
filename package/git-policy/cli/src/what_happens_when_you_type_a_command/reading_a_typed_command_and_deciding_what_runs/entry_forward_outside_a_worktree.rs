@@ -30,6 +30,8 @@ pub(super) struct OutsideCommand {
     pub(super) stderr: String,
     /// Command whose worktree operand can be checked.
     pub(super) slot_command: Option<ResolvedCommand>,
+    /// Settings for reading the target's ignored files.
+    pub(super) removal_settings: Vec<OsString>,
     /// The repository may be known even with no checkout.
     pub(super) common_dir: Option<PathBuf>,
     /// Directory relative operands are read from.
@@ -46,6 +48,7 @@ pub(super) fn outside(command: OutsideCommand) -> Action {
         overlay,
         mut stderr,
         slot_command,
+        removal_settings,
         common_dir,
         slot_start,
         origins,
@@ -72,6 +75,7 @@ pub(super) fn outside(command: OutsideCommand) -> Action {
         super::entry_forward_action_planning_the_worktree_plans::removal_outside_a_worktree(
             slot_command.as_ref(),
             common_dir.clone(),
+            &removal_settings,
             slot_start.as_deref(),
         );
     #[cfg(not(target_os = "linux"))]
@@ -87,7 +91,7 @@ pub(super) fn outside(command: OutsideCommand) -> Action {
         if let Some(removal_target) = target {
             record_the_removal_git_will_perform(
                 real_git.as_path(),
-                &forwarded_arguments,
+                &removal_settings,
                 overlay.as_slice(),
                 common,
                 removal_target.as_path(),

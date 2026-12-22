@@ -221,6 +221,16 @@ pub(crate) fn forward_action(
     {
         return ending;
     }
+    // Only a shell alias can add its own caller settings after the alias word.
+    // Use the nested command the wrapper already resolved. The shell text itself is never parsed here.
+    let mut removal_settings = Vec::new();
+    if a_removal_keeps_its_record {
+        use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::configuration_for_another_worktree;
+        removal_settings = configuration_for_another_worktree(&forwarded_arguments);
+        if let Some(words) = command.shell_command.as_ref() {
+            removal_settings.extend(configuration_for_another_worktree(words));
+        }
+    }
     if location.identity == WorktreeIdentity::OutsideWorktree {
         return super::entry_forward_outside_a_worktree::outside(
             super::entry_forward_outside_a_worktree::OutsideCommand {
@@ -229,6 +239,7 @@ pub(crate) fn forward_action(
                 overlay,
                 stderr,
                 slot_command,
+                removal_settings,
                 common_dir,
                 slot_start,
                 origins,
@@ -331,7 +342,7 @@ pub(crate) fn forward_action(
     {
         record_the_removal_git_will_perform(
             real_git.as_path(),
-            &forwarded_arguments,
+            &removal_settings,
             overlay.as_slice(),
             common,
             target,
@@ -347,6 +358,7 @@ pub(crate) fn forward_action(
             remove_plan,
             removal_target,
             removal_force,
+            removal_settings,
             quiet,
         })
     } else {

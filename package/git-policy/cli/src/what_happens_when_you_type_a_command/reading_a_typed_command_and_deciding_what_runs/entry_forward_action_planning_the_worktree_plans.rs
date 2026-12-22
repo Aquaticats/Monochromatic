@@ -335,12 +335,13 @@ pub(super) fn is_removal(read: &ResolvedCommand) -> bool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const copy = removalOutsideAWorktree(command, commonDirectory, start);
+/// const copy = removalOutsideAWorktree(command, commonDirectory, settings, start);
 /// ```
 #[cfg(target_os = "linux")]
 pub(super) fn removal_outside_a_worktree(
     command: Option<&ResolvedCommand>,
     common_dir: Option<PathBuf>,
+    removal_settings: &[std::ffi::OsString],
     current: Option<&Path>,
 ) -> Option<CopyFacts> {
     let common = common_dir.as_deref()?;
@@ -358,6 +359,7 @@ pub(super) fn removal_outside_a_worktree(
         remove_plan: None,
         removal_target: Some(target?),
         removal_force,
+        removal_settings: removal_settings.to_vec(),
         quiet: false,
     });
 }

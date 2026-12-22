@@ -82,6 +82,9 @@ pub struct CopyFacts {
     ///  because the force a person typed after the worktree's name counts as one
     ///  before it (`worktree_remove_plan::count_of_the_force`).
     pub removal_force: usize,
+    /// The outer caller's configuration followed by the settings of an understood nested Git.
+    /// These never include a directory change or a repository selector.
+    pub removal_settings: Vec<OsString>,
     /// Whether the person asked a `git worktree add` for `--quiet`,
     /// read from the words whether or not the ladder serves the form,
     /// so a plainly run add prints no line a quiet one would suppress.
