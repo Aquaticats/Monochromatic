@@ -9,31 +9,28 @@
 import type { ReadonlyDeep, } from 'type-fest';
 
 import type { Backend, } from './backend/types.ts';
+import { IncompleteListingError, } from './incomplete-listing.ts';
+import type { VmInfo, } from './list.ts';
 import { machinesOfRound, } from './machines-of-round.ts';
 
 /**
- Prints the machines a backend lists.
+ Apply the same prefix and identity rules to full and partial lists.
 
- @param backend - the backend asked
+ @param vms - readable machines independent of any failure
 
- @param prefix - a round's own prefix, or omitted to print every machine
+ @param prefix - names this caller may see
 
- @example
- ```ts
- await printListing({ backend, prefix: 'yd-' });
- ```
+ @param complete - whether an empty result proves absence
  */
-export async function printListing({
-  backend,
+function showRows({
+  vms,
   prefix,
+  complete,
 }: {
-  readonly backend: Backend;
-  readonly prefix?: string;
-},): Promise<void> {
-  /**
-   All managed VMs queried from the selected backend.
-   */
-  const vms = await backend.list();
+  readonly vms: readonly VmInfo[];
+  readonly prefix: string | undefined;
+  readonly complete: boolean;
+},): void {
   /**
    This round's own machines and the count left out: a round that names its own
    prefix reads only its own, and the count says how many machines of other
@@ -53,8 +50,11 @@ export async function printListing({
    the caller named no prefix.
    */
   const { shown, } = listing;
-  if (shown.length === 0)
+  if (shown.length === 0) {
+    if (!complete)
+      return;
     console.error((prefix === undefined) ? 'no VMs found' : 'no VM begins this round\'s prefix',);
+  }
   else {
     /**
      Column width for aligned output.
@@ -112,5 +112,41 @@ export async function printListing({
         )} left out)`,
       );
     }
+  }
+}
+
+/**
+ Prints the machines a backend lists.
+
+ @param backend - the backend asked
+
+ @param prefix - a round's own prefix, or omitted to print every machine
+
+ @throws IncompleteListingError after displaying readable rows when the inventory remains uncertain
+
+ @example
+ ```ts
+ await printListing({ backend, prefix: 'yd-' });
+ ```
+ */
+export async function printListing({
+  backend,
+  prefix,
+}: {
+  readonly backend: Backend;
+  readonly prefix?: string;
+},): Promise<void> {
+  try {
+    showRows({ vms: await backend.list(), prefix, complete: true, },);
+  }
+  catch (error: unknown) {
+    if (!(error instanceof IncompleteListingError))
+      throw error;
+    showRows({ vms: error.machines, prefix, complete: false, },);
+    if (prefix !== undefined) {
+      // A provider's detailed error can include another round's machine names.
+      throw new Error(error.summary,);
+    }
+    throw error;
   }
 }
