@@ -1162,3 +1162,21 @@ pub mod check_results_named_expectations;
 /// What a passing check says it ran,
 /// its refusals and named expectation verification.
 pub mod check_results_ran_what_it_says;
+
+/// Typed refusal branches of the image retention,
+/// scratch and ID file helpers.
+pub mod image_retention_refusal;
+
+/// Disposable native check contexts that own and remove their own directories.
+pub mod image_retention_scratch;
+
+/// Gate container run identities,
+/// labels and printed lines.
+pub mod image_retention_gate_identity;
+
+/// Image store listing parsing and replaced-image retention decisions.
+pub mod image_retention_image_names;
+
+/// Bounded container ID file wait,
+/// cancellation and ID announcement.
+pub mod image_retention_container_id_file;
