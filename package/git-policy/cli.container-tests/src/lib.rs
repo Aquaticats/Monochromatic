@@ -1024,3 +1024,50 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// The sentence rules one target-folder row's `what_it_holds` meets.
+pub mod source_groups_group_sentence_rules;
+
+/// The folded and lifted crate lists read from the lifts file.
+pub mod source_groups_group_libraries;
+
+/// The group record read in document order,
+/// reusing the shared shelf validation.
+pub mod source_groups_group_record;
+
+/// The target folders the placement data,
+/// the decided rows and the lifts file name,
+pub mod source_groups_group_row_sources;
+
+/// Every disagreement between the group record and its placement lists.
+pub mod source_groups_group_check;
+
+/// The JSON-with-comments linter configuration reader.
+pub mod source_groups_layout_jsonc;
+
+/// The constants,
+/// shapes and field readers of one lifted package's layout block.
+pub mod source_groups_layout_block_record;
+
+/// Every fault one layout block of a lifted package draws.
+pub mod source_groups_layout_block_faults;
+
+/// What one linter configuration says about lifted packages' layout blocks.
+pub mod source_groups_layout_configuration;
+
+/// What one line of the folder rule's allow list means.
+pub mod source_groups_folder_rule_line;
+
+/// What the tree holds at an allow-list line's paths,
+/// which folders are groups and the link plan.
+pub mod source_groups_folder_rule_standing;
+
+/// The loops of tolerated uses and the lines inside them.
+pub mod source_groups_folder_rule_loops;
+
+/// The answer one allow-list line gets:
+/// a written link, a refusal or a tree fault.
+pub mod source_groups_link_answers;
+
+/// Writing the allow-list links and deleting their lines.
+pub mod source_groups_write_uses_links;
