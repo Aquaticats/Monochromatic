@@ -254,6 +254,23 @@ await describe({
       name: makeWorktree.name,
       children: [
         it({
+          name: 'accepts the requested branch when a tag has the identical short name',
+          fn: async () => {
+            await using fixture = await makeWorktreeFixture({ name: 'branch-and-tag', },);
+            await gitOrFail({
+              folder: fixture.checkout,
+              words: ['tag', WORKTREE_BRANCH, 'HEAD',],
+            },);
+            expect(await makeWorktree({
+              git: recordingGit().git,
+              checkoutFolder: fixture.checkout,
+              worktree: fixture.worktree,
+              branch: WORKTREE_BRANCH,
+              base: 'main',
+            },),).toBe('worktree: already there',);
+          },
+        },),
+        it({
           name: 'keeps an edited registered linked worktree on the requested branch ready while it has no node_modules',
           fn: async () => {
             await using fixture = await makeWorktreeFixture({ name: 'positive', },);
