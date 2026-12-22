@@ -1,0 +1,12 @@
+{
+  "caniuse-lite": {
+    "integrity": "sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==",
+    "version": "1.0.30001835"
+  },
+  "firefoxEsr": "153.9.0esr",
+  "lockVersion": 1,
+  "node-releases": {
+    "integrity": "sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==",
+    "version": "2.0.69"
+  }
+}

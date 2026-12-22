@@ -1,0 +1,194 @@
+{
+  "suite": "fuzz sidecar source guard",
+  "sidecarFolders": [
+    "package/git-policy/cli.fuzz/bin",
+    "package/linter/monochromatic-lint.fuzz/bin"
+  ],
+  "sharedModuleImport": "native-fuzz-base-image.ts",
+  "forbiddenSpellings": [
+    "a bare image ID",
+    "a digest",
+    "a base instruction of its own"
+  ],
+  "plantedSourceLine": "const pinnedBaseLine = 'RUN [\"echo\", \"4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78\"]';",
+  "cases": [
+    {
+      "name": "accepted clean scripts with forbidden words only in comments",
+      "folders": [
+        {
+          "path": "package/git-policy/cli.fuzz/bin",
+          "scripts": [
+            {
+              "name": "container.ts",
+              "text": "// 4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78 @sha256: FROM docker.io/cachyos/cachyos:latest\nimport { baseImageInstructions } from '../../cli/bin/native-fuzz-base-image.ts';\nconst instructions = baseImageInstructions();\nexport { instructions };\n"
+            }
+          ]
+        },
+        {
+          "path": "package/linter/monochromatic-lint.fuzz/bin",
+          "scripts": [
+            {
+              "name": "container.ts",
+              "text": "/* 4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78 @sha256: FROM docker.io/cachyos/cachyos:latest */\nimport { baseImageInstructions } from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';\nconst instructions = baseImageInstructions();\nexport { instructions };\n"
+            }
+          ]
+        }
+      ],
+      "expectedViolations": [],
+      "tsReference": {
+        "accepted": true,
+        "exitStatus": 0
+      }
+    },
+    {
+      "name": "rejected planted pinned line",
+      "folders": [
+        {
+          "path": "package/git-policy/cli.fuzz/bin",
+          "scripts": [
+            {
+              "name": "container.ts",
+              "text": "import { baseImageInstructions } from '../../cli/bin/native-fuzz-base-image.ts';\nconst instructions = baseImageInstructions();\nexport { instructions };\n"
+            },
+            {
+              "name": "planted-pinned.ts",
+              "text": "// A comment may mention 4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78 and FROM docker.io/cachyos/cachyos:latest.\nconst pinnedBaseLine = 'RUN [\"echo\", \"4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78\"]';\nexport { pinnedBaseLine };\n"
+            }
+          ]
+        },
+        {
+          "path": "package/linter/monochromatic-lint.fuzz/bin",
+          "scripts": [
+            {
+              "name": "container.ts",
+              "text": "import { baseImageInstructions } from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';\nconst instructions = baseImageInstructions();\nexport { instructions };\n"
+            }
+          ]
+        }
+      ],
+      "expectedViolations": [
+        "package/git-policy/cli.fuzz/bin/planted-pinned.ts: a bare image ID: const pinnedBaseLine = 'RUN [\"echo\", \"4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78\"]';"
+      ],
+      "tsReference": {
+        "accepted": false,
+        "exitStatus": 1
+      }
+    },
+    {
+      "name": "rejected digest line",
+      "folders": [
+        {
+          "path": "package/git-policy/cli.fuzz/bin",
+          "scripts": [
+            {
+              "name": "container.ts",
+              "text": "import { baseImageInstructions } from '../../cli/bin/native-fuzz-base-image.ts';\nconst digestReference = 'docker.io/cachyos/cachyos-v4@sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78';\nexport { digestReference };\n"
+            }
+          ]
+        },
+        {
+          "path": "package/linter/monochromatic-lint.fuzz/bin",
+          "scripts": [
+            {
+              "name": "container.ts",
+              "text": "import { baseImageInstructions } from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';\nconst instructions = baseImageInstructions();\nexport { instructions };\n"
+            }
+          ]
+        }
+      ],
+      "expectedViolations": [
+        "package/git-policy/cli.fuzz/bin/container.ts: a digest: const digestReference = 'docker.io/cachyos/cachyos-v4@sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78';"
+      ],
+      "tsReference": {
+        "accepted": false,
+        "exitStatus": 1
+      }
+    },
+    {
+      "name": "rejected FROM line",
+      "folders": [
+        {
+          "path": "package/git-policy/cli.fuzz/bin",
+          "scripts": [
+            {
+              "name": "container.ts",
+              "text": "import { baseImageInstructions } from '../../cli/bin/native-fuzz-base-image.ts';\nconst fromLine = 'FROM docker.io/cachyos/cachyos:latest';\nexport { fromLine };\n"
+            }
+          ]
+        },
+        {
+          "path": "package/linter/monochromatic-lint.fuzz/bin",
+          "scripts": [
+            {
+              "name": "container.ts",
+              "text": "import { baseImageInstructions } from '../../../git-policy/cli/bin/native-fuzz-base-image.ts';\nconst instructions = baseImageInstructions();\nexport { instructions };\n"
+            }
+          ]
+        }
+      ],
+      "expectedViolations": [
+        "package/git-policy/cli.fuzz/bin/container.ts: a base instruction of its own: const fromLine = 'FROM docker.io/cachyos/cachyos:latest';"
+      ],
+      "tsReference": {
+        "accepted": false,
+        "exitStatus": 1
+      }
+    },
+    {
+      "name": "rejected missing shared module import",
+      "folders": [
+        {
+          "path": "package/git-policy/cli.fuzz/bin",
+          "scripts": [
+            {
+              "name": "container.ts",
+              "text": "import { baseImageInstructions } from '../../cli/bin/native-fuzz-base-image.ts';\nconst instructions = baseImageInstructions();\nexport { instructions };\n"
+            }
+          ]
+        },
+        {
+          "path": "package/linter/monochromatic-lint.fuzz/bin",
+          "scripts": [
+            {
+              "name": "fuzz-run.ts",
+              "text": "const fromInstruction = 'FROM ';\nexport { fromInstruction };\n"
+            }
+          ]
+        }
+      ],
+      "expectedViolations": [
+        "package/linter/monochromatic-lint.fuzz/bin: no script imports native-fuzz-base-image.ts",
+        "package/linter/monochromatic-lint.fuzz/bin/fuzz-run.ts: a base instruction of its own: const fromInstruction = 'FROM ';"
+      ],
+      "tsReference": {
+        "accepted": false,
+        "exitStatus": 1
+      }
+    },
+    {
+      "name": "rejected empty sidecar folder",
+      "folders": [
+        {
+          "path": "package/git-policy/cli.fuzz/bin",
+          "scripts": [
+            {
+              "name": "container.ts",
+              "text": "import { baseImageInstructions } from '../../cli/bin/native-fuzz-base-image.ts';\nconst instructions = baseImageInstructions();\nexport { instructions };\n"
+            }
+          ]
+        },
+        {
+          "path": "package/linter/monochromatic-lint.fuzz/bin",
+          "scripts": []
+        }
+      ],
+      "expectedViolations": [
+        "package/linter/monochromatic-lint.fuzz/bin: holds no TypeScript scripts"
+      ],
+      "tsReference": {
+        "accepted": false,
+        "exitStatus": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+{
+  "suite": "native-fuzz-base-image naming rules",
+  "side": "host and Containerfile text",
+  "source": [
+    "package/git-policy/cli/bin/native-fuzz-base-image.ts",
+    "inputs/native-test-base.Containerfile",
+    "inputs/concurrent-commits.Containerfile"
+  ],
+  "normalization": "NO_PROBLEM symbol is serialized as {\"accepted\": true}; a rejected rule keeps the exact sentence.",
+  "baseImageInstructions": [
+    "ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest",
+    "FROM ${CACHYOS_IMAGE}"
+  ],
+  "bareImageIdCases": [
+    {
+      "op": "isABareImageId",
+      "input": "3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "output": true
+    },
+    {
+      "op": "isABareImageId",
+      "input": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+      "output": true
+    },
+    {
+      "op": "isABareImageId",
+      "input": "f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "output": false
+    },
+    {
+      "op": "isABareImageId",
+      "input": "sha256:3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "output": false
+    },
+    {
+      "op": "holdsABareImageId",
+      "input": "COPY 4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78 /fuzz/bin/base",
+      "output": true
+    },
+    {
+      "op": "holdsABareImageId",
+      "input": "x4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+      "output": false
+    },
+    {
+      "op": "holdsABareImageId",
+      "input": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d780",
+      "output": false
+    },
+    {
+      "op": "holdsABareImageId",
+      "input": "COPY bin /fuzz/bin",
+      "output": false
+    },
+    {
+      "op": "holdsABareImageId",
+      "input": "RUN [\"echo\", \"4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78\"]",
+      "output": true
+    },
+    {
+      "op": "holdsABareImageId",
+      "input": "4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78z",
+      "output": false
+    }
+  ],
+  "baseImageNameProblem": [
+    {
+      "name": "plain CachyOS latest",
+      "input": "docker.io/cachyos/cachyos:latest",
+      "outcome": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "v3 CachyOS latest",
+      "input": "docker.io/cachyos/cachyos-v3:latest",
+      "outcome": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "v4 CachyOS latest",
+      "input": "docker.io/cachyos/cachyos-v4:latest",
+      "outcome": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "bare image ID",
+      "input": "3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "outcome": {
+        "accepted": false,
+        "message": "3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is a bare image ID, which names nothing a later sweep keeps and which podman refuses once the store no longer holds that image"
+      }
+    },
+    {
+      "name": "digest reference",
+      "input": "docker.io/cachyos/cachyos-v4@sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78",
+      "outcome": {
+        "accepted": false,
+        "message": "docker.io/cachyos/cachyos-v4@sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78 carries a digest, and a base image carries no digest"
+      }
+    },
+    {
+      "name": "non-latest tag",
+      "input": "docker.io/cachyos/cachyos:1.0",
+      "outcome": {
+        "accepted": false,
+        "message": "docker.io/cachyos/cachyos:1.0 is not one of the CachyOS images the resolver names on the latest tag (docker.io/cachyos/cachyos-v4:latest, docker.io/cachyos/cachyos-v3:latest, docker.io/cachyos/cachyos:latest)"
+      }
+    },
+    {
+      "name": "foreign registry",
+      "input": "docker.io/library/ubuntu:24.04",
+      "outcome": {
+        "accepted": false,
+        "message": "docker.io/library/ubuntu:24.04 is not one of the CachyOS images the resolver names on the latest tag (docker.io/cachyos/cachyos-v4:latest, docker.io/cachyos/cachyos-v3:latest, docker.io/cachyos/cachyos:latest)"
+      }
+    }
+  ],
+  "containerfileBaseProblem": [
+    {
+      "name": "captured native-test-base.Containerfile",
+      "input": {
+        "containerfile": "inputs/native-test-base.Containerfile",
+        "textSource": "inputs/native-test-base.Containerfile"
+      },
+      "outcome": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "captured concurrent-commits.Containerfile",
+      "input": {
+        "containerfile": "inputs/concurrent-commits.Containerfile",
+        "textSource": "inputs/concurrent-commits.Containerfile"
+      },
+      "outcome": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "synthetic Containerfile that names its base through the argument",
+      "input": {
+        "containerfile": "Containerfile",
+        "text": "ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\n"
+      },
+      "outcome": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "missing base instructions",
+      "input": {
+        "containerfile": "Containerfile",
+        "text": "COPY bin /fuzz/bin\n"
+      },
+      "outcome": {
+        "accepted": false,
+        "message": "Containerfile names no base at all, so the resolver cannot choose its image"
+      }
+    },
+    {
+      "name": "pinned bare image ID as stage base",
+      "input": {
+        "containerfile": "Containerfile",
+        "text": "FROM 3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nCOPY bin /fuzz/bin\n"
+      },
+      "outcome": {
+        "accepted": false,
+        "message": "Containerfile does not name its base with ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest: FROM 3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "second stage written out",
+      "input": {
+        "containerfile": "Containerfile",
+        "text": "ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\nFROM docker.io/cachyos/cachyos:latest\n"
+      },
+      "outcome": {
+        "accepted": false,
+        "message": "Containerfile writes 3 base instructions, and a fuzz image has one stage reading CACHYOS_IMAGE: ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest; FROM ${CACHYOS_IMAGE}; FROM docker.io/cachyos/cachyos:latest"
+      }
+    },
+    {
+      "name": "wrong base argument default",
+      "input": {
+        "containerfile": "Containerfile",
+        "text": "ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest\nFROM ${CACHYOS_IMAGE}\n"
+      },
+      "outcome": {
+        "accepted": false,
+        "message": "Containerfile does not name its base with ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest: ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest"
+      }
+    },
+    {
+      "name": "stage does not read the argument",
+      "input": {
+        "containerfile": "Containerfile",
+        "text": "ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM docker.io/cachyos/cachyos:latest\n"
+      },
+      "outcome": {
+        "accepted": false,
+        "message": "Containerfile does not start from the CACHYOS_IMAGE argument on its latest tag: FROM docker.io/cachyos/cachyos:latest"
+      }
+    },
+    {
+      "name": "digest in a later instruction",
+      "input": {
+        "containerfile": "Containerfile",
+        "text": "ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\nRUN [\"echo\", \"docker.io/cachyos/cachyos-v4@sha256:4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78\"]\n"
+      },
+      "outcome": {
+        "accepted": false,
+        "message": "Containerfile carries a digest, and a base image carries no digest"
+      }
+    },
+    {
+      "name": "bare image ID in a later instruction",
+      "input": {
+        "containerfile": "Containerfile",
+        "text": "ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\nCOPY 3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa /fuzz/bin/base\n"
+      },
+      "outcome": {
+        "accepted": false,
+        "message": "Containerfile holds a bare image ID, which names nothing a later sweep keeps"
+      }
+    },
+    {
+      "name": "bare image ID in a RUN JSON-array instruction",
+      "input": {
+        "containerfile": "Containerfile",
+        "text": "ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\nRUN [\"echo\", \"4872c09919c69a45df3b604ebb2792bb6c5e67ba9004e948bbf40626b1235d78\"]\n"
+      },
+      "outcome": {
+        "accepted": false,
+        "message": "Containerfile holds a bare image ID, which names nothing a later sweep keeps"
+      }
+    }
+  ],
+  "refusePinnedContainerfile": [
+    {
+      "name": "refusePinnedContainerfile accepts the synthetic shape",
+      "input": {
+        "containerfile": "Containerfile",
+        "text": "ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest\nFROM ${CACHYOS_IMAGE}\nCOPY bin /fuzz/bin\n"
+      },
+      "outcome": {
+        "accepted": true
+      }
+    },
+    {
+      "name": "refusePinnedContainerfile rejects a pinned stage base",
+      "input": {
+        "containerfile": "Containerfile",
+        "text": "FROM 3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+      },
+      "outcome": {
+        "accepted": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Containerfile does not name its base with ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest: FROM 3f4aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa (doc/decision/container-base-distro.md)."
+        }
+      }
+    }
+  ]
+}

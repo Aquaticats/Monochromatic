@@ -1,0 +1,246 @@
+{
+  "boundary": "Complete base image controls for issue 6360: naming rules, marker-lock ensureTestBase, fuzz sidecar source guard and native-test-base source sentinels.",
+  "sourceRevision": "950d8f712f51c6169a13efc4af46a913f14fc39c",
+  "sourceFiles": [
+    {
+      "path": "package/git-policy/cli/bin/native-test-base.ts",
+      "sha256": "1b96e90e39c046fd1563facdebe6043d82bf76d959296e09dced2d55c1a3bd41",
+      "bytes": 10521
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-base-the-base-image.ts",
+      "sha256": "888e693811106289d34a6b395b9b804ad9c130b54aca01a08e322348573463a9",
+      "bytes": 9577
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-fuzz-base-image.ts",
+      "sha256": "96dd9eb439adbef036dbe104644fb7805f5a31a65afa1576ec49b529e3dcd5e9",
+      "bytes": 23594
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-test-base.unit.test.ts",
+      "sha256": "0c208a35b2fa180ca36e255feb021ded9b815b3cd8524e8b8115b1533017ff83",
+      "bytes": 27225
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-container-scratch.ts",
+      "sha256": "6984ad864cb31baa2f113b9bfca3d10195c8593eb7b914cdec6ab5ebd3f4ac67",
+      "bytes": 1256
+    },
+    {
+      "path": "package/git-policy/cli/bin/container-limits.ts",
+      "sha256": "ff672b459af64be8ed454c5b8c9b9a7f742e88f865d14c5d0bec7de0ce3e083e",
+      "bytes": 473
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-verification-process.ts",
+      "sha256": "9a7a3914142a66bc04c0a7b88499192c3afbd8c91a1f697cbf32a2703760d23d",
+      "bytes": 17526
+    },
+    {
+      "path": "package/git-policy/cli/bin/command-deadline.ts",
+      "sha256": "c5694274dc018058884a7e366bfe5da4acdb34cf65afc37a2060bfb30668ac0d",
+      "bytes": 4090
+    },
+    {
+      "path": "package/git-policy/cli/bin/process-group-stop.ts",
+      "sha256": "9fac34ce9183dfe7058b37aab4e83fcbf7985b57e21379fe468a66775c43b6e3",
+      "bytes": 1835
+    },
+    {
+      "path": "package/test-harness/core-matrix/src/locked-rust-toolchain.ts",
+      "sha256": "60484ef3fa5d6a93b9ea3f5273d1123cf6fd7787aa2696248000fc3cb11c4354",
+      "bytes": 4649
+    },
+    {
+      "path": "package/git-policy/cli/native-test-base.Containerfile",
+      "sha256": "5ce7ca5b5b00f4dfc506979dbee6cac2975ecbdf2f6feea088bc08cd7b7fa8c8",
+      "bytes": 12712
+    },
+    {
+      "path": "package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+      "sha256": "cf219d4d71ea1b8bc139b93991cd39bdfb9f9327fbd3a6a3af95b07e7afa4265",
+      "bytes": 2223
+    },
+    {
+      "path": "package/git-policy/cli/native-test-base/browserslist-data-download.py",
+      "sha256": "2b6aa7a59301e7223ba93a3b56ba0b3f1e08a857b755a3502234f35814f00bbc",
+      "bytes": 13773
+    },
+    {
+      "path": "browserslist-data.lock.json",
+      "sha256": "e2139b8677d7c4afcf1af37faf23f43c7303c68dc6047eef26b34813aafb74cf",
+      "bytes": 390
+    },
+    {
+      "path": "chromapm.lock.json",
+      "sha256": "e8cd1f857317b78caed08f12d06525594d5acc1f220038663077efb3c8696cd0",
+      "bytes": 66405
+    },
+    {
+      "path": "package/git-policy/cli.container-tests/fixtures/gate-checks/inputs/chromapm.lock.json",
+      "sha256": "858e9805500bdc2d9640443fa26b67b22b3bdc1e7c6bbfdd96aec4056d52dbd4",
+      "bytes": 65196
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/container.ts",
+      "sha256": "ae7a9e47463564dc970008462bd8eac99a442d47f1291da09aa10939a9d18729",
+      "bytes": 7170
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/fuzz-build.ts",
+      "sha256": "3a1d5e743b5b71363a33c88323633d4a56d818985f3557ee1c5a9dfeee0c69cd",
+      "bytes": 9293
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/fuzz-images.ts",
+      "sha256": "4cc0429c479d8212bb359c0e4203f76c4cac081eceae89efd4afc7b3b4a6c053",
+      "bytes": 2580
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/fuzz-inputs.ts",
+      "sha256": "8033a12c858b3845e4a20c5a2042e473c812a74a2c9cc65c541a02f7d20bb89b",
+      "bytes": 4453
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/fuzz-options.ts",
+      "sha256": "b9bad32ea07a6caab5b4977a42688e572716dcd68d7e7aa4dc0ec40914566407",
+      "bytes": 5740
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/fuzz-run.ts",
+      "sha256": "ee289599ddb7a3a2d89ddeaee0661003e4940199fa93560008f8dd2d8010971b",
+      "bytes": 7337
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/planted-controls.ts",
+      "sha256": "61bc2255d50c72fe8a837e85ce52e3e2f8d16a626f56733c68ddc1b134674b5a",
+      "bytes": 8166
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/planted-dependent-version.ts",
+      "sha256": "126b8d479cb52132517c3e767ba998a6444e44859800ecd06f03ca95a437f781",
+      "bytes": 1352
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/planted-markdown.ts",
+      "sha256": "989503d80048c9da60276a52a9797cd8aba9d0ed776f86c0121a7ac53aab7c1a",
+      "bytes": 2484
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/planted-table.ts",
+      "sha256": "492f5794e618e97a8011708f3f80c4cae5c69b64c8134644823bb18576228bd3",
+      "bytes": 6715
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/running-the-generator-controls-in-a-copy.ts",
+      "sha256": "582a2f8594091abec219e93f72f1c745b9107abeff65143b443ce10fdc4aa59d",
+      "bytes": 2813
+    },
+    {
+      "path": "package/git-policy/cli.fuzz/bin/source-file-of-module.ts",
+      "sha256": "139c65ff1105cd3c05f43501e6cb984983a763ada98e8eaa4e3b1b756ff0e29d",
+      "bytes": 5605
+    },
+    {
+      "path": "package/linter/monochromatic-lint.fuzz/bin/container.ts",
+      "sha256": "f701eed3a8f8472e5320072b79a4ec4f060f9a42f7c2be93a207d2493f0658e8",
+      "bytes": 3208
+    },
+    {
+      "path": "package/linter/monochromatic-lint.fuzz/bin/fuzz-build.ts",
+      "sha256": "c72643aacbbdeb1900dbc5cd1453bdc23c1cec44ded15a7c1b54cc95b7719d4b",
+      "bytes": 6596
+    },
+    {
+      "path": "package/linter/monochromatic-lint.fuzz/bin/fuzz-constants.ts",
+      "sha256": "5b5ecc732e893766276a28265aad6e11c8b1fd088a7df6c0dccd621a52e8417b",
+      "bytes": 2339
+    },
+    {
+      "path": "package/linter/monochromatic-lint.fuzz/bin/fuzz-context.ts",
+      "sha256": "56cd2e018360f5dc019e6da93bbc802b81d442e329b283ebc97668509a81a1af",
+      "bytes": 10169
+    },
+    {
+      "path": "package/linter/monochromatic-lint.fuzz/bin/fuzz-run.ts",
+      "sha256": "71c920e8cf9c18ab07ae0c2a9793a676a118c1c60662c1e159de56bf5175db1e",
+      "bytes": 7833
+    },
+    {
+      "path": "package/linter/monochromatic-lint.fuzz/bin/nextest-output.ts",
+      "sha256": "5d54b7e3d834856c8e97c29f02d0fa9b4c6c23516e65bf13bb70d756b40bd2ba",
+      "bytes": 3078
+    },
+    {
+      "path": "package/linter/monochromatic-lint.fuzz/bin/planted-controls.ts",
+      "sha256": "feba4c843347bcc2d7e98c0ae54ab7126627f4f84469e8cf8ea81a030945ea8f",
+      "bytes": 8959
+    },
+    {
+      "path": "package/linter/monochromatic-lint.fuzz/bin/planted-definitions.ts",
+      "sha256": "a22c046a8466adf8fe1bcc93535043d1abc64ab8840be85f0eecba1f4c3b7070",
+      "bytes": 3318
+    }
+  ],
+  "normalizations": [
+    "Disposable mirror roots are written as <root> and temporary build contexts as <context>.",
+    "Inherited TMPDIR is /fixture-inherited-tmp and podman build overrides it to /dev/shm.",
+    "CONTAINER_LIMIT_DISK_WEIGHT is off.",
+    "NO_PROBLEM is written as {\"accepted\": true} in base-name-validation.json.",
+    "The TypeScript sidecar source guard uses relative ../ folder spellings while the Rust walker reports repository-relative paths.",
+    "The TypeScript source-shape assertion checks two substrings; the Rust source sentinel also refuses non-comment nightly- tokens."
+  ],
+  "gaps": [
+    "No live podman, image pull, image build, container run, network request or mutation campaign ran.",
+    "generated_containerfiles_match_capture only covers generated cli.fuzz output texts, not the linter sidecar or source imports.",
+    "The source sentinels over TypeScript sources need their Rust replacements identified when the JavaScript readers are removed."
+  ],
+  "fixtures": [
+    {
+      "path": "base-name-validation.json",
+      "sha256": "da85e03afdec9b45e0279f2525e506e3470664d845facd476a864cfab45ee6e1",
+      "bytes": 9672
+    },
+    {
+      "path": "marker-lock-case.json",
+      "sha256": "82dc4d148bf8e82dd4997cefa312df939f106953f47dd3cfda9a6a8d2b81d8e5",
+      "bytes": 17886
+    },
+    {
+      "path": "sidecar-source-guard.json",
+      "sha256": "f9ffe6f48ce2c8053e911ba3394539ee6d2eb7d65721db741aa2211845838446",
+      "bytes": 7299
+    },
+    {
+      "path": "source-sentinels.json",
+      "sha256": "dfbd029aa15680324de0ff9e9bf20dd7c60e5447fa84d5fd4bd76200f608802c",
+      "bytes": 600
+    },
+    {
+      "path": "inputs/browserslist-data-download.py",
+      "sha256": "2b6aa7a59301e7223ba93a3b56ba0b3f1e08a857b755a3502234f35814f00bbc",
+      "bytes": 13773
+    },
+    {
+      "path": "inputs/browserslist-data.lock.json",
+      "sha256": "e2139b8677d7c4afcf1af37faf23f43c7303c68dc6047eef26b34813aafb74cf",
+      "bytes": 390
+    },
+    {
+      "path": "inputs/chromapm.lock.json",
+      "sha256": "f92e00749b14760d34cad6902db12108f2147227a6108dc517f5f89bb3e7c940",
+      "bytes": 65203
+    },
+    {
+      "path": "inputs/concurrent-commits.Containerfile",
+      "sha256": "cf219d4d71ea1b8bc139b93991cd39bdfb9f9327fbd3a6a3af95b07e7afa4265",
+      "bytes": 2223
+    },
+    {
+      "path": "inputs/native-test-base.Containerfile",
+      "sha256": "5ce7ca5b5b00f4dfc506979dbee6cac2975ecbdf2f6feea088bc08cd7b7fa8c8",
+      "bytes": 12712
+    }
+  ]
+}
