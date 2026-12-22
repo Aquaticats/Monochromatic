@@ -659,7 +659,9 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "tokio",
  "toml",
+ "tracing",
 ]
 
 [[package]]
@@ -1504,9 +1506,15 @@ name = "monochromatic-mutation-test-cli-cargo-mutants"
 version = "0.0.0"
 dependencies = [
  "clap",
+ "monochromatic-starting-and-watching-programs",
+ "rustix",
  "serde",
  "serde_json",
+ "sha2",
+ "tempfile",
+ "tokio",
  "toml",
+ "tracing",
 ]
 
 [[package]]
