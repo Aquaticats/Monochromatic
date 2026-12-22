@@ -83,7 +83,8 @@ and the asg limits and crate checksum are in
 
 The light background and terminal foreground are the player page's tokens in
 `package/terminal-recording/player-page/src/page.css`
-(`#fdf6e3` and `#586e75`, contrast 4.99 to 1),
+(`#fdf6e3` and `#586e75`,
+contrast 4.99 to 1),
 and the dark ones are `#002b36` and `#93a1a1` (contrast 5.61 to 1).
 The sixteen ANSI colors are asg's Solarized palettes for those two schemes,
 with the player page's lighter and darker terminal foreground overrides,
