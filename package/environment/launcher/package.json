@@ -4,7 +4,7 @@
   "description": "Computes this repository's PATH and declared variables and runs a program with them or prints them for a shell.",
   "type": "module",
   "private": true,
-  "version": "0.0.17",
+  "version": "0.0.19",
   "module": "dist/final/node/index.mjs",
   "bin": {
     "launcher": "src/bin/launcher.ts"
@@ -29,6 +29,7 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/terminal-recording-recorder": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
   },

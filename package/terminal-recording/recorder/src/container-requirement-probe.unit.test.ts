@@ -213,6 +213,54 @@ await describe({
           },
         },),
         it({
+          name: 'accepts rust-nightly when cargo reports a nightly version',
+          fn: async () => {
+            await checkContainerRequirements({
+              requirements: {
+                packages: ['rust-nightly',],
+              },
+              environment: probeEnvironment({
+                commandResults: new Map([[
+                  'cargo --version',
+                  {
+                    started: true,
+                    exitCode: 0,
+                    stdout: 'cargo 1.103.0-nightly (27b02cce6 2026-12-18)\n',
+                    stderr: '',
+                    detail: '',
+                  },
+                ],],),
+              },),
+            },);
+          },
+        },),
+        it({
+          name: 'names rust-nightly when cargo reports a stable version',
+          fn: async () => {
+            const error = await errorOf(
+              { packages: ['rust-nightly',], },
+              probeEnvironment({
+                commandResults: new Map([[
+                  'cargo --version',
+                  {
+                    started: true,
+                    exitCode: 0,
+                    stdout: 'cargo 1.100.1 (796a0b7a8 2026-10-01)\n',
+                    stderr: '',
+                    detail: '',
+                  },
+                ],],),
+              },),
+            );
+            expect(isMissingContainerRequirementError(error,),).toBe(true,);
+            if (!isMissingContainerRequirementError(error,))
+              throw new Error('expected a missing container requirement error',);
+            expect(error.requirementKind,).toBe('package',);
+            expect(error.requirementName,).toBe('rust-nightly',);
+            expect(error.requirementDetail,).toContain('lacks "nightly"',);
+          },
+        },),
+        it({
           name: 'names a kernel module that ip link add refuses',
           fn: async () => {
             const error = await errorOf(

@@ -1,7 +1,9 @@
 /**
- Stand-in for the `gcloud` command, for the Cloud Run listing's unit tests.
+ Stand-in for the `gcloud` command, for the unit tests of the Cloud Run listing
+ and of what an executed command printed.
 
- It answers `gcloud run jobs list` from a world JSON file in the directory named
+ It answers `gcloud run jobs list`, `gcloud run jobs execute` and
+ `gcloud logging read` from a world JSON file in the directory named
  by `MVM_FAKE_GCLOUD_RUN_DIR`, records every invocation beside that world and
  reaches no provider. It is a stand-in written for these controls, not a capture
  of a provider answer.
@@ -52,6 +54,23 @@ export type FakeGcloudRunWorld = {
    Each region's answer, keyed by region name.
    */
   readonly regions?: Readonly<Record<string, FakeGcloudRunRegionAnswer>>;
+  /**
+   What `gcloud run jobs execute` ends with; a job that is not described succeeds without a word.
+   */
+  readonly execution?: {
+    /**
+     Exit status of gcloud itself.
+     */
+    readonly status: number;
+    /**
+     Text gcloud writes on standard error.
+     */
+    readonly stderr: string;
+  };
+  /**
+   Entries each `gcloud logging read` answers, one list for one read; the last list answers every read after it.
+   */
+  readonly logReads?: readonly (readonly unknown[])[];
 };
 
 //endregion Shapes
@@ -177,6 +196,41 @@ if ((args[0] === 'run')
     }
     process.exitCode = failure.status ?? 1;
   }
+}
+else if ((args[0] === 'run')
+  && (args[1] === 'jobs')
+  && (args[2] === 'execute')) {
+  /**
+   How the execution ends, or absent when it succeeds without a word.
+   */
+  const { execution, } = world;
+  process.stderr
+    .write(execution?.stderr ?? '',);
+  process.stdout
+    .write('{}',);
+  process.exitCode = execution?.status ?? 0;
+}
+else if ((args[0] === 'logging') && (args[1] === 'read')) {
+  /**
+   How many log reads the call log holds, this one included.
+   */
+  const reads = (await readFile(
+    callsPath,
+    'utf8',
+  )).split('\n',)
+    .filter(function isLogRead(line,) {
+      return line.startsWith('{"args":["logging","read"',);
+    },)
+    .length;
+  /**
+   Entry lists the world describes.
+   */
+  const logReads = world.logReads ?? [];
+  process.stdout
+    .write(JSON.stringify(logReads[Math.min(
+      reads,
+      logReads.length,
+    ) - 1] ?? [],),);
 }
 else {
   process.stderr

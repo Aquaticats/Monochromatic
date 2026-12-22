@@ -1,0 +1,189 @@
+/**
+ Records `environment-launcher shell` printing the checkout environment as
+ bash assignments and loading them into the recorded shell.
+
+ The recorder checks every field when it loads this file, see
+ `package/terminal-recording/recorder/README.md`.
+
+ @module
+ */
+
+import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
+
+/**
+ Prompt of the recorded shell.
+ */
+const PROMPT = 'recorder@recording:~$ ';
+
+/**
+ Prompt of the recorded shell inside the invented checkout.
+ */
+const CHECKOUT_PROMPT = 'recorder@recording:~/Projects/demo$ ';
+
+/**
+ Logger fallback notice the launcher writes while its file sink verifies
+ concurrently with the printed assignments (issue 7174).
+ */
+const LOGGER_FALLBACK =
+  'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
+
+/**
+ Printed bash assignment whose position relative to the logger notice can vary.
+ */
+const PATH_ASSIGNMENT =
+  "export PATH='/home/recorder/Projects/demo/bin:/recording/input/bin:/usr/local/bin:/usr/bin:/bin'";
+
+/**
+ Printed bash assignment of the repository root placeholder.
+ */
+const CONFIG_ASSIGNMENT =
+  "export CONFIG='/home/recorder/Projects/demo/config/example.json'";
+
+/**
+ Printed bash assignment of the repository home placeholder.
+ */
+const DATA_DIR_ASSIGNMENT = "export DATA_DIR='/home/recorder/example-data'";
+
+/**
+ Printed bash assignment the tool environment declaration overrides.
+ */
+const MODE_ASSIGNMENT = "export MODE='from-tool'";
+
+/**
+ Pause, in milliseconds, for a viewer to read a printed input file.
+ */
+const FILE_READING_PAUSE_MS = 600;
+
+/**
+ Pause, in milliseconds, for a viewer to read the printed assignments.
+ */
+const ASSIGNMENTS_READING_PAUSE_MS = 1_500;
+
+/**
+ What the recorder types and waits for.
+ */
+const scenario: Scenario = {
+  name: 'shell-assignments-for-checkout',
+  title: 'environment-launcher prints shell assignments for the checkout environment',
+  columns: 100,
+  rows: 28,
+  sampleFiles: [
+    {
+      path: 'Projects/demo/.git/HEAD',
+      content: 'ref: refs/heads/main\n',
+    },
+    {
+      path: 'Projects/demo/.git/objects/keep',
+      content: '',
+    },
+    {
+      path: 'Projects/demo/.git/refs/keep',
+      content: '',
+    },
+    {
+      path: 'Projects/demo/package/environment/launcher/repository-declaration.json',
+      from: 'files/invented-repository-declaration.json',
+    },
+    {
+      path: 'Projects/demo/.cache/chromapm.env.json',
+      from: 'files/invented-chromapm-environment.json',
+    },
+  ],
+  unorderedLines: [
+    LOGGER_FALLBACK,
+    PATH_ASSIGNMENT,
+    CONFIG_ASSIGNMENT,
+    DATA_DIR_ASSIGNMENT,
+    MODE_ASSIGNMENT,
+  ],
+  steps: [
+    {
+      kind: 'waitFor',
+      text: PROMPT,
+      label: 'first prompt',
+    },
+    {
+      kind: 'type',
+      text: 'cd Projects/demo',
+    },
+    {
+      kind: 'waitFor',
+      text: CHECKOUT_PROMPT,
+      label: 'prompt inside the invented checkout',
+    },
+    {
+      kind: 'type',
+      text: 'cat package/environment/launcher/repository-declaration.json',
+    },
+    {
+      kind: 'waitFor',
+      text: '"MODE": "{{root}}/config/example.json"',
+      label: 'repository declaration variables',
+      readingPauseMs: FILE_READING_PAUSE_MS,
+    },
+    {
+      kind: 'waitFor',
+      text: CHECKOUT_PROMPT,
+      label: 'prompt after the repository declaration',
+      readingPauseMs: 300,
+    },
+    {
+      kind: 'type',
+      text: 'cat .cache/chromapm.env.json',
+    },
+    {
+      kind: 'waitFor',
+      text: '"MODE": "from-tool"',
+      label: 'tool environment declaration',
+      readingPauseMs: FILE_READING_PAUSE_MS,
+    },
+    {
+      kind: 'waitFor',
+      text: CHECKOUT_PROMPT,
+      label: 'prompt after the tool environment declaration',
+      readingPauseMs: 300,
+    },
+    {
+      kind: 'type',
+      text: 'launcher shell --shell bash',
+    },
+    {
+      kind: 'waitFor',
+      text: MODE_ASSIGNMENT,
+      label: 'bash assignments for the computed environment',
+      readingPauseMs: ASSIGNMENTS_READING_PAUSE_MS,
+    },
+    {
+      kind: 'waitFor',
+      text: CHECKOUT_PROMPT,
+      label: 'prompt after the printed assignments',
+      readingPauseMs: 300,
+    },
+    {
+      kind: 'type',
+      text: 'eval "$(launcher shell --shell bash)" && printenv MODE DATA_DIR',
+    },
+    {
+      kind: 'waitFor',
+      text: 'from-tool',
+      label: 'variable value in the recorded shell after eval',
+      readingPauseMs: 600,
+    },
+    {
+      kind: 'waitFor',
+      text: CHECKOUT_PROMPT,
+      label: 'prompt after printing the loaded variables',
+      readingPauseMs: ASSIGNMENTS_READING_PAUSE_MS,
+    },
+    {
+      kind: 'type',
+      text: 'exit',
+    },
+    {
+      kind: 'waitForExit',
+      code: 0,
+    },
+  ],
+};
+
+export default scenario;

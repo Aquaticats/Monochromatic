@@ -1064,6 +1064,16 @@
         "version": "26.6.12"
       }
     },
+    "package/chromapm/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/claude-code-plugin/bash-output-filter": {
       "@monochromatic-dev/claude-code-plugin-source": {
         "kind": "workspace",
@@ -2481,6 +2491,10 @@
         "kind": "workspace",
         "path": "package/fs-path/core"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"
@@ -2834,6 +2848,16 @@
         "version": "3.0.0"
       }
     },
+    "package/fy/cli-rust": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/garage-file-sync/linux-client": {
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
@@ -2892,6 +2916,10 @@
       "@monochromatic-dev/scratch-parent": {
         "kind": "workspace",
         "path": "package/scratch/parent"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",

@@ -18,6 +18,51 @@ the callers named in
 [`doc/planning/the-end-of-mise.md`](../../../doc/planning/the-end-of-mise.md)
 keep their own steps.
 
+## What it does
+
+The command typed in these recordings is `launcher`,
+the name the checkout's `./node_modules/.bin/launcher` shim puts on `PATH`.
+The recordings run in the throwaway recording container,
+whose staged command folder `/recording/input/bin` is on `PATH`.
+The recorder places the invented repository and its declaration files under `~/Projects/demo` before the first prompt,
+and every path and value in them is invented.
+
+Show the checkout declarations,
+then run a program with the environment they compute:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/environment/launcher/asset/readme/run-with-checkout-environment.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/run-with-checkout-environment-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/run-with-checkout-environment-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/run-with-checkout-environment-still-light.svg">
+<img src="asset/readme/run-with-checkout-environment-animated-light.svg" width="1024" height="530" alt="Terminal recording: environment-launcher shows the repository declaration and tool environment files with cat, then launcher exec runs printenv and prints the resolved variables and PATH.">
+</picture>
+</a>
+
+Both files set `MODE`:
+the value from the tool environment file,
+`.cache/chromapm.env.json`,
+is the one the program gets.
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Print the computed environment as shell assignments and load it into your shell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/environment/launcher/asset/readme/shell-assignments-for-checkout.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/shell-assignments-for-checkout-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/shell-assignments-for-checkout-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/shell-assignments-for-checkout-still-light.svg">
+<img src="asset/readme/shell-assignments-for-checkout-animated-light.svg" width="1024" height="640" alt="Terminal recording: environment-launcher shows the repository declaration and tool environment files with cat, then launcher shell --shell bash prints the assignments, eval loads them, and printenv shows the loaded values.">
+</picture>
+</a>
+
+**Known issue**:
+the line that starts with `logger file sink:` in both recordings is an internal notice.
+It appears at each launcher run in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
 ## Use
 
 From the checkout root,

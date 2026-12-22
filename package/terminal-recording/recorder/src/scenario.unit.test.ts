@@ -408,7 +408,7 @@ await describe({
               container: {
                 capabilities: ['NET_ADMIN',],
                 sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
-                packages: ['wireguard-tools',],
+                packages: ['wireguard-tools', 'rust-nightly',],
                 kernelModules: ['wireguard',],
               },
               steps: [{ kind: 'waitForExit', },],
@@ -416,7 +416,7 @@ await describe({
             expect(scenario.container,).toEqual({
               capabilities: ['NET_ADMIN',],
               sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
-              packages: ['wireguard-tools',],
+              packages: ['wireguard-tools', 'rust-nightly',],
               kernelModules: ['wireguard',],
             },);
           },
