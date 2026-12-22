@@ -9,6 +9,46 @@ sudo setMaxCpuTemp 95
 sudo setMaxCpuTemp off
 ```
 
+## What it does
+
+Before the first prompt,
+the recordings place invented target,
+sensor and CPUFreq files in the home folder
+and mount them at `/run/set-max-cpu-temp`,
+`/sys/class/hwmon`,
+`/sys/devices/system/cpu/cpufreq` and `/proc/stat`;
+every target,
+temperature reading and frequency limit in them is invented.
+They run without `sudo` because the sample runtime folder is writable.
+
+Read the target,
+set it to 80 °C,
+and turn control off:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/set-target.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/set-target-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/set-target-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/set-target-still-light.svg">
+<img src="asset/readme/set-target-animated-light.svg" width="824" height="244" alt="Terminal recording: setMaxCpuTemp shows the target starts off, sets it to 80 °C, and turns it off again.">
+</picture>
+</a>
+
+Watch the service follow the target on the sample sensor and CPUFreq files,
+then release the ceilings:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/cpu-temperature/cli/asset/readme/watch-sample.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/watch-sample-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/watch-sample-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/watch-sample-still-light.svg">
+<img src="asset/readme/watch-sample-animated-light.svg" width="924" height="508" alt="Terminal recording: setMaxCpuTemp watch reads sample sensor and CPUFreq files, reports holding the ceilings for an 80 °C target, and release restores the hardware maximum.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
 Temperatures are whole degrees Celsius.
 A numeric target enables feedback.
 The service aims just under the number,

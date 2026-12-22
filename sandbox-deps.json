@@ -1712,6 +1712,16 @@
         "version": "26.6.12"
       }
     },
+    "package/cpu-temperature/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      }
+    },
     "package/crate-release/cli": {
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
