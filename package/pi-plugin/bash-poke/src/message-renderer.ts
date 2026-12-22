@@ -93,7 +93,10 @@ type PokeMessage = {
 function contentText(
   { content, }: { readonly content: string | readonly ContentPart[]; },
 ): string {
-  return messageContentText({ content, emptyText: 'skip', },);
+  return messageContentText({
+    content,
+    emptyText: 'skip',
+  },);
 }
 
 //endregion Content flattening

@@ -44,7 +44,11 @@ export function latestUserPromptExcerpt(
     /**
      Plain text extracted from latest user message content.
      */
-    const text = messageContentText({ content: entry.message.content, emptyText: 'keep', },);
+    const text = messageContentText({
+      content: entry.message
+        .content,
+      emptyText: 'keep',
+    },);
     return text.length
       <= LATEST_USER_EXCERPT_CHARS
       ? text
