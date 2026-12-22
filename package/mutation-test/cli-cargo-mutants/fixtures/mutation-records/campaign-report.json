@@ -849,6 +849,45 @@
       }
     },
     {
+      "id": "compose-undefined-start-time-removes-spread-key",
+      "operation": "composeReport",
+      "setup": {
+        "files": {
+          "attempt-001/mutants.out/outcomes.json": "{\"end_time\":\"first-end\",\"outcomes\":[{\"scenario\":{\"Mutant\":{\"name\":\"a\"}},\"summary\":\"Caught\"}]}",
+          "attempt-002/mutants.out/outcomes.json": "{\"start_time\":\"last-start\",\"end_time\":\"last-end\",\"success\":1,\"outcomes\":[]}"
+        }
+      },
+      "input": {
+        "evidence": "<root>"
+      },
+      "expected": {
+        "value": {
+          "caught": [],
+          "missed": [],
+          "timeout": [],
+          "unviable": []
+        },
+        "files": {
+          "<root>/attempt-001/mutants.out/outcomes.json": "{\"end_time\":\"first-end\",\"outcomes\":[{\"scenario\":{\"Mutant\":{\"name\":\"a\"}},\"summary\":\"Caught\"}]}",
+          "<root>/attempt-002/mutants.out/outcomes.json": "{\"start_time\":\"last-start\",\"end_time\":\"last-end\",\"success\":1,\"outcomes\":[]}",
+          "<root>/mutants.out/caught.txt": "",
+          "<root>/mutants.out/missed.txt": "",
+          "<root>/mutants.out/outcomes.json": "{\n  \"end_time\": \"last-end\",\n  \"success\": 1,\n  \"outcomes\": [\n    {\n      \"scenario\": {\n        \"Mutant\": {\n          \"name\": \"a\"\n        }\n      },\n      \"summary\": \"Caught\"\n    }\n  ],\n  \"total_mutants\": 1,\n  \"missed\": 0,\n  \"caught\": 0,\n  \"timeout\": 0,\n  \"unviable\": 0\n}\n",
+          "<root>/mutants.out/timeout.txt": "",
+          "<root>/mutants.out/unviable.txt": ""
+        },
+        "dirs": [
+          "<root>/attempt-001",
+          "<root>/attempt-001/mutants.out",
+          "<root>/attempt-002",
+          "<root>/attempt-002/mutants.out",
+          "<root>/mutants.out",
+          "<root>/mutants.out/diff",
+          "<root>/mutants.out/log"
+        ]
+      }
+    },
+    {
       "id": "compose-filters-earlier-entries-by-rescored-name",
       "operation": "composeReport",
       "setup": {
