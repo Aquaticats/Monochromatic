@@ -1,0 +1,6 @@
+//! The fixture's only file of the folder that goes.
+use crate::testing::test_support::fixture;
+/// The only file's own function.
+pub fn only() {
+    fixture();
+}

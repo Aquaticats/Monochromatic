@@ -1,0 +1,243 @@
+{
+  "name": "every-source-folder-unnamed-real",
+  "entry": "every-source-folder",
+  "base": "folder",
+  "args": [
+    "--crate-root",
+    "<root>",
+    "--repository-root",
+    "<root>",
+    "--data",
+    "<root>/data.json",
+    "--decided",
+    "<root>/decided",
+    "--target-tree-files",
+    "<root>/target-tree.md",
+    "--lifts",
+    "<root>/lifts.json",
+    "--group",
+    "<root>/the-group-of-each-target-folder.json"
+  ],
+  "environment": {},
+  "overlay": {
+    "src/native/a_folder_no_round_named/a_module.rs": "//! A module in a folder the placement data does not name.\n/// The module.\npub fn unplaced() {}\n"
+  },
+  "expected": {
+    "status": 1,
+    "stdout": "native-move-every-source-folder: moved every folder the data places, in the order the plan's \"Move order\" gives\nmoved native/source_folder: 3 placed, 0 refused\n  native/target_folder/first_module.rs <- native/source_folder/first_module.rs (the planning data's row for this module)\n  native/target_folder/mod.rs <- native/source_folder/mod.rs (its source folder's one target native/source_folder)\n  native/target_folder/second_module.rs <- native/source_folder/second_module.rs (the planning data's row for this module)\n  widened 0 lines, 0 of them outside tests\n  widened fields: 0 (an upper bound: a field's users are reached through the value of its type, not by a path)\n  committed 0123456789abcdef0123456789abcdef01234567: 14 paths\nUNNAMED native/a_folder_no_round_named: the order does not name this folder, and no move visits it\nfolders: 1 moved, 0 refused, 0 already at their target, 0 not in this crate, 0 left, 1 unnamed\nplacements: 3 placed, 0 refused\n",
+    "stderr": "",
+    "gitCalls": [
+      [
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        "src/native",
+        "layout-allow-list/folder-rule.txt",
+        "layout-allow-list/file-rule.txt"
+      ],
+      [
+        "rev-parse",
+        "HEAD"
+      ],
+      [
+        "status",
+        "--porcelain",
+        "--untracked-files=all",
+        "--",
+        "src/native/target_folder/first_module.rs",
+        "src/native/target_folder/mod.rs",
+        "src/native/target_folder/second_module.rs",
+        "src/native/standing_folder/uses/target_folder",
+        "src/native/source_folder/first_module.rs",
+        "src/native/source_folder/mod.rs",
+        "src/native/source_folder/second_module.rs",
+        "src/native/standing_folder/uses/source_folder",
+        "src/native/lib.rs",
+        "src/native/standing_folder/standing_module.rs",
+        "bin/fixture_paths.ts",
+        "README.md",
+        "layout-allow-list/folder-rule.txt",
+        "src/native/source_guard/items_nameable_from_outside_release.txt"
+      ],
+      [
+        "add",
+        "--",
+        "src/native/target_folder/first_module.rs",
+        "src/native/target_folder/mod.rs",
+        "src/native/target_folder/second_module.rs",
+        "src/native/standing_folder/uses/target_folder",
+        "src/native/source_folder/first_module.rs",
+        "src/native/source_folder/mod.rs",
+        "src/native/source_folder/second_module.rs",
+        "src/native/standing_folder/uses/source_folder",
+        "src/native/lib.rs",
+        "src/native/standing_folder/standing_module.rs",
+        "bin/fixture_paths.ts",
+        "README.md",
+        "layout-allow-list/folder-rule.txt",
+        "src/native/source_guard/items_nameable_from_outside_release.txt"
+      ],
+      [
+        "commit",
+        "--message",
+        "refactor(cli): the source folder 'native/source_folder' moves into the folders the placement data names",
+        "--",
+        "src/native/target_folder/first_module.rs",
+        "src/native/target_folder/mod.rs",
+        "src/native/target_folder/second_module.rs",
+        "src/native/standing_folder/uses/target_folder",
+        "src/native/source_folder/first_module.rs",
+        "src/native/source_folder/mod.rs",
+        "src/native/source_folder/second_module.rs",
+        "src/native/standing_folder/uses/source_folder",
+        "src/native/lib.rs",
+        "src/native/standing_folder/standing_module.rs",
+        "bin/fixture_paths.ts",
+        "README.md",
+        "layout-allow-list/folder-rule.txt",
+        "src/native/source_guard/items_nameable_from_outside_release.txt"
+      ],
+      [
+        "rev-parse",
+        "HEAD"
+      ]
+    ],
+    "tree": {
+      "Cargo.toml": {
+        "kind": "file",
+        "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/native/lib.rs\"\n"
+      },
+      "README.md": {
+        "kind": "file",
+        "text": "The fixture lists the folder in `src/native/target_folder/` for a reader.\n"
+      },
+      "bin": {
+        "kind": "dir"
+      },
+      "bin/fixture_paths.ts": {
+        "kind": "file",
+        "text": "export const path: string = 'src/native/target_folder/first_module.rs';\n"
+      },
+      "data.json": {
+        "kind": "file",
+        "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"first_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"first_module\"\n      ],\n      \"second_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"second_module\"\n      ],\n      \"standing_module\": [\n        \"cli\",\n        \"standing_folder\",\n        \"standing_module\"\n      ],\n      \"test_support\": [\n        \"cli\",\n        \"testing\",\n        \"test_support\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/source_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {\n      \"cli/target_folder\": \"The target folder's job sentence.\"\n    },\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+      },
+      "decided": {
+        "kind": "dir"
+      },
+      "decided/native.json": {
+        "kind": "file",
+        "text": "{\n  \"native/lib.rs\": {\n    \"crate\": \"cli\",\n    \"folder\": \"\",\n    \"file\": \"lib\",\n    \"why\": \"The plan keeps the crate root module at the top of src/.\"\n  }\n}\n"
+      },
+      "doc": {
+        "kind": "dir"
+      },
+      "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+        "kind": "file",
+        "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n"
+      },
+      "layout-allow-list": {
+        "kind": "dir"
+      },
+      "layout-allow-list/folder-rule.txt": {
+        "kind": "file",
+        "text": "# The fixture's allow list.\nmissing-link src/native/target_folder -> src/native/standing_folder\nuses src/native/standing_folder -> src/native/target_folder\nuses src/native/target_folder -> src/native/standing_folder\n"
+      },
+      "lifts.json": {
+        "kind": "file",
+        "text": "{\n  \"lifted, in the order of the lifts\": [],\n  \"folded into the program\": []\n}\n"
+      },
+      "meta.json": {
+        "kind": "file",
+        "text": "{\n  \"links\": [\n    {\n      \"path\": \"src/native/source_folder/uses/testing\",\n      \"target\": \"../../testing\"\n    },\n    {\n      \"path\": \"src/native/standing_folder/uses/source_folder\",\n      \"target\": \"../../source_folder\"\n    }\n  ]\n}\n"
+      },
+      "src": {
+        "kind": "dir"
+      },
+      "src/native": {
+        "kind": "dir"
+      },
+      "src/native/a_folder_no_round_named": {
+        "kind": "dir"
+      },
+      "src/native/a_folder_no_round_named/a_module.rs": {
+        "kind": "file",
+        "text": "//! A module in a folder the placement data does not name.\n/// The module.\npub fn unplaced() {}\n"
+      },
+      "src/native/lib.rs": {
+        "kind": "file",
+        "text": "//! The fixture's crate root.\n/// The fixture target folder.\npub mod target_folder;\n\n/// The standing folder that reads the moved one.\npub mod standing_folder;\n\n/// The fixture's sharing folder.\npub mod testing;\n"
+      },
+      "src/native/source_folder": {
+        "kind": "dir"
+      },
+      "src/native/source_folder/uses": {
+        "kind": "dir"
+      },
+      "src/native/source_folder/uses/testing": {
+        "kind": "link",
+        "target": "../../testing"
+      },
+      "src/native/source_guard": {
+        "kind": "dir"
+      },
+      "src/native/source_guard/items_nameable_from_outside_release.txt": {
+        "kind": "file",
+        "text": "# The fixture's published names.\ntarget_folder::first_module fn first\n"
+      },
+      "src/native/standing_folder": {
+        "kind": "dir"
+      },
+      "src/native/standing_folder/mod.rs": {
+        "kind": "file",
+        "text": "//! The fixture's standing folder.\npub mod standing_module;\n"
+      },
+      "src/native/standing_folder/standing_module.rs": {
+        "kind": "file",
+        "text": "//! The standing folder's module that names the moved folder.\nuse crate::target_folder::first_module::first;\n\n/// Names the moved folder's first function.\npub fn standing() {\n    first();\n}\n"
+      },
+      "src/native/standing_folder/uses": {
+        "kind": "dir"
+      },
+      "src/native/standing_folder/uses/target_folder": {
+        "kind": "link",
+        "target": "../../target_folder"
+      },
+      "src/native/target_folder": {
+        "kind": "dir"
+      },
+      "src/native/target_folder/first_module.rs": {
+        "kind": "file",
+        "text": "//! The first module of the fixture.\nuse crate::standing_folder::standing_module::Standing;\nuse crate::target_folder::second_module::Second;\n\n/// The first function, which hands back the second module's value.\npub fn first() -> Option<Second> {\n    let _ = Standing;\n    None\n}\n"
+      },
+      "src/native/target_folder/mod.rs": {
+        "kind": "file",
+        "text": "//! What:\n//!  The fixture's one-target folder.\n//! Why:\n//!  A folder whose files one row and one folder target place.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `second_module.rs`:\n//!   the second module of the fixture.\n//! - `first_module.rs`:\n//!   the first module of the fixture.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // import { first } from './source_folder/index.ts'\n//! ```\npub mod first_module;\npub mod second_module;\n\npub use first_module::first;\n"
+      },
+      "src/native/target_folder/second_module.rs": {
+        "kind": "file",
+        "text": "//! The second module of the fixture.\n/// The second module's own value.\npub struct Second;\n"
+      },
+      "src/native/testing": {
+        "kind": "dir"
+      },
+      "src/native/testing/mod.rs": {
+        "kind": "file",
+        "text": "//! The fixture's sharing folder.\npub mod test_support;\n"
+      },
+      "src/native/testing/test_support.rs": {
+        "kind": "file",
+        "text": "/// A test support helper the moved folder uses.\npub fn fixture() {}\n"
+      },
+      "target-tree.md": {
+        "kind": "file",
+        "text": "# Target tree of the fixture\n\n```text\npackage/fixture/src/\n  target_folder/\n    mod.rs  (index: top doc lists the files below in this order, then one `mod` line each)\n    (new folder of this round: The target folder's job sentence.)\n    first_module.rs  <- src/native/source_folder/first_module.rs\n      The first module of the fixture.\n    second_module.rs  <- src/native/source_folder/second_module.rs\n      The second module of the fixture.\n```\n"
+      },
+      "the-group-of-each-target-folder.json": {
+        "kind": "file",
+        "text": "{\n  \"shelves\": {\n    \"target_folder\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture target folder.\",\n      \"children\": [\n        \"target_folder\"\n      ]\n    },\n    \"standing_folder\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture standing folder.\",\n      \"children\": [\n        \"standing_folder\"\n      ]\n    },\n    \"testing\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture testing folder.\",\n      \"children\": [\n        \"testing\"\n      ]\n    }\n  },\n  \"target_folders\": {\n    \"cli/target_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_folder\",\n      \"stands_under\": \"target_folder\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The target folder's job sentence.\"\n    },\n    \"cli/standing_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"standing_folder\",\n      \"stands_under\": \"standing_folder\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The standing folder's job sentence.\"\n    },\n    \"cli/testing\": {\n      \"crate\": \"cli\",\n      \"folder\": \"testing\",\n      \"stands_under\": \"testing\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The testing folder's job sentence.\"\n    }\n  },\n  \"libraries\": {}\n}\n"
+      }
+    }
+  }
+}

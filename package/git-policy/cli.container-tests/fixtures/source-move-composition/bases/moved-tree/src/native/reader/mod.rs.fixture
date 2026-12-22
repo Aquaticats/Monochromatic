@@ -1,0 +1,3 @@
+//! The fixture's folder of files that name a module by a path.
+pub mod reader;
+pub mod reader_braced;
