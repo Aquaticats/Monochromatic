@@ -14,7 +14,7 @@
  a `PATH` whose first directory holds a program named `node` cannot find a `node` on `PATH` to run itself with, and the
  folder they are written in names its own module type: a stand-in written into a home a check names sits under this
  package's `"type": "module"` package file, and Node then reads the extensionless program as a module, where `require`
- is not defined (`bin/stand-in-node-program-files-for-tests.ts` says which machine measured it).
+ is not defined (`package/test-harness/core/src/stand-in-node-program-files-for-tests.ts` says which machine measured it).
  */
 import {
   mkdir,

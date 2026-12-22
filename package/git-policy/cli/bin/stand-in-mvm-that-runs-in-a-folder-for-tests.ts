@@ -26,8 +26,9 @@
  It is a stand-in and nothing more. No claim about what the real `mvm` prints rests on it: the control that uses it asserts
  on the lines two calls wrote, and on nothing any provider would answer.
 
- Both programs are written by `bin/stand-in-node-program-files-for-tests.ts`, which gives each the running Node on its
- first line and gives their folder a module type of its own: an extensionless program written into a home a check names
+ Both programs are written by
+ `package/test-harness/core/src/stand-in-node-program-files-for-tests.ts`, which gives each the running Node on its first
+ line and gives their folder a module type of its own: an extensionless program written into a home a check names
  otherwise sits under this package's `"type": "module"` package file, where `require` is not defined (measured on
  2026-12-06, `doc/the-ten-unit-cases-the-rented-machine-failed-2026-12-06.md`).
  */
