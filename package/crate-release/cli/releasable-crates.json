@@ -12,6 +12,8 @@
       "package/forbidden-strings/cli.fuzz",
       "package/forbidden-strings/core.bench",
       "package/git-policy/cli",
+      "package/git-policy/cli.bench",
+      "package/git-policy/cli.e2e",
       "package/git-policy/cli.fuzz"
     ]
   },
@@ -26,9 +28,17 @@
     "crateDir": "package/git-policy/cli",
     "scope": "git-policy/cli",
     "dispatchGate": ["node", "bin/native-release-host-controls.ts"],
-    "pinFiles": ["package/git-policy/cli.fuzz/Cargo.toml"],
+    "pinFiles": [
+      "package/git-policy/cli.bench/Cargo.toml",
+      "package/git-policy/cli.e2e/Cargo.toml",
+      "package/git-policy/cli.fuzz/Cargo.toml"
+    ],
     "checkBins": ["monochromatic-git-policy-cli"],
-    "lockDirs": ["package/git-policy/cli.fuzz"]
+    "lockDirs": [
+      "package/git-policy/cli.bench",
+      "package/git-policy/cli.e2e",
+      "package/git-policy/cli.fuzz"
+    ]
   },
   "monochromatic-chromapm": {
     "crateDir": "package/chromapm/cli",
@@ -61,6 +71,8 @@
       "package/file-enforcer/cli",
       "package/file-enforcer/core-rust",
       "package/git-policy/cli",
+      "package/git-policy/cli.bench",
+      "package/git-policy/cli.e2e",
       "package/git-policy/cli.fuzz",
       "package/jsonc-edit/core-rust.fuzz",
       "package/jsonc-edit/core-rust.bench",
@@ -134,6 +146,8 @@
       "package/forbidden-strings/core.bench",
       "package/forbidden-strings/core.fuzz",
       "package/git-policy/cli",
+      "package/git-policy/cli.bench",
+      "package/git-policy/cli.e2e",
       "package/git-policy/cli.fuzz"
     ]
   },
@@ -147,6 +161,8 @@
     "checkBins": [],
     "lockDirs": [
       "package/git-policy/cli",
+      "package/git-policy/cli.bench",
+      "package/git-policy/cli.e2e",
       "package/git-policy/cli.fuzz",
       "package/pnpm-shadow/cli"
     ]
@@ -169,6 +185,8 @@
     "checkBins": ["monochromatic-lint"],
     "lockDirs": [
       "package/git-policy/cli",
+      "package/git-policy/cli.bench",
+      "package/git-policy/cli.e2e",
       "package/git-policy/cli.fuzz",
       "package/linter/monochromatic-lint.fuzz"
     ]
@@ -195,6 +213,8 @@
     "lockDirs": [
       "package/zfs/request-to-openzfs-kernel-device.fuzz",
       "package/git-policy/cli",
+      "package/git-policy/cli.bench",
+      "package/git-policy/cli.e2e",
       "package/git-policy/cli.fuzz"
     ]
   },

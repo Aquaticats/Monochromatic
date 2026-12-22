@@ -1,0 +1,5 @@
+# Use the existing wrapper gate bound during the migration. The measured reference
+# was 21.5 seconds for the slowest control on 2026-11-02, with extra room for
+# container runs on fewer cores. See package/git-policy/cli/.config/nextest.toml.
+[profile.default]
+slow-timeout = { period = "60s", terminate-after = 5 }

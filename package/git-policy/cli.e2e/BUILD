@@ -1,0 +1,133 @@
+# Each sidecar is a standalone Cargo workspace beside the Git wrapper.
+
+files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
+
+# Both steps write Cargo.lock. Reading it in the execution dependencies makes Pants
+# replay the seed copy after Cargo publishes its resolution, losing the new lock.
+files(name="rust_lock_inputs", sources=["Cargo.toml", "src/**/*.rs", "tests/**/*.rs"])
+
+# Seed with the Git wrapper versions before Cargo resolves this workspace.
+adhoc_tool(
+    name="lock.seed",
+    runnable="//:cp",
+    args=["../cli/Cargo.lock", "Cargo.lock"],
+    execution_dependencies=[":rust_lock_inputs", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
+adhoc_tool(
+    name="lock.subject",
+    runnable="//:cargo",
+    args=["update", "--workspace", "--offline"],
+    execution_dependencies=[":rust_lock_inputs", "//:gitignore", ":lock.seed"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
+adhoc_tool(
+    name="lock",
+    runnable="//:cargo",
+    args=["update", "--workspace", "--offline"],
+    execution_dependencies=[":rust_lock_inputs", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
+adhoc_tool(
+    name="build",
+    runnable="//:cargo",
+    args=["build", "--locked", "--offline"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
+adhoc_tool(
+    name="lint.types",
+    runnable="//:cargo",
+    args=["check", "--all-targets", "--locked", "--offline"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
+adhoc_tool(
+    name="lint.clippy",
+    runnable="//:cargo",
+    args=["clippy", "--all-targets", "--locked", "--offline", "--", "-D", "warnings"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
+adhoc_tool(
+    name="lint",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=[":sources", "//:gitignore", ":lint.types", ":lint.clippy"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
+adhoc_tool(
+    name="format.rust",
+    runnable="//:cargo",
+    args=["fmt"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
+adhoc_tool(
+    name="test",
+    runnable="//:cargo",
+    args=["nextest", "run", "--locked", "--offline"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    log_output=True,
+)
+
+# Forward nextest filters to a single package when running focused checks.
+run_shell_command(
+    name="test.selected",
+    command="exec cargo nextest run --locked --offline \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+)
