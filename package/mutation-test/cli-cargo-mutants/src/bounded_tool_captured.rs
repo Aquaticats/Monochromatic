@@ -29,7 +29,8 @@ use crate::bounded_tool_command_options::{
 use crate::bounded_tool_output::BoundedToolOutput;
 /// Import ordered environment maps.
 use std::collections::BTreeMap;
-/// Import owned program, argument and environment text.
+/// Import owned program,
+/// argument and environment text.
 use std::ffi::OsString;
 
 /// What:
@@ -46,18 +47,23 @@ use std::ffi::OsString;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CapturedResult {
-    /// Exit status, or one when a signal ended the call.
+    /// Exit status,
+    /// or one when a signal ended the call.
     pub status: i32,
-    /// Node-style signal name, or empty text when none ended the call.
+    /// Node-style signal name,
+    /// or empty text when none ended the call.
     pub signal: String,
-    /// Captured standard output text, empty when capture is off.
+    /// Captured standard output text,
+    /// empty when capture is off.
     pub stdout: String,
-    /// Captured standard error text, empty when capture is off.
+    /// Captured standard error text,
+    /// empty when capture is off.
     pub stderr: String,
 }
 
 /// What:
-///  One call to `runCaptured`: executable,
+///  One call to `runCaptured`:
+///  executable,
 ///  arguments,
 ///  whether to capture and the optional complete environment.
 /// Why:
@@ -74,9 +80,11 @@ pub struct CapturedRequest {
     pub program: OsString,
     /// Arguments passed one by one without a shell.
     pub arguments: Vec<OsString>,
-    /// True to collect standard output and error; false to pass streams through.
+    /// True to collect standard output and error;
+    /// false to pass streams through.
     pub capture: bool,
-    /// Complete replacement environment, absent to inherit the caller's.
+    /// Complete replacement environment,
+    /// absent to inherit the caller's.
     pub environment: Option<BTreeMap<OsString, OsString>>,
 }
 

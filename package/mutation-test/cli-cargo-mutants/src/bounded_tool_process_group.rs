@@ -4,7 +4,8 @@
 //! Why:
 //!  A fixture program that outlives the test process or starts a background helper
 //!  must not keep running after the leader ends or the test process is killed with `SIGKILL`.
-//!  The TypeScript fixtures use `killGroup`, `watchGroup` and a detached Node reaper,
+//!  The TypeScript fixtures use `killGroup`,
+//!  `watchGroup` and a detached Node reaper,
 //!  and the port keeps that contract without a Node script.
 //!
 //! In TS you'd write (pseudocode):
@@ -37,7 +38,8 @@ use std::sync::{
 };
 /// Import the set of watched groups for the reaper loop.
 use std::collections::HashSet;
-/// Import process ids, signals and process-group signals.
+/// Import process ids,
+/// signals and process-group signals.
 use rustix::process::{
     Pid,
     Signal,
@@ -88,7 +90,8 @@ struct ReaperState {
 }
 
 /// What:
-///  The process-wide reaper state, built on first use.
+///  The process-wide reaper state,
+///  built on first use.
 /// Why:
 ///  A fixture program may watch groups before any test finishes,
 ///  and the reaper outlives the test process until its pipe closes.
@@ -100,7 +103,8 @@ struct ReaperState {
 static REAPER: OnceLock<Mutex<ReaperState>> = OnceLock::new();
 
 /// What:
-///  Locks the reaper state, recovering the value after a poisoned lock.
+///  Locks the reaper state,
+///  recovering the value after a poisoned lock.
 /// Why:
 ///  A panicking test must not turn every later group watch into a second panic.
 ///
@@ -240,7 +244,8 @@ fn ensure_reaper(state: &mut ReaperState) {
 }
 
 /// What:
-///  Sends one line to the reaper, starting it on first use.
+///  Sends one line to the reaper,
+///  starting it on first use.
 /// Why:
 ///  A group is added when a program starts and removed when its leader and group are ended.
 ///
@@ -268,7 +273,8 @@ fn tell_reaper(line: &str) {
 
 /// What:
 ///  Kills every process in one process group with `SIGKILL`.
-///  Returns true when a group was there, false when it had already ended.
+///  Returns true when a group was there,
+///  false when it had already ended.
 /// Why:
 ///  A group that is already gone is the wanted state;
 ///  other refusals are logged and still reported false to the caller.

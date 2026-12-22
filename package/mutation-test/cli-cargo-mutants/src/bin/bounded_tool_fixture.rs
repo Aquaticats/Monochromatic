@@ -134,24 +134,31 @@ enum HelperMode {
         /// Number of `a` bytes after the prefix.
         count: u64,
     },
-    /// Spawn a sleeping descendant holding the output streams, print and exit.
+    /// Spawn a sleeping descendant holding the output streams,
+    /// print and exit.
     LingerOutput,
-    /// Write text, record the process id and ignore `SIGTERM` while sleeping.
+    /// Write text,
+    /// record the process id and ignore `SIGTERM` while sleeping.
     WriteStuck {
         /// Text written to standard output before sleeping.
         text: String,
     },
-    /// Write the fixture's call log, containerfiles and evidence tree.
+    /// Write the fixture's call log,
+    /// containerfiles and evidence tree.
     Artifacts,
-    /// Spawn a sleeping descendant, record its pid and wait forever.
+    /// Spawn a sleeping descendant,
+    /// record its pid and wait forever.
     SpawnAndWait,
-    /// Spawn a sleeping descendant, record its pid and wait forever.
+    /// Spawn a sleeping descendant,
+    /// record its pid and wait forever.
     SpawnAndWaitPid,
-    /// Spawn a sleeping descendant, record its pid and exit at once.
+    /// Spawn a sleeping descendant,
+    /// record its pid and exit at once.
     SpawnAndExit,
     /// Run the reaper child loop.
     Reaper,
-    /// Run one fixture call in an existing fixture directory, for parent-kill controls.
+    /// Run one fixture call in an existing fixture directory,
+    /// for parent-kill controls.
     OwnerFixture {
         /// Existing fixture directory.
         fixture: PathBuf,

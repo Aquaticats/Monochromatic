@@ -62,9 +62,20 @@ The capture driver ran from a disposable scratch folder outside the repository
 with Node `v26.15.1`,
 using `node --experimental-strip-types` to import the package's TypeScript sources.
 It created a temporary executable Node script implementing the fixture program modes
-(`exit`, `stderr`, `streams`, `join-args`, `env-pair`, `env-extra`, `signal`, `sleep`,
-`stderr-exit1`, `artifacts`, `spawn-and-wait` and `spawn-and-exit`),
-and ran every row through `runProgram`, `runCaptured`, `runInFixture` and `killGroup`
+(`exit`,
+`stderr`,
+`streams`,
+`join-args`,
+`env-pair`,
+`env-extra`,
+`signal`,
+`sleep`,
+`stderr-exit1`,
+`artifacts`,
+`spawn-and-wait` and `spawn-and-exit`),
+and ran every row through `runProgram`,
+`runCaptured`,
+`runInFixture` and `killGroup`
 inside disposable `createFakePodman` fixtures under an isolated `HOME`.
 The owner-killed case started a separate Node owner process with `HOME` isolated,
 killed that owner with `SIGKILL`,

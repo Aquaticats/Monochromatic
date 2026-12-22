@@ -58,7 +58,8 @@ unsafe extern "C" {
 /// What:
 ///  Writes bytes to standard output and flushes them.
 /// Why:
-///  `process::exit` skips buffered flushes, so each mode flushes before returning its status.
+///  `process::exit` skips buffered flushes,
+///  so each mode flushes before returning its status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,7 +99,8 @@ pub fn write_stderr(bytes: &[u8]) -> i32 {
 /// What:
 ///  Maps a Node-style signal name to a rustix signal value.
 /// Why:
-///  Captured rows name `SIGKILL`, while the kernel call takes a signal constant.
+///  Captured rows name `SIGKILL`,
+///  while the kernel call takes a signal constant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

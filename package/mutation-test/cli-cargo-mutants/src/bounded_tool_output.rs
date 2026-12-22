@@ -1,5 +1,6 @@
 //! What:
-//!  The typed outcome of a supervised program: its status,
+//!  The typed outcome of a supervised program:
+//!  its status,
 //!  its signal name,
 //!  its bounded captured streams and any capture notes.
 //! Why:
@@ -39,7 +40,8 @@ pub use monochromatic_starting_and_watching_programs::a_start_that_is_tried_agai
 /// What:
 ///  The Linux signal numbers mapped to the names Node reports.
 ///  `i32` is a signed 32-bit integer,
-///  the type signal numbers use (siblings `u8`, `i64`).
+///  the type signal numbers use (siblings `u8`,
+///  `i64`).
 /// Why:
 ///  `runCaptured` captures the signal name,
 ///  and the portable status report needs the same spelling.
@@ -97,17 +99,22 @@ const SIGNAL_NAMES: [(i32, &str); 31] = [
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BoundedToolOutput {
-    /// Exit code, or `SIGNAL_EXIT_STATUS` when a signal ended the program.
+    /// Exit code,
+    /// or `SIGNAL_EXIT_STATUS` when a signal ended the program.
     pub status: i32,
-    /// Node-style name of the signal that ended the program, when one did.
+    /// Node-style name of the signal that ended the program,
+    /// when one did.
     pub signal: Option<String>,
-    /// The tail of standard output kept by the capture, at most `STEP_OUTPUT_LIMIT` bytes.
+    /// The tail of standard output kept by the capture,
+    /// at most `STEP_OUTPUT_LIMIT` bytes.
     pub standard_output: Vec<u8>,
-    /// The tail of standard error kept by the capture, at most `STEP_OUTPUT_LIMIT` bytes.
+    /// The tail of standard error kept by the capture,
+    /// at most `STEP_OUTPUT_LIMIT` bytes.
     pub standard_error: Vec<u8>,
     /// Capture notes such as omitted leading bytes or a short read.
     pub notes: Vec<String>,
-    /// Process id of the started child, when a child started.
+    /// Process id of the started child,
+    /// when a child started.
     pub process_id: Option<u32>,
 }
 

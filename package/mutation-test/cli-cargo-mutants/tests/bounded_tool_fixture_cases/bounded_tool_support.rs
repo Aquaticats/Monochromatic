@@ -198,7 +198,8 @@ pub fn optional_environment(
 /// What:
 ///  Replaces the helper executable's path with `<PROGRAM>`.
 /// Why:
-///  The captured rows ran against a temporary script path; only its behavior is the oracle.
+///  The captured rows ran against a temporary script path;
+///  only its behavior is the oracle.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

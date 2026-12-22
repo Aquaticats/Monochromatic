@@ -52,7 +52,8 @@ const CALL_TERMINATOR: char = '\u{0002}';
 struct PendingFolder {
     /// Absolute directory to list.
     path: PathBuf,
-    /// Relative path below the root, empty at the root.
+    /// Relative path below the root,
+    /// empty at the root.
     relative: String,
 }
 

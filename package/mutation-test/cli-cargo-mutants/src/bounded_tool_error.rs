@@ -28,7 +28,9 @@ use crate::claim_identity_errors::io_error_code;
 /// What:
 ///  A failure of one supervised program call.
 ///  `Deadline` is a record variant with the bounded output captured before the stop,
-///  while `Tooling` wraps the shared exact-message error type (siblings `Start`, `Wait`, `Io`).
+///  while `Tooling` wraps the shared exact-message error type (siblings `Start`,
+///  `Wait`,
+///  `Io`).
 /// Why:
 ///  Callers classify a refused start,
 ///  a wait failure and a deadline without parsing text,
@@ -220,7 +222,8 @@ impl fmt::Display for BoundedToolError {
 /// error.cause;
 /// ```
 impl std::error::Error for BoundedToolError {
-    /// Return the system error behind a start, wait or I/O failure.
+    /// Return the system error behind a start,
+    /// wait or I/O failure.
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         return match self {
             Self::Start { source, .. } | Self::Wait { source, .. } | Self::Io { source } => {

@@ -55,14 +55,17 @@ pub const SIGNAL_EXIT_STATUS: i32 = crate::bounded_tool_output::SIGNAL_EXIT_STAT
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProgramResult {
-    /// Exit status, or `SIGNAL_EXIT_STATUS` when a signal ended the program.
+    /// Exit status,
+    /// or `SIGNAL_EXIT_STATUS` when a signal ended the program.
     pub status: i32,
-    /// Captured standard error text, empty when streams were inherited.
+    /// Captured standard error text,
+    /// empty when streams were inherited.
     pub stderr: String,
 }
 
 /// What:
-///  One call to `runProgram`: executable,
+///  One call to `runProgram`:
+///  executable,
 ///  argument list,
 ///  whether to inherit the caller's streams and optional stall deadline.
 /// Why:

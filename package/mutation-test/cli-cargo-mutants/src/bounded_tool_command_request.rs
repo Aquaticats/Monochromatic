@@ -30,7 +30,8 @@ use crate::bounded_tool_command::{
 use crate::bounded_tool_output::BoundedToolOutput;
 /// Import ordered environment entries.
 use std::collections::BTreeMap;
-/// Import owned program, argument and path text.
+/// Import owned program,
+/// argument and path text.
 use std::ffi::OsString;
 use std::path::PathBuf;
 /// Import durations for the deadline.
@@ -52,18 +53,23 @@ pub struct BoundedToolRequest {
     pub program: OsString,
     /// Arguments passed one by one.
     pub arguments: Vec<OsString>,
-    /// Working directory, absent to inherit the caller's.
+    /// Working directory,
+    /// absent to inherit the caller's.
     pub working_directory: Option<PathBuf>,
-    /// Complete replacement environment, absent to inherit the caller's.
+    /// Complete replacement environment,
+    /// absent to inherit the caller's.
     pub environment: Option<BTreeMap<OsString, OsString>>,
-    /// Standard-input bytes, absent for `/dev/null`.
+    /// Standard-input bytes,
+    /// absent for `/dev/null`.
     pub standard_input: Option<Vec<u8>>,
-    /// Deadline for the call, absent to wait until exit.
+    /// Deadline for the call,
+    /// absent to wait until exit.
     pub deadline: Option<Duration>,
 }
 
 /// What:
-///  Construction, command building and execution for one typed request.
+///  Construction,
+///  command building and execution for one typed request.
 /// Why:
 ///  The same request serves synchronous Git queries and tokio tasks.
 ///

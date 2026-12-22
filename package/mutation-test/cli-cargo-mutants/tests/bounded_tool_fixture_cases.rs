@@ -20,6 +20,7 @@ mod run_fixture_program;
 /// Replay of the run-program corpus.
 #[path = "bounded_tool_fixture_cases/bounded_tool_run_program.rs"]
 mod run_program;
-/// Shared fixture readers, normalizers and comparisons.
+/// Shared fixture readers,
+/// normalizers and comparisons.
 #[path = "bounded_tool_fixture_cases/bounded_tool_support.rs"]
 mod support;

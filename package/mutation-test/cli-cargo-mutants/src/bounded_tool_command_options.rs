@@ -85,7 +85,8 @@ pub struct BoundedToolOptions {
 }
 
 /// What:
-///  Default options: no deadline,
+///  Default options:
+///  no deadline,
 ///  absent input,
 ///  both streams captured and no process group.
 /// Why:

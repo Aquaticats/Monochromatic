@@ -313,7 +313,8 @@ async fn cancellation_drop_ends_child_tree_and_descendant() {
 /// What:
 ///  Checks that a descendant holding output open does not hold the wait.
 /// Why:
-///  The capture uses anonymous files, so only the child's end bounds the wait.
+///  The capture uses anonymous files,
+///  so only the child's end bounds the wait.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

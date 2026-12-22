@@ -84,7 +84,8 @@ pub const FIXTURE_PROGRAM_CEILING: Duration = Duration::from_millis(45_000);
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScriptRun {
-    /// Exit status, or one when a signal ended the program.
+    /// Exit status,
+    /// or one when a signal ended the program.
     pub status: i32,
     /// Captured standard output text.
     pub stdout: String,
@@ -117,11 +118,13 @@ pub struct FixtureProgramRequest<'a> {
     pub program: &'a Path,
     /// Arguments passed one by one.
     pub arguments: &'a [OsString],
-    /// Directory to run in; the fixture working directory when absent.
+    /// Directory to run in;
+    /// the fixture working directory when absent.
     pub working_directory: Option<&'a Path>,
     /// Environment entries added over the fixture environment.
     pub extra_environment: &'a BTreeMap<String, String>,
-    /// Ceiling; `FIXTURE_PROGRAM_CEILING` when absent.
+    /// Ceiling;
+    /// `FIXTURE_PROGRAM_CEILING` when absent.
     pub ceiling: Option<Duration>,
 }
 
@@ -147,7 +150,9 @@ struct PreparedFixtureCall {
 }
 
 /// What:
-///  Hardest process group management options: starts a group, watches it,
+///  Hardest process group management options:
+///  starts a group,
+///  watches it,
 ///  captures both streams and bounds the wait by the ceiling.
 /// Why:
 ///  Every fixture run must leave nothing behind and report a hung program's ceiling.
@@ -380,7 +385,8 @@ pub fn run_script(
 }
 
 /// What:
-///  Runs a shell command inside a fixture, for the compatibility entry point.
+///  Runs a shell command inside a fixture,
+///  for the compatibility entry point.
 /// Why:
 ///  Existing callers name `sh -c` commands and pass their working directory;
 ///  controls with a native helper use `run_in_fixture` instead.
