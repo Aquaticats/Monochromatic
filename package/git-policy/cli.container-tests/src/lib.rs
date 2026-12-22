@@ -2720,3 +2720,20 @@ pub mod remote_branch_options;
 
 /// The branch check orchestration equivalent to `native:rented:branch`.
 pub mod remote_branch;
+
+/// The characters a Rust path is written with,
+/// name runs and the UTF-16 and byte position conversions.
+pub mod split_rust_path_tokens_characters;
+
+/// Which comment holds one place of a text,
+/// where that comment ends and whether a star is a block comment margin.
+pub mod split_rust_path_tokens_comment_places;
+
+/// The entries of one `use` brace list,
+/// with nested lists, globs, aliases and comment limits.
+pub mod split_rust_path_tokens_entries;
+
+/// The `crate::`,
+/// `self::` and `super::` paths one text writes,
+/// including each brace list entry as its own path.
+pub mod split_rust_path_tokens_paths_in_text;
