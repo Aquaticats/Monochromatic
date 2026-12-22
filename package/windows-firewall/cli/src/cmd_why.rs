@@ -95,18 +95,10 @@ use wfwc_core::reach::{
 /// ```ts
 /// import { shortId } from './rule_lookup';
 /// ```
-use wfwc_core::rule_lookup::short_id;
-/// What:
-/// imports `readable_name`,
-/// the helper that resolves Windows resource references in a name.
-/// Why:
-/// printed deciding rules use readable names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readableName } from './system_text';
-/// ```
-use wfwc_core::system_text::readable_name;
+use wfwc_core::rule_lookup::{
+    label,
+    short_id,
+};
 
 /// What:
 /// imports `WhyArgs`,
@@ -488,12 +480,8 @@ fn describe(rule: &Rule) -> String {
     } else {
         format!(", only {from}")
     };
-    // `format!("rule {} \"{}\"{scope}", short_id(rule), readable_name(&rule.name))` builds the owned line.
-    return format!(
-        "rule {} \"{}\"{scope}",
-        short_id(rule),
-        readable_name(&rule.name)
-    );
+    // `format!("rule {} \"{}\"{scope}", short_id(rule), label(rule))` builds the owned line.
+    return format!("rule {} \"{}\"{scope}", short_id(rule), label(rule));
 }
 
 /// What:

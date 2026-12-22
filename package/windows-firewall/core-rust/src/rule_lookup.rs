@@ -74,6 +74,42 @@ pub fn mentions(
             .is_some_and(|p| return p.to_lowercase().contains(&lowered));
 }
 
+/// What:
+///     `fn label` returns the name a person knows the rule by,
+///     as an owned,
+///     growable `String` (its sibling `&str` would only borrow,
+///     and Windows' resolved names are new text).
+///     A wfwc rule is stored as `wfwc <id> <label> <way>`,
+///     and only `<label>` is returned.
+/// Why:
+///     `--name Web` must be found again as `Web`,
+///     and listings already show the id and direction.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const label = (rule: Rule): string => /^wfwc \S+ (.+) \S+$/.exec(rule.name)?.[1] ?? readableName(rule.name);
+/// ```
+pub fn label(rule: &Rule) -> String {
+    // `&rule.name` lends the stored name; Windows' `@file,-id` references come back as words.
+    let full = crate::system_text::readable_name(&rule.name);
+    if !rule.is_wfwc_grouped() {
+        return full;
+    }
+    // `collect` gathers the borrowed words into a growable list.
+    let words: Vec<&str> = full.split(' ').collect();
+    // What: `match` on the list's shape; `name @ ..` binds every word between the id and the direction.
+    // Why: a name that does not have that shape is shown unchanged.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return words.length > 3 && words[0] === 'wfwc' ? words.slice(2, -1).join(' ') : full;
+    // ```
+    return match words.as_slice() {
+        ["wfwc", _id, name @ .., _way] if !name.is_empty() => name.join(" "),
+        _ => full,
+    };
+}
+
 /// Rules a person meant by `query`:
 /// an id,
 /// an exact name,
@@ -93,6 +129,8 @@ pub fn find<'a>(
         .iter()
         .filter(|r| {
             return r.name.eq_ignore_ascii_case(query)
+                // The part a person typed with `--name`.
+                || label(r).eq_ignore_ascii_case(query)
                 || r.program
                     .as_deref()
                     .is_some_and(|p| return p.eq_ignore_ascii_case(query));

@@ -71,18 +71,10 @@ use wfwc_core::model::{
 /// ```ts
 /// import { shortId } from './rule_lookup';
 /// ```
-use wfwc_core::rule_lookup::short_id;
-/// What:
-/// imports `readable_name`,
-/// the helper that resolves Windows resource references in a name.
-/// Why:
-/// printed errors and success lines show display names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readableName } from './system_text';
-/// ```
-use wfwc_core::system_text::readable_name;
+use wfwc_core::rule_lookup::{
+    label,
+    short_id,
+};
 
 /// What:
 /// imports `SelectArgs`,
@@ -207,7 +199,7 @@ pub fn targets(
                     "  {}  {} {}",
                     short_id(r),
                     direction_word(r.direction),
-                    readable_name(&r.name)
+                    label(r)
                 );
             })
             .collect();
@@ -253,10 +245,7 @@ pub fn report(
             Direction::In => "incoming",
             Direction::Out => "outgoing",
         };
-        outln!(
-            "{lead} {verb}{past} the {side} rule \"{}\"",
-            readable_name(&rule.name)
-        );
+        outln!("{lead} {verb}{past} the {side} rule \"{}\"", label(rule));
     }
 }
 

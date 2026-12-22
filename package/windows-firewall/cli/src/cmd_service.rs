@@ -545,7 +545,7 @@ pub(crate) fn uninstall() -> Result<()> {
 
     outln!("uninstalled service `{SERVICE_NAME}`");
     outln!(
-        "\nthe watch list and any rules it created are untouched;\n\
+        "\nfolder rules and the rules they made are untouched;\n\
          `wfwc rules` still shows them and `wfwc sync` still applies them"
     );
     return Ok(());

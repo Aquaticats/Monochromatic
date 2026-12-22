@@ -832,13 +832,13 @@ fn verify_data_dir() -> wfwc_core::Result<()> {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // throw new Error(`${dir} does not carry a protected ACL, ... hint: run \`wfwc doctor\` ...`);
+            // throw new Error(`${dir} does not carry a protected ACL, ... hint: run \`wfwc sync\` ...`);
             // ```
             return Err(wfwc_core::WfwcError::Invalid(format!(
                 "{} does not carry a protected ACL, so unprivileged users may be able to \
              write the watch list — and this service would then create firewall rules \
              on their behalf.\n\
-             hint: run `wfwc doctor` from an elevated shell to repair it",
+             hint: run `wfwc sync` as administrator to repair it",
                 dir.display()
             )));
         }

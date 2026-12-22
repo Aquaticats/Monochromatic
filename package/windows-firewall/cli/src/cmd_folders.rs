@@ -543,6 +543,10 @@ pub fn sync(
     json: bool,
 ) -> Result<()> {
     // `config_store::load()?` loads all stored folder rules.
+    // Creating the folder also puts its permissions back, which is what `status` and the service tell people to run this for.
+    if !args.dry_run {
+        config_store::ensure_data_dir()?;
+    }
     let config = config_store::load()?;
     if config.watches.is_empty() {
         outln!("there are no folder rules");

@@ -165,7 +165,7 @@ pub fn resolve_program(path: &Path) -> Result<String> {
     if canonical.is_dir() {
         return Err(WfwcError::Invalid(format!(
             "{} is a directory, not an executable\n\
-             hint: to firewall an entire directory use `wfwc watch add`",
+             hint: to cover a whole folder use `wfwc allow` or `wfwc block` on it",
             canonical.display()
         )));
     }

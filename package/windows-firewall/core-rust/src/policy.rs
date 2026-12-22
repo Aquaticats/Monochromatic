@@ -431,7 +431,7 @@ pub fn readiness(firewall: &dyn FirewallBackend) -> Result<Option<String>> {
             "these core services have no outbound allow rule: {}\n\
              Blocking them takes DHCP, DNS, and time sync with them, and a machine \
              that cannot resolve names is a machine that is hard to diagnose.\n\
-             hint: run `wfwc policy bootstrap` first",
+             hint: `wfwc lockdown` allows them first",
             missing.join(", ")
         )));
     }
@@ -453,7 +453,7 @@ pub fn readiness(firewall: &dyn FirewallBackend) -> Result<Option<String>> {
         return Ok(Some(
             "no application has an outbound allow rule yet, so every program on this \
              machine would lose network access.\n\
-             hint: `wfwc watch add <dir> --direction out --action allow` for the \
+             hint: `wfwc allow <program or folder> --out` for the \
              directories you want to keep working, then run this again"
                 .to_string(),
         ));

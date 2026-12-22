@@ -110,6 +110,7 @@ use wfwc_core::model::{
 /// ```
 use wfwc_core::rule_lookup::{
     find,
+    label,
     mentions,
     short_id,
 };
@@ -378,37 +379,6 @@ fn folder_table(
 }
 
 /// What:
-/// `fn shown_name` returns the name worth showing,
-/// stripping wfwc's synthetic id and direction when present.
-/// Why:
-/// wfwc's own names carry an id and direction the other columns already give.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function shownName(rule: Rule): string;
-/// ```
-fn shown_name(rule: &Rule) -> String {
-    // `readable_name(&rule.name)` resolves the stored name; the grouped check returns ungrouped names unchanged.
-    let full = readable_name(&rule.name);
-    if !rule.is_wfwc_grouped() {
-        return full;
-    }
-    // `.split(' ').collect()` borrows whitespace-separated words into a vector for slice-pattern matching.
-    let words: Vec<&str> = full.split(' ').collect();
-    // What: `match words.as_slice()` matches the pieces; `["wfwc", _id, label @ .., _way] if !label.is_empty()` keeps the middle label words and joins them.
-    // Why: the id and direction columns already show the pieces the pattern drops.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const m = full.match(/^wfwc \S+ (.+) \S+$/); return m && m[1].length ? m[1] : full;
-    // ```
-    return match words.as_slice() {
-        ["wfwc", _id, label @ .., _way] if !label.is_empty() => label.join(" "),
-        _ => full,
-    };
-}
-
-/// What:
 /// `struct Listing<'a>` is the `--json` form of the rules listing.
 /// Why:
 /// scripts receive folder rules and other rules in two named arrays.
@@ -505,7 +475,7 @@ pub fn list(
         .cloned()
         .collect();
     let total = all.len();
-    // What: `.into_iter().filter(|r| return wanted(r, args)).map(|r| return (shown_name(&r), r)).collect()` consumes the ungrouped rules, keeps matching ones and pairs each shown name with its rule.
+    // What: `.into_iter().filter(|r| return wanted(r, args)).map(|r| return (label(&r), r)).collect()` consumes the ungrouped rules, keeps matching ones and pairs each shown name with its rule.
     // Why: sorting needs the displayed name alongside the rule.
     //
     // In TS you'd write (pseudocode):
@@ -515,7 +485,7 @@ pub fn list(
     let mut rules: Vec<(String, Rule)> = all
         .into_iter()
         .filter(|r| return wanted(r, args))
-        .map(|r| return (shown_name(&r), r))
+        .map(|r| return (label(&r), r))
         .collect();
     // `.sort_by(|a, b| return a.0.to_lowercase().cmp(&b.0.to_lowercase()))` sorts the pairs by case-insensitive displayed name.
     rules.sort_by(|a, b| return a.0.to_lowercase().cmp(&b.0.to_lowercase()));

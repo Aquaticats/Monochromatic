@@ -44,3 +44,11 @@ fn a_rule_is_found_by_id_name_and_program() {
     assert_eq!(find(&rules, r"c:\A.EXE").len(), 1);
     assert!(find(&rules, "Gam").is_empty());
 }
+
+#[test]
+fn a_wfwc_rule_is_found_by_the_name_the_person_gave_it() {
+    let mut named = foreign("wfwc 0123456789ab Web IN-ALLOW", r"C:\a.exe");
+    named.grouping = crate::GROUP.to_string();
+    assert_eq!(label(&named), "Web");
+    assert_eq!(find(std::slice::from_ref(&named), "web").len(), 1);
+}

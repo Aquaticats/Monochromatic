@@ -121,7 +121,7 @@ fn readiness_refuses_a_machine_that_has_not_been_bootstrapped() {
         .expect("test step succeeds")
         .expect("should not be ready");
     assert!(why.contains("Dhcp"), "{why}");
-    assert!(why.contains("bootstrap"), "should name the remedy: {why}");
+    assert!(why.contains("lockdown"), "should name the remedy: {why}");
 }
 
 #[test]
@@ -139,7 +139,7 @@ fn readiness_still_refuses_when_no_application_can_talk() {
         .expect("test step succeeds")
         .expect("should not be ready");
     assert!(why.contains("no application"), "{why}");
-    assert!(why.contains("watch add"), "should name the remedy: {why}");
+    assert!(why.contains("wfwc allow"), "should name the remedy: {why}");
 }
 
 #[test]

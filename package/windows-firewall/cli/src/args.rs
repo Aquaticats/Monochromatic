@@ -350,14 +350,14 @@ pub enum Command {
     /// Install wfwc,
     /// its background service and the record of refused connections.
     Setup(/** Holds the setup options. */ SetupArgs),
-    // What: `Uninstall(ApplyArgs)` removes the service and installed files' link from Windows.
+    // What: `Uninstall(ApplyArgs)` removes the service and the PATH entry from Windows.
     // Why: removal keeps rules and settings while stopping the background work.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // { kind: 'Uninstall'; args: ApplyArgs }
     // ```
-    /// Remove wfwc's background service and installed files.
+    /// Remove wfwc's background service and PATH entry.
     Uninstall(/** Holds the shared change options. */ ApplyArgs),
     // What: `Service(ServiceArgs)` controls the background service.
     // Why: install, uninstall, start, stop and status live under one subcommand.
