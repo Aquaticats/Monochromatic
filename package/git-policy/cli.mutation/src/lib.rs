@@ -1,6 +1,7 @@
 //! Git wrapper mutation controls.
 //!
-//! Checks the shape and ownership of the mutation inputs. Campaigns remain on hold under issue 6359.
+//! Checks the shape and ownership of the mutation inputs.
+//! Campaigns remain on hold under issue 6359.
 //! See the accepted comparison and removal protocol in
 //! `doc/planning/git-policy-cli-typescript-to-rust.md`.
 //!
@@ -222,3 +223,124 @@ pub mod git_mutation_parallel_launch;
 /// // const command = campaignCommand({ outputDirectory: containerReport, timeoutSeconds, buildTimeoutSeconds, additionalExclusions: [], tail });
 /// ```
 pub mod git_mutation_container_campaign;
+
+/// What:
+///  Planted guard removals in the entry point,
+///  configuration,
+///  index locks,
+///  hooks-off starts and configured-hook reports.
+/// Why:
+///  The combined planted guard table places these rows first.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { plantedEntryControls } from './native-planted-controls-entry.ts';
+/// ```
+pub mod planted_guards_entry_controls;
+
+/// What:
+///  Planted guard removals in replay,
+///  capture,
+///  commit preparation,
+///  the shadow repository,
+///  maintenance and pushes.
+/// Why:
+///  The combined planted guard table places these rows after the entry rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { plantedCommitControls } from './native-planted-controls-commit.ts';
+/// ```
+pub mod planted_guards_commit_controls;
+
+/// What:
+///  Planted guard removals in worktree copy and the post-commit gate.
+/// Why:
+///  The combined planted guard table places these rows last.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { plantedLandingControls } from './native-planted-controls-landing.ts';
+/// ```
+pub mod planted_guards_landing_controls;
+
+/// What:
+///  The complete planted guard-removal table in captured entry,
+///  commit and landing order.
+/// Why:
+///  Campaign digests and runs index one combined list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const plantedControls = [...plantedEntryControls, ...plantedCommitControls, ...plantedLandingControls];
+/// ```
+pub mod planted_guards_controls;
+
+/// What:
+///  One planted guard result and its ordered JSON object.
+/// Why:
+///  The results file records every control with optional status and build failure in spread order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // type PlantedControlResult = PlantedControl & { status?: number; noticed: boolean; buildFailure?: string };
+/// ```
+pub mod planted_guards_result;
+
+/// What:
+///  The typed external effects of a planted run and the production host over the shared supervisor.
+/// Why:
+///  Fixture tests replay recorded stand-ins while production runs Podman and filesystem calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // runCommand({ command: 'podman', ... }); readFile(...); writeFile(...);
+/// ```
+pub mod planted_guards_host;
+
+/// What:
+///  Fixed Podman argument arrays and indexed context and evidence paths.
+/// Why:
+///  Every planted run exchanges the same direct commands and file names as the captured runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // createContainer({ args: ['create', ...limits, base, 'cargo', 'nextest', 'run', ...] });
+/// ```
+pub mod planted_guards_commands;
+
+/// What:
+///  The stale-target check of the planted controls over a crate source tree.
+/// Why:
+///  A control whose file,
+///  text or named test no longer stands must be reported instead of skipped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // const stale = controls.flatMap(staleReasons);
+/// ```
+pub mod planted_guards_stale_check;
+
+/// What:
+///  Plant one guard removal in its own container and judge its named test.
+/// Why:
+///  The runner copies,
+///  edits,
+///  runs and removes one container while recording evidence and the console line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // await runPlantedControl({ base, limits, context, evidence, control, index });
+/// ```
+pub mod planted_guards_run_control;
+
+/// What:
+///  Serial planted results and the campaign runner that writes the results file before failing.
+/// Why:
+///  One container runs at a time and a failing campaign keeps its evidence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // await runPlantedControls({ base, limits, context, evidence });
+/// ```
+pub mod planted_guards_run_controls;
