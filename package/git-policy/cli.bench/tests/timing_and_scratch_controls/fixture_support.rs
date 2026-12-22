@@ -14,7 +14,8 @@
 use git_policy_cli_bench::latency_judging::BoundViolation;
 /// The scenario report and statistic records compared across fixtures.
 use git_policy_cli_bench::latency_scenario_report::ScenarioReport;
-/// The sample, summary and paired delta records compared across fixtures.
+/// The sample,
+/// summary and paired delta records compared across fixtures.
 use git_policy_cli_bench::latency_statistics::{
     PairedDeltaSummary,
     SampleSummary,
@@ -30,18 +31,24 @@ use serde_json::Value;
 /// Greatest difference allowed between a timing value captured through JSON and
 /// the same value rebuilt in Rust.
 ///
-/// The committed fixture stores TypeScript decimal numbers. The dependency set
-/// parses JSON without the exact float round-trip feature, so a fractional timing
+/// The committed fixture stores TypeScript decimal numbers.
+/// The dependency set
+/// parses JSON without the exact float round-trip feature,
+/// so a fractional timing
 /// value can land one adjacent double away from the same decimal parsed by another
-/// reader. A difference under a picosecond is this serialization boundary, while
-/// every verdict, round number, label and printed line still compares exactly.
+/// reader.
+/// A difference under a picosecond is this serialization boundary,
+/// while every verdict,
+/// round number,
+/// label and printed line still compares exactly.
 pub const FLOAT_TOLERANCE_MILLISECONDS: f64 = 1.0e-9;
 
 /// The byte-identical copy of the checked-in native latency baseline.
 pub const BASELINE_FIXTURE: &str =
     include_str!("../../fixtures/complete-measurement-controls/native-latency-2026-10-20.json");
 
-/// One scenario of the recorded baseline, as `perf/native-latency-*.json` stores it.
+/// One scenario of the recorded baseline,
+/// as `perf/native-latency-*.json` stores it.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RecordedScenario {

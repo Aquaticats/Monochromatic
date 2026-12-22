@@ -1,6 +1,8 @@
 //! What:
 //!  A detached writer holds a scratch tree while the first removal future is
-//!  started, kept pending, and later awaited after the writer ends.
+//!  started,
+//!  kept pending,
+//!  and later awaited after the writer ends.
 //! Why:
 //!  Dropping a timed-out first removal and starting a second one does not prove
 //!  the original in-flight removal resolves once its holder leaves.
@@ -149,7 +151,8 @@ async fn wait_until_writer_holds(
     }
 }
 
-/// A detached writer holds the tree until the test ends it, then the original
+/// A detached writer holds the tree until the test ends it,
+/// then the original
 /// in-flight removal resolves and removes the tree whole.
 #[tokio::test]
 async fn waits_for_a_detached_writer_then_removes_the_tree_whole() {

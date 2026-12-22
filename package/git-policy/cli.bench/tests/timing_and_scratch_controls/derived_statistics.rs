@@ -3,7 +3,8 @@
 //!  statistics module.
 //! Why:
 //!  Failed rounds on either side must leave later twins paired and the summary
-//!  must keep the median, p95 and maximum of the deltas.
+//!  must keep the median,
+//!  p95 and maximum of the deltas.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -51,7 +52,8 @@ fn a_round_that_failed_on_one_side_leaves_the_later_rounds_paired_with_their_own
     assert_eq!(actual, expected_value::<Vec<f64>>(case));
 }
 
-/// The summary reports the median, p95 and maximum of the deltas.
+/// The summary reports the median,
+/// p95 and maximum of the deltas.
 #[test]
 fn the_summary_reports_the_median_p95_and_maximum_of_the_deltas() {
     let fixture = load_fixture(STATISTICS_FIXTURE);

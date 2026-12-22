@@ -1,5 +1,7 @@
 //! What:
-//!  Replays the derived scenario report, judge, report line and violation line
+//!  Replays the derived scenario report,
+//!  judge,
+//!  report line and violation line
 //!  cases captured from the current TypeScript against the pure Rust modules.
 //! Why:
 //!  The remaining TypeScript controls lift real baseline commit rounds to their
@@ -59,7 +61,8 @@ const DERIVED_FIXTURE: &str =
 struct BaselineEditInput {
     /// Name of the recorded scenario to rebuild.
     scenario: String,
-    /// Round to lift, or absent to lift every round.
+    /// Round to lift,
+    /// or absent to lift every round.
     lifted_round: Option<usize>,
     /// Added milliseconds placed over each lifted round's direct time.
     offset_milliseconds: f64,
@@ -335,7 +338,8 @@ fn one_commit_round_one_millisecond_under_the_bound_is_not_named() {
     );
 }
 
-/// Printed lines carry commit paired figures and every broken round, and omit them for forwarded commands.
+/// Printed lines carry commit paired figures and every broken round,
+/// and omit them for forwarded commands.
 #[test]
 fn the_printed_lines_carry_the_paired_figures_of_a_commit_and_every_round_whose_added_time_broke_its_bound()
 {

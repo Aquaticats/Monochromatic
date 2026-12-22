@@ -1,6 +1,7 @@
 //! What:
 //!  Completes the benchmark measurement controls with captured baseline replay,
-//!  derived judge cases, the judge-to-line chain and the pending first scratch removal.
+//!  derived judge cases,
+//!  the judge-to-line chain and the pending first scratch removal.
 //! Why:
 //!  The earlier pure and service fixture suites left these recorded TypeScript
 //!  controls without equivalent Rust proof before the TypeScript source retires.
@@ -17,7 +18,9 @@ mod fixture_support;
 /// Replay of the recorded baseline through the report aggregation and judge.
 #[path = "timing_and_scratch_controls/recorded_baseline.rs"]
 mod recorded_baseline;
-/// Derived scenario report, judge, report line and violation line cases.
+/// Derived scenario report,
+/// judge,
+/// report line and violation line cases.
 #[path = "timing_and_scratch_controls/derived_judge_cases.rs"]
 mod derived_judge_cases;
 /// The captured over-bound judge case feeding the printed violation line.
