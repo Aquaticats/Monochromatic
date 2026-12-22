@@ -10,7 +10,8 @@ use git_policy_cli_container_tests::installation_javascript_text::javascript_tri
 /// Import JSON values for the browserslist lock document.
 use serde_json::Value;
 
-/// Lines of one pacman instruction, joining backslash continuations.
+/// Lines of one pacman instruction,
+/// joining backslash continuations.
 pub fn pacman_instructions(text: &str) -> Vec<String> {
     let lines: Vec<&str> = text.split('\n').collect();
     let mut starts: Vec<usize> = Vec::new();

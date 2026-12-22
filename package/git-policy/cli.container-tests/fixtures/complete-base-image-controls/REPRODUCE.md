@@ -6,7 +6,8 @@ The inert `podman` stand-in and the disposable mirror live under `${HOME}/temp/a
 
 1. Base image name cases:
    import `package/git-policy/cli/bin/native-fuzz-base-image.ts` by file URL,
-   evaluate every `bareImageIdCases`, `baseImageNameProblem`,
+   evaluate every `bareImageIdCases`,
+   `baseImageNameProblem`,
    `containerfileBaseProblem` and `refusePinnedContainerfile` case from
    `fixtures/container-image/base/base-name-validation.json`,
    add the RUN JSON-array bare ID,

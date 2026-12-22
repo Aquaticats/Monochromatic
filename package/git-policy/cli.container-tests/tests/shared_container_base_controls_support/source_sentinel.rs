@@ -5,7 +5,8 @@
 //!  the Rust guard keeps those markers visible and refuses a hardcoded nightly date
 //!  until the runtime marker-lock case replaces the source assertion.
 
-/// Return only the code portions of a TypeScript text, dropping comments.
+/// Return only the code portions of a TypeScript text,
+/// dropping comments.
 pub fn typescript_code_text(text: &str) -> String {
     let mut code_lines: Vec<String> = Vec::new();
     let mut inside_block_comment: bool = false;

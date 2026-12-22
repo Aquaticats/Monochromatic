@@ -1,8 +1,10 @@
 # Complete base image control reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 Captured from the live TypeScript before any Rust test for issue 6360 was written.
-Open: the Rust integration controls and their positive-control evidence.
+Open:
+the Rust integration controls and their positive-control evidence.
 
 ## Boundary and revision
 
@@ -53,7 +55,8 @@ It freezes these groups:
 
 - The disposable mirror root is written as `<root>`.
 - The temporary build context folder inside the mirror is written as `<context>`.
-- Inherited `TMPDIR` is `/fixture-inherited-tmp`; `podman build` overrides it to `/dev/shm`.
+- Inherited `TMPDIR` is `/fixture-inherited-tmp`;
+  `podman build` overrides it to `/dev/shm`.
 - `CONTAINER_LIMIT_DISK_WEIGHT` is `off`.
 - The TypeScript sidecar source guard reports its folder with the test's relative spelling;
   the Rust walker reports repository-relative paths.
@@ -80,5 +83,6 @@ guest or mutation campaign ran while capturing or porting these controls.
   `tests/fuzz_command_capture_tests/fuzz_command_pure_tests.rs`
   compares only the generated `cli.fuzz` build and run Containerfile texts;
   it does not cover the linter sidecar or the source imports this fixture guards.
-- The sidecar guard reads `.ts` scripts only, matching the TypeScript test;
+- The sidecar guard reads `.ts` scripts only,
+  matching the TypeScript test;
   a sidecar rewritten to another extension needs the walker updated.

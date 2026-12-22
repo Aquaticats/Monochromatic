@@ -2,7 +2,8 @@
 //!  Scripted test-base layers and a disposable mirror for the marker lock case.
 //! Why:
 //!  The captured `ensureTestBase` case reads every file from a mirror
-//!  and runs Podman through an injected layer, so no real Podman or host state is touched.
+//!  and runs Podman through an injected layer,
+//!  so no real Podman or host state is touched.
 
 /// Import interior mutability for scripted responses and recorded calls.
 use std::cell::RefCell;
