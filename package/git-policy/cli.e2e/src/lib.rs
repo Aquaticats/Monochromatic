@@ -1568,3 +1568,7 @@ pub mod scenario_arrival_barrier_landing_kill;
 /// ```
 #[cfg(test)]
 pub(crate) mod scenario_arrival_barrier_reference_fixtures;
+
+/// Launch queued commits through live workers and observe their service connection.
+/// Uses the catalog queue, repository, worker and socket observation modules.
+pub mod concurrent_live_queue;
