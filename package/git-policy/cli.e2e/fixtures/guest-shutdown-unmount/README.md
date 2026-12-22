@@ -69,7 +69,7 @@ No temporary path or machine field remains in a fixture.
 
 ## Driver cases
 
-`driver_cases.json` holds 30 cases over the actual TypeScript driver entry point.
+`driver_cases.json` holds 31 cases over the actual TypeScript driver entry point.
 Its `input` names the argument words,
 backend word,
 optional `CHECK_HOME`,

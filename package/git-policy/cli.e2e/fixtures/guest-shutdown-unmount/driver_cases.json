@@ -240,6 +240,77 @@
       }
     },
     {
+      "name": "create-no-check-home-writes-started-store",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 0,
+            "stdout": "zh-r2   active\n"
+          },
+          "createStore": true
+        },
+        "shared": {}
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": null,
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": [
+          "zh-r1/",
+          "zh-r1/shared/"
+        ]
+      }
+    },
+    {
       "name": "create-check-home",
       "input": {
         "argv": [
