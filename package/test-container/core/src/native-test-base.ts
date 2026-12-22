@@ -29,7 +29,7 @@ import { createNativeContext, } from './native-container-scratch.ts';
 import {
   buildLimitArguments,
   type ContainerLimits,
-} from './container-limits.ts';
+} from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/container-limits.ts';
 import {
   NativeVerificationError,
   podmanBuildEnvironment,

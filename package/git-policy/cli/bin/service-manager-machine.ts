@@ -13,8 +13,8 @@ import { join, } from 'node:path';
 import { setTimeout as pause, } from 'node:timers/promises';
 
 import { containerLimitArguments, } from './container-limits.ts';
-import { nativeScratchBase, } from './native-container-scratch.ts';
-import { NativeVerificationError, } from './native-verification-process.ts';
+import { nativeScratchBase, } from '@monochromatic-dev/test-container-core/ts/native-container-scratch.ts';
+import { NativeVerificationError, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import {
   type Machine,
   type RunningMachine,

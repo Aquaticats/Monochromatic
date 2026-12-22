@@ -1,7 +1,10 @@
 import {
+  mkdir,
+  mkdtempDisposable,
   readdir,
   writeFile,
 } from 'node:fs/promises';
+import { homedir, } from 'node:os';
 import {
   basename,
   dirname,
@@ -18,7 +21,15 @@ import {
   createNativeContext,
   nativeScratchBase,
 } from './native-container-scratch.ts';
-import { createGateScratchDirectory, } from './stand-in-gate-programs-for-tests.ts';
+
+/**
+ Scratch folder one test owns, under the run's agent scratch parent.
+ */
+const scratchRootDirectory = join(
+  homedir(),
+  'temp',
+  'agent',
+);
 
 await describe({
   name: createNativeContext.name,
@@ -27,7 +38,11 @@ await describe({
       name: 'keeps overlapping runs separate and leaves no empty Git parent beside the logs',
       fn: async () => {
         expect(nativeScratchBase,).toBe(join(import.meta.dirname, '..', 'node_modules', '.monochromatic',),);
-        await using fixture = await createGateScratchDirectory({ prefix: 'native-context-', });
+        await mkdir(
+          scratchRootDirectory,
+          { recursive: true, mode: 0o700, },
+        );
+        await using fixture = await mkdtempDisposable(join(scratchRootDirectory, 'native-context-',));
         /**
          The same shared directory and prefix for two overlapping native checks.
          */

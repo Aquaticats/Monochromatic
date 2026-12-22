@@ -33,7 +33,7 @@ import {
   type CommandOutcome,
   NativeVerificationError,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  Programs the mounted sysroot must hold beside its `rustc` for the Clippy step to run from it.

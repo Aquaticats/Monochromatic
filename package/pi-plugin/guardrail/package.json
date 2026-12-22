@@ -4,7 +4,7 @@
   "description": "Tool-call guardrails for pi: block misleading bun test invocations, mutating Git through an absolute real-Git path, and config-driven edits or writes to protected paths",
   "type": "module",
   "private": true,
-  "version": "0.0.90",
+  "version": "0.0.91",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

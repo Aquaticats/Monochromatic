@@ -5,6 +5,7 @@
 
 import {
   lineMatchText,
+  lineWithoutLeadingControl,
 } from './comparison-line-text.ts';
 import type {
   CastDifference,
@@ -28,7 +29,7 @@ export type IndexedLine = {
 /**
  What kind of line one keyed session line represents.
  */
-export type LineKind = 'unordered' | 'defect' | 'anchor';
+export type LineKind = 'unordered' | 'defect' | 'global' | 'anchor';
 
 /**
  One session line carrying its comparison key and declaration kind.
@@ -58,6 +59,8 @@ export type SessionSide = {
 
  @param defectTexts - normalized declared known-defect line texts
 
+ @param globalDefectTexts - normalized every-scenario known-defect line texts
+
  @returns keyed line
 
  @example
@@ -70,16 +73,26 @@ export function keyedLineOf({
   index,
   unorderedTexts,
   defectTexts,
+  globalDefectTexts,
 }: {
   readonly text: string;
   readonly index: number;
   readonly unorderedTexts: ReadonlySet<string>;
   readonly defectTexts: ReadonlySet<string>;
+  readonly globalDefectTexts?: ReadonlySet<string>;
 },): KeyedLine {
   /**
    Normalized line text used to recognize declared lines.
    */
   const matchText = lineMatchText(text,);
+  if ((globalDefectTexts !== undefined) && globalDefectTexts.has(matchText,)) {
+    return {
+      index,
+      key: matchText,
+      kind: 'global',
+      text,
+    };
+  }
   if (unorderedTexts.has(matchText,)) {
     return {
       index,
@@ -98,7 +111,7 @@ export function keyedLineOf({
   }
   return {
     index,
-    key: `line:${text}`,
+    key: `line:${lineWithoutLeadingControl(text,)}`,
     kind: 'anchor',
     text,
   };
@@ -113,6 +126,8 @@ export function keyedLineOf({
 
  @param defectTexts - normalized declared known-defect line texts
 
+ @param globalDefectTexts - normalized every-scenario known-defect line texts
+
  @returns anchors and the gaps of declared lines between them
 
  @example
@@ -124,10 +139,12 @@ export function sideOfLines({
   lines,
   unorderedTexts,
   defectTexts,
+  globalDefectTexts,
 }: {
   readonly lines: readonly string[];
   readonly unorderedTexts: ReadonlySet<string>;
   readonly defectTexts: ReadonlySet<string>;
+  readonly globalDefectTexts?: ReadonlySet<string>;
 },): SessionSide {
   /**
    Accumulated anchors and gaps, kept in one mutable object to avoid a
@@ -157,7 +174,10 @@ export function sideOfLines({
       index,
       unorderedTexts,
       defectTexts,
+      ...globalDefectTexts === undefined ? {} : { globalDefectTexts, },
     },);
+    if (keyed.kind === 'global')
+      continue;
     if (keyed.kind === 'anchor') {
       collected.anchors
         .push({
@@ -397,6 +417,8 @@ export function gapDifference({
 
  @param defectTexts - normalized declared known-defect line texts
 
+ @param globalDefectTexts - normalized every-scenario known-defect line texts
+
  @returns keyed lines in their original order
 
  @example
@@ -408,10 +430,12 @@ export function keyedLinesOf({
   lines,
   unorderedTexts,
   defectTexts,
+  globalDefectTexts,
 }: {
   readonly lines: readonly string[];
   readonly unorderedTexts: ReadonlySet<string>;
   readonly defectTexts: ReadonlySet<string>;
+  readonly globalDefectTexts?: ReadonlySet<string>;
 },): readonly KeyedLine[] {
   return lines.map(function keyLine(
     text,
@@ -422,6 +446,7 @@ export function keyedLinesOf({
       index,
       unorderedTexts,
       defectTexts,
+      ...globalDefectTexts === undefined ? {} : { globalDefectTexts, },
     },);
   },);
 }

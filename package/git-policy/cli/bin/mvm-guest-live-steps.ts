@@ -10,7 +10,7 @@
  sets became one, and the drivers before it did not, because their steps stayed in the driver's own group.
 
  So a signal that ends a driver stops every step the driver still has running, through the same group stop a step's own
- deadline makes (`process-group-stop.ts`), says in one line what it stopped, and then ends the driver the way the signal
+ deadline makes (`package/test-container/core/src/process-group-stop.ts`), says in one line what it stopped, and then ends the driver the way the signal
  would have ended it: the handlers go first, so the signal the process sends itself has its default action and a shell
  reports the interrupt as it always did.
 
@@ -27,7 +27,7 @@
  */
 import type { ChildProcess, } from 'node:child_process';
 
-import { stopProcessGroup, } from './process-group-stop.ts';
+import { stopProcessGroup, } from '@monochromatic-dev/test-container-core/ts/process-group-stop.ts';
 
 /**
  The signals whose arrival ends a driver before its steps have ended.

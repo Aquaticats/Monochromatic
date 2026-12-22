@@ -39,7 +39,7 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "nano-spawn": "catalog:"
   },
-  "version": "0.0.82",
+  "version": "0.0.84",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

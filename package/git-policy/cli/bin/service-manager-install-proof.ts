@@ -27,7 +27,7 @@
  */
 import { join, } from 'node:path';
 
-import { NativeVerificationError, } from './native-verification-process.ts';
+import { NativeVerificationError, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import { countsOfJournalLines, } from './service-manager-install-proof-answers.ts';
 import { options, } from './service-manager-install-proof-options.ts';
 import {

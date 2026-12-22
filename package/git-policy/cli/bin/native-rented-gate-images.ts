@@ -59,7 +59,7 @@ import {
   ensureTestBase,
   pullCachyosLatest,
   type PulledCachyos,
-} from './native-test-base.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-test-base.ts';
 import {
   testContainerfile,
 } from './native-test-containerfile.ts';
@@ -70,7 +70,7 @@ import {
   NativeVerificationError,
   podmanBuildEnvironment,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import {
   wrapperCrates,
 } from './native-wrapper-snapshot.ts';

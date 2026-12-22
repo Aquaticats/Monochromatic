@@ -21,9 +21,9 @@
     "plantedHarnessFiles": [
       "native-planted-controls.ts",
       "native-planted-controls-outcome.ts",
-      "native-verification-process.ts"
+      "../../../test-container/core/src/native-verification-process.ts"
     ],
-    "plantedHarnessId": "cc64c038ef2d180c7c006a2332acdf1570300aa53ff5609743763bd790aeb7d7"
+    "plantedHarnessId": "8eb81311d127ec19eadde3b57ab1b23d9cef9e0d4747398dfba9859edfecb825"
   },
   "cases": [
     {

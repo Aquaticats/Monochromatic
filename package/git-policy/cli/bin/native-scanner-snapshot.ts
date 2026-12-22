@@ -13,7 +13,7 @@ import { join, } from 'node:path';
 import {
   NativeVerificationError,
   runCommand,
-} from './native-verification-process.ts';
+} from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 
 /**
  Image path of the vendored registry sources; the Containerfile copies `vendor` there.

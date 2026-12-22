@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/claude-code-plugin-statusline",
   "description": "Claude Code user-scope statusLine command with context, model, token, and rate-limit indicators.",
   "type": "module",
-  "version": "0.0.78",
+  "version": "0.0.79",
   "private": true,
   "sideEffects": false,
   "module": "dist/final/node/statusline.mjs",

@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/repository-move-cli",
   "description": "One-off tools for moving the repository and its worktree subvolumes to the 860 drive: a fail-closed btrfs send and receive copy, and a table of the uncommitted work a move would strand.",
   "type": "module",
-  "version": "0.0.75",
+  "version": "0.0.76",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {

@@ -4,6 +4,10 @@
   "description": "libFuzzer sidecar for the adapted ZFS nvlist codec; builds and runs the instrumented target in a bounded podman container.",
   "version": "0.0.0",
   "private": true,
+  "dependencies": {
+    "@monochromatic-dev/mutation-test-cli-cargo-mutants": "workspace:*",
+    "@monochromatic-dev/test-container-core": "workspace:*"
+  },
   "pants": {
     "tasks": {
       "build": {

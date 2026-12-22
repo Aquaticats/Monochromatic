@@ -1,5 +1,5 @@
 /**
- Temporary files for the Git wrapper's native checks.
+ Temporary files for the container verification checks.
  */
 import {
   type DisposableTempDir,

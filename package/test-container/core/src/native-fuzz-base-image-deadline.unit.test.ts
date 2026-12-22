@@ -35,9 +35,9 @@ import {
   type FuzzBaseImage,
   fuzzBaseImage,
 } from './native-fuzz-base-image.ts';
-import { environmentAFixtureChildMayInherit, } from './fixture-git-environment-for-tests.ts';
+import { environmentAFixtureChildMayInherit, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import { writeStandInNodePrograms, } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 import { NativeVerificationError, } from './native-verification-process.ts';
-import { writeStandInNodePrograms, } from './stand-in-node-program-files-for-tests.ts';
 
 //region Fixtures
 

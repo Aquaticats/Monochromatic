@@ -15,13 +15,6 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
- Logger fallback notice the process writes while its file sink verifies
- concurrently with the command's own output (issue 7174).
- */
-const LOGGER_FALLBACK =
-  'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
-
-/**
  What the recorder types, waits for and checks.
  */
 const scenario: Scenario = {
@@ -39,7 +32,6 @@ const scenario: Scenario = {
       content: '192.0.2.128/25\n',
     },
   ],
-  unorderedLines: [LOGGER_FALLBACK,],
   steps: [
     {
       kind: 'waitFor',

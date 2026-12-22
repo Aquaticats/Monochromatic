@@ -15,13 +15,6 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
- Logger fallback notice the process writes while its file sink verifies
- concurrently with the command's own output (issue 7174).
- */
-const LOGGER_FALLBACK =
-  'logger file sink: No ancestor node_modules directory was found; using fallback "/home/recorder/.local/state/monochromatic/log"';
-
-/**
  Allowed input with IPv4 and IPv6 documentation ranges.
  */
 const ALLOWED = [
@@ -59,7 +52,6 @@ const scenario: Scenario = {
       content: DISALLOWED,
     },
   ],
-  unorderedLines: [LOGGER_FALLBACK,],
   steps: [
     {
       kind: 'waitFor',

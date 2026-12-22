@@ -22,7 +22,7 @@ import { join, } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
-import { runCommand, } from './native-verification-process.ts';
+import { runCommand, } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import {
   type CargoWorkspace,
   memberOf,

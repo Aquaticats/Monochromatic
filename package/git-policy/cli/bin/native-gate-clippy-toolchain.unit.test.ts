@@ -20,9 +20,9 @@ import {
   rustupToolchainSysroot,
 } from './native-gate-clippy-toolchain.ts';
 import { isMissingPathError } from './native-gate-paths.ts';
-import { NativeVerificationError } from './native-verification-process.ts';
+import { NativeVerificationError } from '@monochromatic-dev/test-container-core/ts/native-verification-process.ts';
 import { createGateScratchDirectory } from './stand-in-gate-programs-for-tests.ts';
-import { writeStandInNodePrograms } from './stand-in-node-program-files-for-tests.ts';
+import { writeStandInNodePrograms } from '@monochromatic-dev/test-harness-core/ts/stand-in-node-program-files-for-tests.ts';
 
 /**
  The toolchain the fixture's lock records, which this machine is not expected to have installed.

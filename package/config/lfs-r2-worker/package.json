@@ -4,7 +4,7 @@
   "description": "Cloudflare Worker serving this repository's Git LFS objects from R2: anonymous download with image media types for README embedding, token-gated upload, no credentials in the repo.",
   "type": "module",
   "private": true,
-  "version": "0.0.75",
+  "version": "0.0.76",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
     ".": {
