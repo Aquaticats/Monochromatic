@@ -17,12 +17,23 @@ the case names and the capture revision.
 The boundary covers these sources:
 
 - `package/git-policy/cli/bin/the-crate-split-rounds-left-path-characters.ts`,
-  including its path characters, `namesFrom` and the private name run.
+  including its path characters,
+  `namesFrom` and the private name run.
 - `package/git-policy/cli/bin/the-crate-split-rounds-left-entries-in-a-brace-list.ts`,
-  including `braceListFrom`, nested brace lists, globs, aliases, attributes and comment limits.
+  including `braceListFrom`,
+  nested brace lists,
+  globs,
+  aliases,
+  attributes and comment limits.
 - `package/git-policy/cli/bin/the-crate-split-rounds-left-paths-in-a-text.ts`,
-  including `PathBeginning`, `PATH_BEGINNINGS`, `PathInText`, `writtenBeginningOf`,
-  `pathText`, `beginningText`, `PathBeginningFound`, `nameTouches` and `pathsIn`.
+  including `PathBeginning`,
+  `PATH_BEGINNINGS`,
+  `PathInText`,
+  `writtenBeginningOf`,
+  `pathText`,
+  `beginningText`,
+  `PathBeginningFound`,
+  `nameTouches` and `pathsIn`.
 
 The boundary excludes the library-use reader and the round-five command.
 Their callers bind to the public Rust exports of this group later.

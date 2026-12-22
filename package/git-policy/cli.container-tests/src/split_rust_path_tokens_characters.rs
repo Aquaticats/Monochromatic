@@ -217,7 +217,8 @@ pub(crate) fn names_from_bytes(
     };
 }
 
-/// The names one run of a text spells, read the way paths write names.
+/// The names one run of a text spells,
+/// read the way paths write names.
 ///
 /// `from` and the returned `end` count UTF-16 code units,
 /// matching the captured TypeScript function.

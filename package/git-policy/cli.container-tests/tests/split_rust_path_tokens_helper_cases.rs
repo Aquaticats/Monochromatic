@@ -1,4 +1,5 @@
-//! Captured spelling, touching and beginning cases replayed against the Rust port.
+//! Captured spelling,
+//! touching and beginning cases replayed against the Rust port.
 
 mod split_rust_path_tokens_corpus_support;
 
