@@ -2720,3 +2720,21 @@ pub mod remote_branch_options;
 
 /// The branch check orchestration equivalent to `native:rented:branch`.
 pub mod remote_branch;
+
+/// Split placement destination target folder keys and standing paths.
+pub mod split_placement_destinations_target_folder_rules;
+
+/// Split placement destination index, split rule and one-target lookup.
+pub mod split_placement_destinations_placement_index;
+
+/// Split placement destination row lookup in the placement order.
+pub mod split_placement_destinations_row_lookup;
+
+/// Split placement destination reporting and crate folding.
+pub mod split_placement_destinations_reporting;
+
+/// Split placement destination row and doubled-place fault checks.
+pub mod split_placement_destinations_faults;
+
+/// Public facade of the split placement destination rules.
+pub mod split_placement_destinations;
