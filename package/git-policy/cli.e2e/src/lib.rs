@@ -1674,3 +1674,57 @@ pub(crate) mod scenario_live_observations_reader_observation_steps;
 /// import { FOREIGN_UNPROVEN_SCENARIOS } from './scenario-foreign-unproven-fixture.ts';
 /// ```
 pub mod workload_foreign_and_hooked;
+
+/// What:
+///  Repository options and workload execution for the shared-file scenario pair and adjacent-edit subsumption scenario.
+/// Why:
+///  The port must preserve the seeded repository bytes and the two-agent prepare,
+///  release,
+///  replay and expectation sequence of the TypeScript definitions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SHARED_FILE_SCENARIOS } from './scenario-shared-file-fixture.ts';
+/// import { SUBSUMPTION_SCENARIOS } from './scenario-subsumption-fixture.ts';
+/// ```
+pub mod workload_shared_edits;
+
+/// What:
+///  Test-only typed readers for the committed shared-file workload corpus and current-service reports.
+/// Why:
+///  The workload controls compare repository options,
+///  seeded decisions,
+///  expectations,
+///  observations and rejections against the durable TypeScript oracle.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(await readFile('fixtures/workload-shared-edits/workload_shared_edits_cases.json', 'utf8'))
+/// ```
+#[cfg(test)]
+pub(crate) mod workload_shared_edits_reference_fixtures;
+
+/// What:
+///  Test-only recording process and service stand-ins for the shared-file workload flow controls.
+/// Why:
+///  The flow tests need marker writing,
+///  configured exits and restart ordering without a live wrapper service or host Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // recording worker process and server stand-ins
+/// ```
+#[cfg(test)]
+pub(crate) mod workload_shared_edits_recording_standins;
+
+/// What:
+///  Test-only repository construction and option conversion for the shared-file workload controls.
+/// Why:
+///  Fixture-driven flow tests share one disposable repository builder and synthetic attempt builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-only workflow helpers
+/// ```
+#[cfg(test)]
+pub(crate) mod workload_shared_edits_test_support;
