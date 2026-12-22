@@ -55,6 +55,10 @@ and guest agent.
    Runs on any platform;
    never makes a VM-backed sandbox;
    spends real money per running second.
+   Its `run-commit` starts a fresh sandbox from Beam's default Ubuntu image,
+   passes on the sandbox's pinned vCPUs and memory,
+   streams the command's own output as it arrives,
+   ends with the command's exit code and removes the sandbox.
 - **gcloud**:
    Google Compute Engine virtual machines driven through the `gcloud` command.
    Runs on any platform;
@@ -116,9 +120,14 @@ and guest agent.
    Its `run-commit` runs the shared preflight once and then tries the same
    kind-filtered order:
    this workstation's Podman first while `LXO` admits it for a container job,
+   then Beam's container sandbox in hourly price order,
    or this workstation's libvirt first while `LXO` admits it for a virtual-machine
    job,
-   then the cheapest Beam and Google Cloud offer of the declared kind;
+   then the cheapest Beam and Google Cloud virtual-machine offer;
+   Google Cloud Run jobs are passed over with the reason that a job has no
+   standing filesystem between executions and refuses file push and pull;
+   the refusal names every offer passed over and suggests `--needs-vm` when the
+   job needs a virtual machine;
    it records the provider that ran the ephemeral machine and names it in the
    answer.
    `--needs-vm` keeps a `run-commit` job on virtual machines.
@@ -212,6 +221,9 @@ Each host that offers containers has its route:
    `MVM_GCLOUD_RUN_LOG_WAIT_MS` overrides the 30 seconds it waits for the log to hold the execution's end;
    a command line holding a comma cannot be passed as the single comma-separated
    argument Cloud Run takes and is refused.
+   `mvm run-commit` does not use this route:
+   a job has no standing filesystem between executions and refuses file push and
+   pull.
 
 Hetzner's documentation lists servers,
 volumes,
@@ -545,16 +557,21 @@ needs select,
 this workstation first while `LXO` admits it,
 then Beam and Google Cloud in hourly price order.
 A container job with no declared virtual-machine need runs on this
-workstation's Podman when its toolchain and the `LXO` probe admit it;
-the Beam container and Cloud Run routes have no kept template or standing
-filesystem a prepared Ubuntu checkout can use,
-so no run-commit offer uses
-them.
+workstation's Podman when its toolchain and the `LXO` probe admit it,
+then on Beam's container sandbox from Beam's default Ubuntu image with no kept
+template;
+Google Cloud Run jobs have no run-commit port because a job has no standing
+filesystem between executions and refuses file push and pull,
+so the chain logs that reason and passes Cloud Run offers over,
+keeping a container job off virtual machines.
 A virtual-machine job runs on this workstation's libvirt first when the
 `LXO` probe and the local toolchain admit it,
 then the cheapest Beam or Google Cloud virtual-machine offer.
 The virtual provider records the provider that ran the ephemeral machine and
 names it in the answer.
+When no offer can run the job,
+the refusal names every offer tried or passed over and says that
+`--needs-vm` allows a virtual machine when the job needs one.
 
 Only a pushed commit can be checked out,
 because the machine fetches it anonymously from the public remote the worktree configures;
@@ -986,6 +1003,17 @@ a name-taken or malformed-config refusal stops the chain.
 Google Cloud offers receive the caller's `--quota-wait-seconds`,
 and zero when the caller names none,
 so a full quota moves to the next priced offer there too.
+For `run-commit` the kind filter keeps a container job on container offers:
+this workstation's Podman while `LXO` admits it,
+then Beam's container sandbox, which streams the command's output live from
+Beam's default Ubuntu image and is removed on success, failure or signal;
+Google Cloud Run jobs are passed over with their no-standing-filesystem reason;
+a virtual-machine job declares `--needs-vm` and runs only on virtual-machine
+offers,
+and a container job never rents one by itself.
+When no offer can run the job,
+the refusal names every offer tried or passed over and says that `--needs-vm`
+allows a virtual machine when the job needs one.
 Every answer names the chosen offer's price,
 region and price-list read date,
 and a stale or unreadable price list is named as a fallback.
