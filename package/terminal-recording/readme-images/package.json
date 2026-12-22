@@ -1,0 +1,40 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/terminal-recording-readme-images",
+  "description": "Turns one asciicast v3 terminal recording into four README SVG pictures, animated and still in light and dark, renders them with asg 2.1.0 in a bounded offline container image, and prints the GitHub Markdown picture snippet linked to the hosted player page.",
+  "type": "module",
+  "private": true,
+  "version": "0.0.1",
+  "bin": {
+    "readme-images": "bin/readme-images.ts"
+  },
+  "exports": {
+    "./ts": "./src/index.ts",
+    "./ts/*": "./src/*"
+  },
+  "files": [
+    "bin",
+    "src",
+    "Containerfile",
+    "LICENSES",
+    "README.md"
+  ],
+  "dependencies": {
+    "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/container-limit-core": "workspace:*",
+    "@monochromatic-dev/terminal-recording-player-page": "workspace:*"
+  },
+  "devDependencies": {
+    "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/test-harness-core": "workspace:*",
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/terminal-recording/readme-images"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/terminal-recording/readme-images",
+  "sideEffects": false
+}

@@ -261,6 +261,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/repository-move/cli/src/guided-cutover-stages.data.ts',
     'package/search-shadow/cli/BUILD',
     'package/terminal/app/BUILD',
+    // The README picture command runs one asg container for each generated SVG, bounded by containerLimitArguments.
+    'package/terminal-recording/readme-images/src/asg.ts',
     'package/test-harness/core-matrix/src/container.ts',
     'package/test-harness/core/BUILD',
     'package/upstream-fork/conf/BUILD',
