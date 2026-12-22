@@ -35,15 +35,15 @@ const scenario: Scenario = {
     },
     {
       path: 'pnpm-workspace.yaml',
-      from: 'files/cargo/pnpm-workspace.yaml',
+      from: 'files/cargo-example-pnpm-catalog.yaml',
     },
     {
       path: 'package.json',
-      from: 'files/workspace/package.json',
+      from: 'files/workspace-root-package.json',
     },
     {
       path: 'package/grp/app/package.json',
-      from: 'files/workspace/package/grp/app/package.json',
+      from: 'files/workspace-app-package.json',
     },
     {
       path: 'node_modules/yaml/package.json',
@@ -51,15 +51,15 @@ const scenario: Scenario = {
     },
     {
       path: 'rust-catalog.toml',
-      from: 'files/cargo/rust-catalog.toml',
+      from: 'files/cargo-example-rust-catalog.toml',
     },
     {
       path: 'package/grp/crate/Cargo.toml',
-      from: 'files/cargo/package/grp/crate/Cargo.toml',
+      from: 'files/cargo-example-crate-manifest.toml',
     },
     {
       path: 'package/grp/crate/Cargo.lock',
-      from: 'files/cargo/package/grp/crate/Cargo.lock',
+      from: 'files/cargo-example-crate-lock.toml',
     },
   ],
   steps: [
