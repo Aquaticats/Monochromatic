@@ -486,7 +486,7 @@ pub(super) struct Run {
 /// ```ts
 /// rmSync(join(SWEEPS_FOLDER, 'pass-budget'), { force: true });
 /// ```
-fn forget_the_sweep_window() {
+pub(super) fn forget_the_sweep_window() {
     let _gone: std::io::Result<()> =
         std::fs::remove_file(Path::new(SWEEPS_FOLDER).join("pass-budget"));
 }

@@ -52,6 +52,7 @@ use super::zfs_sweep_guest::{
     SBIN_VARIABLE,
     clone_the_checkouts_snapshot,
     command_ok,
+    forget_the_sweep_window,
     line_about,
     make_the_designs_layout,
     mount_request,
@@ -141,7 +142,9 @@ use std::time::Duration;
 const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_SLOT_STATE_GUEST";
 
 /// How long a control waits for the handler's phase marker or its end.
-const PHASE_WAIT: Duration = Duration::from_secs(300);
+/// It is shorter than the time nextest gives this test (`.config/nextest.toml`),
+/// so the control's own words are printed and not only a timeout.
+const PHASE_WAIT: Duration = Duration::from_secs(120);
 
 /// The slot this arm registers,
 /// clones and moves.
@@ -967,18 +970,36 @@ fn publish_the_readiness(
 }
 
 /// What:
-///  Wait until a path this arm's handler writes exists,
+///  Wait until the phase marker this arm's handler writes exists,
 ///  bounded so a handler that never reaches its phase fails the arm instead of holding the guest.
-fn wait_for_a_file(
-    path: &Path,
+/// Why:
+///  A handler that ends without reaching the phase never writes the marker,
+///  so its end is looked for too and its own words are printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// while (!existsSync(marker)) { if (handler.exitCode !== null) throw new Error(readFileSync(log, 'utf8')); await wait(20); }
+/// ```
+fn wait_for_the_phase(
+    marker: &Path,
+    handler: &mut Child,
+    log: &Path,
     ceiling: Duration,
 ) {
     let started = std::time::Instant::now();
-    while !path.exists() {
+    while !marker.exists() {
+        let ended: Option<ExitStatus> = handler.try_wait().expect("the handler's state reads");
+        // The marker is looked for once more, because a handler may write it and end between the two looks.
+        assert!(
+            ended.is_none() || marker.exists(),
+            "the handler ended ({ended:?}) without writing {}: {}",
+            marker.display(),
+            std::fs::read_to_string(log).unwrap_or_else(|error| return format!("no log: {error}"))
+        );
         assert!(
             started.elapsed() < ceiling,
             "the handler never wrote {} within {ceiling:?}",
-            path.display()
+            marker.display()
         );
         std::thread::sleep(Duration::from_millis(20));
     }
@@ -1677,10 +1698,17 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         )
         .stdout(Stdio::from(replaced_log_file))
         .stderr(Stdio::from(replaced_log_error));
-    let replaced_child: Child =
+    // The adds and removals before this one ran a sweep every second and used up this minute's time for sweeps.
+    forget_the_sweep_window();
+    let mut replaced_child: Child =
         spawn_owned(&mut replaced_handler).expect("the replaced control's handler starts");
     let reached: PathBuf = replaced_phase.join("zfs-slot-record-before-end.reached");
-    wait_for_a_file(reached.as_path(), PHASE_WAIT);
+    wait_for_the_phase(
+        reached.as_path(),
+        &mut replaced_child,
+        replaced_log.as_path(),
+        PHASE_WAIT,
+    );
     let slot_record_file: PathBuf =
         Path::new(SLOT_IDENTITY_STORE_PATH).join(SLOT_WITH_REPLACED_FOLDER);
     let record_before: Vec<u8> = std::fs::read(slot_record_file.as_path())
@@ -1769,6 +1797,7 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         PHASE_SIGNAL_VARIABLE,
         format!("zfs-slot-record-before-end:kill:{}", killed_phase.display()),
     );
+    forget_the_sweep_window();
     let killed_answer: Output =
         output_of_within_bound(&mut killed_handler, A_WRAPPER_ANSWER_CEILING)
             .expect("the killed control's handler runs and answers within the ceiling");
