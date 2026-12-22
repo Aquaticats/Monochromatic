@@ -545,6 +545,14 @@ It then applies these declared masks to both sides:
   a mechanism name from `monochromatic-fs-id` and the value after its
   underscore replaced by `<fs-id>`,
   keeping the mechanism name.
+- `cachyos-base-image`:
+  the CachyOS base image chosen from the host's CPU level,
+  with the loader reason printed beside it,
+  replaced by `<cachyos-base-image>`.
+- `local-image-tag`:
+  a twelve-hex content-derived tag on a `localhost` image reference,
+  whose inputs include the host's CachyOS base image,
+  keeping the image name.
 - `staged-command-position`:
   line and column numbers in `<file>:<line>` or `<file>:<line>:<column>`,
   only after the path of a staged command file,

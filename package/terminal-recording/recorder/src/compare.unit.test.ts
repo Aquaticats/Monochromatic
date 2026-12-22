@@ -10,11 +10,13 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  CACHYOS_BASE_IMAGE_MASK,
   CLOCK_MASK,
   compareCasts,
   COMPARISON_MASKS,
   DURATION_MASK,
   FS_ID_MASK,
+  LOCAL_IMAGE_TAG_MASK,
   LOG_FILE_MASK,
   parseCast,
   PROCESS_MASK,
@@ -124,6 +126,16 @@ function maskCases(): readonly MaskCase[] {
       left: '/proc\tf-fsid_f700000000\truntime\tno fs-uuid: findmnt printed no UUID for this filesystem',
       right: '/proc\tf-fsid_1b00000000\truntime\tno fs-uuid: findmnt printed no UUID for this filesystem',
     },
+    {
+      mask: CACHYOS_BASE_IMAGE_MASK,
+      left: 'base image docker.io/cachyos/cachyos-v4:latest: the loader reports x86-64-v4 (supported, searched)',
+      right: 'base image docker.io/cachyos/cachyos-v3:latest: the loader reports x86-64-v3 (supported, searched) and not x86-64-v4',
+    },
+    {
+      mask: LOCAL_IMAGE_TAG_MASK,
+      left: 'reusing image localhost/mutation-test-runtime:a266dabfe148',
+      right: 'reusing image localhost/mutation-test-runtime:0123456789ab',
+    },
   ];
 }
 
@@ -193,8 +205,10 @@ await describe({
               'version',
               'process',
               'fs-id',
+              'cachyos-base-image',
+              'local-image-tag',
             ],);
-            expect(COMPARISON_MASKS,).toHaveLength(6,);
+            expect(COMPARISON_MASKS,).toHaveLength(8,);
           },
         },),
         ...maskCases().map(function makeMaskTest(entry,) {
@@ -330,6 +344,36 @@ await describe({
           fn: async () => {
             for (const text of ['my-f-fsid_f700000000', 'xfs-uuid_1234', 'f-fsid_', 'F-FSID_f700000000']) {
               expect(FS_ID_MASK.apply(text,),).toBe(text,);
+            }
+          },
+        },),
+        it({
+          name: 'masks each CachyOS base-image reason and local image tag, leaving lookalikes alone',
+          fn: async () => {
+            for (const reason of [
+              'docker.io/cachyos/cachyos-v4:latest: the loader reports x86-64-v4 (supported, searched)',
+              'docker.io/cachyos/cachyos-v3:latest: the loader reports x86-64-v3 (supported, searched) and not x86-64-v4',
+              'docker.io/cachyos/cachyos:latest: the loader lists x86-64 levels but reports neither v4 nor v3 as supported and searched',
+              'docker.io/cachyos/cachyos:latest: the loader printed no x86-64 level lines',
+            ]) {
+              expect(CACHYOS_BASE_IMAGE_MASK.apply(reason,),).toBe('<cachyos-base-image>',);
+            }
+            for (const text of [
+              'base image docker.io/library/alpine:latest: arch "arm64" is not x64',
+              'image localhost/demo:latest',
+            ]) {
+              expect(CACHYOS_BASE_IMAGE_MASK.apply(text,),).toBe(text,);
+            }
+            expect(LOCAL_IMAGE_TAG_MASK.apply('localhost/mutation-test-runtime:a266dabfe148',),).toBe(
+              'localhost/mutation-test-runtime:<image-tag>',
+            );
+            for (const text of [
+              'localhost/demo:latest',
+              'localhost/demo:abcdef01234',
+              'example.com/demo:a266dabfe148',
+              'localhost/demo:a266dabfe1480',
+            ]) {
+              expect(LOCAL_IMAGE_TAG_MASK.apply(text,),).toBe(text,);
             }
           },
         },),

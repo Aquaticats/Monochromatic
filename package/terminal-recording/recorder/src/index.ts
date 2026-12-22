@@ -65,10 +65,12 @@ export {
 } from './cast.ts';
 export {
   applyMasks,
+  CACHYOS_BASE_IMAGE_MASK,
   CLOCK_MASK,
   COMPARISON_MASKS,
   DURATION_MASK,
   FS_ID_MASK,
+  LOCAL_IMAGE_TAG_MASK,
   LOG_FILE_MASK,
   PROCESS_MASK,
   stagedCommandPositionMask,
