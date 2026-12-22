@@ -1,0 +1,4 @@
+pub fn copy_file_exclusive() -> Result<(), std::io::Error> { return Ok(()); }
+fn rename_noreplace() {}
+fn engine_failure_hint() {}
+fn push_hint_field() {}

@@ -1,0 +1,3 @@
+# The unbounded test waits, one file for each source folder.
+
+The guard reads every `.txt` file of this folder.

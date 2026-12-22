@@ -3095,3 +3095,24 @@ pub mod split_library_code_uses_library_file_uses;
 /// Why:
 ///  One import reaches every reusable record and function this group ported.
 pub mod split_library_code_uses;
+
+/// The lifted libraries' own sources read with the shared crate-split readers.
+pub mod split_library_source_rounds_lifted_sources;
+
+/// Counting the re-export lines one file writes outside its inline bodies.
+pub mod split_library_source_rounds_re_export_lines;
+
+/// Round one:
+/// the named step 2 changes read as item declarations.
+pub mod split_library_source_rounds_round_one;
+
+/// Round six:
+/// re-export lines outside a mod.rs in crate and lifted packages.
+pub mod split_library_source_rounds_round_six;
+
+/// Round twelve:
+/// the unbounded wait ledger in program and lifted packages.
+pub mod split_library_source_rounds_round_twelve;
+
+/// Public facade of the split library source rounds group.
+pub mod split_library_source_rounds;

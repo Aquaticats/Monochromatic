@@ -1,0 +1,4 @@
+//! The crate's library target.
+
+/// One number this file names.
+pub const ROOTED: u8 = 2;

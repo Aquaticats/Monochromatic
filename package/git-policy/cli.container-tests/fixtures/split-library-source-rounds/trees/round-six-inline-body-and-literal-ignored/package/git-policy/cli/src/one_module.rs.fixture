@@ -1,0 +1,40 @@
+//! A module of the crate.
+
+/// One number this module names.
+pub const ONE: u8 = 1;
+
+/// The tree this control writes, as the text its own fixture is given.
+#[test]
+fn it_writes_a_tree() {
+    let tree = [
+        ("lib.rs", "pub mod one_module;\n\
+                    pub use crate::one_module::thing;\n"),
+    ];
+    assert_eq!(tree.len(), 1);
+}
+
+/// The module a build for another platform compiles.
+#[cfg(not(unix))]
+mod other {
+    /// Why a folder could not be opened as a store.
+    #[derive(Debug)]
+    pub enum OpenFailure {
+        /// A symbolic link stands in the way.
+        Link,
+    }
+}
+
+/// The names such a build publishes from this file.
+#[cfg(not(unix))]
+pub use other::{
+    OpenFailure,
+};
+
+/// A block comment holds a body that declares nothing.
+/*
+mod commented {
+    pub struct A;
+}
+*/
+mod commented;
+pub use commented::A;
