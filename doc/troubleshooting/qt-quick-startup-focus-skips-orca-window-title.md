@@ -6,10 +6,13 @@ In a `--screen-reader orca` session hosting a Qt Quick window whose first `Butto
 Orca 51.2 sometimes speaks `Firefox button` without first speaking `Qt Browser Picker`.
 The window title is missing from the control-socket speech records and from Orca's debug log.
 
-The failure is intermittent with the session's first-focus delay
+The failure is intermittent with the session's former first-focus delay
 (`package/nested-wayland-session/cli/src/focus.rs`,
 `INITIAL_FOCUS_DELAY`,
-100 ms):
+100 ms;
+on 2026-12-22 it was replaced by the accessibility readiness wait
+`WINDOW_READINESS_BOUND` and `schedule_mapped_focus`,
+and the measurements below were taken with the former constant):
 12 of 13 fresh runs on 2026-12-22 announced `Qt Browser Picker` and then `Firefox button`,
 and one run (Orca debug log timestamps `06:02:47`,
 UTC-05:00) announced `Firefox button` without the title.
@@ -326,7 +329,8 @@ could gain an extra title announcement and need integration coverage upstream.
 
 ## What does not work
 
-- Increasing or removing the session's `INITIAL_FOCUS_DELAY`:
+- Increasing or removing the session's former `INITIAL_FOCUS_DELAY`
+  (removed on 2026-12-22 in favor of the accessibility readiness wait):
   the 100 ms delay still failed 1 of 13 runs,
   and temporarily setting the delay to 0 ms announced the title in both probe runs.
   The delay controls when keyboard focus is sent,

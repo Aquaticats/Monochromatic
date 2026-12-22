@@ -170,8 +170,9 @@ Commands and probes:
 
 The session's first-focus delay
 (`doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md`,
-`src/focus.rs`) is not the cause here.
-With that delay in place,
+`src/focus.rs`;
+replaced on 2026-12-22 by the accessibility readiness wait) is not the cause here.
+With that delay in place during the measurement,
 Orca received the dialog's active and focused events alive,
 spoke the dialog title and the focused Yes button,
 and ran `_generate_dialog` after the dialog was active.
@@ -181,8 +182,8 @@ The earlier failing catalog without the delay also lacked the message text while
 
 ## What does not work
 
-- Removing or shortening the session's first-focus delay:
-  the existing title finding shows the delay is needed for the dialog title,
+- Removing or shortening the session's first-focus delay during the measurement:
+  the existing title finding shows the delay was needed for the dialog title then,
   and changing arrival time cannot change the label's `focusable` state
   or Orca's one-word filter.
 - Reading the message from the dialog's relations:
