@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "kind": "armScript",
+      "input": {
+        "name": "forced-act",
+        "markers": [
+          "FORCEDACT phase=one",
+          "FORCEDACT phase=arm-finished"
+        ]
+      },
+      "expected": {
+        "script": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_FORCED_ACT_GUEST=forced-act\nexport CLI_GIT_ZFS_FORCED_ACT_POOL=forcedact\nexport CLI_GIT_ZFS_FORCED_ACT_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_FORCED_ACT_ROOT=/var/lib/forced-act-fixture\nexport CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket\nrm --recursive --force /root/forced-act-libtest\nmkdir --parents /root/forced-act-libtest\ntar --extract --gzip --file /mnt/shared/forced-act-libtest.tar.gz --directory /root/forced-act-libtest\nnsenter --target 1 --mount -- umount /var/lib/forced-act-fixture/checkout 2>/dev/null || true\nzpool destroy -f forcedact 2>/dev/null || true\nloginctl enable-linger root\nfor look in $(seq 1 120); do if systemctl is-active --quiet user@0.service; then break; fi; sleep 0.5; done\nsystemctl is-active user@0.service\nif /root/forced-act-libtest/git-policy-cli-libtest the_forced_act_guest_arm_tests --include-ignored --nocapture > /root/forced-act-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=60 /root/forced-act-arm.log\ntest \"$status\" = 0\nif grep --quiet '^SKIPPED' /root/forced-act-arm.log; then echo 'the arm returned without running'; exit 1; fi\ngrep --quiet --fixed-strings 'FORCEDACT phase=one' /root/forced-act-arm.log\ngrep --quiet --fixed-strings 'FORCEDACT phase=arm-finished' /root/forced-act-arm.log\ncp /root/forced-act-arm.log /mnt/shared/forced-act-arm.log\nloginctl disable-linger root\nzpool destroy -f forcedact 2>/dev/null || true\nrm --force /var/lib/forced-act-fixture/pool.img 2>/dev/null || true"
+      }
+    },
+    {
+      "kind": "releaseArmScript",
+      "input": {
+        "name": "forced-act",
+        "markers": [
+          "FORCEDACT phase=one",
+          "FORCEDACT phase=arm-finished"
+        ]
+      },
+      "expected": {
+        "script": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_FORCED_ACT_GUEST=forced-act\nexport CLI_GIT_ZFS_FORCED_ACT_POOL=forcedact\nexport CLI_GIT_ZFS_FORCED_ACT_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_FORCED_ACT_ROOT=/var/lib/forced-act-fixture\nexport CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket\nrm --recursive --force /root/forced-act-libtest\nmkdir --parents /root/forced-act-libtest\ntar --extract --gzip --file /mnt/shared/forced-act-libtest.tar.gz --directory /root/forced-act-libtest\nnsenter --target 1 --mount -- umount /var/lib/forced-act-fixture/checkout 2>/dev/null || true\nzpool destroy -f forcedact 2>/dev/null || true\nif /root/forced-act-libtest/git-policy-cli-libtest the_forced_act_guest_arm_release_tests --include-ignored --nocapture > /root/forced-act-release.log 2>&1; then status=0; else status=$?; fi\ntail --lines=60 /root/forced-act-release.log\ntest \"$status\" = 0\nif grep --quiet '^SKIPPED' /root/forced-act-release.log; then echo 'the phase returned without running'; exit 1; fi\ngrep --quiet --fixed-strings 'FORCEDACT phase=one' /root/forced-act-release.log\ngrep --quiet --fixed-strings 'FORCEDACT phase=arm-finished' /root/forced-act-release.log\ncp /root/forced-act-release.log /mnt/shared/forced-act-release.log\nzpool destroy -f forcedact 2>/dev/null || true\nrm --force /var/lib/forced-act-fixture/pool.img 2>/dev/null || true"
+      }
+    },
+    {
+      "kind": "armScript",
+      "input": {
+        "name": "guest-a",
+        "markers": []
+      },
+      "expected": {
+        "script": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_FORCED_ACT_GUEST=guest-a\nexport CLI_GIT_ZFS_FORCED_ACT_POOL=forcedact\nexport CLI_GIT_ZFS_FORCED_ACT_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_FORCED_ACT_ROOT=/var/lib/forced-act-fixture\nexport CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket\nrm --recursive --force /root/forced-act-libtest\nmkdir --parents /root/forced-act-libtest\ntar --extract --gzip --file /mnt/shared/forced-act-libtest.tar.gz --directory /root/forced-act-libtest\nnsenter --target 1 --mount -- umount /var/lib/forced-act-fixture/checkout 2>/dev/null || true\nzpool destroy -f forcedact 2>/dev/null || true\nloginctl enable-linger root\nfor look in $(seq 1 120); do if systemctl is-active --quiet user@0.service; then break; fi; sleep 0.5; done\nsystemctl is-active user@0.service\nif /root/forced-act-libtest/git-policy-cli-libtest the_forced_act_guest_arm_tests --include-ignored --nocapture > /root/forced-act-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=60 /root/forced-act-arm.log\ntest \"$status\" = 0\nif grep --quiet '^SKIPPED' /root/forced-act-arm.log; then echo 'the arm returned without running'; exit 1; fi\ncp /root/forced-act-arm.log /mnt/shared/forced-act-arm.log\nloginctl disable-linger root\nzpool destroy -f forcedact 2>/dev/null || true\nrm --force /var/lib/forced-act-fixture/pool.img 2>/dev/null || true"
+      }
+    },
+    {
+      "kind": "releaseArmScript",
+      "input": {
+        "name": "guest-a",
+        "markers": []
+      },
+      "expected": {
+        "script": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_FORCED_ACT_GUEST=guest-a\nexport CLI_GIT_ZFS_FORCED_ACT_POOL=forcedact\nexport CLI_GIT_ZFS_FORCED_ACT_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_FORCED_ACT_ROOT=/var/lib/forced-act-fixture\nexport CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket\nrm --recursive --force /root/forced-act-libtest\nmkdir --parents /root/forced-act-libtest\ntar --extract --gzip --file /mnt/shared/forced-act-libtest.tar.gz --directory /root/forced-act-libtest\nnsenter --target 1 --mount -- umount /var/lib/forced-act-fixture/checkout 2>/dev/null || true\nzpool destroy -f forcedact 2>/dev/null || true\nif /root/forced-act-libtest/git-policy-cli-libtest the_forced_act_guest_arm_release_tests --include-ignored --nocapture > /root/forced-act-release.log 2>&1; then status=0; else status=$?; fi\ntail --lines=60 /root/forced-act-release.log\ntest \"$status\" = 0\nif grep --quiet '^SKIPPED' /root/forced-act-release.log; then echo 'the phase returned without running'; exit 1; fi\ncp /root/forced-act-release.log /mnt/shared/forced-act-release.log\nzpool destroy -f forcedact 2>/dev/null || true\nrm --force /var/lib/forced-act-fixture/pool.img 2>/dev/null || true"
+      }
+    },
+    {
+      "kind": "armScript",
+      "input": {
+        "name": "name with two words",
+        "markers": [
+          "FORCEDACT phase=a'b",
+          "FORCEDACT phase=x=y"
+        ]
+      },
+      "expected": {
+        "script": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_FORCED_ACT_GUEST=name with two words\nexport CLI_GIT_ZFS_FORCED_ACT_POOL=forcedact\nexport CLI_GIT_ZFS_FORCED_ACT_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_FORCED_ACT_ROOT=/var/lib/forced-act-fixture\nexport CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket\nrm --recursive --force /root/forced-act-libtest\nmkdir --parents /root/forced-act-libtest\ntar --extract --gzip --file /mnt/shared/forced-act-libtest.tar.gz --directory /root/forced-act-libtest\nnsenter --target 1 --mount -- umount /var/lib/forced-act-fixture/checkout 2>/dev/null || true\nzpool destroy -f forcedact 2>/dev/null || true\nloginctl enable-linger root\nfor look in $(seq 1 120); do if systemctl is-active --quiet user@0.service; then break; fi; sleep 0.5; done\nsystemctl is-active user@0.service\nif /root/forced-act-libtest/git-policy-cli-libtest the_forced_act_guest_arm_tests --include-ignored --nocapture > /root/forced-act-arm.log 2>&1; then status=0; else status=$?; fi\ntail --lines=60 /root/forced-act-arm.log\ntest \"$status\" = 0\nif grep --quiet '^SKIPPED' /root/forced-act-arm.log; then echo 'the arm returned without running'; exit 1; fi\ngrep --quiet --fixed-strings 'FORCEDACT phase=a'\\''b' /root/forced-act-arm.log\ngrep --quiet --fixed-strings 'FORCEDACT phase=x=y' /root/forced-act-arm.log\ncp /root/forced-act-arm.log /mnt/shared/forced-act-arm.log\nloginctl disable-linger root\nzpool destroy -f forcedact 2>/dev/null || true\nrm --force /var/lib/forced-act-fixture/pool.img 2>/dev/null || true"
+      }
+    },
+    {
+      "kind": "releaseArmScript",
+      "input": {
+        "name": "name with two words",
+        "markers": [
+          "FORCEDACT phase=a'b",
+          "FORCEDACT phase=x=y"
+        ]
+      },
+      "expected": {
+        "script": "set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_FORCED_ACT_GUEST=name with two words\nexport CLI_GIT_ZFS_FORCED_ACT_POOL=forcedact\nexport CLI_GIT_ZFS_FORCED_ACT_PREFIX=/opt/openzfs-2.4.4\nexport CLI_GIT_ZFS_FORCED_ACT_ROOT=/var/lib/forced-act-fixture\nexport CLI_GIT_TEST_ONLY_JOURNAL_SOCKET=/run/systemd/journal/socket\nrm --recursive --force /root/forced-act-libtest\nmkdir --parents /root/forced-act-libtest\ntar --extract --gzip --file /mnt/shared/forced-act-libtest.tar.gz --directory /root/forced-act-libtest\nnsenter --target 1 --mount -- umount /var/lib/forced-act-fixture/checkout 2>/dev/null || true\nzpool destroy -f forcedact 2>/dev/null || true\nif /root/forced-act-libtest/git-policy-cli-libtest the_forced_act_guest_arm_release_tests --include-ignored --nocapture > /root/forced-act-release.log 2>&1; then status=0; else status=$?; fi\ntail --lines=60 /root/forced-act-release.log\ntest \"$status\" = 0\nif grep --quiet '^SKIPPED' /root/forced-act-release.log; then echo 'the phase returned without running'; exit 1; fi\ngrep --quiet --fixed-strings 'FORCEDACT phase=a'\\''b' /root/forced-act-release.log\ngrep --quiet --fixed-strings 'FORCEDACT phase=x=y' /root/forced-act-release.log\ncp /root/forced-act-release.log /mnt/shared/forced-act-release.log\nzpool destroy -f forcedact 2>/dev/null || true\nrm --force /var/lib/forced-act-fixture/pool.img 2>/dev/null || true"
+      }
+    }
+  ]
+}
