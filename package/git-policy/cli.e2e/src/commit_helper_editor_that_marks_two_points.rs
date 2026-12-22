@@ -158,7 +158,8 @@ pub fn run_scripted_editor_with_clock(
 /// What:
 ///  Mark one point and hold there while its hold file exists.
 /// Why:
-///  Each point writes its marker, then waits for its release if a scenario
+///  Each point writes its marker,
+///  then waits for its release if a scenario
 ///  created the hold file before the editor reached the point.
 ///
 /// In TS you'd write (pseudocode):

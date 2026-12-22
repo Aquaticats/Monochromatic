@@ -1,4 +1,5 @@
-//! Observed marker, log and normalization helpers for the commit helper
+//! Observed marker,
+//! log and normalization helpers for the commit helper
 //! fixture tests.
 
 use super::ProgramOutcome;

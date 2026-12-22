@@ -67,8 +67,8 @@ pub const HOOK_LOG_FILE_NAME: &str = "hooks.jsonl";
 /// What:
 ///  The bytes the hook appends to a `commit-msg` message file.
 /// Why:
-///  A scenario with configured hooks checks that no external hook ran, but the
-///  program's own append behavior remains part of the reference program.
+///  A scenario with configured hooks checks that no external hook ran,
+///  but the program's own append behavior remains part of the reference program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -105,9 +105,12 @@ pub const GIT_QUERY_CEILING: Duration = Duration::from_secs(60);
 ///  the rest are Git's hook arguments such as the message file path.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct HookInvocation {
-    /// What: Hook event word, such as `pre-commit` or `commit-msg`.
+    /// What:
+    /// Hook event word,
+    /// such as `pre-commit` or `commit-msg`.
     pub event: String,
-    /// What: Arguments Git passed after the event word.
+    /// What:
+    /// Arguments Git passed after the event word.
     pub arguments: Vec<String>,
 }
 
@@ -300,7 +303,8 @@ fn split_nul_entries(text: &str) -> Vec<String> {
 /// What:
 ///  Run lint-staged's backup-stash and hide-unstaged sequence for `pre-commit`.
 /// Why:
-///  The reference hook stores a backup stash, checks out partially staged files,
+///  The reference hook stores a backup stash,
+///  checks out partially staged files,
 ///  reads every staged file and reapplies the patch before dropping the stash.
 ///
 /// In TS you'd write (pseudocode):

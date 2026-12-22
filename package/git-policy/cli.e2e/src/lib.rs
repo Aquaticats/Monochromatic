@@ -67,7 +67,8 @@ pub mod commit_helper_program_environment;
 /// ```
 pub mod commit_helper_marker_barrier;
 /// What:
-///  Hook config names, registration arguments and helper program installation.
+///  Hook config names,
+///  registration arguments and helper program installation.
 /// Why:
 ///  The concurrent suite registers config hooks and installs its three executable helpers per scenario.
 ///
@@ -79,7 +80,9 @@ pub mod commit_helper_hook_program;
 /// What:
 ///  The hook helper executable's recorded behavior.
 /// Why:
-///  Git runs it as a config hook and its log, markers, trailer and lint-staged sequence are captured.
+///  Git runs it as a config hook and its log,
+///  markers,
+///  trailer and lint-staged sequence are captured.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -89,7 +92,8 @@ pub mod commit_helper_hook_that_records_and_can_hold;
 /// What:
 ///  The options that make a commit open the scripted editor.
 /// Why:
-///  Scenarios pass `-e` and `GIT_EDITOR`, optionally with the trailer flag.
+///  Scenarios pass `-e` and `GIT_EDITOR`,
+///  optionally with the trailer flag.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

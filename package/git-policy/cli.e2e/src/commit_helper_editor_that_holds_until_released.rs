@@ -57,7 +57,9 @@ pub fn holding_editor_message(token: &str) -> String {
 ///  Parse the holding editor maximum wait spelling the way `Number(text)` does.
 /// Why:
 ///  The TypeScript uses `Number(process.env.E2E_EDITOR_MAX_MS || '60000')`;
-///  a missing, empty, invalid or negative value yields an immediate write,
+///  a missing,
+///  empty,
+///  invalid or negative value yields an immediate write,
 ///  and a positive value waits for that many milliseconds.
 ///
 /// In TS you'd write (pseudocode):

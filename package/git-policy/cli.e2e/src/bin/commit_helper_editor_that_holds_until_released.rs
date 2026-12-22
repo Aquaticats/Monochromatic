@@ -2,8 +2,9 @@
 //!  Executable entry point of the concurrent suite's holding editor program.
 //! Why:
 //!  Git runs this binary as `GIT_EDITOR`;
-//!  clap parses the message file and the library module marks its start, waits
-//!  for release or its maximum wait, and writes the scripted message.
+//!  clap parses the message file and the library module marks its start,
+//!  waits for release or its maximum wait,
+//!  and writes the scripted message.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

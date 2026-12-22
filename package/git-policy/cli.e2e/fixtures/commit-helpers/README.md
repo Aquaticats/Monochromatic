@@ -243,5 +243,6 @@ No TypeScript or JavaScript generator is committed beside these fixtures.
   no workload measurement for that ceiling is recorded.
 - This capture adds nothing about branch-suffixed push work IDs,
   claims or placement checks.
-  Those findings belong to the wrapper and commit service, outside these helper
+  Those findings belong to the wrapper and commit service,
+  outside these helper
   programs and their fixture topic.

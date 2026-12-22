@@ -3,7 +3,8 @@
 //! Why:
 //!  Git runs this binary as `GIT_EDITOR`;
 //!  clap parses the message file and the library module marks both points,
-//!  removes comments, trims the message and appends the optional trailer.
+//!  removes comments,
+//!  trims the message and appends the optional trailer.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

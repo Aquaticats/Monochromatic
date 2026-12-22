@@ -24,7 +24,8 @@ use std::path::{
 /// What:
 ///  Executable mode for installed helper programs.
 /// Why:
-///  Git starts hooks and editors directly, and the TypeScript installer sets
+///  Git starts hooks and editors directly,
+///  and the TypeScript installer sets
 ///  mode 0755 on every installed program.
 ///
 /// In TS you'd write (pseudocode):
@@ -62,19 +63,24 @@ pub const SCRIPTED_EDITOR_FILE_NAME: &str = "commit_helper_editor_that_marks_two
 /// ```
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum HookEvent {
-    /// What: A `commit-msg` hook event.
+    /// What:
+    /// A `commit-msg` hook event.
     CommitMsg,
-    /// What: A `post-commit` hook event.
+    /// What:
+    /// A `post-commit` hook event.
     PostCommit,
-    /// What: A `pre-commit` hook event.
+    /// What:
+    /// A `pre-commit` hook event.
     PreCommit,
-    /// What: A `prepare-commit-msg` hook event.
+    /// What:
+    /// A `prepare-commit-msg` hook event.
     PrepareCommitMsg,
 }
 
 impl HookEvent {
     /// What:
-    ///  Every hook event the suite installs, in the order the suite names them.
+    ///  Every hook event the suite installs,
+    ///  in the order the suite names them.
     /// Why:
     ///  Scenario setup disables and registers the same four events in this order.
     ///
@@ -130,8 +136,10 @@ impl HookEvent {
 /// What:
 ///  The config section name of the hook registered for an event word.
 /// Why:
-///  `hook.<name>.command`, `hook.<name>.event` and `hook.<name>.enabled`
-///  share this name, and the TypeScript function accepts any runtime string.
+///  `hook.<name>.command`,
+///  `hook.<name>.event` and `hook.<name>.enabled`
+///  share this name,
+///  and the TypeScript function accepts any runtime string.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,8 +152,8 @@ pub fn config_hook_name(event: &str) -> String {
 /// What:
 ///  Git `-c` argument pairs that switch the suite's config hooks off.
 /// Why:
-///  Fixture setup commits use real Git without running workload hooks, and the
-///  TypeScript returns one `-c` and one key pair per event in event order.
+///  Fixture setup commits use real Git without running workload hooks,
+///  and the TypeScript returns one `-c` and one key pair per event in event order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,11 +214,14 @@ pub fn config_hook_arguments(
 ///  knows.
 #[derive(Clone, Debug)]
 pub struct HelperProgramSources {
-    /// What: Built path of the hook executable.
+    /// What:
+    /// Built path of the hook executable.
     pub hook: PathBuf,
-    /// What: Built path of the holding editor executable.
+    /// What:
+    /// Built path of the holding editor executable.
     pub holding_editor: PathBuf,
-    /// What: Built path of the scripted editor executable.
+    /// What:
+    /// Built path of the scripted editor executable.
     pub scripted_editor: PathBuf,
 }
 
@@ -220,11 +231,14 @@ pub struct HelperProgramSources {
 ///  Scenario setup hands these paths to Git config keys and editor variables.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct InstalledPrograms {
-    /// What: Installed path of the hook executable.
+    /// What:
+    /// Installed path of the hook executable.
     pub hook: PathBuf,
-    /// What: Installed path of the holding editor executable.
+    /// What:
+    /// Installed path of the holding editor executable.
     pub holding_editor: PathBuf,
-    /// What: Installed path of the scripted editor executable.
+    /// What:
+    /// Installed path of the scripted editor executable.
     pub scripted_editor: PathBuf,
 }
 
@@ -269,7 +283,8 @@ pub fn install_programs(
 /// What:
 ///  Copy one executable and set mode 0755.
 /// Why:
-///  `fs::copy` keeps the source permissions, but the suite promises 0755 even
+///  `fs::copy` keeps the source permissions,
+///  but the suite promises 0755 even
 ///  when the built executable arrived with another mask.
 ///
 /// In TS you'd write (pseudocode):

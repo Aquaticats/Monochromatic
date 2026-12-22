@@ -32,7 +32,8 @@ pub const DEFAULT_HOOK_EVENT_WORD: &str = "unknown";
 pub const DEFAULT_TOKEN: &str = "untokened";
 
 /// What:
-///  The fallback holding editor maximum wait, in milliseconds.
+///  The fallback holding editor maximum wait,
+///  in milliseconds.
 /// Why:
 ///  A missing or empty `E2E_EDITOR_MAX_MS` waits at most sixty seconds in the suite.
 pub const DEFAULT_EDITOR_MAX_MILLISECONDS_WORD: &str = "60000";
@@ -45,28 +46,36 @@ pub const DEFAULT_EDITOR_MAX_MILLISECONDS_WORD: &str = "60000";
 #[derive(Clone, Debug, Default)]
 pub struct HelperEnvironment {
     /// What:
-    ///  The `E2E_TOKEN` value, absent when the variable is unset.
+    ///  The `E2E_TOKEN` value,
+    ///  absent when the variable is unset.
     pub token: Option<String>,
     /// What:
-    ///  The `E2E_MARKER_DIR` directory, absent when the variable is unset.
+    ///  The `E2E_MARKER_DIR` directory,
+    ///  absent when the variable is unset.
     pub marker_directory: Option<PathBuf>,
     /// What:
-    ///  The `E2E_LOG_DIR` directory, absent when the variable is unset.
+    ///  The `E2E_LOG_DIR` directory,
+    ///  absent when the variable is unset.
     pub log_directory: Option<PathBuf>,
     /// What:
-    ///  The `GIT_INDEX_FILE` value, absent when the variable is unset.
+    ///  The `GIT_INDEX_FILE` value,
+    ///  absent when the variable is unset.
     pub index_file: Option<String>,
     /// What:
-    ///  The `GIT_WORK_TREE` value, absent when the variable is unset.
+    ///  The `GIT_WORK_TREE` value,
+    ///  absent when the variable is unset.
     pub work_tree: Option<String>,
     /// What:
-    ///  The `E2E_HOOK_MODE` value, absent when the variable is unset.
+    ///  The `E2E_HOOK_MODE` value,
+    ///  absent when the variable is unset.
     pub hook_mode: Option<String>,
     /// What:
-    ///  The `E2E_EDITOR_TRAILER` value, absent when the variable is unset.
+    ///  The `E2E_EDITOR_TRAILER` value,
+    ///  absent when the variable is unset.
     pub editor_trailer: Option<String>,
     /// What:
-    ///  The `E2E_EDITOR_MAX_MS` word, absent when the variable is unset.
+    ///  The `E2E_EDITOR_MAX_MS` word,
+    ///  absent when the variable is unset.
     pub editor_max_milliseconds: Option<String>,
     /// What:
     ///  The `process.cwd()` directory every relative path starts from.
@@ -77,7 +86,8 @@ impl HelperEnvironment {
     /// What:
     ///  Read the helper variables and current directory of this process.
     /// Why:
-    ///  Each executable builds its snapshot once at start, as Node reads
+    ///  Each executable builds its snapshot once at start,
+    ///  as Node reads
     ///  `process.env` and `process.cwd()` at the points the program uses them.
     ///
     /// In TS you'd write (pseudocode):
@@ -100,7 +110,8 @@ impl HelperEnvironment {
     }
 
     /// What:
-    ///  The token, with a missing or empty value replaced by `untokened`.
+    ///  The token,
+    ///  with a missing or empty value replaced by `untokened`.
     /// Why:
     ///  `process.env.E2E_TOKEN || 'untokened'` treats both cases as untokened.
     ///
@@ -116,7 +127,8 @@ impl HelperEnvironment {
     }
 
     /// What:
-    ///  The marker directory, or an error naming its missing variable.
+    ///  The marker directory,
+    ///  or an error naming its missing variable.
     /// Why:
     ///  `path.join(undefined, ...)` throws when the marker directory is unset.
     ///
@@ -134,7 +146,8 @@ impl HelperEnvironment {
     }
 
     /// What:
-    ///  The log directory, or an error naming its missing variable.
+    ///  The log directory,
+    ///  or an error naming its missing variable.
     /// Why:
     ///  `path.join(undefined, 'hooks.jsonl')` throws when the log directory is unset.
     ///
@@ -152,7 +165,8 @@ impl HelperEnvironment {
     }
 
     /// What:
-    ///  The recorded index file, empty when the variable is unset or empty.
+    ///  The recorded index file,
+    ///  empty when the variable is unset or empty.
     /// Why:
     ///  `process.env.GIT_INDEX_FILE || ''` keeps an empty value in the hook log.
     ///
@@ -165,7 +179,8 @@ impl HelperEnvironment {
     }
 
     /// What:
-    ///  The recorded work tree, empty when the variable is unset or empty.
+    ///  The recorded work tree,
+    ///  empty when the variable is unset or empty.
     /// Why:
     ///  `process.env.GIT_WORK_TREE || ''` keeps an empty value in the hook log.
     ///
@@ -204,7 +219,8 @@ impl HelperEnvironment {
     }
 
     /// What:
-    ///  The maximum holding-editor wait word, with the default for a missing or empty variable.
+    ///  The maximum holding-editor wait word,
+    ///  with the default for a missing or empty variable.
     /// Why:
     ///  `process.env.E2E_EDITOR_MAX_MS || '60000'` falls back on both cases.
     ///

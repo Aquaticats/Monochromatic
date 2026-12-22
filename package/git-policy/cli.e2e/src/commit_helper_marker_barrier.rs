@@ -26,7 +26,8 @@ use std::time::{
 ///  The hook barrier deadline carried from the TypeScript hook program.
 /// Why:
 ///  The TypeScript program uses `Date.now() + 120000` and records no measurement
-///  beside the number; this constant keeps the same deadline and leaves that
+///  beside the number;
+///  this constant keeps the same deadline and leaves that
 ///  missing measurement open under rule LQM.
 pub const HOOK_BARRIER_DEADLINE_MILLISECONDS: u64 = 120_000;
 
@@ -44,13 +45,15 @@ pub const EDITOR_BARRIER_DEADLINE_MILLISECONDS: u64 = 120_000;
 pub const BARRIER_POLL_INTERVAL: Duration = Duration::from_millis(10);
 
 /// What:
-///  The hook barrier timeout diagnostic, without a newline.
+///  The hook barrier timeout diagnostic,
+///  without a newline.
 /// Why:
 ///  The hook program writes `e2e hook barrier timed out\n` and exits 1.
 pub const HOOK_BARRIER_TIMED_OUT: &str = "e2e hook barrier timed out";
 
 /// What:
-///  The scripted editor barrier timeout diagnostic, without a newline.
+///  The scripted editor barrier timeout diagnostic,
+///  without a newline.
 /// Why:
 ///  The editor program writes `e2e editor barrier timed out\n` and exits 1.
 pub const EDITOR_BARRIER_TIMED_OUT: &str = "e2e editor barrier timed out";
@@ -58,7 +61,8 @@ pub const EDITOR_BARRIER_TIMED_OUT: &str = "e2e editor barrier timed out";
 /// What:
 ///  The marker path of one named point for a token.
 /// Why:
-///  Every marker, hold and release file shares the `<token>.<point>` prefix.
+///  Every marker,
+///  hold and release file shares the `<token>.<point>` prefix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -127,7 +131,8 @@ pub fn write_marker(
 /// What:
 ///  Milliseconds since a monotonic start.
 /// Why:
-///  The helper loops compare elapsed times; a monotonic clock keeps a wall-clock
+///  The helper loops compare elapsed times;
+///  a monotonic clock keeps a wall-clock
 ///  jump from ending a wait early or late.
 ///
 /// In TS you'd write (pseudocode):
@@ -139,10 +144,13 @@ pub fn barrier_elapsed_milliseconds(start: Instant) -> u64 {
 }
 
 /// What:
-///  Wait while a release file is absent, failing at a deadline with a message.
+///  Wait while a release file is absent,
+///  failing at a deadline with a message.
 /// Why:
 ///  This is the hook and scripted editor loop:
-///  check release, then compare the wall time to the deadline, then sleep.
+///  check release,
+///  then compare the wall time to the deadline,
+///  then sleep.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -171,7 +179,8 @@ pub fn wait_until_released(
 }
 
 /// What:
-///  Wait until a release file appears or the deadline is reached, without an error.
+///  Wait until a release file appears or the deadline is reached,
+///  without an error.
 /// Why:
 ///  The holding editor stops waiting at its deadline and still writes the message.
 ///

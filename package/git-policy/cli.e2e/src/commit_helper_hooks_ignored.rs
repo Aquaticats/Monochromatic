@@ -7,7 +7,9 @@
 //!  canary's log to stay empty while each attempt's stderr carries the warning
 //!  event.
 //!  The TypeScript reads the canary log and extracts JSONL policy events from
-//!  stderr; this module keeps the same expectations, excerpts and rejection.
+//!  stderr;
+//!  this module keeps the same expectations,
+//!  excerpts and rejection.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -37,7 +39,8 @@ pub const EXTERNAL_HOOKS_CODE: &str = "external-hooks-unsupported";
 ///  Maximum length of a diagnostic excerpt in UTF-16 code units.
 /// Why:
 ///  A failure detail quotes the start of the canary log and of the first silent
-///  attempt's stderr, as the TypeScript `String.prototype.slice(0, 400)` does.
+///  attempt's stderr,
+///  as the TypeScript `String.prototype.slice(0, 400)` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,21 +70,26 @@ pub struct AttemptWarningFields<'a> {
     ///  Label the detail names when the attempt gave no warning.
     pub label: &'a str,
     /// What:
-    ///  Captured standard error of the attempt, searched for policy events.
+    ///  Captured standard error of the attempt,
+    ///  searched for policy events.
     pub stderr: &'a str,
 }
 
 /// What:
-///  One scenario expectation with its name, holds flag and failure detail.
+///  One scenario expectation with its name,
+///  holds flag and failure detail.
 /// Why:
 ///  Scenario runners collect expectations and report each failure detail.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct HookExpectation {
-    /// What: Expectation name reported to the scenario runner.
+    /// What:
+    /// Expectation name reported to the scenario runner.
     pub name: &'static str,
-    /// What: Whether the expected condition held.
+    /// What:
+    /// Whether the expected condition held.
     pub holds: bool,
-    /// What: Detail printed when the expectation does not hold.
+    /// What:
+    /// Detail printed when the expectation does not hold.
     pub detail: String,
 }
 
@@ -89,8 +97,10 @@ pub struct HookExpectation {
 ///  Tell whether one candidate stderr line carries the external-hooks warning.
 /// Why:
 ///  `extractPolicyEvents` accepts only lines starting with `{` that parse as an
-///  object with `schemaVersion` 1, a numeric sequence and a string type,
-///  while skipping trust warnings; the warning check then reads type and code.
+///  object with `schemaVersion` 1,
+///  a numeric sequence and a string type,
+///  while skipping trust warnings;
+///  the warning check then reads type and code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,7 +164,8 @@ pub fn warns_about_hooks(stderr: &str) -> bool {
 /// Why:
 ///  The TypeScript uses `String.prototype.slice(0, 400)`.
 ///  Rust `String` cannot hold a lone surrogate that a slice through an astral
-///  character produces, so this keeps whole scalar values at that one boundary.
+///  character produces,
+///  so this keeps whole scalar values at that one boundary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -178,10 +189,12 @@ fn excerpt(
 }
 
 /// What:
-///  Read the canary log, treating only a missing file as empty.
+///  Read the canary log,
+///  treating only a missing file as empty.
 /// Why:
 ///  `readOptionalText` returns empty text for `ENOENT` and propagates every
-///  other failure, including reading a directory.
+///  other failure,
+///  including reading a directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,7 +213,8 @@ fn read_optional_text(path: &Path) -> io::Result<String> {
 /// What:
 ///  Build the two expectations for attempts made with configured hooks.
 /// Why:
-///  The canary must never run, and every attempt must warn that configured
+///  The canary must never run,
+///  and every attempt must warn that configured
 ///  hooks are unsupported;
 ///  the details quote the log and the first silent attempt's stderr.
 ///
