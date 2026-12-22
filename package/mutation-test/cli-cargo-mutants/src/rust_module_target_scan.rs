@@ -1,5 +1,6 @@
 //! What:
-//!  A target's module tree, each file's references and the root's re-exports.
+//!  A target's module tree,
+//!  each file's references and the root's re-exports.
 //! Why:
 //!  Declarations name files beside the owner or below inline modules,
 //!  and the scan follows them with a depth bound instead of running Cargo.
@@ -54,7 +55,8 @@ const MAXIMUM_MODULE_DEPTH: usize = 64;
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ModuleEntry {
-    /// Module path below the target's root; empty for the root itself.
+    /// Module path below the target's root;
+    /// empty for the root itself.
     pub path: Vec<String>,
     /// Absolute path of the file.
     pub file: String,
@@ -68,11 +70,14 @@ pub struct ModuleEntry {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct TargetModules {
-    /// Modules in scan order, with a shared file listed once per module path.
+    /// Modules in scan order,
+    /// with a shared file listed once per module path.
     pub modules: Vec<ModuleEntry>,
-    /// Names that follow a reference root, per absolute file path.
+    /// Names that follow a reference root,
+    /// per absolute file path.
     pub references: BTreeMap<String, StringSet>,
-    /// Item names the root re-exports, mapped to their source modules.
+    /// Item names the root re-exports,
+    /// mapped to their source modules.
     pub reexports: BTreeMap<String, Vec<String>>,
 }
 

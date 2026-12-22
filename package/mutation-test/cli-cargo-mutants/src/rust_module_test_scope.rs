@@ -1,8 +1,10 @@
 //! What:
-//!  The tests that can reach a mutated source file, as a nextest filterset.
+//!  The tests that can reach a mutated source file,
+//!  as a nextest filterset.
 //! Why:
 //!  A test can only exercise a module that its own module,
-//!  or a module that module imports, imports in turn,
+//!  or a module that module imports,
+//!  imports in turn,
 //!  so pass 1 selects the mutated module and its importers through the `use` graph.
 //!  Captured from `package/mutation-test/cli-cargo-mutants/src/rust-test-scope.ts`.
 //!
@@ -53,9 +55,11 @@ use std::path::Path;
 pub struct TestScope {
     /// Top-level library modules whose tests are in scope.
     pub library_modules: Vec<String>,
-    /// Top-level modules of the library, in scope or not.
+    /// Top-level modules of the library,
+    /// in scope or not.
     pub library_module_count: usize,
-    /// Test targets in scope, leaving out excluded targets.
+    /// Test targets in scope,
+    /// leaving out excluded targets.
     pub test_targets: Vec<String>,
     /// Top-level modules the mutated files belong to.
     pub mutated_modules: Vec<String>,
@@ -78,7 +82,8 @@ fn top_level_names(modules: &[ModuleEntry]) -> StringSet {
     return names;
 }
 
-/// Compare two strings by UTF-16 code units, as JavaScript's default sort does.
+/// Compare two strings by UTF-16 code units,
+/// as JavaScript's default sort does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -207,7 +212,8 @@ pub fn reaching_modules(
     return found.into_entries();
 }
 
-/// Whether every character is an ASCII letter, digit or underscore and the name is non-empty.
+/// Whether every character is an ASCII letter,
+/// digit or underscore and the name is non-empty.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

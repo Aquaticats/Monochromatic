@@ -1,4 +1,5 @@
-//! Shared fixture readers, outcome assertions and disposable crate copies for scanner tests.
+//! Shared fixture readers,
+//! outcome assertions and disposable crate copies for scanner tests.
 
 use crate::rust_module_error::CargoMutantsToolingError;
 use crate::rust_module_target_scan::TargetModules;

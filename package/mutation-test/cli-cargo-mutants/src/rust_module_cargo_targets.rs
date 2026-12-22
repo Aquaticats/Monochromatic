@@ -1,5 +1,6 @@
 //! What:
-//!  The targets of a Rust crate and their roots, read from `Cargo.toml` without running Cargo.
+//!  The targets of a Rust crate and their roots,
+//!  read from `Cargo.toml` without running Cargo.
 //! Why:
 //!  Test scope needs the library's name and root and the declared test targets,
 //!  and this repository writes those as single-line `name` and `path` keys.

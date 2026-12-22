@@ -16,7 +16,8 @@ pub mod rust_module_paths;
 /// Rust lexical token scanner used by the module and import scanners.
 pub mod rust_module_tokens;
 
-/// `mod name;` declarations, path attributes and inline module nesting.
+/// `mod name;` declarations,
+/// path attributes and inline module nesting.
 pub mod rust_module_declarations;
 
 /// Names a file references through crate roots and root re-exports.
@@ -25,10 +26,12 @@ pub mod rust_module_scan;
 /// Cargo target discovery from `Cargo.toml`.
 pub mod rust_module_cargo_targets;
 
-/// Target module trees, file references and root re-exports.
+/// Target module trees,
+/// file references and root re-exports.
 pub mod rust_module_target_scan;
 
-/// Test scopes that can reach mutated files, as nextest filtersets.
+/// Test scopes that can reach mutated files,
+/// as nextest filtersets.
 pub mod rust_module_test_scope;
 
 /// Repository-wide mutant kinds excluded from campaigns.

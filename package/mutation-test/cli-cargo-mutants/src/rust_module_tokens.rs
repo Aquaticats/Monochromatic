@@ -2,7 +2,8 @@
 //!  A Rust source file reduced to tokens for the module and import scanners.
 //! Why:
 //!  The scanners find `mod` declarations and paths without parsing Rust,
-//!  so comments, character literals and lifetimes leave no tokens while string literals stay whole.
+//!  so comments,
+//!  character literals and lifetimes leave no tokens while string literals stay whole.
 //!  The scan makes one linear pass over the source text.
 //!  Captured from `package/mutation-test/cli-cargo-mutants/src/rust-tokens.ts`.
 //!
@@ -15,11 +16,13 @@
 use serde::Serialize;
 
 /// Characters an escaped character literal has at least:
-/// apostrophe, backslash and the escaped character,
+/// apostrophe,
+/// backslash and the escaped character,
 /// so the closing apostrophe is searched for from that far in.
 const ESCAPED_LITERAL_MINIMUM_LENGTH: usize = 3;
 
-/// What a token is, matching the TypeScript string union.
+/// What a token is,
+/// matching the TypeScript string union.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -28,11 +31,13 @@ const ESCAPED_LITERAL_MINIMUM_LENGTH: usize = 3;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TokenKind {
-    /// A name or keyword, including a raw identifier's name.
+    /// A name or keyword,
+    /// including a raw identifier's name.
     Ident,
     /// A number with any letter or underscore suffix.
     Number,
-    /// One punctuation character, with `::` as one token.
+    /// One punctuation character,
+    /// with `::` as one token.
     Punct,
     /// A string literal's content between its quotes.
     String,
@@ -98,7 +103,8 @@ fn slice_text(
     return characters[start..clamped_end].iter().collect();
 }
 
-/// Find the end of a block comment, which Rust allows to nest.
+/// Find the end of a block comment,
+/// which Rust allows to nest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -369,7 +375,8 @@ pub fn tokenize_rust(text: &str) -> Vec<RustToken> {
     return tokens;
 }
 
-/// Check for a punctuation token at a position; a string with the same text is not one.
+/// Check for a punctuation token at a position;
+/// a string with the same text is not one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,5 +1,6 @@
 //! What:
-//!  The file-module declarations of one Rust source file, read from its tokens.
+//!  The file-module declarations of one Rust source file,
+//!  read from its tokens.
 //! Why:
 //!  The crate scan follows `mod name;` declarations to files and keeps inline module names,
 //!  `#[path]` attributes and conditional `cfg_attr` paths beside the module name.
@@ -39,7 +40,8 @@ pub struct ModuleDeclaration {
     /// Paths of `#[cfg_attr(condition, path = "...")]` attributes in front of the declaration.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub conditional_paths: Option<Vec<String>>,
-    /// Inline modules around the declaration, outermost first.
+    /// Inline modules around the declaration,
+    /// outermost first.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub inline: Option<Vec<String>>,
 }

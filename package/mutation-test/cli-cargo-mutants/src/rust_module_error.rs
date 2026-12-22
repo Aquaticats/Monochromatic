@@ -3,7 +3,8 @@
 //! Why:
 //!  The TypeScript scanner raises one error class with an exact sentence for each refusal,
 //!  and callers print that sentence without a stack trace.
-//!  The fixture cases record the sentences, so the Rust type carries the same branches.
+//!  The fixture cases record the sentences,
+//!  so the Rust type carries the same branches.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

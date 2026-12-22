@@ -82,7 +82,8 @@ impl StringSet {
         return self.present.contains(name);
     }
 
-    /// Remove a name, keeping the order of the remainder.
+    /// Remove a name,
+    /// keeping the order of the remainder.
     pub fn remove(
         &mut self,
         name: &str,

@@ -1,7 +1,10 @@
 //! What:
-//!  What the import scanners read out of one Rust file's tokens: referenced modules and root re-exports.
+//!  What the import scanners read out of one Rust file's tokens:
+//!  referenced modules and root re-exports.
 //! Why:
-//!  Test scope follows `use` paths, root globs, root re-exports and `include!` calls
+//!  Test scope follows `use` paths,
+//!  root globs,
+//!  root re-exports and `include!` calls
 //!  without running Cargo,
 //!  over-approximating so a reachable test is not missed.
 //!  Captured from `package/mutation-test/cli-cargo-mutants/src/rust-module-scan.ts`.
@@ -147,7 +150,8 @@ pub fn referenced_names(
     return names;
 }
 
-/// List what a root module re-exports with `use`, by the module each name may come from.
+/// List what a root module re-exports with `use`,
+/// by the module each name may come from.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

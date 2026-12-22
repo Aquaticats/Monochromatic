@@ -22,7 +22,8 @@ use std::path::{
     PathBuf,
 };
 
-/// Collapse repeated separators, `.` components and `..` components in a path.
+/// Collapse repeated separators,
+/// `.` components and `..` components in a path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -51,7 +52,8 @@ fn normalize_lexically(path: &Path) -> PathBuf {
     return result;
 }
 
-/// Resolve a child path against a base directory, matching `path.resolve(base, child)`.
+/// Resolve a child path against a base directory,
+/// matching `path.resolve(base, child)`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,7 +82,8 @@ pub fn resolve_path(
     return normalize_lexically(&combined);
 }
 
-/// Join path parts below a base, matching `path.join(base, ...parts)`.
+/// Join path parts below a base,
+/// matching `path.join(base, ...parts)`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,7 +101,8 @@ pub fn join_paths(
     return normalize_lexically(&combined);
 }
 
-/// The directory part of a path, matching `path.dirname`.
+/// The directory part of a path,
+/// matching `path.dirname`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -124,7 +128,8 @@ pub fn dirname(path: &str) -> String {
     }
 }
 
-/// The final path segment, matching `path.basename(path)`.
+/// The final path segment,
+/// matching `path.basename(path)`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -137,7 +142,8 @@ pub fn file_name_of(path: &str) -> String {
     }
 }
 
-/// The final path segment without one matching suffix, matching `path.basename(path, suffix)`.
+/// The final path segment without one matching suffix,
+/// matching `path.basename(path, suffix)`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -155,7 +161,8 @@ pub fn basename_without_suffix(
     }
 }
 
-/// Whether a path exists, matching `access(path)` without its error log on failures.
+/// Whether a path exists,
+/// matching `access(path)` without its error log on failures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

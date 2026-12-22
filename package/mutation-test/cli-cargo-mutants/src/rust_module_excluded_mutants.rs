@@ -12,7 +12,8 @@
 //! // import { excludedMutantKinds, exclusionArguments } from './excluded-mutants.ts';
 //! ```
 
-/// Repository-wide excluded mutant kinds, as regular expressions over `cargo mutants --list` names.
+/// Repository-wide excluded mutant kinds,
+/// as regular expressions over `cargo mutants --list` names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
