@@ -13,6 +13,7 @@
 //!
 //! - `add_route_report.rs`:
 //!   time the phases and report only the route that answers.
+//! - `add_proof_tree_entry.rs` encodes a mounted entry for both proof formats.
 //! - `add_proof_tree.rs`:
 //!   the digest of a mounted copy's tree,
 //!   and the refusal that keeps a tree holding what the add did not write.
@@ -113,6 +114,9 @@ pub mod add_fill_restore;
 
 /// A fresh add at a previously recorded slot can still use an ordinary checkout.
 pub mod a_slot_that_already_has_a_root_record;
+
+/// The byte order of a mounted file's rollback evidence.
+mod add_proof_tree_entry;
 
 /// The digest of a mounted copy's tree and the refusal that keeps an outsiders' tree.
 pub(crate) mod add_proof_tree;
