@@ -11,10 +11,6 @@ with the example repository at `~/Projects/example-repo`.
 Before the first prompt,
 each scenario creates the identity file and repository paths the check reads;
 the ready recording mounts a stand-in drive with its invented filesystem UUID in a private mount namespace.
-No line with a disk,
-memory,
-processor,
-kernel or host name appears in the recordings.
 
 Check whether the repository link is ready:
 
