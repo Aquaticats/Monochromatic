@@ -270,10 +270,15 @@ pub(crate) fn recover_unfinished_adds_before_a_command(
                 slot: slot.as_str(),
                 record,
             };
-            let inside_slot = targeted.iter().map(the_slot_path).find(|path| {
-                return path.file_name() == Some(std::ffi::OsStr::new(slot))
-                    && path.parent().and_then(Path::parent).and_then(Path::parent) == common.parent();
-            });
+            let mut inside_slot = None;
+            for (checkout, selected) in &targeted {
+                if selected.file_name() == Some(std::ffi::OsStr::new(slot))
+                    && Some(checkout.as_path()) == common.parent()
+                {
+                    inside_slot = Some(selected.as_path());
+                    break;
+                }
+            }
             match settle_one(
                 &meeting,
                 inside_slot,

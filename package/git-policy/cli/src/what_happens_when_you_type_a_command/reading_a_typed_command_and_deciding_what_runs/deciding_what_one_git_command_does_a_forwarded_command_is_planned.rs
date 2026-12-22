@@ -306,12 +306,15 @@ pub(super) fn plan_with_real_git(
             &global_clean[..layout.prefix_len],
         );
         for (option, variable) in [("--git-dir", "GIT_DIR"), ("--work-tree", "GIT_WORK_TREE")] {
-            if let Some(pair) = selected.chunks_exact(2).find(|pair| return pair[0] == option) {
-                explicit_targets.push(PathBuf::from(&pair[1]));
-            } else if let Some(value) = environment_value(environment, variable)
-                && !value.is_empty()
-            {
-                explicit_targets.push(directory.join(value));
+            let mut value = environment_value(environment, variable);
+            for pair in selected.chunks_exact(2) {
+                if pair[0] == option {
+                    value = Some(pair[1].clone());
+                    break;
+                }
+            }
+            if let Some(path) = value && !path.is_empty() {
+                explicit_targets.push(directory.join(path));
             }
         }
     }
