@@ -159,7 +159,8 @@ fn not_started_lines() -> CheckVerdictLines {
 ///     when an answer is missing and the run has no end record,
 ///     and renders one status line per started check followed by a failed check's own lines.
 /// Why:
-///     the checks started beside a gate are part of its answer.
+///     the checks started beside a gate are part of its answer,
+///     and an unreadable unit state is refused rather than read as stopped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,7 +171,7 @@ pub fn check_verdict_lines_of<F>(
     unit_still_running: &mut F,
 ) -> Result<CheckVerdictLines, NativeGateError>
 where
-    F: FnMut(&str) -> bool,
+    F: FnMut(&str) -> Result<bool, NativeGateError>,
 {
     let answers: GateCheckAnswers = read_gate_check_answers(log_path)?;
     let (gate, unit, commit, checks, end, answer_map) = match answers {
@@ -188,8 +189,21 @@ where
         } => (gate, unit, commit, checks, end, answer_map),
     };
     let has_missing_answer: bool = answer_map.len() < checks.len();
+    // What: `is_running` is asked only when an answer is missing and the run reports itself running.
+    // Why:  an ended run needs no manager query, while a failed query must be refused.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const running = hasMissingAnswer && answers.end.kind === 'running' && await unitStillRunning(answers.unit);
+    // ```
     let is_running: bool = match &end {
-        AnswersEnd::Running => has_missing_answer && unit_still_running(unit.as_str()),
+        AnswersEnd::Running => {
+            if has_missing_answer {
+                unit_still_running(unit.as_str())?
+            } else {
+                false
+            }
+        }
         AnswersEnd::Ended {
             status: _status,
         } => false,

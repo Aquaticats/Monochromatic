@@ -124,15 +124,15 @@ pub trait StillRunningCheck {
     /// Tell whether the unit still runs.
     ///
     /// What:
-    ///     returns true while the unit can still write its log.
+    ///     returns true while the unit can still write its log and refuses when the state cannot be read.
     /// Why:
-    ///     the wait asks between looks and stops on false.
+    ///     the wait asks between looks, stops on false and propagates a refusal instead of reading it as stopped.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// await stillRunning();
     /// ```
-    fn is_still_running(&mut self) -> bool;
+    fn is_still_running(&mut self) -> Result<bool, NativeGateError>;
 }
 
 /// The bounds and marker one wait reads.
@@ -204,8 +204,15 @@ pub fn wait_for_gate_verdict(
                 tail: tail_lines_of(&text, NO_VERDICT_TAIL_LINES),
             });
         }
+        // What: `?` propagates an inspection refusal to the command boundary.
+        // Why:  an unreadable unit state must not end the wait as a unit that stopped.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const running = stillRunning === undefined ? true : await stillRunning();
+        // ```
         let running: bool = match still_running.as_mut() {
-            Some(check) => check.is_still_running(),
+            Some(check) => check.is_still_running()?,
             None => true,
         };
         if !running {

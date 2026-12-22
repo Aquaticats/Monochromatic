@@ -120,9 +120,9 @@ impl GitContainerCampaignEffects for NativeGitContainerCampaignEffects {
         return running_planted_harness_id();
     }
 
-    /// Read the unit state from the shared unit inspector.
+    /// Read the unit state from the shared unit inspector and keep its refusal.
     fn inspect_unit(&self, unit: &str) -> Result<UnitState, PlantedEvidenceError> {
-        return Ok(inspect_unit(unit));
+        return inspect_unit(unit);
     }
 
     /// Run the serial planted controls through the shared host over standard output.
