@@ -4,7 +4,7 @@
   "description": "MCP server exposing the Claude Code advisor tool and its reviewer run",
   "type": "module",
   "private": true,
-  "version": "0.0.20",
+  "version": "0.0.21",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
