@@ -4425,3 +4425,48 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
     assert_eq!(std::fs::read(&draft).expect("draft survives"), original);
     fixture.clear_the_slot(name);
 }
+
+/// A delayed mount receipt can leave a real mount and the earlier cloned phase.
+/// Only the wrapper can unmount the managed copy and release its registration.
+#[test]
+fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
+    if !guest() {
+        return;
+    }
+    let fixture = Fixture::prepare();
+    fixture.prepare_the_real_handler();
+    let name = "late-mount-receipt";
+    fixture.clear_the_slot(name);
+    let mut command = fixture.add_command(name, Some("mount"));
+    let child = spawn_owned(&mut command).expect("the add starts");
+    fixture.serve_the_real_handler_until_end(&child);
+    assert_eq!(output_of_the_started_child(child).status.signal(), Some(libc::SIGKILL));
+    let slot = fixture.slot(name);
+    assert!(fixture.mounted_at(&slot));
+    assert!(slot.join(".git").is_dir());
+    let record = fixture.binding(name).expect("a mounted clone before its phase is written");
+    assert_eq!(record.phase, Phase::Cloned);
+    let registration = record.registration_path().expect("the add registered a worktree");
+    assert!(registration.join("locked").is_file());
+    let file = git_policy_cli::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::fill_tree_name(name);
+    std::fs::remove_file(fixture.home().join(file)).expect("model a missing mount digest");
+    let draft = slot.join("draft.txt");
+    let original = b"save before removal\n";
+    std::fs::write(&draft, original).expect("save a draft");
+    let main = fixture.run_wrapper_at_without_handler(&fixture.root, &["status", "--porcelain"]);
+    assert!(main.status.success(), "{}", String::from_utf8_lossy(&main.stderr));
+    assert_eq!(std::fs::read(&draft).expect("the draft is protected"), original);
+    std::fs::write(fixture.home_folder().join("saved-late-mount.txt"), original).expect("keep the draft elsewhere");
+    let mut removal = fixture.remove_command(name);
+    let remove = spawn_owned(&mut removal).expect("the supported removal starts");
+    fixture.serve_the_real_handler_until_end(&remove);
+    let removed = output_of_the_started_child(remove);
+    let out = String::from_utf8_lossy(&removed.stdout);
+    let err = String::from_utf8_lossy(&removed.stderr);
+    assert!(removed.status.success(), "the wrapper owns this removal: {out}{err}");
+    assert!(!fixture.mounted_at(&slot), "{out}{err}");
+    assert!(!fixture.dataset_stands(fixture.clone(name).as_str()), "{out}{err}");
+    assert!(!registration.exists(), "{out}{err}");
+    assert!(fixture.binding(name).is_none(), "{out}{err}");
+    fixture.clear_the_slot(name);
+}
