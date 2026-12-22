@@ -1226,3 +1226,162 @@ pub mod gate_slot_command;
 /// import { runInSlot } from './gate-slot-run.ts';
 /// ```
 pub mod gate_slot_run;
+
+/// What:
+///  The typed failure record shared by the mutation unit helper modules.
+/// Why:
+///  Tooling refusals print their exact sentence while host failures keep their own name and message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CargoMutantsToolingError } from './error.ts';
+/// ```
+pub mod mutation_units_failure;
+
+/// What:
+///  The captured-command integration shared by Podman,
+///  image lookup,
+///  cargo listing and unit starts.
+/// Why:
+///  Production starts programs through the shared program-watching library while tests inject inert results.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCaptured } from './run-captured.ts';
+/// ```
+pub mod mutation_units_command;
+
+/// What:
+///  JavaScript-compatible trimming of program output.
+/// Why:
+///  Captured diagnostics trim the same whitespace set as String.prototype.trim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.trim()
+/// ```
+pub mod mutation_units_text;
+
+/// What:
+///  Start-line and wait-hint formatters for launched units.
+/// Why:
+///  The launcher prints these exact lines for successful and refused units.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { formatStartLine, formatWaitHint } from './report.ts';
+/// ```
+pub mod mutation_units_report;
+
+/// What:
+///  Unit environment entries,
+///  Podman inspection environment and image references.
+/// Why:
+///  Units and image calls share one ordered environment and reference rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildUnitEnvironment } from './unit-environment.ts';
+/// import { inspectionEnvironment, imageReferenceOf } from './unit-images.ts';
+/// ```
+pub mod mutation_units_environment;
+
+/// What:
+///  The typed plan record of one campaign unit.
+/// Why:
+///  Launching and image preparation read one shared plan shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { UnitPlan } from './plan.ts';
+/// ```
+pub mod mutation_units_unit_plan;
+
+/// What:
+///  Starting one transient systemd user unit through the captured command runner.
+/// Why:
+///  The launcher records whether systemd-run accepted each unit and prints its error text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startUnit } from './start-units.ts';
+/// ```
+pub mod mutation_units_start;
+
+/// What:
+///  Launching every planned unit concurrently and summarizing started and refused units.
+/// Why:
+///  Independent units start together while a partial launch still exits nonzero.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { launchUnits } from './launch-units.ts';
+/// ```
+pub mod mutation_units_launch;
+
+/// What:
+///  Making and checking every unit image tag with Podman before any unit starts.
+/// Why:
+///  Missing tags refuse the whole launch and moved tags are reported with both IDs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureUnitImages } from './unit-images.ts';
+/// ```
+pub mod mutation_units_images;
+
+/// What:
+///  Pure scope option parsers and coverage comparison.
+/// Why:
+///  Scoped tasks parse shard and regex options and prove their listings hold every mutant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { coverageSummary, takeMutantRegex, takeShard } from './scope-tools.ts';
+/// ```
+pub mod mutation_units_scope_options;
+
+/// What:
+///  Mutant listing and coverage evidence proof with cargo-mutants.
+/// Why:
+///  Every scope listing is kept as evidence and compared with the unscoped listing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkScopeCoverage, listMutants } from './scope-tools.ts';
+/// ```
+pub mod mutation_units_scope_coverage;
+
+/// What:
+///  The one-line shell body that runs and retries one file's campaign.
+/// Why:
+///  Caller values are quoted at final interpolation and the loop stops after a clean log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { buildShellBody } from './shell-body.ts';
+/// ```
+pub mod mutation_units_shell_body;
+
+/// What:
+///  Running Podman without a shell and reporting its captured result or failure text.
+/// Why:
+///  Campaign steps inspect,
+///  build and start containers through one exact error contract.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runPodman } from './podman.ts';
+/// ```
+pub mod mutation_units_podman;
+
+/// What:
+///  Running a launcher main function and printing only tooling refusal messages.
+/// Why:
+///  Operator-fixable failures exit one while unexpected errors propagate unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runLauncherMain } from './launcher-main.ts';
+/// ```
+pub mod mutation_units_launcher_main;

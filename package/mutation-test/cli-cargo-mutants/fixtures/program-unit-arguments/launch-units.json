@@ -1,0 +1,377 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/launch-units.ts",
+  "cases": [
+    {
+      "id": "every unit started",
+      "input": {
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "t-a.rs",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "u-b.rs",
+            "logBase": "/logs/b.rs.log",
+            "tag": "t-b.rs",
+            "systemdRunArguments": [
+              "--unit=u-b.rs"
+            ]
+          }
+        ],
+        "refused": [],
+        "alsoWaitFor": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "lines": [
+              "u-a.rs: started",
+              "u-b.rs: started",
+              "wait with: systemctl --user is-active u-a.rs u-b.rs"
+            ],
+            "started": [
+              "u-a.rs",
+              "u-b.rs"
+            ],
+            "failed": [],
+            "exitCode": 0
+          },
+          "asked": [
+            "u-a.rs",
+            "u-b.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "tries every unit when one fails",
+      "input": {
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "t-a.rs",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "u-b.rs",
+            "logBase": "/logs/b.rs.log",
+            "tag": "t-b.rs",
+            "systemdRunArguments": [
+              "--unit=u-b.rs"
+            ]
+          },
+          {
+            "file": "c.rs",
+            "unit": "u-c.rs",
+            "logBase": "/logs/c.rs.log",
+            "tag": "t-c.rs",
+            "systemdRunArguments": [
+              "--unit=u-c.rs"
+            ]
+          }
+        ],
+        "refused": [
+          "u-a.rs"
+        ],
+        "alsoWaitFor": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "lines": [
+              "u-a.rs: Failed to start transient service unit: fake failure",
+              "u-b.rs: started",
+              "u-c.rs: started",
+              "Started 2 of 3 units; 1 did not start:",
+              "- a.rs (u-a.rs); the systemd-run error is on that unit's line above",
+              "The units that started keep running: they are independent, and a stopped one resumes when launched again.",
+              "To start the failed files, launch only them under another label: a tag belongs to a file's position in the list, so the same label would reuse the tags of the running units.",
+              "wait with: systemctl --user is-active u-b.rs u-c.rs"
+            ],
+            "started": [
+              "u-b.rs",
+              "u-c.rs"
+            ],
+            "failed": [
+              {
+                "unit": "u-a.rs",
+                "file": "a.rs"
+              }
+            ],
+            "exitCode": 1
+          },
+          "asked": [
+            "u-a.rs",
+            "u-b.rs",
+            "u-c.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "names failed unit file and error and waits started only",
+      "input": {
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "t-a.rs",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "u-b.rs",
+            "logBase": "/logs/b.rs.log",
+            "tag": "t-b.rs",
+            "systemdRunArguments": [
+              "--unit=u-b.rs"
+            ]
+          },
+          {
+            "file": "c.rs",
+            "unit": "u-c.rs",
+            "logBase": "/logs/c.rs.log",
+            "tag": "t-c.rs",
+            "systemdRunArguments": [
+              "--unit=u-c.rs"
+            ]
+          }
+        ],
+        "refused": [
+          "u-b.rs"
+        ],
+        "alsoWaitFor": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "lines": [
+              "u-a.rs: started",
+              "u-b.rs: Failed to start transient service unit: fake failure",
+              "u-c.rs: started",
+              "Started 2 of 3 units; 1 did not start:",
+              "- b.rs (u-b.rs); the systemd-run error is on that unit's line above",
+              "The units that started keep running: they are independent, and a stopped one resumes when launched again.",
+              "To start the failed files, launch only them under another label: a tag belongs to a file's position in the list, so the same label would reuse the tags of the running units.",
+              "wait with: systemctl --user is-active u-a.rs u-c.rs"
+            ],
+            "started": [
+              "u-a.rs",
+              "u-c.rs"
+            ],
+            "failed": [
+              {
+                "unit": "u-b.rs",
+                "file": "b.rs"
+              }
+            ],
+            "exitCode": 1
+          },
+          "asked": [
+            "u-a.rs",
+            "u-b.rs",
+            "u-c.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "relaunch failed files under another label",
+      "input": {
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "t-a.rs",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "u-b.rs",
+            "logBase": "/logs/b.rs.log",
+            "tag": "t-b.rs",
+            "systemdRunArguments": [
+              "--unit=u-b.rs"
+            ]
+          }
+        ],
+        "refused": [
+          "u-b.rs"
+        ],
+        "alsoWaitFor": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "lines": [
+              "u-a.rs: started",
+              "u-b.rs: Failed to start transient service unit: fake failure",
+              "Started 1 of 2 units; 1 did not start:",
+              "- b.rs (u-b.rs); the systemd-run error is on that unit's line above",
+              "The units that started keep running: they are independent, and a stopped one resumes when launched again.",
+              "To start the failed files, launch only them under another label: a tag belongs to a file's position in the list, so the same label would reuse the tags of the running units.",
+              "wait with: systemctl --user is-active u-a.rs"
+            ],
+            "started": [
+              "u-a.rs"
+            ],
+            "failed": [
+              {
+                "unit": "u-b.rs",
+                "file": "b.rs"
+              }
+            ],
+            "exitCode": 1
+          },
+          "asked": [
+            "u-a.rs",
+            "u-b.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "no wait hint when none started",
+      "input": {
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "t-a.rs",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "u-b.rs",
+            "logBase": "/logs/b.rs.log",
+            "tag": "t-b.rs",
+            "systemdRunArguments": [
+              "--unit=u-b.rs"
+            ]
+          }
+        ],
+        "refused": [
+          "u-a.rs",
+          "u-b.rs"
+        ],
+        "alsoWaitFor": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "lines": [
+              "u-a.rs: Failed to start transient service unit: fake failure",
+              "u-b.rs: Failed to start transient service unit: fake failure",
+              "Started 0 of 2 units; 2 did not start:",
+              "- a.rs (u-a.rs); the systemd-run error is on that unit's line above",
+              "- b.rs (u-b.rs); the systemd-run error is on that unit's line above",
+              "The units that started keep running: they are independent, and a stopped one resumes when launched again.",
+              "To start the failed files, launch only them under another label: a tag belongs to a file's position in the list, so the same label would reuse the tags of the running units."
+            ],
+            "started": [],
+            "failed": [
+              {
+                "unit": "u-a.rs",
+                "file": "a.rs"
+              },
+              {
+                "unit": "u-b.rs",
+                "file": "b.rs"
+              }
+            ],
+            "exitCode": 1
+          },
+          "asked": [
+            "u-a.rs",
+            "u-b.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "alsoWaitFor precedes file units",
+      "input": {
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "u-a.rs",
+            "logBase": "/logs/a.rs.log",
+            "tag": "t-a.rs",
+            "systemdRunArguments": [
+              "--unit=u-a.rs"
+            ]
+          }
+        ],
+        "refused": [],
+        "alsoWaitFor": [
+          "controls"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "lines": [
+              "u-a.rs: started",
+              "wait with: systemctl --user is-active controls u-a.rs"
+            ],
+            "started": [
+              "u-a.rs"
+            ],
+            "failed": [],
+            "exitCode": 0
+          },
+          "asked": [
+            "u-a.rs"
+          ]
+        }
+      }
+    },
+    {
+      "id": "empty plans",
+      "input": {
+        "plans": [],
+        "refused": [],
+        "alsoWaitFor": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "lines": [],
+            "started": [],
+            "failed": [],
+            "exitCode": 0
+          },
+          "asked": []
+        }
+      }
+    }
+  ]
+}
