@@ -82,6 +82,9 @@ Given 2026-12-22, after the recordings were shown.
   So folders are a main feature: allow or block a whole folder,
   cover programs that appear in it later without being asked, and stay fast.
 
+- "And don't forget - we merged the dir/file rules."
+  One kind of rule covers a file or a folder: the same commands, one list, no folder commands beside it.
+
 No design is chosen by these answers.
 
 ### What the recordings show that cannot be built under these decisions

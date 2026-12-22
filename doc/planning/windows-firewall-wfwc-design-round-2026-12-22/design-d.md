@@ -11,9 +11,8 @@ Written to [the second brief](brief-second-round.md).
 wfwc                      what was refused, newest first
 wfwc allow <what>         let a program use the internet
 wfwc block <what>         keep a program off the internet
-wfwc folders              every folder with an answer, one line each
 wfwc open <port>          let visitors in on a port, home network only unless asked
-wfwc rules [words]        find any rule; pick one to edit or delete
+wfwc rules [words]        your rules, or find any rule; pick one to edit or delete
 wfwc undo                 take back the last change, for one minute
 
 <what> is a number from the list, a file name such as cargo, a path, or a folder path
@@ -133,12 +132,16 @@ wfwc undo                 take back the last change, for one minute
   Windows asks for your permission in its own window.
   Done. Changed your mind? wfwc undo works for one minute.
 
-> wfwc folders
+> wfwc rules
 
-  1  C:\Program Files\Adobe     blocked   267 programs, 1 new today
-  2  C:\Users\user\.rustup      allowed   31 programs
+  Your rules:
+  1  C:\Program Files\Adobe               blocked   267 programs, 1 new today
+  2  C:\Users\user\.rustup                allowed   31 programs
+  3  C:\Program Files\ShareX\ShareX.exe   allowed
 
-  Look inside one:  wfwc folders 1
+  Which one? Number, or Enter to leave:
+
+  Rules that came with Windows or other programs:  wfwc rules <words>
 
 > wfwc allow "C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe"
 
@@ -149,12 +152,14 @@ wfwc undo                 take back the last change, for one minute
   Done. Changed your mind? wfwc undo works for one minute.
 ```
 
+- A rule covers a file or a folder. Everything else about it is the same: allow, block, edit, delete, undo.
+- The one Windows rule per program that a folder needs is never listed by itself.
 - The closest answer wins: a program's own answer beats its folder's, and an inner folder's beats an outer one's.
   Windows lets a block beat an allow, so `wfwc` first removes the folder's block for that one program,
   then adds the allow.
 - The folder is walked once, when it is added. After that Windows tells the service about new files,
   and the service checks the folder again now and then in case it missed one.
-- No everyday command walks a folder. `wfwc folders` reads what the service already knows.
+- No everyday command walks a folder. `wfwc rules` reads what the service already knows.
 - A new program is covered shortly after it lands.
   In a blocked folder it could connect before that, if programs are allowed by default.
 - Programs in an answered folder never cause a pop-up.

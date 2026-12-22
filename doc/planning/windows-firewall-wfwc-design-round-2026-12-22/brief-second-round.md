@@ -12,6 +12,7 @@ and the section "Owner's decisions about names, lockdown, enable and disable" in
 - No list of past changes. `undo` takes back the last change, for one minute after it.
 - "And we need to give interactive popup/notification like OpenSnitch."
   A pop-up or notification asks about a refused program and takes the answer.
+- One kind of rule, for a file or a folder: the same commands and one list. No separate folder commands or list.
 - Allowing or blocking a whole folder is a main feature.
   Programs that appear in it later are covered by themselves, and it stays fast.
 - Everything else is commands: no other window and no full-screen interface.
