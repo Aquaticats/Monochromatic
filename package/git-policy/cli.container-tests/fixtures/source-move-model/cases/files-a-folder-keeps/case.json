@@ -1,0 +1,150 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "files": {
+          "everyPlacement": [
+            {
+              "crate": "cli",
+              "module": "alpha",
+              "modulePath": "target_folder",
+              "rule": "the planning data's row for this module",
+              "source": "native/source_folder/alpha.rs",
+              "target": "native/target_folder/alpha.rs",
+              "targetFolder": "target_folder",
+              "targetModule": "alpha"
+            },
+            {
+              "crate": "cli",
+              "module": "alpha",
+              "modulePath": "target_folder",
+              "rule": "the planning data's row for this module",
+              "source": "native/source_folder/beta.rs",
+              "target": "native/source_folder/beta.rs",
+              "targetFolder": "target_folder",
+              "targetModule": "alpha"
+            }
+          ],
+          "folder": "native/source_folder",
+          "folderName": "source_folder",
+          "modules": [
+            "alpha"
+          ],
+          "sources": [
+            "native/source_folder/alpha.rs"
+          ],
+          "theFolderGoes": false
+        },
+        "noFilesKept": false
+      },
+      {
+        "noFilesKept": true
+      },
+      {
+        "noFilesKept": true
+      }
+    ]
+  },
+  "name": "files-a-folder-keeps",
+  "request": {
+    "cases": [
+      {
+        "answer": {
+          "placements": [
+            {
+              "crate": "cli",
+              "module": "alpha",
+              "modulePath": "target_folder",
+              "rule": "the planning data's row for this module",
+              "source": "native/source_folder/alpha.rs",
+              "target": "native/target_folder/alpha.rs",
+              "targetFolder": "target_folder",
+              "targetModule": "alpha"
+            },
+            {
+              "crate": "cli",
+              "module": "alpha",
+              "modulePath": "target_folder",
+              "rule": "the planning data's row for this module",
+              "source": "native/source_folder/beta.rs",
+              "target": "native/source_folder/beta.rs",
+              "targetFolder": "target_folder",
+              "targetModule": "alpha"
+            }
+          ],
+          "refused": [],
+          "removedIndexes": [],
+          "reportedTargetFolders": [],
+          "retiredIndexTopDocs": [],
+          "splitIndexes": [],
+          "targetFolders": [
+            "native/target_folder"
+          ]
+        },
+        "sourceFolder": "native/source_folder"
+      },
+      {
+        "answer": {
+          "placements": [
+            {
+              "crate": "cli",
+              "module": "alpha",
+              "modulePath": "target_folder",
+              "rule": "the planning data's row for this module",
+              "source": "native/source_folder/alpha.rs",
+              "target": "native/target_folder/alpha.rs",
+              "targetFolder": "target_folder",
+              "targetModule": "alpha"
+            },
+            {
+              "crate": "cli",
+              "module": "alpha",
+              "modulePath": "target_folder",
+              "rule": "the planning data's row for this module",
+              "source": "native/source_folder/beta.rs",
+              "target": "native/target_folder/beta.rs",
+              "targetFolder": "target_folder",
+              "targetModule": "alpha"
+            }
+          ],
+          "refused": [],
+          "removedIndexes": [],
+          "reportedTargetFolders": [],
+          "retiredIndexTopDocs": [],
+          "splitIndexes": [],
+          "targetFolders": [
+            "native/target_folder"
+          ]
+        },
+        "sourceFolder": "native/source_folder"
+      },
+      {
+        "answer": {
+          "placements": [
+            {
+              "crate": "cli",
+              "module": "alpha",
+              "modulePath": "target_folder",
+              "rule": "the planning data's row for this module",
+              "source": "native/source_folder/alpha.rs",
+              "target": "native/source_folder/alpha.rs",
+              "targetFolder": "target_folder",
+              "targetModule": "alpha"
+            }
+          ],
+          "refused": [],
+          "removedIndexes": [],
+          "reportedTargetFolders": [],
+          "retiredIndexTopDocs": [],
+          "splitIndexes": [],
+          "targetFolders": [
+            "native/source_folder"
+          ]
+        },
+        "sourceFolder": "native/source_folder"
+      }
+    ],
+    "operation": "files-a-folder-keeps"
+  }
+}

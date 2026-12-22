@@ -1,0 +1,5 @@
+//! Alpha.
+#[path = "alpha_tests.rs"]
+mod alpha_tests;
+
+pub fn alpha() {}

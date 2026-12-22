@@ -1,0 +1,73 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "carried": [
+          "pub mod alpha;"
+        ],
+        "modulePath": "target_folder",
+        "oldNoteAfterTheList": "",
+        "oldParagraph": "//! What:\n//!  The fixture.",
+        "reexportedNames": [
+          "Alpha"
+        ],
+        "source": "src/native/source_folder/mod.rs",
+        "target": "src/native/target_folder/mod.rs",
+        "targetFolder": "target_folder",
+        "text": "pub mod alpha;\n"
+      },
+      {
+        "carried": [
+          "pub mod alpha;"
+        ],
+        "modulePath": "target_folder",
+        "oldNoteAfterTheList": "",
+        "oldParagraph": "//! What:\n//!  The fixture.",
+        "reexportedNames": [
+          "Alpha"
+        ],
+        "source": "src/native/a/mod.rs",
+        "target": "src/native/a/target/mod.rs",
+        "targetFolder": "target",
+        "text": "pub mod alpha;\n"
+      }
+    ]
+  },
+  "name": "reported-indexes",
+  "request": {
+    "operation": "reported-indexes",
+    "splitIndexes": [
+      {
+        "carried": [
+          "pub mod alpha;"
+        ],
+        "modulePath": "target_folder",
+        "oldNoteAfterTheList": "",
+        "oldParagraph": "//! What:\n//!  The fixture.",
+        "reexportedNames": [
+          "Alpha"
+        ],
+        "source": "native/source_folder/mod.rs",
+        "target": "native/target_folder/mod.rs",
+        "targetFolder": "target_folder",
+        "text": "pub mod alpha;\n"
+      },
+      {
+        "carried": [
+          "pub mod alpha;"
+        ],
+        "modulePath": "target_folder",
+        "oldNoteAfterTheList": "",
+        "oldParagraph": "//! What:\n//!  The fixture.",
+        "reexportedNames": [
+          "Alpha"
+        ],
+        "source": "native/a/mod.rs",
+        "target": "native/a/target/mod.rs",
+        "targetFolder": "target",
+        "text": "pub mod alpha;\n"
+      }
+    ]
+  }
+}

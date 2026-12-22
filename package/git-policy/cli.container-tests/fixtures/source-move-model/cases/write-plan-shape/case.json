@@ -1,0 +1,171 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "allowList": {
+        "path": "layout-allow-list/folder-rule.txt",
+        "report": {
+          "added": [
+            {
+              "line": "uses src/native/target_folder -> src/native/other",
+              "stoodBefore": [
+                "native/source_folder/alpha.rs"
+              ],
+              "usedBy": [
+                "native/target_folder/alpha.rs"
+              ]
+            }
+          ],
+          "afterByFirstWord": {
+            "uses": 3
+          },
+          "afterLines": 3,
+          "beforeByFirstWord": {
+            "uses": 2
+          },
+          "beforeLines": 2,
+          "deleted": [
+            "src/native/source_folder/deleted"
+          ],
+          "path": "layout-allow-list/folder-rule.txt",
+          "renamed": [
+            {
+              "from": "src/native/source_folder",
+              "to": [
+                "src/native/target_folder"
+              ]
+            }
+          ]
+        },
+        "text": "uses src/target_folder\n"
+      },
+      "carried": [
+        {
+          "from": "source_folder",
+          "pathUnderSrc": "native/source_folder",
+          "to": [
+            "src/target_folder/"
+          ],
+          "under": [
+            "src/native/source_folder"
+          ]
+        }
+      ],
+      "childFolders": [
+        "child_folder"
+      ],
+      "folderPaths": {
+        "target_folder": "target_folder"
+      },
+      "index": [
+        {
+          "blockOrder": [
+            "alpha.rs",
+            "beta.rs"
+          ],
+          "jobSentence": "The fixture folder.",
+          "path": "src/native/target_folder/mod.rs",
+          "usesRow": [
+            "native/source_folder"
+          ],
+          "writtenOrder": [
+            "alpha.rs",
+            "beta.rs"
+          ],
+          "wroteList": true
+        }
+      ],
+      "itemList": {
+        "lines": 1,
+        "path": "items.txt",
+        "renamed": 1,
+        "text": "target_folder::alpha\n"
+      },
+      "levelTake": true,
+      "linksMade": [
+        {
+          "path": "src/native/target_folder/uses/testing",
+          "to": "native/testing"
+        }
+      ],
+      "moved": [
+        {
+          "from": "src/native/source_folder/alpha.rs",
+          "to": "src/target_folder/alpha.rs"
+        }
+      ],
+      "oldTopDocs": {
+        "paragraphs": 1,
+        "path": "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+        "text": "//! old\n"
+      },
+      "removed": [
+        "src/native/source_folder/mod.rs"
+      ],
+      "removedLinks": [
+        "src/native/source_folder/uses/old"
+      ],
+      "rewrites": [
+        {
+          "from": "src/native/source_folder/alpha.rs",
+          "to": "src/target_folder/alpha.rs"
+        }
+      ],
+      "rewritten": [
+        {
+          "lines": [
+            2
+          ],
+          "path": "src/native/lib.rs"
+        }
+      ],
+      "sourceRoot": "native",
+      "splitIndexes": [
+        {
+          "carried": [
+            "pub mod alpha;"
+          ],
+          "modulePath": "target_folder",
+          "oldNoteAfterTheList": "",
+          "oldParagraph": "//! What:\n//!  The fixture.",
+          "reexportedNames": [
+            "Alpha"
+          ],
+          "source": "native/source_folder/mod.rs",
+          "target": "native/target_folder/mod.rs",
+          "targetFolder": "target_folder",
+          "text": "pub mod alpha;\n"
+        }
+      ],
+      "texts": {
+        "src/target_folder/alpha.rs": "//! Alpha.\n"
+      },
+      "widened": [
+        {
+          "file": "src/native/source_folder/alpha.rs",
+          "folder": "target_folder",
+          "item": "Alpha",
+          "line": 4,
+          "usedBy": "src/native/target_folder/beta.rs"
+        }
+      ],
+      "widenedFields": [
+        {
+          "file": "src/native/source_folder/alpha.rs",
+          "line": 6,
+          "type": "Alpha"
+        }
+      ],
+      "widening": {
+        "fields": 1,
+        "lines": 2,
+        "outsideTests": 1
+      }
+    }
+  },
+  "name": "write-plan-shape",
+  "request": {
+    "operation": "shape",
+    "value": "write-plan"
+  }
+}

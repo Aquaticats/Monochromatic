@@ -1,0 +1,142 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "results": [
+        {
+          "files": [
+            {
+              "module": "alpha",
+              "name": "alpha.rs",
+              "text": "//! Alpha after.\n"
+            },
+            {
+              "module": "beta",
+              "name": "beta.rs",
+              "text": "//! Beta after.\n"
+            },
+            {
+              "module": "unwritten",
+              "name": "unwritten.rs",
+              "text": ""
+            }
+          ],
+          "target": "target_folder"
+        },
+        {
+          "files": [
+            {
+              "module": "other",
+              "name": "other.rs",
+              "text": ""
+            }
+          ],
+          "target": "other_target"
+        },
+        {
+          "files": [],
+          "target": "missing_target"
+        }
+      ]
+    }
+  },
+  "name": "files-of-target-folder",
+  "request": {
+    "newSourceText": {
+      "src/native/source_folder/alpha.rs": "//! Alpha after.\n",
+      "src/native/source_folder/beta.rs": "//! Beta after.\n",
+      "src/native/source_folder/odd_guest_tests.rs": "//! Mounted test after.\n"
+    },
+    "operation": "files-of-target-folder",
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_folder",
+        "rule": "the planning data's row for this module",
+        "source": "native/source_folder/alpha.rs",
+        "target": "native/target_folder/alpha.rs",
+        "targetFolder": "target_folder",
+        "targetModule": "alpha"
+      },
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_folder",
+        "rule": "the planning data's row for this module",
+        "source": "native/source_folder/beta.rs",
+        "target": "native/target_folder/beta.rs",
+        "targetFolder": "target_folder",
+        "targetModule": "beta"
+      },
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_folder",
+        "rule": "the planning data's row for this module",
+        "source": "native/source_folder/mod.rs",
+        "target": "native/target_folder/mod.rs",
+        "targetFolder": "target_folder",
+        "targetModule": "mod"
+      },
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_folder",
+        "rule": "the planning data's row for this module",
+        "source": "native/source_folder/alpha_tests.rs",
+        "target": "native/target_folder/alpha_tests.rs",
+        "targetFolder": "target_folder",
+        "targetModule": "alpha_tests"
+      },
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_folder",
+        "rule": "the planning data's row for this module",
+        "source": "native/source_folder/gamma_test.rs",
+        "target": "native/target_folder/gamma_test.rs",
+        "targetFolder": "target_folder",
+        "targetModule": "gamma_test"
+      },
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_folder",
+        "rule": "the planning data's row for this module",
+        "source": "native/source_folder/odd_guest_tests.rs",
+        "target": "native/target_folder/odd_guest_tests.rs",
+        "targetFolder": "target_folder",
+        "targetModule": "odd_guest_tests"
+      },
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_folder",
+        "rule": "the planning data's row for this module",
+        "source": "native/source_folder/other.rs",
+        "target": "native/other_target/other.rs",
+        "targetFolder": "other_target",
+        "targetModule": "other"
+      },
+      {
+        "crate": "cli",
+        "module": "alpha",
+        "modulePath": "target_folder",
+        "rule": "the planning data's row for this module",
+        "source": "native/source_folder/unwritten.rs",
+        "target": "native/target_folder/unwritten.rs",
+        "targetFolder": "target_folder",
+        "targetModule": "unwritten"
+      }
+    ],
+    "targets": [
+      "target_folder",
+      "other_target",
+      "missing_target"
+    ],
+    "testOnly": [
+      "src/native/source_folder/odd_guest_tests.rs"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      "src/native/source_folder/odd_guest_tests.rs",
+      "src/native/source_folder/public_mounted.rs",
+      "src/native/source_folder/same_name.rs",
+      "src/native/source_folder/second_mounted.rs"
+    ]
+  },
+  "name": "test-only-names-of",
+  "request": {
+    "operation": "test-only-names-of",
+    "texts": {
+      "src/native/source_folder/alpha.rs": "#[cfg(test)]\n#[path = \"mounted/odd_guest_tests.rs\"]\nmod odd_guest_tests;\n\n#[cfg(test)]\n   #[allow(dead_code)]\npub mod second_mounted;\n\n#[cfg(test)]\n// a comment ends the scan\nmod not_mounted;\n\n#[cfg(test)]\n#[a]\n#[b]\n#[c]\nmod too_far;\n\n#[cfg(test)]\n#[path = \"same_name.rs\"]\n#[allow(dead_code)]\nmod after_path;\n",
+      "src/native/source_folder/alpha_tests.rs": "#[cfg(test)]\nmod ignored_test_file;\n",
+      "src/native/source_folder/mod.rs": "#[cfg(test)]\nmod odd_guest_tests;\n",
+      "src/native/source_folder/mounts.rs": "#[cfg(test)]\nmod public_mounted;\n#[cfg(test)]\nmod trailing\n",
+      "src/native/source_folder/notes.txt": "#[cfg(test)]\nmod ignored_non_rust;\n",
+      "src/native/source_folder/tests.rs": "#[cfg(test)]\nmod ignored_tests_file;\n",
+      "src/native/tests/helper.rs": "#[cfg(test)]\nmod ignored_tests_folder;\n"
+    }
+  }
+}
