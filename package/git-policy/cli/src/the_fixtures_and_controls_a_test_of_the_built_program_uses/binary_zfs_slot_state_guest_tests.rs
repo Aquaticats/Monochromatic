@@ -1165,7 +1165,29 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         "SLOT-STATE mounted class={} dataset={}",
         mounted_report.state, mounted_report.dataset
     );
+    // What: the record falls back to `cloned`, which names the clone and has no receipt of its mount yet.
+    // Why:  an add can be interrupted between the mount and its receipt. The record already identifies the clone, so the
+    //  wrapper treats the mount as its own and does not hand the removal to Git (issue 7170).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publish(place, 'cloned'); assert.equal(classOf(classifySlot(readingsOf(place))), 'mounted managed clone');
+    // ```
     publish(&place, Phase::Cloned, sbin.as_str(), SLOT);
+    let without_a_receipt: SlotReadings = readings_of(&place, SLOT, slot.as_path());
+    assert_eq!(
+        class_of(&classify_slot(&without_a_receipt)),
+        "mounted managed clone",
+        "the record identifies the clone that is mounted"
+    );
+    // What: one phase earlier, `snapshotted`, the record names no clone.
+    // Why:  nothing then ties the mount at the slot to this add, so its class cannot be proved.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // publish(place, 'snapshotted'); assert.equal(classOf(classifySlot(readingsOf(place))), 'cannot be proved');
+    // ```
+    publish(&place, Phase::Snapshotted, sbin.as_str(), SLOT);
     let behind: SlotReadings = readings_of(&place, SLOT, slot.as_path());
     assert_eq!(class_of(&classify_slot(&behind)), "cannot be proved");
     println!(
