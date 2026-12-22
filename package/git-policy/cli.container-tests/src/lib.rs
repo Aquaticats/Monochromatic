@@ -1024,3 +1024,61 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// Narrow source-move path records,
+/// rewrites,
+/// refinements and reference-facing spellings.
+pub mod source_move_path_types;
+
+/// Linear string matchers preserving literals,
+/// attributes and byte offsets.
+pub mod source_move_path_lexing;
+
+/// POSIX path helpers shared by the source-move path rewrites.
+pub mod source_move_path_paths;
+
+/// Path pairs a move rewrites and the folders it carries away.
+pub mod source_move_path_rewrites;
+
+/// Include literals,
+/// braced `use` prefixes,
+/// `super::` paths and changed lines.
+pub mod source_move_path_includes;
+
+/// Braced `use` prefix rewrites for moved folders.
+pub mod source_move_path_braced_uses;
+
+/// `super::` sibling path rewrites for moved files.
+pub mod source_move_path_super_rewrites;
+
+/// Reading one file's text when it stands there.
+pub mod source_move_path_file_reading;
+
+/// Declared `#[path]` module pairs of placed files.
+pub mod source_move_path_path_attributes_declared;
+
+/// Rewrites of a moved file's `#[path]` values.
+pub mod source_move_path_path_attributes_of_file;
+
+/// Folder spellings a file writes and folder module chains.
+pub mod source_move_path_spellings;
+
+/// Folder disagreement refusals,
+/// renamed-use preservation and whole-path replacement.
+pub mod source_move_path_folder_twice;
+
+/// Test-file predicate and production text readers.
+pub mod source_move_path_production_text;
+
+/// Files a move rewrites,
+/// level moves and source texts.
+pub mod source_move_path_files_to_rewrite;
+
+/// One file's single path-rewriting pass.
+pub mod source_move_path_rewrite_text;
+
+/// Every file's rewritten text after a move with typed collaborator points.
+pub mod source_move_path_new_text_types;
+
+/// Every file's rewritten text after a move.
+pub mod source_move_path_new_text;
