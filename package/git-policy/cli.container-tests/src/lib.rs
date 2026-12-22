@@ -1024,3 +1024,96 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// Release records and pinned tool versions the rented machine scripts install.
+pub mod remote_prepare_release_types;
+
+/// Constants of the releases a rented machine downloads and installs.
+pub mod remote_prepare_downloaded_release_constants;
+
+/// Install lines for manual pages, git-lfs, pnpm, Pants, the launcher and OpenSSH.
+pub mod remote_prepare_downloaded_release_lines;
+
+/// Machine paths, releases and packages the rented preparation and gate scripts name.
+pub mod remote_prepare_machine_constants;
+
+/// Shell lines that download, verify and prepare a running kernel's source tree.
+pub mod remote_prepare_kernel_source_lines;
+
+/// The everyday preparation script a rented machine runs before compiling this crate.
+pub mod remote_prepare_prepare_script;
+
+/// The locked tool releases read from chromapm.lock.json.
+pub mod remote_prepare_machine_pins;
+
+/// The extra gate preparation script a rented machine runs for a whole gate.
+pub mod remote_prepare_gate_prepare_script;
+
+/// A bounded shell-free host command and its gate-style refusal sentences.
+pub mod remote_prepare_gate_command;
+
+/// Account, check and path words the rented gate scripts repeat.
+pub mod remote_prepare_gate_script_words;
+
+/// The tree-laying lines of the gate scripts, archive or fetched commit.
+pub mod remote_prepare_gate_tree_lines;
+
+/// Sampler, timeline mark and detached check-start lines of the gate scripts.
+pub mod remote_prepare_gate_check_lines;
+
+/// The whole-gate and checks-only scripts a rented machine runs.
+pub mod remote_prepare_gate_scripts;
+
+/// Snapshot entries and worktree-relative names for the worktree archive.
+pub mod remote_prepare_snapshot_entries;
+
+/// Host command seam and typed refusals for pushing snapshots.
+pub mod remote_prepare_snapshot_host;
+
+/// The worktree archive a rented machine receives when its remote cannot be fetched.
+pub mod remote_prepare_worktree_snapshot;
+
+/// The tracked-worktree archive a rented gate receives when its remote cannot be fetched.
+pub mod remote_prepare_gate_snapshot;
+
+/// The four PID-namespace controls, marks and control program words.
+pub mod remote_prepare_pid_control_words;
+
+/// Reading one nextest call's answer for a PID-namespace control and running all four.
+pub mod remote_prepare_pid_controls;
+
+/// The NativeVerificationError refusal type of the image helpers.
+pub mod remote_prepare_verification_error;
+
+/// Running one verification command and turning failures into a typed refusal.
+pub mod remote_prepare_verification_command;
+
+/// One rented gate step's report line and timing.
+pub mod remote_prepare_gate_step;
+
+/// Container limits and podman argument arrays for the rented gate's containers.
+pub mod remote_prepare_gate_images_bounds;
+
+/// Pulling the CachyOS base image and reading the local copy the host holds.
+pub mod remote_prepare_gate_images_pull;
+
+/// Ensuring the derived gate base image exists for the pulled CachyOS base.
+pub mod remote_prepare_gate_images_base;
+
+/// Building the derived gate base image and reporting its stage.
+pub mod remote_prepare_gate_images_derived;
+
+/// Writing the Cargo dependency stand-in tree for the test image build context.
+pub mod remote_prepare_gate_images_stubs;
+
+/// Vendoring locked Cargo dependencies into the test image build context.
+pub mod remote_prepare_gate_images_vendor;
+
+/// Filling the test image's build context and writing its Containerfile.
+pub mod remote_prepare_gate_images_context;
+
+/// Building the rented gate's test image and its public image helpers.
+pub mod remote_prepare_gate_images;
+
+/// The fuzz sidecar compile lines the check action runs.
+pub mod remote_prepare_sidecar_check;
