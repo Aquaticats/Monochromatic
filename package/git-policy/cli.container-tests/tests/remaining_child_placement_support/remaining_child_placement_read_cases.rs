@@ -99,7 +99,8 @@ fn write_allow_list(
 }
 
 /// TypeScript case:
-/// the four dead uses/ links stand in no folder, and the allow list holds no
+/// the four dead uses/ links stand in no folder,
+/// and the allow list holds no
 /// line for them.
 #[test]
 fn the_four_dead_uses_links_are_absent_and_their_allow_list_lines_are_gone() {
@@ -124,7 +125,8 @@ fn the_four_dead_uses_links_are_absent_and_their_allow_list_lines_are_gone() {
 }
 
 /// TypeScript case:
-/// round 9 counts the data lines of the allow list, and four more with the
+/// round 9 counts the data lines of the allow list,
+/// and four more with the
 /// four dead lines written back.
 #[test]
 fn round_nine_counts_allow_list_entries_and_reads_done_only_with_no_entry() {

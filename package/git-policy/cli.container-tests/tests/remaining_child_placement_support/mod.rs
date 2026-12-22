@@ -13,7 +13,8 @@
 /// Fixture loading and disposable tree materialization.
 #[path = "remaining_child_placement_fixture.rs"]
 mod fixture;
-/// Folder index, sidecar and `#[path]` child placement cases.
+/// Folder index,
+/// sidecar and `#[path]` child placement cases.
 #[path = "remaining_child_placement_path_cases.rs"]
 mod path_cases;
 /// Dead-link and round nine allow-list cases.
