@@ -1,0 +1,4 @@
+[dependencies]
+foo = { package = "x", features = [
+ "a",
+]

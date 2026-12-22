@@ -1,0 +1,2 @@
+# The fixture's manifest of a package that was never declared.
+name = "dependent-version-bump-check"

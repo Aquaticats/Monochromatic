@@ -2790,3 +2790,24 @@ pub mod split_placement_inputs_groups_of_program_folders;
 
 /// The public surface re-exporting the shared crate-split reader contracts.
 pub mod split_placement_inputs;
+
+/// Names,
+/// quotes,
+/// dotted paths and inline-table fields of a manifest.
+pub mod split_manifest_syntax_names;
+
+/// Dependency table and section header reading for a manifest.
+pub mod split_manifest_syntax_tables;
+
+/// Walked entries,
+/// line entries and package answers of a manifest table.
+pub mod split_manifest_syntax_entries;
+
+/// Dependency entries of a manifest's own dependency tables.
+pub mod split_manifest_syntax_lines;
+
+/// Package names and path dependency facts read from a manifest.
+pub mod split_manifest_syntax_paths;
+
+/// Public manifest dependency grammar exports for the crate-split readings.
+pub mod split_manifest_syntax;

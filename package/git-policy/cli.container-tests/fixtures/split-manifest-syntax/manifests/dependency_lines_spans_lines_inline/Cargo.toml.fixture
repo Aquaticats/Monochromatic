@@ -1,0 +1,6 @@
+[dependencies]
+program = {
+  package = "x",
+  path = "../x",
+}
+other = { package = "y" } # {

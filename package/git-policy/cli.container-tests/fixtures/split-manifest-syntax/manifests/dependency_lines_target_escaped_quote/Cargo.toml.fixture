@@ -1,0 +1,2 @@
+[target."a\"b".dependencies]
+sysinfo = "0.30"

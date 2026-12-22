@@ -1,0 +1,5 @@
+[dependencies]
+foo = {
+ path = "../foo",
+ version = "=1.0",
+}
