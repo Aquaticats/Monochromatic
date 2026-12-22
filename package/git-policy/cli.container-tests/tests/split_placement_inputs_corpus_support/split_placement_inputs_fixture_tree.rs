@@ -99,7 +99,8 @@ fn copy_tree(
 ///  Create one disposable tree and its recorded symbolic links.
 /// Why:
 ///  Tests run the Rust readers against the same tree shape the TypeScript
-///  capture used, with links created from the case record.
+///  capture used,
+///  with links created from the case record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

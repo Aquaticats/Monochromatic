@@ -2,7 +2,9 @@
 //!  The public surface of the shared crate-split reader structures.
 //! Why:
 //!  Follow-up modules bind to one import path for the reading context,
-//!  source record, round read shapes, placement row,
+//!  source record,
+//!  round read shapes,
+//!  placement row,
 //!  source functions and row readers instead of reaching into each sibling.
 //!  `PlacementRow` re-exports the existing source-placement record,
 //!  `is_an_object` re-exports the existing group-record guard and
@@ -14,10 +16,12 @@
 //! // decided-rows.ts, groups-of-program-folders.ts, reading.ts and sources.ts
 //! ```
 
-/// Re-export the typed read, parse and shape refusal.
+/// Re-export the typed read,
+/// parse and shape refusal.
 pub use crate::split_placement_inputs_error::SplitPlacementInputsError;
 
-/// Re-export the reading shapes, constants and guard.
+/// Re-export the reading shapes,
+/// constants and guard.
 pub use crate::split_placement_inputs_reading::{
     CORE_RUST_FOLDER,
     CrateSources,

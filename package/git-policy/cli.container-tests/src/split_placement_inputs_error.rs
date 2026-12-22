@@ -1,7 +1,8 @@
 //! What:
 //!  The typed refusals of the shared crate-split source readers.
 //! Why:
-//!  A file read, a JSON parse and a decided row file that holds no object keep
+//!  A file read,
+//!  a JSON parse and a decided row file that holds no object keep
 //!  the TypeScript error class name while carrying the path or I/O kind a
 //!  Rust caller can branch on.
 //!  The shared group-record refusal conversion lets callers that already name
@@ -20,7 +21,8 @@ use std::fmt;
 /// ENOTDIR and EISDIR without parsing a sentence.
 use std::io;
 /// Import `Path` and `PathBuf` for the failing file's path.
-/// `Path` is my sibling for a borrowed path view, and `PathBuf` owns the path
+/// `Path` is my sibling for a borrowed path view,
+/// and `PathBuf` owns the path
 /// kept in the error when the caller drops its temporary.
 use std::path::{
     Path,
@@ -28,10 +30,13 @@ use std::path::{
 };
 
 /// What:
-///  One failure of reading a file, listing a folder, parsing JSON or reading a
+///  One failure of reading a file,
+///  listing a folder,
+///  parsing JSON or reading a
 ///  decided row file that is not an object or array.
 /// Why:
-///  The source readers report an operating system error, a parser error or the
+///  The source readers report an operating system error,
+///  a parser error or the
 ///  exact TypeScript sentence for a decided row file that holds no object;
 ///  a typed enum keeps those cases apart while `name` and `message` reproduce
 ///  what the TypeScript caller observes.
@@ -84,7 +89,8 @@ pub enum SplitPlacementInputsError {
     ///  A decided row file parsed to a value that is no object or array.
     /// Why:
     ///  The TypeScript reader throws the exact sentence naming the relative
-    ///  file path, which the caller prints and fixtures compare byte for byte.
+    ///  file path,
+    ///  which the caller prints and fixtures compare byte for byte.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -163,7 +169,8 @@ impl SplitPlacementInputsError {
     /// What:
     ///  The TypeScript error class name this refusal stands for.
     /// Why:
-    ///  Captured outcomes compare the class name, and a JSON parse failure is
+    ///  Captured outcomes compare the class name,
+    ///  and a JSON parse failure is
     ///  the one variant named `SyntaxError`.
     ///
     /// In TS you'd write (pseudocode):
@@ -187,7 +194,8 @@ impl SplitPlacementInputsError {
     /// What:
     ///  The sentence a TypeScript reader would show for this refusal.
     /// Why:
-    ///  The decided row sentence is exact, while an I/O or parse reason is
+    ///  The decided row sentence is exact,
+    ///  while an I/O or parse reason is
     ///  kept from the Rust call for diagnostics.
     ///
     /// In TS you'd write (pseudocode):
@@ -212,10 +220,12 @@ impl SplitPlacementInputsError {
     }
 
     /// What:
-    ///  The Node error code for a failed file operation, when it has one.
+    ///  The Node error code for a failed file operation,
+    ///  when it has one.
     /// Why:
     ///  The corpus records the stable Node code beside the normalized
-    ///  operating system sentence, and Rust tests compare the same kind.
+    ///  operating system sentence,
+    ///  and Rust tests compare the same kind.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -244,7 +254,8 @@ impl SplitPlacementInputsError {
     }
 
     /// What:
-    ///  The path of a failed read or parse, and None for a decided row shape
+    ///  The path of a failed read or parse,
+    ///  and None for a decided row shape
     ///  refusal whose message already carries the relative path.
     /// Why:
     ///  Callers report or compare the failing file without parsing a sentence.
@@ -297,8 +308,8 @@ impl SplitPlacementInputsError {
     /// What:
     ///  Convert this refusal into the existing group-record read refusal.
     /// Why:
-    ///  The group-record readers already return `GroupRecordReadError`, so a
-    ///  caller can route a source read failure through that shared channel.
+    ///  The group-record readers already return `GroupRecordReadError`,
+    ///  so a caller can route a source read failure through that shared channel.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

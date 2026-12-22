@@ -2,13 +2,16 @@
 //!  The group each target folder of the program stands under,
 //!  read from the plan's own group map.
 //! Why:
-//!  The plan's sentence is one level of groups: a program folder sits in a
-//!  group folder one level deep, and an entry of one folder sits directly under
+//!  The plan's sentence is one level of groups:
+//!  a program folder sits in a
+//!  group folder one level deep,
+//!  and an entry of one folder sits directly under
 //!  the program's `src` by its own name.
-//!  The map is a goal and never a status, and a folder the map does not name
+//!  The map is a goal and never a status,
+//!  and a folder the map does not name
 //!  gets no group.
-//!  The result keeps TypeScript's Map insertion order as pairs, because a
-//!  later group setting an already named child updates its value in place.
+//!  The result keeps TypeScript's Map insertion order as pairs,
+//!  because a later group setting an already named child updates its value in place.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -25,7 +28,8 @@ use crate::split_placement_inputs_data_shapes::member_of;
 ///  Set one text entry in an insertion-ordered map represented as pairs.
 /// Why:
 ///  TypeScript's `Map.set` updates an existing key's value without moving its
-///  position; scanning the pairs keeps that order.
+///  position;
+///  scanning the pairs keeps that order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -204,9 +208,10 @@ fn lists_of(
 ///  and the empty text for a folder the data puts directly under `src`.
 /// Why:
 ///  A group of one child is the one-folder entry the plan gives no group
-///  folder, so its child stands directly under `src`.
-///  A group of two or more children becomes that group folder, and the
-///  group's working name is read through `entries` for the folder it becomes.
+///  folder,
+///  so its child stands directly under `src`.
+///  A group of two or more children becomes that group folder,
+///  and the group's working name is read through `entries` for the folder it becomes.
 ///  An entry whose folder no group names stands directly under `src`.
 ///
 /// In TS you'd write (pseudocode):

@@ -3,10 +3,12 @@
 //!  the walk of the crate's sources and the small questions asked of one file
 //!  or one folder.
 //! Why:
-//!  A reading never walks the tree twice; the walk is taken once by
-//!  `read_crate_sources`, and a predicate is handed the text it needs.
-//!  The source walk is the existing no-link `source_tree_files` port, and a
-//!  file read decodes invalid UTF-8 with the replacement character the way
+//!  A reading never walks the tree twice;
+//!  the walk is taken once by
+//!  `read_crate_sources`,
+//!  and a predicate is handed the text it needs.
+//!  The source walk is the existing no-link `source_tree_files` port,
+//!  and a file read decodes invalid UTF-8 with the replacement character the way
 //!  Node's utf8 reader does.
 //!
 //! In TS you'd write (pseudocode):
@@ -16,11 +18,14 @@
 
 /// Re-export the existing source-tree walk.
 /// What:
-///  Every regular file below one folder, each visited once and never through a
-///  link, sorted by path text.
+///  Every regular file below one folder,
+/// each visited once and never through a
+///  link,
+/// sorted by path text.
 /// Why:
 ///  The source-placement port already owns the exact no-link walk that
-///  TypeScript `sourceTreeFiles` describes; reusing it keeps both ports from
+///  TypeScript `sourceTreeFiles` describes;
+/// reusing it keeps both ports from
 ///  descending `uses/` symlinks twice.
 pub use crate::source_placement_reading_the_source_tree::source_tree_files;
 /// Import the typed read refusal.
@@ -35,7 +40,8 @@ use crate::split_placement_inputs_reading::{
 /// `BTreeMap` is used directly when building the map below.
 use std::collections::BTreeMap;
 /// Import borrowed and owned path types.
-/// `Path` is the borrowed view for inputs, and `PathBuf` owns paths kept in
+/// `Path` is the borrowed view for inputs,
+/// and `PathBuf` owns paths kept in
 /// the source record and error.
 use std::path::{
     Path,
@@ -45,7 +51,8 @@ use std::path::{
 /// What:
 ///  The subfolder of a crate that holds its sources.
 /// Why:
-///  Every path a round names inside a crate starts with it, and the walk and
+///  Every path a round names inside a crate starts with it,
+///  and the walk and
 ///  the lifted-library reading spell it once.
 ///
 /// In TS you'd write (pseudocode):
@@ -110,8 +117,8 @@ pub fn read_crate_sources(
 /// What:
 ///  The folder the program crate's sources sit in.
 /// Why:
-///  Every path the command names inside a crate starts with it, so resolving
-///  it once keeps callers from spelling the package folder separately.
+///  Every path the command names inside a crate starts with it,
+///  so resolving it once keeps callers from spelling the package folder separately.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -158,9 +165,12 @@ pub fn read_text(path: &Path) -> Result<String, SplitPlacementInputsError> {
 /// What:
 ///  Whether a regular file stands at the path.
 /// Why:
-///  A missing path, a parent that is missing and a path this account may not
-///  read all answer false: a predicate that asks names a file whose absence is
-///  the round's finding, not a failure to report.
+///  A missing path,
+///  a parent that is missing and a path this account may not
+///  read all answer false:
+///  a predicate that asks names a file whose absence is
+///  the round's finding,
+///  not a failure to report.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,7 +193,8 @@ pub fn exists(path: &Path) -> bool {
 ///  Whether a folder stands at the path.
 /// Why:
 ///  The decided-row reader treats a missing or non-folder path as an empty
-///  set, so this question must answer false rather than fail.
+///  set,
+///  so this question must answer false rather than fail.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,10 +213,12 @@ pub fn is_directory(path: &Path) -> bool {
 }
 
 /// What:
-///  Whether a library stands: its manifest is a file that declares a package.
+///  Whether a library stands:
+///  its manifest is a file that declares a package.
 /// Why:
 ///  A `Cargo.toml` that declares no `[package]` is not a library the split
-///  lifted, so the reading asks for the substring rather than the name alone.
+///  lifted,
+///  so the reading asks for the substring rather than the name alone.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

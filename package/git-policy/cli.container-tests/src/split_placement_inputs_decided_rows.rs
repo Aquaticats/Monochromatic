@@ -56,9 +56,11 @@ pub const DECIDED_FOLDER: &str = crate::source_groups_group_record::THE_DECIDED_
 ///  keyed by the file's path under `src`.
 /// Why:
 ///  A tree with no decided folder or a path that is no folder answers an empty
-///  map. A folder with `.json` files reads each in sorted name order, refuses
-///  a parsed value that is no object or array with the exact TypeScript
-///  sentence, and keeps each row that `row_of` accepts.
+///  map.
+///  A folder with `.json` files reads each in sorted name order,
+///  refuses a parsed value that is no object or array with the exact TypeScript
+///  sentence,
+///  and keeps each row that `row_of` accepts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

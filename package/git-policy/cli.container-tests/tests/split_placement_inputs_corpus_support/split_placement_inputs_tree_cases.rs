@@ -1,7 +1,8 @@
 //! What:
 //!  Tests for the disposable tree cases of the split placement input corpus.
 //! Why:
-//!  Every source walk, path question and decided row tree runs against the
+//!  Every source walk,
+//!  path question and decided row tree runs against the
 //!  committed fixture and compares each operation's exact expected envelope,
 //!  including the rejection paths.
 //!

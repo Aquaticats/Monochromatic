@@ -3,7 +3,8 @@
 //!  input reference corpus.
 //! Why:
 //!  The corpus was captured from the live TypeScript modules before Rust was
-//!  written, and each test materializes its own disposable fixture tree.
+//!  written,
+//!  and each test materializes its own disposable fixture tree.
 //!  See `fixtures/split-placement-inputs/README.md`.
 //!
 //! In TS you'd write (pseudocode):

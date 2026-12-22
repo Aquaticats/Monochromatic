@@ -26,14 +26,21 @@ The source walk behind `the-crate-split-rounds-left-sources.ts` is:
 
 The corpus captures these exported contracts:
 
-- `isAnObject`, `memberOf` and `rowOf`, with the `PlacementRow` shape;
+- `isAnObject`,
+  `memberOf` and `rowOf`,
+  with the `PlacementRow` shape;
 - `decidedRowsOf` over `layout-placement/decided`;
 - `groupsOfProgramFolders` over the plan's `program_groups` map;
 - every constant of `the-crate-split-rounds-left-reading.ts`
   and `SOURCE_FOLDER`;
-- `guarded` for a reading, a thrown `Error` and a thrown non-Error value;
-- `sourceRootOf`, `readText`, `exists`, `isDirectory`, `manifestStands`
-  and `readCrateSources`, including their rejected inputs.
+- `guarded` for a reading,
+  a thrown `Error` and a thrown non-Error value;
+- `sourceRootOf`,
+  `readText`,
+  `exists`,
+  `isDirectory`,
+  `manifestStands` and `readCrateSources`,
+  including their rejected inputs.
 
 Existing Rust modules already port parts of this area:
 `crate_loop_reading` and `crate_loop_placement_data` read crate sources and
@@ -63,12 +70,15 @@ this corpus does not duplicate their fixtures.
 - `trees/<case>/`:
   a disposable fixture tree and its `case.json`.
   Copies into a disposable directory drop the `.fixture` suffix from
-  `*.rs.fixture`, `Cargo.toml.fixture` and `*.bin.fixture` samples;
+  `*.rs.fixture`,
+  `Cargo.toml.fixture` and `*.bin.fixture` samples;
   the suffix keeps the binary fixture out of the repository's ignored `*.bin` pattern.
   Symbolic links named by `links` are created in the disposable copy.
   Each operation under `operations` records its request and expected envelope.
 - Cases with pure inputs cover every branch of the object guard,
-  member lookup, row guard, program-folder group map and guarded reading.
+  member lookup,
+  row guard,
+  program-folder group map and guarded reading.
 - Tree cases cover source reads,
   path predicates,
   symlink handling in the source walk,
@@ -109,6 +119,7 @@ this corpus does not duplicate their fixtures.
   because Node readdir order decides which file is applied last;
   the Rust reader sorts file names.
 - The Rust `guarded` function takes a synchronous closure that returns a typed
-  result, while the TypeScript function awaits either a value or a promise.
+  result,
+  while the TypeScript function awaits either a value or a promise.
 - The captured source digests in `index.json` record the source revision only;
   the Rust tests read committed fixtures and never this checkout's TypeScript.

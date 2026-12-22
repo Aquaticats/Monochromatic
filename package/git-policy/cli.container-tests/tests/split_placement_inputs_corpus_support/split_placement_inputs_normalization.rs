@@ -3,7 +3,9 @@
 //! Why:
 //!  The captured oracle replaces the disposable root with `<root>`,
 //!  operating-system error detail with `<os-error>` and JSON parse detail with
-//!  `<json-parse-error>`, while keeping Node error names, codes and paths.
+//!  `<json-parse-error>`,
+//!  while keeping Node error names,
+//!  codes and paths.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -155,7 +157,9 @@ pub fn error_envelope(
 ///  Compare one actual envelope against its captured expected envelope.
 /// Why:
 ///  Node omits `path` on some directory errors while Rust always knows the
-///  read path; every other field, code and sentence is compared exactly.
+///  read path;
+///  every other field,
+///  code and sentence is compared exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

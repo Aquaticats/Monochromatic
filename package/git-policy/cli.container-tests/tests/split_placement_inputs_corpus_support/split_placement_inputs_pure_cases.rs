@@ -1,5 +1,7 @@
 //! What:
-//!  Tests for the pure data-shape, group-map, constant and guard cases of the
+//!  Tests for the pure data-shape,
+//!  group-map,
+//!  constant and guard cases of the
 //!  split placement input corpus.
 //! Why:
 //!  Every captured pure case runs through the Rust equivalent and compares its
