@@ -3,6 +3,7 @@
 Status:
 unapproved and non-final.
 A Pi run wrote this page on 2026-12-20T04:15:00-05:00,
+updated 2026-12-22T14:15:04-05:00 for container `run-commit`,
 and its report cites no owner acceptance.
 What is done:
 a job runs in a container unless it declares a need only a virtual machine meets,
@@ -13,20 +14,31 @@ each container host has its route
 `beam-container`,
 `gcloud-run`),
 and Cloud Run prices are read from Google Cloud's own catalog.
+For `run-commit`,
+a container job uses Podman first while `LXO` admits it,
+then Beam's container sandbox through the shared core;
+Google Cloud Run jobs are passed over with their no-standing-filesystem reason,
+and the refusal names every passed-over offer and suggests `--needs-vm`.
+A container request that names an image or location is told that leaving the
+flag out brings Beam back when the offer plan excludes it.
 What is checked:
 the unit tests in
 `src/backend/local-beam-gcloud/containers-where-a-host-offers-them.unit.test.ts`,
+`src/backend/local-beam-gcloud/run-commit-container-offers.unit.test.ts`
+and
+`src/backend/local-beam-gcloud/plan-cloud-offers-beam-container-notes.unit.test.ts`,
 the existing price-list,
 virtual-provider and MCP suites,
 `lint.types` and `lint` for `package/mvm/cli` and `package/mcp/mvm`,
 and one real `mvm run --vcpus 1 --memory 1 -- true` at each of Podman,
 Beam's container sandbox and Google Cloud Run jobs,
 with each host's listing read after the destroy showed none of mvm's stood.
+The real Beam sandbox probe behind `run-commit` preparation is recorded in
+[what a Beam container run-commit starts from](what-a-beam-container-run-commit-starts-from.md).
 What is open:
 no live run was made of a container through `local-beam-gcloud` itself
 beyond the direct route runs above,
-Cloud Run's log read returned no captured stream in the real run
-(the exit status was still the command's own),
+no full live `run-commit` ran through `local-beam-gcloud`,
 and AWS has no mvm backend yet,
 so no AWS container route exists.
 
@@ -139,15 +151,19 @@ A name-taken or request refusal stops the create.
 - **`gcloud-run`**:
   `gcloud run jobs create mvm-<name> --image=... --region=... --cpu=... --memory=...Mi --command=/bin/sh,-c --labels=mvm=true,mvm-name=<name>`,
   `gcloud run jobs execute mvm-<name> --region=... --args=<line> --wait`,
-  reading logs through `gcloud beta run jobs logs read`,
+  reading logs through `gcloud logging read`,
   `gcloud run jobs list --region=...`,
   and `gcloud run jobs delete --region=...`.
   The region comes from the offer or `us-central1`,
   and the job's region and name live in
   `~/.local/share/mvm/container-routes/gcloud-run/<name>.json`.
+  A plain `run` or `exec` prints the command's own standard output and error
+  and ends with the command's own exit code once its execution ends,
+  read from Cloud Logging entries with both streams apart.
   A command line holding a comma is refused because Cloud Run passes its
   command through a comma-separated flag.
-  File push and pull are refused because a job has no standing filesystem.
+  File push and pull are refused because a job has no standing filesystem,
+  so `run-commit` has no port for this route.
 
 Hetzner's documentation lists servers,
 volumes,

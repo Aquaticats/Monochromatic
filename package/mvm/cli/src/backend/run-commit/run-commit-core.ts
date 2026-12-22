@@ -15,15 +15,18 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
 import { acquireRunCommitLock, } from './run-commit-lock.ts';
+import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import {
   prepareRunCommitPlan,
   type RunCommitArguments,
 } from './run-commit-plan.ts';
+import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
 import { bringBackRunCommitResults, } from './run-commit-results.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
 } from './port.ts';
+import type { RunCommitOutcome, } from './run-commit-outcome.ts';
 import type { CreatedMachine, } from '../types.ts';
 
 /**
@@ -34,32 +37,13 @@ const l = tagged({ tag: 'mvm', },);
 //region Shapes
 
 /**
- What one `run-commit` call answers.
- */
-export type RunCommitOutcome = {
-  /**
-   Exit status of the guest command, or 1 when a named file did not come back,
-   or the port's failure status written by the caller.
-   */
-  readonly exitCode: number;
-  /**
-   Whether the ephemeral machine is confirmed gone.
-   */
-  readonly machineGone: boolean;
-  /**
-   Provider that took the machine, when the port named one.
-   */
-  readonly provider: string;
-  /**
-   What the port said it made, when it said.
-   */
-  readonly created?: CreatedMachine;
-};
-
-/**
  Inputs that produce the ordered provider attempts for one preflight.
  */
 export type RunCommitAttemptsInput = {
+  /**
+   Records one offer that cannot run the job, with why it was passed over.
+   */
+  readonly notePassover: (reason: string,) => void;
   readonly plan: {
     readonly machineName: string;
     readonly templateName: string;
@@ -135,10 +119,17 @@ export async function runCommitWithPorts({
     name: plan.templateName,
   },);
   /**
+   Offers passed over before any create, with why each could not run the job.
+   */
+  const passovers: string[] = [];
+  /**
    Provider attempts in the order they are tried.
    */
   const attempts = await attemptsFor({
     args,
+    notePassover: function notePassover(reason: string,): void {
+      passovers.push(reason,);
+    },
     plan: {
       machineName: plan.machineName,
       root: plan.root,
@@ -147,7 +138,10 @@ export async function runCommitWithPorts({
   },);
   if (attempts.length === 0) {
     throw new Error(
-      `mvm run-commit: no provider offer can run this job for ${plan.machineName}; declare a need only a virtual machine meets with --needs-vm when the job needs one`,
+      runCommitNoOfferMessage({
+        machineName: plan.machineName,
+        passovers,
+      },),
     );
   }
   /**
@@ -156,6 +150,7 @@ export async function runCommitWithPorts({
   const chosen = await chooseAttempt({
     attempts,
     machineName: plan.machineName,
+    passovers,
     rl,
     templateName: plan.templateName,
   },);
@@ -183,107 +178,6 @@ export async function runCommitWithPorts({
 }
 
 //endregion Core
-
-//region Choosing a provider
-
-/**
- Tries provider attempts in order, logging the template choice, and returns the
- first that creates its machine.
-
- @param attempts - ordered provider attempts
-
- @param machineName - ephemeral machine name without mvm's prefix
-
- @param rl - logger
-
- @param templateName - worktree template name
-
- @returns the attempt that created the machine and whether its template existed
-
- @throws Error when every attempt refuses, or the first non-recoverable refusal ends the chain
- */
-async function chooseAttempt({
-  attempts,
-  machineName,
-  rl,
-  templateName,
-}: {
-  readonly attempts: readonly RunCommitAttempt[];
-  readonly machineName: string;
-  readonly rl: { readonly info: (message: string,) => void; };
-  readonly templateName: string;
-},): Promise<{
-  readonly attempt: RunCommitAttempt;
-  readonly templatePresent: boolean;
-  readonly created: CreatedMachine;
-}> {
-  /**
-   Refusals collected so far, naming each provider tried.
-   */
-  const refusals: string[] = [];
-  for (const attempt of attempts) {
-    /**
-     Whether this provider already holds the worktree template.
-     */
-    // oxlint-disable-next-line no-await-in-loop -- attempts are tried one provider at a time, stopping at the first that answers
-    const templatePresent = (await attempt.port
-      .listTemplates()).includes(templateName,);
-    /**
-     Full provider machine name.
-     */
-    const fullName = attempt.port
-      .fullNameOf(machineName,);
-    rl.info(
-      (templatePresent)
-        ? `making ${fullName} from the prepared template ${templateName}`
-        : `making ${fullName} without a prepared template`,
-    );
-    try {
-      /**
-       What the provider create answered.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one create attempt at a time
-      const created = await attempt.port
-        .createMachine({
-          ...attempt.create,
-          name: machineName,
-          templateName,
-          templatePresent,
-        },);
-      return {
-        attempt,
-        created,
-        templatePresent,
-      };
-    }
-    catch (error: unknown) {
-      /**
-       Whether another priced attempt follows this one.
-       */
-      const hasNext = attempts.indexOf(attempt,) < (attempts.length - 1);
-      if (hasNext
-        && attempt.port
-          .isRecoverableCreateFailure(error,)) {
-        refusals.push(`${attempt.provider}: ${caughtValueText(error,)}`,);
-        rl.info(
-          `the ${attempt.provider} create did not take ${fullName}: ${caughtValueText(error,)}; trying the next offer`,
-        );
-        continue;
-      }
-      if (refusals.length === 0)
-        throw error;
-      throw new Error(
-        `mvm run-commit could not create ${fullName} on any provider: ${
-          refusals.join('; ',)
-        }; last refusal from ${attempt.provider}: ${caughtValueText(error,)}`,
-        { cause: error, },
-      );
-    }
-  }
-  throw new Error('mvm run-commit: every provider attempt refused',);
-}
-
-//endregion Choosing a provider
 
 //region Teardown and results
 

@@ -3,6 +3,7 @@
 Status:
 unapproved and non-final.
 A Pi run wrote this page on 2026-12-20T02:30:00-05:00,
+updated 2026-12-22T14:15:04-05:00 for `run-commit`,
 and its report cites no owner acceptance.
 What is done:
 the `local-beam-gcloud` virtual provider tries local libvirt under the `LXO`
@@ -15,6 +16,14 @@ adopts or reconciles crashed creates,
 sweeps all three providers on destroy and cleanup,
 and tells the owner through `notify-send` plus a refusal record line when all
 three refuse for capacity.
+Its `run-commit` applies the same kind filter:
+a container job tries this workstation's Podman under the `LXO` probe,
+then Beam's container sandbox from its default Ubuntu image;
+a virtual-machine job tries this workstation's libvirt,
+then Beam and Google Cloud virtual machines;
+Google Cloud Run jobs are passed over with their no-standing-filesystem reason,
+and the final refusal names every tried or passed-over offer and suggests
+`--needs-vm` when the job needs a virtual machine.
 What is checked:
 unit tests with stand-in providers cover the record crash boundaries,
 atomic rename,
@@ -30,7 +39,9 @@ signal and unreadable answers,
 the all-full notification and record line,
 destroy sweeping all three providers,
 and ephemeral-run teardown,
-plus `lint.types`,
+plus the `run-commit` container and Cloud Run refusal controls in
+`src/backend/local-beam-gcloud/run-commit-container-offers.unit.test.ts`,
+`lint.types`,
 `lint`,
 `test.unit` for `package/mvm/cli` and `package/mcp/mvm`.
 What rests on what:
@@ -43,4 +54,4 @@ What is open:
 no live create was run through the virtual provider,
 the desktop notification's real delivery rests on the test stand-in and the
 existing settled-notification plugin's measurements,
-and a `run-commit` operation is left to the later rounds of the plan.
+and no full live `run-commit` ran through the virtual provider.
