@@ -61,7 +61,7 @@ const scenario: Scenario = {
   name: 'play-a-song',
   title: 'rgffplay finds a song by name and plays it with ffplay',
   columns: 100,
-  rows: 16,
+  rows: 18,
   sampleFiles: [
     {
       path: '.bashrc',
@@ -101,12 +101,12 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'ls Music && cat bin/ffplay',
+      text: 'ls Music',
     },
     {
       kind: 'waitFor',
       text: PROMPT,
-      label: 'prompt after showing the music folder and the stand-in',
+      label: 'prompt after showing the music folder',
       readingPauseMs: 1_500,
     },
     {

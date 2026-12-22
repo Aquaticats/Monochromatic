@@ -18,13 +18,12 @@ Give it the words of a song name:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/play-a-song-still-light.svg">
-<img src="asset/readme/play-a-song-animated-light.svg" width="1024" height="376" alt="Terminal recording: ls Music and cat bin/ffplay show three invented songs and the ffplay stand-in, then rgffplay sweet devil matches Sweet Devil.mp3 and the stand-in prints the ffplay command line that would play it.">
+<img src="asset/readme/play-a-song-animated-light.svg" width="1024" height="420" alt="Terminal recording: ls Music shows three invented songs, then rgffplay sweet devil matches Sweet Devil.mp3 and the ffplay stand-in prints the ffplay command line that would play it.">
 </picture>
 </a>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
-`ls Music` and `cat bin/ffplay` show the input files before the command runs.
 
 **Known issue**:
 the line that starts with `logger file sink:` is an internal notice.
@@ -43,8 +42,6 @@ and the matched paths are listed:
 <img src="asset/readme/ambiguous-name-animated-light.svg" width="1024" height="508" alt="Terminal recording: ls Music shows three invented songs, and rgffplay sweet refuses the name with an Ambiguous match error listing Sweet Devil.mp3 and Sweet Angel.mp3, followed by a Node.js stack trace.">
 </picture>
 </a>
-
-`ls Music` shows the input folder before the command runs.
 
 **Known issue**:
 the `[info]` log lines on standard output,
