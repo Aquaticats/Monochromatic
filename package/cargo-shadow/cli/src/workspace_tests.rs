@@ -1,7 +1,10 @@
 //! The unit tests of the repository and workspace lookup.
 
 use std::fs;
-use std::path::Path;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 use crate::constants::CATALOG_ROOT_CRATE_DIR;
 use crate::test_scratch::scratch;
@@ -158,6 +161,74 @@ fn an_exclude_that_names_another_folder_keeps_the_member_in_the_workspace() {
 /// the journal and the remembered passes file one crate root under:
 /// the empty text would name no folder,
 /// and a leading `/` would name a lockfile outside the repository.
+/// What:
+/// A named pipe at a manifest's name is skipped without waiting for a writer,
+/// and the walk continues to the workspace above it.
+/// Why:
+/// A pipe holds a plain read until a writer arrives and no writer is promised;
+/// the workspace above still names the crate root cargo resolves from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a pipe at a manifest is skipped without waiting for a writer', () => { ... });
+/// ```
+#[test]
+fn a_pipe_at_a_manifest_is_skipped_without_waiting_for_a_writer() {
+    let root = scratch();
+    fs::create_dir_all(root.path().join("ws/child")).expect("dirs");
+    fs::write(
+        root.path().join("ws/Cargo.toml"),
+        "[workspace]\nmembers = []\n",
+    )
+    .expect("workspace manifest");
+    let manifest: PathBuf = root.path().join("ws/child/Cargo.toml");
+    // What: `make_pipe` makes a named pipe with no reader and no writer at the manifest's name.
+    // Why: a plain blocking read of this name waits for a writer that never comes.
+    crate::lean_test_support::make_pipe(&manifest);
+    let walked: PathBuf = root.path().join("ws/child");
+    // What: `within` runs the walk on another thread and fails when it has not answered in ten seconds.
+    // Why: the defect under test never returns, so the test cannot wait on the walk in its own thread.
+    let found: Option<PathBuf> = crate::lean_test_support::within(move || {
+        // What: `find_cargo_root(&walked)` walks from the folder that holds the pipe.
+        // Why: it must skip the pipe and answer the workspace above it.
+        return find_cargo_root(&walked);
+    });
+    assert_eq!(found, Some(root.path().join("ws")));
+}
+
+/// What:
+/// A manifest reached through a symbolic link still names its folder as a workspace root,
+/// and a folder with no manifest answers none.
+/// Why:
+/// The non-waiting reader follows links and reports a missing name as absent,
+/// so legitimate links and missing manifests keep the answers they had before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('a linked manifest still names its folder and a missing one names none', () => { ... });
+/// ```
+#[test]
+fn a_linked_manifest_still_names_its_folder_and_a_missing_one_names_none() {
+    let root = scratch();
+    fs::create_dir_all(root.path().join("linked")).expect("dirs");
+    let target: PathBuf = root.path().join("real-manifest.toml");
+    fs::write(&target, "[workspace]\nmembers = []\n").expect("manifest");
+    std::os::unix::fs::symlink(&target, root.path().join("linked/Cargo.toml"))
+        .expect("manifest link");
+    assert_eq!(
+        find_cargo_root(&root.path().join("linked")),
+        Some(root.path().join("linked"))
+    );
+    let empty: PathBuf = root.path().join("missing");
+    fs::create_dir_all(&empty).expect("dirs");
+    assert_eq!(
+        find_cargo_root(&empty).filter(|found| {
+            return found.starts_with(root.path());
+        }),
+        None
+    );
+}
+
 #[test]
 fn a_crate_dir_is_named_below_the_catalog_root_and_dot_at_the_catalog_root() {
     let catalog: &Path = Path::new("/a/catalog");
