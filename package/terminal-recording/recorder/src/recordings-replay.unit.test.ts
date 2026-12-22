@@ -43,6 +43,11 @@ const FIXTURE_SCAN_OPTIONS = {
 };
 
 /**
+ Package name written into fixture package manifests.
+ */
+const FIXTURE_PACKAGE_NAME = '@fixture/demo';
+
+/**
  Captures the failure text of one async action.
 
  @param action - action that may throw
@@ -219,6 +224,17 @@ async function writeFixturePackage({
       'dist',
     ),
     { recursive: true, },
+  );
+  await writeFile(
+    join(
+      packageDirectory,
+      'package.json',
+    ),
+    JSON.stringify({
+      name: FIXTURE_PACKAGE_NAME,
+      type: 'module',
+    },),
+    'utf8',
   );
   await writeFile(
     join(
@@ -758,6 +774,97 @@ await describe({
               castPath,
               'utf8',
             ),).toBe(text,);
+          },
+        },),
+        it({
+          name: 'matches a replay whose staged command stack position changed',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'recordings-staged-position-',),
+            );
+            const beforeLine = 10;
+            const afterLine = 123;
+            const beforeColumn = 2;
+            const afterColumn = 45;
+            const committed = castText(
+              `file:///recording/input/bin/demo:${String(beforeLine,)}\n    at file:///recording/input/bin/demo:${String(beforeLine,)}:${String(beforeColumn,)}\n`,
+            );
+            const replayed = castText(
+              `file:///recording/input/bin/demo:${String(afterLine,)}\n    at file:///recording/input/bin/demo:${String(afterLine,)}:${String(afterColumn,)}\n`,
+            );
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [['demo', committed,],],
+              manifest: manifestFor(),
+            },);
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: ['package/demo/cli',],
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              environment: fakeEnvironment(new Map([['demo.cast', replayed,],]),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(resultFor(report.results, 'demo.cast',).kind,).toBe('match',);
+          },
+        },),
+        it({
+          name: 'matches a changed position in a command alias staged file',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'recordings-alias-position-',),
+            );
+            const committed = castText('at file:///recording/input/bin/demo-alias:10:2\n',);
+            const replayed = castText('at file:///recording/input/bin/demo-alias:20:7\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [['demo', committed,],],
+              manifest: {
+                ...manifestFor(),
+                aliases: ['demo-alias',],
+              },
+            },);
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: ['package/demo/cli',],
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              environment: fakeEnvironment(new Map([['demo.cast', replayed,],]),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(resultFor(report.results, 'demo.cast',).kind,).toBe('match',);
+          },
+        },),
+        it({
+          name: 'matches a changed position in an installed home entry',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'recordings-installed-position-',),
+            );
+            const entry = 'dist/cli.mjs';
+            const stagedPath = `/home/recorder/node_modules/${FIXTURE_PACKAGE_NAME}/${entry}`;
+            const committed = castText(`at file://${stagedPath}:10:2\n`,);
+            const replayed = castText(`at file://${stagedPath}:20:7\n`,);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [['demo', committed,],],
+              manifest: {
+                ...manifestFor(),
+                installInHome: true,
+              },
+            },);
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              packagePaths: ['package/demo/cli',],
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              environment: fakeEnvironment(new Map([['demo.cast', replayed,],]),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            expect(resultFor(report.results, 'demo.cast',).kind,).toBe('match',);
           },
         },),
         it({
