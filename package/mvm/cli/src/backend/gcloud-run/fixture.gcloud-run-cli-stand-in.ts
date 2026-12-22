@@ -86,6 +86,36 @@ const callsPath = join(
 //region Main
 
 /**
+ Whether a parsed value has the stand-in world's outer shape.
+
+ @param value - parsed JSON value
+
+ @returns whether it is an object whose `regions` field is absent or an object
+ */
+function isFakeGcloudRunWorld(value: unknown,): value is FakeGcloudRunWorld {
+  if ((typeof value) !== 'object')
+    return false;
+  if (value === null)
+    return false;
+  if (Array.isArray(value,))
+    return false;
+  /**
+   Regions field of the candidate world.
+   */
+  const regions: unknown = Reflect.get(
+    value,
+    'regions',
+  );
+  if (regions === undefined)
+    return true;
+  if ((typeof regions) !== 'object')
+    return false;
+  if (regions === null)
+    return false;
+  return !Array.isArray(regions,);
+}
+
+/**
  Every word after the script path.
  */
 const args = process.argv
@@ -95,12 +125,18 @@ await appendFile(
   `${JSON.stringify({ args, },)}\n`,
 );
 /**
- The case's world.
+ Parsed value of the case's world file.
  */
-const world = JSON.parse(await readFile(
+const parsed: unknown = JSON.parse(await readFile(
   worldPath,
   'utf8',
-),) as FakeGcloudRunWorld;
+),);
+if (!isFakeGcloudRunWorld(parsed,))
+  throw new Error('the stand-in world file holds no world object',);
+/**
+ The case's world.
+ */
+const world = parsed;
 /**
  Prefix of the `--region=` argument a listing carries.
  */
@@ -115,23 +151,31 @@ const regionWord = args.find(function isRegion(word,) {
  Region the listing was asked for, or empty text.
  */
 const region = (regionWord === undefined) ? '' : regionWord.slice(REGION_PREFIX.length,);
-if ((args[0] === 'run') && (args[1] === 'jobs') && (args[2] === 'list')) {
+if ((args[0] === 'run')
+  && (args[1] === 'jobs')
+  && (args[2] === 'list')) {
   /**
    The answer this region gives.
    */
   const answer = world.regions?.[region];
-  if (answer?.failure === undefined) {
+  /**
+   Failure this region answers, or absent when it lists rows.
+   */
+  const failure = answer?.failure;
+  if (failure === undefined) {
     process.stdout
       .write(JSON.stringify(answer?.rows ?? [],),);
   }
   else {
-    if (answer.failure.stderr !== undefined)
+    if (failure.stderr !== undefined) {
       process.stderr
-        .write(answer.failure.stderr,);
-    if (answer.failure.stdout !== undefined)
+        .write(failure.stderr,);
+    }
+    if (failure.stdout !== undefined) {
       process.stdout
-        .write(answer.failure.stdout,);
-    process.exitCode = answer.failure.status ?? 1;
+        .write(failure.stdout,);
+    }
+    process.exitCode = failure.status ?? 1;
   }
 }
 else {

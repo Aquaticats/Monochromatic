@@ -90,7 +90,7 @@ function withEnvironment(values: Readonly<Record<string, string>>,): Disposable 
    Prior values of the variables this scope sets.
    */
   const prior = Object.entries(values,)
-    .map(function remember([name, value,],) {
+    .map(function remember([name,],) {
       return [name, process.env[name],] as const;
     },);
   for (const [name, value,] of Object.entries(values,)) {
@@ -442,6 +442,75 @@ await describe({
           },
         },),
         it({
+          name: 'names every unavailable region by count when more than one cannot be read',
+          fn: async () => {
+            await using fixture = await createFixture({
+              world: {
+                regions: {
+                  'asia-east1': {
+                    failure: {
+                      status: 1,
+                      stderr: 'ERROR: nothing readable here\n',
+                    },
+                  },
+                  'europe-west1': {
+                    failure: {
+                      status: 1,
+                      stderr: 'ERROR: nothing readable here\n',
+                    },
+                  },
+                  'us-central1': {
+                    rows: [listedJobRow('readable-01',),],
+                  },
+                },
+              },
+            },);
+            await writeContainerRouteRecord({
+              dir: fixture.routes,
+              record: recordFor({
+                name: 'readable-01',
+                region: 'us-central1',
+              },),
+            },);
+            await writeContainerRouteRecord({
+              dir: fixture.routes,
+              record: recordFor({
+                name: 'broken-02',
+                region: 'europe-west1',
+              },),
+            },);
+            await writeContainerRouteRecord({
+              dir: fixture.routes,
+              record: recordFor({
+                name: 'broken-03',
+                region: 'asia-east1',
+              },),
+            },);
+            /**
+             Failure the listing answered.
+             */
+            const caught = await caughtFrom(function list() {
+              return gcloudRunList();
+            },);
+            expect(caught,).toBeInstanceOf(IncompleteListingError,);
+            if (!(caught instanceof IncompleteListingError))
+              throw caught;
+            expect(caught.machines,).toEqual([
+              {
+                identifier: gcloudRunJobName('readable-01',),
+                name: 'readable-01',
+                region: 'us-central1',
+                state: 'deployed',
+              },
+            ],);
+            expect(caught.summary,).toContain('2 regions',);
+            expect(caught.summary,).toContain('europe-west1',);
+            expect(caught.summary,).toContain('asia-east1',);
+            expect(caught.summary,).not.toContain('broken-02',);
+            expect(caught.summary,).not.toContain('broken-03',);
+          },
+        },),
+        it({
           name: 'keeps the existing failure when no region can be read',
           fn: async () => {
             await using fixture = await createFixture({
@@ -471,7 +540,7 @@ await describe({
             },);
             expect(caught,).toBeInstanceOf(Error,);
             expect(caught,).not.toBeInstanceOf(IncompleteListingError,);
-            if (!(caught instanceof Error))
+            if (!Error.isError(caught,))
               throw caught;
             expect(caught.message,).toContain('gcloud run jobs list in us-central1 failed:',);
             expect(caught.message,).toContain('provider refused the listing',);
@@ -565,7 +634,7 @@ await describe({
               return gcloudRunDestroy({ word: 'broken-02', },);
             },);
             expect(caught,).toBeInstanceOf(Error,);
-            if (!(caught instanceof Error))
+            if (!Error.isError(caught,))
               throw caught;
             expect(caught.message,).toContain('gcloud run jobs list in europe-west1 failed:',);
             expect(
