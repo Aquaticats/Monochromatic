@@ -1,4 +1,5 @@
-//! Repository, fixture and disposable scratch locations for the controls.
+//! Repository,
+//! fixture and disposable scratch locations for the controls.
 
 use std::fs;
 use std::path::{
@@ -8,7 +9,8 @@ use std::path::{
 
 use tempfile::TempDir;
 
-/// The repository checkout root, three folders above this crate's manifest.
+/// The repository checkout root,
+/// three folders above this crate's manifest.
 pub fn repository_root() -> PathBuf {
     return Path::new(env!("CARGO_MANIFEST_DIR"))
         .ancestors()

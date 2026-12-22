@@ -1,4 +1,5 @@
-//! Disposable folders, inert native stand-ins and production machinery.
+//! Disposable folders,
+//! inert native stand-ins and production machinery.
 
 use std::fs;
 use std::os::unix::fs::symlink;
@@ -38,7 +39,9 @@ pub struct CasePaths {
 }
 
 impl CasePaths {
-    /// Create one case folder with inert mvm, node, tar and git links.
+    /// Create one case folder with inert mvm,
+    /// node,
+    /// tar and git links.
     pub fn new(
         prefix: &str,
         answers: &Value,
@@ -135,7 +138,8 @@ pub fn machine_with_outputs(paths: &CasePaths) -> (SystemMachineOperations, Capt
     return (machine, captured);
 }
 
-/// Read every recorded stand-in call in order, empty when none ran.
+/// Read every recorded stand-in call in order,
+/// empty when none ran.
 pub fn read_calls(paths: &CasePaths) -> Vec<Value> {
     let text: String = match fs::read_to_string(paths.calls_path()) {
         Ok(read) => read,
@@ -151,7 +155,8 @@ pub fn read_calls(paths: &CasePaths) -> Vec<Value> {
     return calls;
 }
 
-/// Select recorded calls of one program, keeping their order.
+/// Select recorded calls of one program,
+/// keeping their order.
 pub fn calls_of_program<'calls>(
     calls: &'calls [Value],
     program: &str,

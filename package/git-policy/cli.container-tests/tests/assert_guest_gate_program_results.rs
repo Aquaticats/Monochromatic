@@ -1,4 +1,5 @@
-//! Behavioral controls for the rented gate scripts, gate program and gate call
+//! Behavioral controls for the rented gate scripts,
+//! gate program and gate call
 //! results compared with the active TypeScript suites of issue 6360.
 
 #[path = "assert_guest_gate_program_results_support/mod.rs"]
