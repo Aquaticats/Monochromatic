@@ -657,10 +657,6 @@
         "kind": "workspace",
         "path": "package/agent-harness-shared/config-file"
       },
-      "@monochromatic-dev/caught-value-core": {
-        "kind": "workspace",
-        "path": "package/caught-value/core"
-      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -1056,6 +1052,16 @@
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
+      }
+    },
+    "package/chromapm/cli": {
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
       }
     },
     "package/claude-code-plugin/bash-output-filter": {
@@ -2947,10 +2953,6 @@
         "kind": "workspace",
         "path": "package/config/typescript"
       },
-      "@monochromatic-dev/logger-core": {
-        "kind": "workspace",
-        "path": "package/logger/core"
-      },
       "@monochromatic-dev/mutation-test-cli-cargo-mutants": {
         "kind": "workspace",
         "path": "package/mutation-test/cli-cargo-mutants"
@@ -3872,6 +3874,10 @@
       "@monochromatic-dev/const-core": {
         "kind": "workspace",
         "path": "package/const/core"
+      },
+      "@monochromatic-dev/container-limit-core": {
+        "kind": "workspace",
+        "path": "package/container-limit/core"
       },
       "@monochromatic-dev/env-local-json-core": {
         "kind": "workspace",
