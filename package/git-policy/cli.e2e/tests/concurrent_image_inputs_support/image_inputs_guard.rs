@@ -3,8 +3,11 @@
 //! Why:
 //!  The compiled suite no longer loads TypeScript through mounted folders:
 //!  its build and runtime resources are files in the image build context or
-//!  installed image paths. The guard classifies a required path as present,
-//!  missing, outside the copied context, or present in the checkout yet not copied.
+//!  installed image paths.
+//!  The guard classifies a required path as present,
+//!  missing,
+//!  outside the copied context,
+//!  or present in the checkout yet not copied.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -17,7 +20,8 @@
 ///     `fs` reads a file's metadata and rustc dep-info text;
 ///     its sibling `std::process` would start programs the guard never needs.
 /// Why:
-///     The guard only reads the copied tree, checkout tree and compiler dependency files.
+///     The guard only reads the copied tree,
+///     checkout tree and compiler dependency files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -32,7 +36,8 @@ use std::fs;
 ///     `Path` borrows a path and `PathBuf` owns one;
 ///     their sibling `String` would lose platform path component rules.
 /// Why:
-///     Required paths can climb with `..`, and containment is checked by components.
+///     Required paths can climb with `..`,
+///     and containment is checked by components.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -59,9 +64,11 @@ use std::path::{
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RequiredImageInput {
-    /// Name of the executable, dep-info file or image phase that requires this path.
+    /// Name of the executable,
+    /// dep-info file or image phase that requires this path.
     pub required_by: String,
-    /// Repository-relative path under the copied or checkout root, or an absolute outside path.
+    /// Repository-relative path under the copied or checkout root,
+    /// or an absolute outside path.
     pub path: PathBuf,
 }
 
@@ -91,7 +98,9 @@ pub enum ImageInputFindingKind {
 /// A required input the image build cannot load.
 ///
 /// What:
-///  keeps the classified kind, the needing program, the required path text and
+///  keeps the classified kind,
+///  the needing program,
+///  the required path text and
 ///  a sentence naming all three;
 ///  its sibling a bare string would lose the machine-checkable kind.
 /// Why:
@@ -109,7 +118,8 @@ pub struct ImageInputFinding {
     pub required_by: String,
     /// Path as the requirement wrote it.
     pub path: String,
-    /// Plain sentence naming the kind, the input and the requirement.
+    /// Plain sentence naming the kind,
+    /// the input and the requirement.
     pub sentence: String,
 }
 
@@ -118,7 +128,8 @@ impl ImageInputFindingKind {
     /// Return the stable lowercase word of this finding kind.
     ///
     /// What:
-    ///  maps each enum variant to `missing`, `outside` or `undeclared`;
+    ///  maps each enum variant to `missing`,
+    ///  `outside` or `undeclared`;
     ///  its sibling `Debug` output would include Rust enum spelling.
     /// Why:
     ///  Fixture cases record the expected kind by that plain word.
@@ -139,7 +150,8 @@ impl ImageInputFindingKind {
 /// Build the sentence one finding reports.
 ///
 /// What:
-///  names the needing program, the required path and the classified failure;
+///  names the needing program,
+///  the required path and the classified failure;
 ///  its sibling the enum alone would not tell a reader which file failed.
 /// Why:
 ///  A failing control prints the whole finding so the path and requirement are visible.
@@ -257,7 +269,8 @@ fn lexically_normalized(path: &Path) -> PathBuf {
 ///  reads metadata for `path` and answers true only for a file;
 ///  its sibling `Path::exists` is true for directories too.
 /// Why:
-///  Required inputs are files, so a directory does not satisfy a requirement.
+///  Required inputs are files,
+///  so a directory does not satisfy a requirement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -280,13 +293,15 @@ fn is_file_at(path: &Path) -> bool {
 /// Classify every required input the image build cannot load from its copy.
 ///
 /// What:
-///  resolves every required path against `context_root`, checks lexical and
-///  symlink containment, and distinguishes an absent checkout file as missing
+///  resolves every required path against `context_root`,
+///  checks lexical and
+///  symlink containment,
+///  and distinguishes an absent checkout file as missing
 ///  from an existing uncopied checkout file as undeclared;
 ///  its sibling returning only a bool would hide which shape and which path failed.
 /// Why:
-///  The real test passes the production copied context and checkout, and fixture
-///  controls pass disposable trees containing one example of each shape.
+///  The real test passes the production copied context and checkout,
+///  and fixture controls pass disposable trees containing one example of each shape.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

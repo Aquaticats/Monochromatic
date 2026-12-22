@@ -109,12 +109,15 @@ use git_policy_cli_container_tests::source_snapshot_error::SourceSnapshotError;
 /// One inert layer that scripts commands and inspects the native image context.
 ///
 /// What:
-///  records every command request, answers the image action's pull and inspect
-///  commands, and calls the optional context inspector during the podman build;
+///  records every command request,
+///  answers the image action's pull and inspect
+///  commands,
+///  and calls the optional context inspector during the podman build;
 ///  its sibling production layers would start real programs.
 /// Why:
 ///  The tests exercise production snapshot copying and Containerfile rendering
-///  on disposable data without a real image, Podman or network.
+///  on disposable data without a real image,
+///  Podman or network.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,7 +200,9 @@ impl RecordingImageLayers {
 /// Build a successful command outcome with optional captured stdout.
 ///
 /// What:
-///  returns status zero, no signal, the given stdout and empty stderr;
+///  returns status zero,
+///  no signal,
+///  the given stdout and empty stderr;
 ///  its sibling a small struct literal would repeat the four fields at every answer.
 /// Why:
 ///  Scripted resolver and inspect commands return status zero with short text.
@@ -221,7 +226,9 @@ impl TestBaseLayers for RecordingImageLayers {
     ///
     /// What:
     ///  returns success for run-only layers;
-    ///  for image layers answers resolver, pull and inspect, and inspects the native build context
+    ///  for image layers answers resolver,
+    ///  pull and inspect,
+    ///  and inspects the native build context
     ///  when podman build starts;
     ///  its sibling running a real program would reach Podman or Node.
     /// Why:
@@ -380,7 +387,8 @@ impl ConcurrentImageLayers for RecordingImageLayers {
     ///  accepts the context and extra manifest and writes nothing;
     ///  its sibling production vendor call would run Cargo against the network or host cache.
     /// Why:
-    ///  This control checks source inputs the snapshot copies, not registry vendoring.
+    ///  This control checks source inputs the snapshot copies,
+    ///  not registry vendoring.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -2,19 +2,26 @@
 //!  Integration controls for the compiled concurrent suite's image inputs.
 //! Why:
 //!  The old TypeScript control walked the mounted file's import closure and
-//!  refused an import outside the mounts, a missing file and an undeclared package.
-//!  The compiled suite has no Node import closure: production compiles its four
-//!  binaries from the source snapshot the image build copies, embeds the catalog
-//!  at compile time, and installs the trace and helper executables at image paths.
-//!  These controls hold the inspected embedded and copied inputs, the wrapper
-//!  snapshot entries and the Containerfile resources to what the image build can see,
+//!  refused an import outside the mounts,
+//!  a missing file and an undeclared package.
+//!  The compiled suite has no Node import closure:
+//!  production compiles its four
+//!  binaries from the source snapshot the image build copies,
+//!  embeds the catalog
+//!  at compile time,
+//!  and installs the trace and helper executables at image paths.
+//!  These controls hold the inspected embedded and copied inputs,
+//!  the wrapper snapshot entries and the Containerfile resources to what the image build can see,
 //!  and prove the guard names all three failure shapes on disposable fixture trees.
 //!
 //! Bound:
-//!  The controls inspect the fixture-listed production inputs, the generated
-//!  Containerfile, the base Containerfile and the production run arguments without
-//!  building or starting an image or service. A new embedded input must be added to
-//!  the fixture list; runtime scenario work paths are outside this proof.
+//!  The controls inspect the fixture-listed production inputs,
+//!  the generated Containerfile,
+//!  the base Containerfile and the production run arguments without
+//!  building or starting an image or service.
+//!  A new embedded input must be added to
+//!  the fixture list;
+//!  runtime scenario work paths are outside this proof.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -24,7 +31,8 @@
 
 /// Import the private guard and recording layers.
 /// What:
-///     `find_unavailable_image_inputs` classifies missing, outside and undeclared inputs;
+///     `find_unavailable_image_inputs` classifies missing,
+/// outside and undeclared inputs;
 ///     `RecordingImageLayers` drives the production image action without Podman.
 /// Why:
 ///     The integration test keeps checking logic separate from its fixture controls.
@@ -89,7 +97,8 @@ use git_policy_cli_container_tests::concurrent_image_actions::run_concurrent_ima
 /// performance.now();
 /// ```
 use git_policy_cli_container_tests::concurrent_image_clock::SystemClock;
-/// Import the production program names, installed consumer and trace path.
+/// Import the production program names,
+/// installed consumer and trace path.
 /// What:
 ///     the four binary names drive compilation and installation;
 ///     `installed_consumer` names the runtime entry and `TRACE_PATH` names the installed trace;
@@ -109,9 +118,13 @@ use git_policy_cli_container_tests::concurrent_image_programs::{
     TRACE_PATH,
     installed_consumer,
 };
-/// Import the production request, consumer choice and image reference builder.
+/// Import the production request,
+/// consumer choice and image reference builder.
 /// What:
-///     `ConcurrentImageRequest` bundles environment, working folder, layout, consumer and clock;
+///     `ConcurrentImageRequest` bundles environment,
+/// working folder,
+/// layout,
+/// consumer and clock;
 ///     `ConcurrentSuiteConsumer` selects the compiled consumer;
 ///     `native_image_reference` spells the image name from the tag environment;
 ///     their siblings free arguments would repeat parser and runtime rules.
@@ -181,7 +194,8 @@ use git_policy_cli_e2e::concurrent_catalog_consumer::{
 };
 /// Import JSON values for the disposable fixture cases.
 /// What:
-///     `Value` reads case names, requirement paths and expected finding kinds;
+///     `Value` reads case names,
+/// requirement paths and expected finding kinds;
 ///     its sibling untrusted string splitting would hide malformed case records.
 /// Why:
 ///     The fixture data is a committed JSON document.
@@ -205,7 +219,8 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 /// Import filesystem helpers for fixture materialization and reads.
 /// What:
-///     `fs` creates fixture directories, copies fixture data and reads Containerfile text;
+///     `fs` creates fixture directories,
+/// copies fixture data and reads Containerfile text;
 ///     its sibling async filesystem would need a runtime dependency the tests avoid.
 /// Why:
 ///     The controls run synchronously over disposable data.
@@ -221,7 +236,8 @@ use std::fs;
 ///     and `PathBuf` owns paths returned by repository and fixture helpers;
 ///     their sibling `String` would lose path component handling.
 /// Why:
-///     Inputs, contexts and fixture roots are filesystem paths.
+///     Inputs,
+/// contexts and fixture roots are filesystem paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -263,10 +279,13 @@ const TRACE_PACKAGE_PATH: &str = "git-policy/cli/e2e/commit-shape-trace.json";
 /// The committed list of inspected compile and runtime input paths.
 ///
 /// What:
-///     holds the manifest, source, embedded and trace paths production needs;
+///     holds the manifest,
+///     source,
+///     embedded and trace paths production needs;
 ///     its sibling a regex walk over Rust source would be unreliable and miss reachability.
 /// Why:
-///     The list is the manual inspection of production arguments, Containerfile and embedded paths.
+///     The list is the manual inspection of production arguments,
+///     Containerfile and embedded paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -435,10 +454,12 @@ fn exec_form_words(text: &str) -> Vec<String> {
 ///
 /// What:
 ///     checks the compile stage copies the package context and builds all four binaries offline locked;
-///     checks the runtime stage installs each binary, the trace and the wrapper link;
+///     checks the runtime stage installs each binary,
+///     the trace and the wrapper link;
 ///     its sibling only checking text occurrence would accept a line in the wrong stage.
 /// Why:
-///     The compiled suite runs with no mounted checkout, so every runtime path must come from these lines.
+///     The compiled suite runs with no mounted checkout,
+///     so every runtime path must come from these lines.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -601,7 +622,8 @@ fn containerfile_findings(text: &str) -> Vec<String> {
 ///     and that `WORKDIR` is the suite's `CONTAINER_WORK_ROOT`;
 ///     its sibling checking the comment prose would pass on a removed package.
 /// Why:
-///     The compiled suite runs `/usr/bin/git`, starts `ssh-keygen` for signing,
+///     The compiled suite runs `/usr/bin/git`,
+///     starts `ssh-keygen` for signing,
 ///     and creates scenario repositories under `/work`.
 ///
 /// In TS you'd write (pseudocode):
@@ -672,7 +694,9 @@ fn base_containerfile_findings(text: &str) -> Vec<String> {
 ///
 /// What:
 ///     checks one podman run argument array starts the installed consumer,
-///     uses `--init` and `--network=none`, leaves out `--volume`, and carries no Node entry;
+///     uses `--init` and `--network=none`,
+///     leaves out `--volume`,
+///     and carries no Node entry;
 ///     its sibling only checking the command count would accept mounted checkout folders.
 /// Why:
 ///     The compiled image must run from its installed files without a host checkout.
@@ -767,7 +791,8 @@ fn run_argument_findings(
 /// Build a typed image request for the current checkout and environment.
 ///
 /// What:
-///     fills the request record with the repository layout, working folder,
+///     fills the request record with the repository layout,
+///     working folder,
 ///     compiled consumer and a production monotonic clock;
 ///     its sibling inline records would repeat the same fields in both real checks.
 /// Why:
@@ -800,8 +825,10 @@ fn request_for<'context>(
 /// What:
 ///     loads the inspected compile and embedded inputs from fixture data,
 ///     checks each against the source context production `build_image` copies and
-///     every wrapper snapshot entry, checks the generated and base Containerfiles
-///     install every runtime resource, and checks the production run arguments mount no checkout;
+///     every wrapper snapshot entry,
+///     checks the generated and base Containerfiles
+///     install every runtime resource,
+///     and checks the production run arguments mount no checkout;
 ///     its sibling only checking source text would miss an uncopied embedded fixture.
 /// Why:
 ///     The compiled analogue of the old mounted-import closure check needs every
@@ -1192,12 +1219,15 @@ fn the_compiled_suite_image_holds_only_files_the_build_copies_can_see_and_inputs
 ///
 /// What:
 ///     materializes disposable copied/checkout/outside fixture trees from committed data,
-///     checks each case's finding kind through the guard, and checks the combined walk reports
-///     exactly one missing, one outside and one undeclared input;
+///     checks each case's finding kind through the guard,
+///     and checks the combined walk reports
+///     exactly one missing,
+///     one outside and one undeclared input;
 ///     its sibling only checking the real tree could pass while every failure branch was broken.
 /// Why:
 ///     The old TypeScript control's fixture exercised all three rejected import shapes;
-///     this is the compiled analogue proving missing, outside and undeclared inputs fail the guard.
+///     this is the compiled analogue proving missing,
+///     outside and undeclared inputs fail the guard.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
