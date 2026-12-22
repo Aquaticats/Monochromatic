@@ -1,0 +1,754 @@
+{
+  "cases": [
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "pids.current",
+            "text": "30\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.peak",
+            "text": "434\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.max",
+            "text": "1024\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.events",
+            "text": "max 9\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.events.local",
+            "text": "max 6\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.current",
+            "text": "893263872\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.peak",
+            "text": "1953531904\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.max",
+            "text": "4294967296\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.events",
+            "text": "low 0\nhigh 0\nmax 1\noom 5\noom_kill 5\noom_group_kill 0\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.events.local",
+            "text": "low 0\nhigh 0\nmax 0\noom 2\noom_kill 2\noom_group_kill 0\n"
+          },
+          {
+            "kind": "file",
+            "path": "cpu.max",
+            "text": "800000 100000\n"
+          },
+          {
+            "kind": "file",
+            "path": "cpu.stat",
+            "text": "usage_usec 76928181\nuser_usec 54543767\nsystem_usec 22384414\nnr_periods 160\nnr_throttled 68\nthrottled_usec 97294323\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "reads every figure and local bound counter",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuPeriodMicroseconds": 100000,
+          "cpuQuotaMicroseconds": 800000,
+          "cpuStat": {
+            "nr_periods": 160,
+            "nr_throttled": 68,
+            "system_usec": 22384414,
+            "throttled_usec": 97294323,
+            "usage_usec": 76928181,
+            "user_usec": 54543767
+          },
+          "memoryCurrentBytes": 893263872,
+          "memoryEvents": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 2,
+            "oom_group_kill": 0,
+            "oom_kill": 2
+          },
+          "memoryMaxBytes": 4294967296,
+          "memoryPeakBytes": 1953531904,
+          "pidsCurrent": 30,
+          "pidsEvents": {
+            "max": 6
+          },
+          "pidsMax": 1024,
+          "pidsPeak": 434,
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "pids.events",
+            "text": "max 9\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.events",
+            "text": "oom_kill 5\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "falls back to subtree counters where no local event files exist",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {},
+          "memoryEvents": {
+            "oom_kill": 5
+          },
+          "pidsEvents": {
+            "max": 9
+          },
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "pids.events",
+            "text": "max 9\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.events.local",
+            "text": "\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.events",
+            "text": "oom_kill 5\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.events.local",
+            "text": "bad\n\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "falls back to subtree counters when local files hold no counters",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {},
+          "memoryEvents": {
+            "oom_kill": 5
+          },
+          "pidsEvents": {
+            "max": 9
+          },
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "pids.events",
+            "text": "max 9\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.events.local",
+            "text": "max 0\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.events",
+            "text": "oom_kill 5\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.events.local",
+            "text": "oom_kill 0\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "keeps a local counter of zero instead of the subtree counter",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {},
+          "memoryEvents": {
+            "oom_kill": 0
+          },
+          "pidsEvents": {
+            "max": 0
+          },
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [],
+        "replaces": "default"
+      },
+      "name": "answers not read for an empty control group",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "kind": "not-read"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "missing",
+        "entries": [],
+        "replaces": "default"
+      },
+      "name": "answers not read when the control group is missing",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "kind": "not-read"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "file",
+        "entries": [],
+        "replaces": "default"
+      },
+      "name": "rejects a regular file where the control group should be",
+      "outcome": {
+        "error": {
+          "code": "ENOTDIR",
+          "name": "Error"
+        },
+        "ok": false
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "directory",
+            "path": "pids.current",
+            "text": ""
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "rejects a directory where a figure file should be",
+      "outcome": {
+        "error": {
+          "code": "EISDIR",
+          "name": "Error"
+        },
+        "ok": false
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "pids.peak",
+            "text": "434\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "reads only the figures and counters the kernel wrote",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {},
+          "memoryEvents": {},
+          "pidsEvents": {},
+          "pidsPeak": 434,
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "cpu.stat",
+            "text": "nr_periods 160\nnr_throttled 68\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "reads only counter files without any figure",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {
+            "nr_periods": 160,
+            "nr_throttled": 68
+          },
+          "memoryEvents": {},
+          "pidsEvents": {},
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "pids.current",
+            "text": " 30 \n\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.peak",
+            "text": "-1\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.max",
+            "text": "12x\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.current",
+            "text": "\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.peak",
+            "text": "1 2\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.max",
+            "text": "1024\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "ignores malformed figures and trims valid text",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {},
+          "memoryEvents": {},
+          "memoryMaxBytes": 1024,
+          "pidsCurrent": 30,
+          "pidsEvents": {},
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "cpu.max",
+            "text": "max 100000\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "reads a cpu.max of max as an unlimited quota and a period",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuPeriodMicroseconds": 100000,
+          "cpuStat": {},
+          "memoryEvents": {},
+          "pidsEvents": {},
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "cpu.max",
+            "text": "2000 100\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "reads a finite cpu.max quota and period",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuPeriodMicroseconds": 100,
+          "cpuQuotaMicroseconds": 2000,
+          "cpuStat": {},
+          "memoryEvents": {},
+          "pidsEvents": {},
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "cpu.max",
+            "text": "x 100\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "reads a cpu.max period when the quota is not a whole number",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuPeriodMicroseconds": 100,
+          "cpuStat": {},
+          "memoryEvents": {},
+          "pidsEvents": {},
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "cpu.max",
+            "text": "800000\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "ignores a cpu.max without a period",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "kind": "not-read"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "cpu.max",
+            "text": "800000 100000 extra\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "ignores a cpu.max with surplus fields",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "kind": "not-read"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "cpu.max",
+            "text": "max max\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "ignores a cpu.max of two non-number words",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "kind": "not-read"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "cpu.stat",
+            "text": "usage_usec 10\nuser_usec\t20\nsystem_usec   30\nnr_periods 40 extra\nnr_throttled x\nbad\n\nmax 5\nmax 7\n\n"
+          }
+        ],
+        "replaces": "default"
+      },
+      "name": "reads counter lines with tabs, runs of spaces and last duplicate wins",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {
+            "max": 7,
+            "system_usec": 30,
+            "usage_usec": 10,
+            "user_usec": 20
+          },
+          "memoryEvents": {},
+          "pidsEvents": {},
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "pids.peak",
+            "text": "434\n"
+          }
+        ],
+        "replaces": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {
+            "usage_usec": 10
+          },
+          "memoryEvents": {},
+          "pidsEvents": {},
+          "pidsPeak": 434,
+          "readAt": "<read-at>"
+        }
+      },
+      "name": "answers not read when a replacement loses the cpu.stat counter parts",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "kind": "not-read"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "pids.peak",
+            "text": "500\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.peak",
+            "text": "1000\n"
+          },
+          {
+            "kind": "file",
+            "path": "cpu.stat",
+            "text": "usage_usec 20\n"
+          }
+        ],
+        "replaces": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {},
+          "memoryEvents": {},
+          "pidsEvents": {},
+          "pidsPeak": 434,
+          "readAt": "<read-at>"
+        }
+      },
+      "name": "replacement may add new figures while keeping every earlier part",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {
+            "usage_usec": 20
+          },
+          "memoryEvents": {},
+          "memoryPeakBytes": 1000,
+          "pidsEvents": {},
+          "pidsPeak": 500,
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "pids.peak",
+            "text": "434\n"
+          }
+        ],
+        "replaces": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {},
+          "memoryEvents": {},
+          "pidsEvents": {
+            "max": 6
+          },
+          "pidsPeak": 434,
+          "readAt": "<read-at>"
+        }
+      },
+      "name": "answers not read when a replacement loses an event counter name",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "kind": "not-read"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "pids.events",
+            "text": "max 9\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.peak",
+            "text": "434\n"
+          }
+        ],
+        "replaces": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {},
+          "memoryEvents": {},
+          "pidsEvents": {
+            "max": 6
+          },
+          "pidsPeak": 434,
+          "readAt": "<read-at>"
+        }
+      },
+      "name": "accepts a subtree event counter with the same name as the local one",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {},
+          "memoryEvents": {},
+          "pidsEvents": {
+            "max": 9
+          },
+          "pidsPeak": 434,
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "pids.peak",
+            "text": "434\n"
+          }
+        ],
+        "replaces": "not-read"
+      },
+      "name": "not read replacement is not a part to answer",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuStat": {},
+          "memoryEvents": {},
+          "pidsEvents": {},
+          "pidsPeak": 434,
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [],
+        "replaces": "default"
+      },
+      "name": "default replacement on an empty group stays not read",
+      "outcome": {
+        "ok": true,
+        "read": {
+          "kind": "not-read"
+        }
+      }
+    }
+  ],
+  "normalizations": [
+    "The control group path is recorded as <cgroup-path> and replaces.path stays literal.",
+    "The ISO read time is recorded as <read-at> after checking that it has millisecond precision.",
+    "Only the error code and name are recorded for rejected readings."
+  ],
+  "side": "host",
+  "source": [
+    "package/git-policy/cli/bin/native-check-scope-accounting.ts",
+    "package/git-policy/cli/bin/cgroup-whole-readings.ts",
+    "package/git-policy/cli/bin/native-gate-arguments.ts",
+    "package/git-policy/cli/bin/native-gate-container-cgroup-memory.ts"
+  ],
+  "suite": "readScopeAccounting"
+}

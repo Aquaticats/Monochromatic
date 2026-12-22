@@ -1,0 +1,224 @@
+{
+  "cases": [
+    {
+      "input": {
+        "initialEntries": [
+          {
+            "kind": "file",
+            "path": "pids.current",
+            "text": "30\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.peak",
+            "text": "434\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.max",
+            "text": "1024\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.events",
+            "text": "max 9\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.events.local",
+            "text": "max 6\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.current",
+            "text": "893263872\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.peak",
+            "text": "1953531904\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.max",
+            "text": "4294967296\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.events",
+            "text": "low 0\nhigh 0\nmax 1\noom 5\noom_kill 5\noom_group_kill 0\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.events.local",
+            "text": "low 0\nhigh 0\nmax 0\noom 2\noom_kill 2\noom_group_kill 0\n"
+          },
+          {
+            "kind": "file",
+            "path": "cpu.max",
+            "text": "800000 100000\n"
+          },
+          {
+            "kind": "file",
+            "path": "cpu.stat",
+            "text": "usage_usec 76928181\nuser_usec 54543767\nsystem_usec 22384414\nnr_periods 160\nnr_throttled 68\nthrottled_usec 97294323\n"
+          }
+        ],
+        "operation": "remove-cgroup-after-first-whole-read"
+      },
+      "name": "keeps the last figures a scope gave after the control group is gone",
+      "outcome": {
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuPeriodMicroseconds": 100000,
+          "cpuQuotaMicroseconds": 800000,
+          "cpuStat": {
+            "nr_periods": 160,
+            "nr_throttled": 68,
+            "system_usec": 22384414,
+            "throttled_usec": 97294323,
+            "usage_usec": 76928181,
+            "user_usec": 54543767
+          },
+          "memoryCurrentBytes": 893263872,
+          "memoryEvents": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 2,
+            "oom_group_kill": 0,
+            "oom_kill": 2
+          },
+          "memoryMaxBytes": 4294967296,
+          "memoryPeakBytes": 1953531904,
+          "pidsCurrent": 30,
+          "pidsEvents": {
+            "max": 6
+          },
+          "pidsMax": 1024,
+          "pidsPeak": 434,
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "heldFile": "pids.events.local",
+        "initialEntries": [
+          {
+            "kind": "file",
+            "path": "pids.current",
+            "text": "30\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.peak",
+            "text": "434\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.max",
+            "text": "1024\n"
+          },
+          {
+            "kind": "file",
+            "path": "pids.events",
+            "text": "max 9\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.current",
+            "text": "893263872\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.peak",
+            "text": "1953531904\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.max",
+            "text": "4294967296\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.events",
+            "text": "low 0\nhigh 0\nmax 1\noom 5\noom_kill 5\noom_group_kill 0\n"
+          },
+          {
+            "kind": "file",
+            "path": "memory.events.local",
+            "text": "low 0\nhigh 0\nmax 0\noom 2\noom_kill 2\noom_group_kill 0\n"
+          },
+          {
+            "kind": "file",
+            "path": "cpu.max",
+            "text": "800000 100000\n"
+          },
+          {
+            "kind": "file",
+            "path": "cpu.stat",
+            "text": "usage_usec 76928181\nuser_usec 54543767\nsystem_usec 22384414\nnr_periods 160\nnr_throttled 68\nthrottled_usec 97294323\n"
+          }
+        ],
+        "operation": "hold-read-at-pids-events-local-then-remove-cgroup"
+      },
+      "name": "never lets a reading that loses a disk part replace the whole reading before it",
+      "outcome": {
+        "read": {
+          "cgroupPath": "<cgroup-path>",
+          "cpuPeriodMicroseconds": 100000,
+          "cpuQuotaMicroseconds": 800000,
+          "cpuStat": {
+            "nr_periods": 160,
+            "nr_throttled": 68,
+            "system_usec": 22384414,
+            "throttled_usec": 97294323,
+            "usage_usec": 76928181,
+            "user_usec": 54543767
+          },
+          "memoryCurrentBytes": 893263872,
+          "memoryEvents": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 2,
+            "oom_group_kill": 0,
+            "oom_kill": 2
+          },
+          "memoryMaxBytes": 4294967296,
+          "memoryPeakBytes": 1953531904,
+          "pidsCurrent": 30,
+          "pidsEvents": {
+            "max": 9
+          },
+          "pidsMax": 1024,
+          "pidsPeak": 434,
+          "readAt": "<read-at>"
+        }
+      }
+    },
+    {
+      "input": {
+        "initialEntries": [],
+        "operation": "missing-cgroup"
+      },
+      "name": "answers nothing for a scope whose control group never existed",
+      "outcome": {
+        "read": {
+          "kind": "not-read"
+        }
+      }
+    }
+  ],
+  "normalizations": [
+    "The control group path is recorded as <cgroup-path> and the read time as <read-at>.",
+    "The held-file case uses a named pipe only to choose where the cgroup goes; the expected output is the kept whole reading."
+  ],
+  "side": "host",
+  "source": [
+    "package/git-policy/cli/bin/native-check-scope-watch-accounting.ts",
+    "package/git-policy/cli/bin/native-check-scope-accounting.ts"
+  ],
+  "suite": "watchScopeAccounting"
+}

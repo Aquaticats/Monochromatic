@@ -1,0 +1,461 @@
+{
+  "normalizations": [
+    "<HELD_PID> stands for an inert node child spawned by the capture or replay.",
+    "The child program path in observedProcesses is recorded as node, the basename used by processLabelOf.",
+    "Observed process argument arrays are explicit records used by Rust tests instead of reading /proc.",
+    "Only the error code and name are recorded for rejected readings."
+  ],
+  "processLabels": [
+    {
+      "input": {
+        "argv": []
+      },
+      "name": "empty argv names nothing",
+      "outcome": {
+        "kind": "no-label"
+      }
+    },
+    {
+      "input": {
+        "argv": [
+          "/usr/bin/node"
+        ]
+      },
+      "name": "program alone uses its basename",
+      "outcome": {
+        "kind": "label",
+        "label": "node"
+      }
+    },
+    {
+      "input": {
+        "argv": [
+          "/usr/bin/node",
+          "-e"
+        ]
+      },
+      "name": "program and first argument",
+      "outcome": {
+        "kind": "label",
+        "label": "node -e"
+      }
+    },
+    {
+      "input": {
+        "argv": [
+          "node",
+          "script.js"
+        ]
+      },
+      "name": "relative program name",
+      "outcome": {
+        "kind": "label",
+        "label": "node script.js"
+      }
+    },
+    {
+      "input": {
+        "argv": [
+          "/w/test-bin",
+          "--exact",
+          "mod::tests::name",
+          "--nocapture"
+        ]
+      },
+      "name": "exact filter names the test after it",
+      "outcome": {
+        "kind": "label",
+        "label": "mod::tests::name"
+      }
+    },
+    {
+      "input": {
+        "argv": [
+          "/w/test-bin",
+          "--exact"
+        ]
+      },
+      "name": "exact filter with nothing after names nothing",
+      "outcome": {
+        "kind": "no-label"
+      }
+    },
+    {
+      "input": {
+        "argv": [
+          "/w/test-bin",
+          "--exact",
+          "first::name",
+          "--exact",
+          "second::name"
+        ]
+      },
+      "name": "first exact filter wins",
+      "outcome": {
+        "kind": "label",
+        "label": "first::name"
+      }
+    }
+  ],
+  "pure": {
+    "lines": [
+      {
+        "input": {
+          "processes": [],
+          "task": "//package/a:b"
+        },
+        "name": "no processes leaves no line",
+        "outcome": {
+          "kind": "no-leftover"
+        }
+      },
+      {
+        "input": {
+          "processes": [
+            {
+              "pid": 1,
+              "program": "node -e"
+            }
+          ],
+          "task": "//package/a:b"
+        },
+        "name": "one process is singular and names its program",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: left 1 process in its scope after the check ended: node -e. The scope was ended, so no process of it is left."
+        }
+      },
+      {
+        "input": {
+          "processes": [
+            {
+              "pid": 1,
+              "program": "sleep"
+            },
+            {
+              "pid": 2,
+              "program": "node -e"
+            },
+            {
+              "pid": 3,
+              "program": "sleep"
+            }
+          ],
+          "task": "//package/a:b"
+        },
+        "name": "three processes count each process and name each program once sorted",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: left 3 processes in its scope after the check ended: node -e, sleep. The scope was ended, so no process of it is left."
+        }
+      }
+    ],
+    "programNames": [
+      {
+        "input": {
+          "processes": []
+        },
+        "name": "empty processes have no program names",
+        "output": ""
+      },
+      {
+        "input": {
+          "processes": [
+            {
+              "pid": 1,
+              "program": "node -e"
+            }
+          ]
+        },
+        "name": "one process names its program once",
+        "output": "node -e"
+      },
+      {
+        "input": {
+          "processes": [
+            {
+              "pid": 1,
+              "program": "sleep"
+            },
+            {
+              "pid": 2,
+              "program": "node -e"
+            },
+            {
+              "pid": 3,
+              "program": "sleep"
+            }
+          ]
+        },
+        "name": "three processes of two programs are sorted and deduplicated",
+        "output": "node -e, sleep"
+      },
+      {
+        "input": {
+          "processes": [
+            {
+              "pid": 1,
+              "program": "b"
+            },
+            {
+              "pid": 2,
+              "program": "A"
+            },
+            {
+              "pid": 3,
+              "program": "a"
+            },
+            {
+              "pid": 4,
+              "program": "Z"
+            }
+          ]
+        },
+        "name": "names sort by JavaScript code unit order",
+        "output": "A, Z, a, b"
+      }
+    ]
+  },
+  "readers": [
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "cgroup.procs",
+            "text": "{{HELD_PID}}\n2147483647\n"
+          },
+          {
+            "kind": "directory",
+            "path": "nested",
+            "text": ""
+          },
+          {
+            "kind": "file",
+            "path": "nested/cgroup.procs",
+            "text": "{{HELD_PID}}\n"
+          }
+        ],
+        "observedProcesses": [
+          {
+            "argv": [
+              "node",
+              "-e",
+              "setInterval(() => {}, 1000);"
+            ],
+            "pid": "{{HELD_PID}}"
+          }
+        ],
+        "spawnArgs": [
+          "-e",
+          "setInterval(() => {}, 1000);"
+        ]
+      },
+      "name": "names a held process once across root and nested cgroups and skips a vanished pid",
+      "outcome": {
+        "ok": true,
+        "processes": [
+          {
+            "pid": "{{HELD_PID}}",
+            "program": "node -e"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "cgroup.procs",
+            "text": "{{HELD_PID}}\n"
+          }
+        ],
+        "observedProcesses": [
+          {
+            "argv": [
+              "node",
+              "-e",
+              "setInterval(() => {}, 1000);",
+              "--exact",
+              "mod::tests::name"
+            ],
+            "pid": "{{HELD_PID}}"
+          }
+        ],
+        "spawnArgs": [
+          "-e",
+          "setInterval(() => {}, 1000);",
+          "--exact",
+          "mod::tests::name"
+        ]
+      },
+      "name": "names a nextest child by the test after its exact filter",
+      "outcome": {
+        "ok": true,
+        "processes": [
+          {
+            "pid": "{{HELD_PID}}",
+            "program": "mod::tests::name"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "file",
+            "path": "cgroup.procs",
+            "text": "0\n-5\n1.5\ntwo\n\n"
+          }
+        ],
+        "observedProcesses": [],
+        "spawnArgs": null
+      },
+      "name": "ignores pid lines that are zero, negative, fractional or not numbers",
+      "outcome": {
+        "ok": true,
+        "processes": []
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "missing",
+        "entries": [],
+        "observedProcesses": [],
+        "spawnArgs": null
+      },
+      "name": "answers no process when the control group is missing",
+      "outcome": {
+        "ok": true,
+        "processes": []
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [],
+        "observedProcesses": [],
+        "spawnArgs": null
+      },
+      "name": "answers no process when cgroup.procs is absent",
+      "outcome": {
+        "ok": true,
+        "processes": []
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "entries": [
+          {
+            "kind": "directory",
+            "path": "cgroup.procs",
+            "text": ""
+          }
+        ],
+        "observedProcesses": [],
+        "spawnArgs": null
+      },
+      "name": "rejects a directory where cgroup.procs should be",
+      "outcome": {
+        "error": {
+          "code": "EISDIR",
+          "name": "Error"
+        },
+        "ok": false
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "file",
+        "entries": [],
+        "observedProcesses": [],
+        "spawnArgs": null
+      },
+      "name": "rejects a regular file where the control group should be",
+      "outcome": {
+        "error": {
+          "code": "ENOTDIR",
+          "name": "Error"
+        },
+        "ok": false
+      }
+    }
+  ],
+  "side": "host",
+  "source": [
+    "package/git-policy/cli/bin/native-check-scope-leftover-processes.ts",
+    "package/git-policy/cli/bin/native-check-scope-bound-lines.ts",
+    "package/git-policy/cli/bin/native-gate-container-processes.ts"
+  ],
+  "suite": "native-check-scope-leftover-processes",
+  "waits": [
+    {
+      "input": {
+        "cgroupKind": "missing",
+        "deadlineMilliseconds": 100,
+        "entries": [],
+        "observedProcesses": [],
+        "pollMilliseconds": 1
+      },
+      "name": "answers at once for a missing scope",
+      "outcome": {
+        "ok": true,
+        "processes": []
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "deadlineMilliseconds": 100,
+        "entries": [],
+        "observedProcesses": [],
+        "pollMilliseconds": 1
+      },
+      "name": "answers at once for an empty scope",
+      "outcome": {
+        "ok": true,
+        "processes": []
+      }
+    },
+    {
+      "input": {
+        "cgroupKind": "directory",
+        "deadlineMilliseconds": 0,
+        "entries": [
+          {
+            "kind": "file",
+            "path": "cgroup.procs",
+            "text": "{{HELD_PID}}\n"
+          }
+        ],
+        "observedProcesses": [
+          {
+            "argv": [
+              "node",
+              "-e",
+              "setInterval(() => {}, 1000);"
+            ],
+            "pid": "{{HELD_PID}}"
+          }
+        ],
+        "pollMilliseconds": 1
+      },
+      "name": "answers the leftover held process when its deadline has already passed",
+      "outcome": {
+        "ok": true,
+        "processes": [
+          {
+            "pid": "{{HELD_PID}}",
+            "program": "node -e"
+          }
+        ]
+      }
+    }
+  ]
+}

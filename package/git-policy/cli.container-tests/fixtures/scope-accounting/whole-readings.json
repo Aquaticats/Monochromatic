@@ -1,0 +1,180 @@
+{
+  "cases": {
+    "answersEveryPartOf": [
+      {
+        "input": {
+          "kept": {
+            "events": {
+              "max": 1
+            },
+            "pidsPeak": 434
+          },
+          "read": {
+            "events": {
+              "max": 1,
+              "oom_kill": 1
+            },
+            "pidsPeak": 434
+          }
+        },
+        "name": "keeps a reading that answers every part and more",
+        "output": true
+      },
+      {
+        "input": {
+          "kept": {
+            "events": {
+              "max": 1,
+              "oom_kill": 1
+            },
+            "pidsPeak": 434
+          },
+          "read": {
+            "events": {},
+            "pidsPeak": 434
+          }
+        },
+        "name": "refuses a reading that answered fewer event counters",
+        "output": false
+      },
+      {
+        "input": {
+          "kept": "symbol",
+          "read": {
+            "pidsPeak": 434
+          }
+        },
+        "name": "keeps the first reading with no kept sample",
+        "output": true
+      },
+      {
+        "input": {
+          "kept": {
+            "pidsPeak": 434
+          },
+          "read": "symbol"
+        },
+        "name": "refuses a sentinel reading after a whole one",
+        "output": false
+      },
+      {
+        "input": {
+          "kept": "symbol",
+          "read": "symbol"
+        },
+        "name": "keeps a sentinel reading after no kept sample",
+        "output": true
+      },
+      {
+        "input": {
+          "kept": {
+            "events": {
+              "max": 1
+            },
+            "pidsPeak": 434
+          },
+          "read": {
+            "events": {
+              "max": 1
+            }
+          }
+        },
+        "name": "refuses a reading that lost one top-level figure",
+        "output": false
+      },
+      {
+        "input": {
+          "kept": "symbol",
+          "read": {}
+        },
+        "name": "keeps an empty reading after no kept sample",
+        "output": true
+      }
+    ],
+    "isRemoved": [
+      {
+        "input": {
+          "code": "ENODEV"
+        },
+        "name": "ENODEV with a code is a removed file",
+        "output": true
+      },
+      {
+        "input": {
+          "code": "ENOENT"
+        },
+        "name": "ENOENT is not a removed file",
+        "output": false
+      },
+      {
+        "input": {
+          "code": null
+        },
+        "name": "words ENODEV with no code are not a removed file",
+        "output": false
+      },
+      {
+        "input": {
+          "code": "ENODEV",
+          "error": false
+        },
+        "name": "non-error ENODEV object is not a removed file",
+        "output": false
+      }
+    ],
+    "partsOf": [
+      {
+        "input": {
+          "cgroupPath": "/sys/fs/cgroup/a.scope",
+          "cpuStat": {
+            "nr_periods": 160,
+            "nr_throttled": 68
+          },
+          "pidsEvents": {
+            "max": 9
+          },
+          "pidsPeak": 434,
+          "readAt": "2026-11-27T13:00:00.000Z"
+        },
+        "name": "names each figure and each counter of each counter file",
+        "output": [
+          "cpuStat.nr_periods",
+          "cpuStat.nr_throttled",
+          "pidsEvents.max",
+          "pidsPeak"
+        ]
+      },
+      {
+        "input": {
+          "cgroupPath": "/sys/fs/cgroup/b.scope",
+          "events": {},
+          "readAt": "2026-11-27T13:00:00.000Z"
+        },
+        "name": "names no part for text fields and empty counters",
+        "output": []
+      },
+      {
+        "input": {
+          "memoryEvents": {
+            "oom_kill": 0
+          },
+          "pidsPeak": 0
+        },
+        "name": "names a figure of zero and a counter of zero",
+        "output": [
+          "memoryEvents.oom_kill",
+          "pidsPeak"
+        ]
+      }
+    ]
+  },
+  "normalizations": [
+    "The sentinel input is recorded as the string symbol in an explicit record.",
+    "A removed file error records whether it carries a code and which code name; Rust tests build the matching numeric errno."
+  ],
+  "side": "host",
+  "source": [
+    "package/git-policy/cli/bin/cgroup-whole-readings.ts"
+  ],
+  "suite": "cgroup-whole-readings"
+}

@@ -1,0 +1,3353 @@
+{
+  "cases": {
+    "boundLinesOf": [
+      {
+        "input": {
+          "accounting": "not-read",
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "not read scope prints nothing",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 6
+            },
+            "pidsMax": 400,
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "refusedFull failed",
+        "output": [
+          "//package/a:b: its scope counted 6 refused forks at its 400-task bound, and held 434 tasks at its highest. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 6
+            },
+            "pidsMax": 400,
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "refusedFull passed",
+        "output": [
+          "//package/a:b: its scope counted 6 refused forks at its 400-task bound, and held 434 tasks at its highest. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 1
+            },
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "refusedSingular failed",
+        "output": [
+          "//package/a:b: its scope counted 1 refused fork at its task bound. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 1
+            },
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "refusedSingular passed",
+        "output": [
+          "//package/a:b: its scope counted 1 refused fork at its task bound. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoCounters failed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoCounters passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 0
+            },
+            "pidsMax": 400,
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "refusedZero failed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 0
+            },
+            "pidsMax": 400,
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "refusedZero passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 2
+            },
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoBoundWithPeak failed",
+        "output": [
+          "//package/a:b: its scope counted 2 refused forks at its task bound, and held 434 tasks at its highest. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 2
+            },
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoBoundWithPeak passed",
+        "output": [
+          "//package/a:b: its scope counted 2 refused forks at its task bound, and held 434 tasks at its highest. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 1000000
+            },
+            "pidsMax": 1024,
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoPeakWithBound failed",
+        "output": [
+          "//package/a:b: its scope counted 1000000 refused forks at its 1024-task bound. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 1000000
+            },
+            "pidsMax": 1024,
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoPeakWithBound passed",
+        "output": [
+          "//package/a:b: its scope counted 1000000 refused forks at its 1024-task bound. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 4294967296,
+            "memoryPeakBytes": 2263310336,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "memoryFull failed",
+        "output": [
+          "//package/a:b: its scope was killed for memory: its cgroup counted 2 out-of-memory kills at the 4.0 GiB memory bound it was given, with a peak of 2,158.5 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 4294967296,
+            "memoryPeakBytes": 2263310336,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "memoryFull passed",
+        "output": [
+          "//package/a:b: its scope was killed for memory: its cgroup counted 2 out-of-memory kills at the 4.0 GiB memory bound it was given, with a peak of 2,158.5 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1
+            },
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "memorySingular failed",
+        "output": [
+          "//package/a:b: its scope was killed for memory: its cgroup counted 1 out-of-memory kill at its memory bound. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1
+            },
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "memorySingular passed",
+        "output": [
+          "//package/a:b: its scope was killed for memory: its cgroup counted 1 out-of-memory kill at its memory bound. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 0
+            },
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "memoryZero failed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 0
+            },
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "memoryZero passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1
+            },
+            "memoryPeakBytes": 1953531904,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "memoryNoMax failed",
+        "output": [
+          "//package/a:b: its scope was killed for memory: its cgroup counted 1 out-of-memory kill at its memory bound, with a peak of 1,863.0 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1
+            },
+            "memoryPeakBytes": 1953531904,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "memoryNoMax passed",
+        "output": [
+          "//package/a:b: its scope was killed for memory: its cgroup counted 1 out-of-memory kill at its memory bound, with a peak of 1,863.0 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 3
+            },
+            "memoryMaxBytes": 5000000000,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "memoryNoPeak failed",
+        "output": [
+          "//package/a:b: its scope was killed for memory: its cgroup counted 3 out-of-memory kills at the 4.7 GiB memory bound it was given. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 3
+            },
+            "memoryMaxBytes": 5000000000,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "memoryNoPeak passed",
+        "output": [
+          "//package/a:b: its scope was killed for memory: its cgroup counted 3 out-of-memory kills at the 4.7 GiB memory bound it was given. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1000000
+            },
+            "memoryMaxBytes": 1099511627776,
+            "memoryPeakBytes": 1000000000000,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "memoryLarge failed",
+        "output": [
+          "//package/a:b: its scope was killed for memory: its cgroup counted 1000000 out-of-memory kills at the 1,024.0 GiB memory bound it was given, with a peak of 953,674.3 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1000000
+            },
+            "memoryMaxBytes": 1099511627776,
+            "memoryPeakBytes": 1000000000000,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "memoryLarge passed",
+        "output": [
+          "//package/a:b: its scope was killed for memory: its cgroup counted 1000000 out-of-memory kills at the 1,024.0 GiB memory bound it was given, with a peak of 953,674.3 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 1024,
+            "memoryPeakBytes": 1024,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "memorySmallRound failed",
+        "output": [
+          "//package/a:b: its scope was killed for memory: its cgroup counted 2 out-of-memory kills at the 0.0 GiB memory bound it was given, with a peak of 0.0 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 1024,
+            "memoryPeakBytes": 1024,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "memorySmallRound passed",
+        "output": [
+          "//package/a:b: its scope was killed for memory: its cgroup counted 2 out-of-memory kills at the 0.0 GiB memory bound it was given, with a peak of 0.0 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 378,
+              "nr_throttled": 332,
+              "throttled_usec": 651833695,
+              "usage_usec": 71471962
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "throttledMeasured failed",
+        "output": [
+          "//package/a:b: its scope's tasks spent 9.1 times as long waiting for its 200% CPU quota as they spent running, in 332 of its 378 periods (throttled_usec 651833695 against usage_usec 71471962). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 378,
+              "nr_throttled": 332,
+              "throttled_usec": 651833695,
+              "usage_usec": 71471962
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "throttledMeasured passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 123450,
+            "cpuStat": {
+              "nr_periods": 0,
+              "nr_throttled": 0,
+              "throttled_usec": 2000,
+              "usage_usec": 1000
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "throttledAtThreshold failed",
+        "output": [
+          "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its 123% CPU quota as they spent running, in 0 of its 0 periods (throttled_usec 2000 against usage_usec 1000). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 123450,
+            "cpuStat": {
+              "nr_periods": 0,
+              "nr_throttled": 0,
+              "throttled_usec": 2000,
+              "usage_usec": 1000
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "throttledAtThreshold passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 800000,
+            "cpuStat": {
+              "nr_periods": 160,
+              "nr_throttled": 68,
+              "throttled_usec": 97294323,
+              "usage_usec": 76928181
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "throttledBelowThreshold failed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 800000,
+            "cpuStat": {
+              "nr_periods": 160,
+              "nr_throttled": 68,
+              "throttled_usec": 97294323,
+              "usage_usec": 76928181
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "throttledBelowThreshold passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "throttledNoQuotaFields failed",
+        "output": [
+          "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its CPU quota as they spent running (throttled_usec 20 against usage_usec 10). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "throttledNoQuotaFields passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 0,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "throttledZeroPeriod failed",
+        "output": [
+          "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its CPU quota as they spent running (throttled_usec 20 against usage_usec 10). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 0,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "throttledZeroPeriod passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingPeriod failed",
+        "output": [
+          "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its CPU quota as they spent running (throttled_usec 20 against usage_usec 10). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingPeriod passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 12500,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "throttledQuotaRoundsHalfUp failed",
+        "output": [
+          "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its 13% CPU quota as they spent running (throttled_usec 20 against usage_usec 10). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 12500,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "throttledQuotaRoundsHalfUp passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 400000,
+            "cpuStat": {
+              "nr_periods": 1000000,
+              "nr_throttled": 999999,
+              "throttled_usec": 123456789012,
+              "usage_usec": 1000000
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "throttledHugeRatio failed",
+        "output": [
+          "//package/a:b: its scope's tasks spent 123,456.8 times as long waiting for its 400% CPU quota as they spent running, in 999999 of its 1000000 periods (throttled_usec 123456789012 against usage_usec 1000000). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 400000,
+            "cpuStat": {
+              "nr_periods": 1000000,
+              "nr_throttled": 999999,
+              "throttled_usec": 123456789012,
+              "usage_usec": 1000000
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "throttledHugeRatio passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingPeriods failed",
+        "output": [
+          "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its 200% CPU quota as they spent running (throttled_usec 20 against usage_usec 10). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingPeriods passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 5,
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingThrottledPeriods failed",
+        "output": [
+          "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its 200% CPU quota as they spent running (throttled_usec 20 against usage_usec 10). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 5,
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingThrottledPeriods passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 5,
+              "nr_throttled": 5,
+              "throttled_usec": 20,
+              "usage_usec": 0
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "throttledZeroUsage failed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 5,
+              "nr_throttled": 5,
+              "throttled_usec": 20,
+              "usage_usec": 0
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "throttledZeroUsage passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "countedNothing failed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "countedNothing passed",
+        "output": []
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 378,
+              "nr_throttled": 332,
+              "throttled_usec": 651833695,
+              "usage_usec": 71471962
+            },
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 4294967296,
+            "memoryPeakBytes": 2263310336,
+            "pidsEvents": {
+              "max": 6
+            },
+            "pidsMax": 400,
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "passed": false,
+          "task": "//package/a:b"
+        },
+        "name": "allThree failed",
+        "output": [
+          "//package/a:b: its scope counted 6 refused forks at its 400-task bound, and held 434 tasks at its highest. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name.",
+          "//package/a:b: its scope was killed for memory: its cgroup counted 2 out-of-memory kills at the 4.0 GiB memory bound it was given, with a peak of 2,158.5 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name.",
+          "//package/a:b: its scope's tasks spent 9.1 times as long waiting for its 200% CPU quota as they spent running, in 332 of its 378 periods (throttled_usec 651833695 against usage_usec 71471962). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        ]
+      },
+      {
+        "input": {
+          "accounting": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 378,
+              "nr_throttled": 332,
+              "throttled_usec": 651833695,
+              "usage_usec": 71471962
+            },
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 4294967296,
+            "memoryPeakBytes": 2263310336,
+            "pidsEvents": {
+              "max": 6
+            },
+            "pidsMax": 400,
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "passed": true,
+          "task": "//package/a:b"
+        },
+        "name": "allThree passed",
+        "output": [
+          "//package/a:b: its scope counted 6 refused forks at its 400-task bound, and held 434 tasks at its highest. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name.",
+          "//package/a:b: its scope was killed for memory: its cgroup counted 2 out-of-memory kills at the 4.0 GiB memory bound it was given, with a peak of 2,158.5 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        ]
+      }
+    ],
+    "countedText": [
+      {
+        "input": {
+          "count": 0,
+          "plural": "refused forks",
+          "singular": "refused fork"
+        },
+        "name": "counted text for 0",
+        "output": "0 refused forks"
+      },
+      {
+        "input": {
+          "count": 1,
+          "plural": "refused forks",
+          "singular": "refused fork"
+        },
+        "name": "counted text for 1",
+        "output": "1 refused fork"
+      },
+      {
+        "input": {
+          "count": 2,
+          "plural": "refused forks",
+          "singular": "refused fork"
+        },
+        "name": "counted text for 2",
+        "output": "2 refused forks"
+      },
+      {
+        "input": {
+          "count": -1,
+          "plural": "processes",
+          "singular": "process"
+        },
+        "name": "counted text for -1",
+        "output": "-1 processes"
+      },
+      {
+        "input": {
+          "count": 1000000,
+          "plural": "out-of-memory kills",
+          "singular": "out-of-memory kill"
+        },
+        "name": "counted text for 1000000",
+        "output": "1000000 out-of-memory kills"
+      }
+    ],
+    "memoryKillLine": [
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 6
+            },
+            "pidsMax": 400,
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedFull",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 1
+            },
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedSingular",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoCounters",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 0
+            },
+            "pidsMax": 400,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedZero",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 2
+            },
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoBoundWithPeak",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 1000000
+            },
+            "pidsMax": 1024,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoPeakWithBound",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 4294967296,
+            "memoryPeakBytes": 2263310336,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryFull",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope was killed for memory: its cgroup counted 2 out-of-memory kills at the 4.0 GiB memory bound it was given, with a peak of 2,158.5 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1
+            },
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memorySingular",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope was killed for memory: its cgroup counted 1 out-of-memory kill at its memory bound. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 0
+            },
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryZero",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1
+            },
+            "memoryPeakBytes": 1953531904,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryNoMax",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope was killed for memory: its cgroup counted 1 out-of-memory kill at its memory bound, with a peak of 1,863.0 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 3
+            },
+            "memoryMaxBytes": 5000000000,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryNoPeak",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope was killed for memory: its cgroup counted 3 out-of-memory kills at the 4.7 GiB memory bound it was given. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1000000
+            },
+            "memoryMaxBytes": 1099511627776,
+            "memoryPeakBytes": 1000000000000,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryLarge",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope was killed for memory: its cgroup counted 1000000 out-of-memory kills at the 1,024.0 GiB memory bound it was given, with a peak of 953,674.3 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 1024,
+            "memoryPeakBytes": 1024,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memorySmallRound",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope was killed for memory: its cgroup counted 2 out-of-memory kills at the 0.0 GiB memory bound it was given, with a peak of 0.0 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 378,
+              "nr_throttled": 332,
+              "throttled_usec": 651833695,
+              "usage_usec": 71471962
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMeasured",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 123450,
+            "cpuStat": {
+              "nr_periods": 0,
+              "nr_throttled": 0,
+              "throttled_usec": 2000,
+              "usage_usec": 1000
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledAtThreshold",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 800000,
+            "cpuStat": {
+              "nr_periods": 160,
+              "nr_throttled": 68,
+              "throttled_usec": 97294323,
+              "usage_usec": 76928181
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledBelowThreshold",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledNoQuotaFields",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 0,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledZeroPeriod",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingPeriod",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 12500,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledQuotaRoundsHalfUp",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 400000,
+            "cpuStat": {
+              "nr_periods": 1000000,
+              "nr_throttled": 999999,
+              "throttled_usec": 123456789012,
+              "usage_usec": 1000000
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledHugeRatio",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingPeriods",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 5,
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingThrottledPeriods",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 5,
+              "nr_throttled": 5,
+              "throttled_usec": 20,
+              "usage_usec": 0
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledZeroUsage",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "countedNothing",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 378,
+              "nr_throttled": 332,
+              "throttled_usec": 651833695,
+              "usage_usec": 71471962
+            },
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 4294967296,
+            "memoryPeakBytes": 2263310336,
+            "pidsEvents": {
+              "max": 6
+            },
+            "pidsMax": 400,
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "allThree",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope was killed for memory: its cgroup counted 2 out-of-memory kills at the 4.0 GiB memory bound it was given, with a peak of 2,158.5 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name."
+        }
+      }
+    ],
+    "refusedForkLine": [
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 6
+            },
+            "pidsMax": 400,
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedFull",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope counted 6 refused forks at its 400-task bound, and held 434 tasks at its highest. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 1
+            },
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedSingular",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope counted 1 refused fork at its task bound. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoCounters",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 0
+            },
+            "pidsMax": 400,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedZero",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 2
+            },
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoBoundWithPeak",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope counted 2 refused forks at its task bound, and held 434 tasks at its highest. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 1000000
+            },
+            "pidsMax": 1024,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoPeakWithBound",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope counted 1000000 refused forks at its 1024-task bound. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 4294967296,
+            "memoryPeakBytes": 2263310336,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryFull",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1
+            },
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memorySingular",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 0
+            },
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryZero",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1
+            },
+            "memoryPeakBytes": 1953531904,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryNoMax",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 3
+            },
+            "memoryMaxBytes": 5000000000,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryNoPeak",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1000000
+            },
+            "memoryMaxBytes": 1099511627776,
+            "memoryPeakBytes": 1000000000000,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryLarge",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 1024,
+            "memoryPeakBytes": 1024,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memorySmallRound",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 378,
+              "nr_throttled": 332,
+              "throttled_usec": 651833695,
+              "usage_usec": 71471962
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMeasured",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 123450,
+            "cpuStat": {
+              "nr_periods": 0,
+              "nr_throttled": 0,
+              "throttled_usec": 2000,
+              "usage_usec": 1000
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledAtThreshold",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 800000,
+            "cpuStat": {
+              "nr_periods": 160,
+              "nr_throttled": 68,
+              "throttled_usec": 97294323,
+              "usage_usec": 76928181
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledBelowThreshold",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledNoQuotaFields",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 0,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledZeroPeriod",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingPeriod",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 12500,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledQuotaRoundsHalfUp",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 400000,
+            "cpuStat": {
+              "nr_periods": 1000000,
+              "nr_throttled": 999999,
+              "throttled_usec": 123456789012,
+              "usage_usec": 1000000
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledHugeRatio",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingPeriods",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 5,
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingThrottledPeriods",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 5,
+              "nr_throttled": 5,
+              "throttled_usec": 20,
+              "usage_usec": 0
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledZeroUsage",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "countedNothing",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 378,
+              "nr_throttled": 332,
+              "throttled_usec": 651833695,
+              "usage_usec": 71471962
+            },
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 4294967296,
+            "memoryPeakBytes": 2263310336,
+            "pidsEvents": {
+              "max": 6
+            },
+            "pidsMax": 400,
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "allThree",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope counted 6 refused forks at its 400-task bound, and held 434 tasks at its highest. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        }
+      }
+    ],
+    "throttledLine": [
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 6
+            },
+            "pidsMax": 400,
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedFull passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 6
+            },
+            "pidsMax": 400,
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedFull failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 1
+            },
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedSingular passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 1
+            },
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedSingular failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoCounters passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoCounters failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 0
+            },
+            "pidsMax": 400,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedZero passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 0
+            },
+            "pidsMax": 400,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedZero failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 2
+            },
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoBoundWithPeak passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 2
+            },
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoBoundWithPeak failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 1000000
+            },
+            "pidsMax": 1024,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoPeakWithBound passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {
+              "max": 1000000
+            },
+            "pidsMax": 1024,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "refusedNoPeakWithBound failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 4294967296,
+            "memoryPeakBytes": 2263310336,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryFull passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 4294967296,
+            "memoryPeakBytes": 2263310336,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryFull failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1
+            },
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memorySingular passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1
+            },
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memorySingular failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 0
+            },
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryZero passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 0
+            },
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryZero failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1
+            },
+            "memoryPeakBytes": 1953531904,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryNoMax passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1
+            },
+            "memoryPeakBytes": 1953531904,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryNoMax failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 3
+            },
+            "memoryMaxBytes": 5000000000,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryNoPeak passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 3
+            },
+            "memoryMaxBytes": 5000000000,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryNoPeak failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1000000
+            },
+            "memoryMaxBytes": 1099511627776,
+            "memoryPeakBytes": 1000000000000,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryLarge passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 1000000
+            },
+            "memoryMaxBytes": 1099511627776,
+            "memoryPeakBytes": 1000000000000,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memoryLarge failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 1024,
+            "memoryPeakBytes": 1024,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memorySmallRound passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 1024,
+            "memoryPeakBytes": 1024,
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "memorySmallRound failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 378,
+              "nr_throttled": 332,
+              "throttled_usec": 651833695,
+              "usage_usec": 71471962
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMeasured passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 378,
+              "nr_throttled": 332,
+              "throttled_usec": 651833695,
+              "usage_usec": 71471962
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMeasured failed",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope's tasks spent 9.1 times as long waiting for its 200% CPU quota as they spent running, in 332 of its 378 periods (throttled_usec 651833695 against usage_usec 71471962). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 123450,
+            "cpuStat": {
+              "nr_periods": 0,
+              "nr_throttled": 0,
+              "throttled_usec": 2000,
+              "usage_usec": 1000
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledAtThreshold passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 123450,
+            "cpuStat": {
+              "nr_periods": 0,
+              "nr_throttled": 0,
+              "throttled_usec": 2000,
+              "usage_usec": 1000
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledAtThreshold failed",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its 123% CPU quota as they spent running, in 0 of its 0 periods (throttled_usec 2000 against usage_usec 1000). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 800000,
+            "cpuStat": {
+              "nr_periods": 160,
+              "nr_throttled": 68,
+              "throttled_usec": 97294323,
+              "usage_usec": 76928181
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledBelowThreshold passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 800000,
+            "cpuStat": {
+              "nr_periods": 160,
+              "nr_throttled": 68,
+              "throttled_usec": 97294323,
+              "usage_usec": 76928181
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledBelowThreshold failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledNoQuotaFields passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledNoQuotaFields failed",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its CPU quota as they spent running (throttled_usec 20 against usage_usec 10). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 0,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledZeroPeriod passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 0,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledZeroPeriod failed",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its CPU quota as they spent running (throttled_usec 20 against usage_usec 10). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingPeriod passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingPeriod failed",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its CPU quota as they spent running (throttled_usec 20 against usage_usec 10). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 12500,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledQuotaRoundsHalfUp passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 12500,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledQuotaRoundsHalfUp failed",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its 13% CPU quota as they spent running (throttled_usec 20 against usage_usec 10). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 400000,
+            "cpuStat": {
+              "nr_periods": 1000000,
+              "nr_throttled": 999999,
+              "throttled_usec": 123456789012,
+              "usage_usec": 1000000
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledHugeRatio passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 400000,
+            "cpuStat": {
+              "nr_periods": 1000000,
+              "nr_throttled": 999999,
+              "throttled_usec": 123456789012,
+              "usage_usec": 1000000
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledHugeRatio failed",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope's tasks spent 123,456.8 times as long waiting for its 400% CPU quota as they spent running, in 999999 of its 1000000 periods (throttled_usec 123456789012 against usage_usec 1000000). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingPeriods passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingPeriods failed",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its 200% CPU quota as they spent running (throttled_usec 20 against usage_usec 10). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 5,
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingThrottledPeriods passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 5,
+              "throttled_usec": 20,
+              "usage_usec": 10
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledMissingThrottledPeriods failed",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope's tasks spent 2.0 times as long waiting for its 200% CPU quota as they spent running (throttled_usec 20 against usage_usec 10). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 5,
+              "nr_throttled": 5,
+              "throttled_usec": 20,
+              "usage_usec": 0
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledZeroUsage passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 5,
+              "nr_throttled": 5,
+              "throttled_usec": 20,
+              "usage_usec": 0
+            },
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "throttledZeroUsage failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "countedNothing passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuStat": {},
+            "memoryEvents": {},
+            "pidsEvents": {},
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "countedNothing failed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": true,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 378,
+              "nr_throttled": 332,
+              "throttled_usec": 651833695,
+              "usage_usec": 71471962
+            },
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 4294967296,
+            "memoryPeakBytes": 2263310336,
+            "pidsEvents": {
+              "max": 6
+            },
+            "pidsMax": 400,
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "allThree passed",
+        "outcome": {
+          "kind": "no-bound"
+        }
+      },
+      {
+        "input": {
+          "passed": false,
+          "sample": {
+            "cgroupPath": "<cgroup-path>",
+            "cpuPeriodMicroseconds": 100000,
+            "cpuQuotaMicroseconds": 200000,
+            "cpuStat": {
+              "nr_periods": 378,
+              "nr_throttled": 332,
+              "throttled_usec": 651833695,
+              "usage_usec": 71471962
+            },
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "memoryMaxBytes": 4294967296,
+            "memoryPeakBytes": 2263310336,
+            "pidsEvents": {
+              "max": 6
+            },
+            "pidsMax": 400,
+            "pidsPeak": 434,
+            "readAt": "<read-at>"
+          },
+          "task": "//package/a:b"
+        },
+        "name": "allThree failed",
+        "outcome": {
+          "kind": "line",
+          "line": "//package/a:b: its scope's tasks spent 9.1 times as long waiting for its 200% CPU quota as they spent running, in 332 of its 378 periods (throttled_usec 651833695 against usage_usec 71471962). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name."
+        }
+      }
+    ]
+  },
+  "side": "host",
+  "source": [
+    "package/git-policy/cli/bin/native-check-scope-bound-lines.ts",
+    "package/git-policy/cli/bin/native-check-scope-accounting.ts"
+  ],
+  "suite": "native-check-scope-bound-lines"
+}
