@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "about": "TypeScript behaviour captured on disposable fixtures with a closed inert PATH before the Rust controls were written.",
+  "capturedFrom": {
+    "sourceTestFiles": [
+      "package/git-policy/cli/bin/native-rented-machine-command.unit.test.ts",
+      "package/git-policy/cli/bin/native-rented-machine-log-names.unit.test.ts"
+    ],
+    "environment": "env -i HOME=<scratch> PATH=/usr/bin:/bin LANG=C.UTF-8",
+    "nodeVersion": "v26.15.1"
+  },
+  "logNames": {
+    "tokenLength": 32,
+    "lowercaseHexCharacters": "0123456789abcdef",
+    "fileNameCharacters": "abcdefghijklmnopqrstuvwxyz0123456789.-",
+    "plantedUppercaseToken": "0123456789ABCDEF0123456789ABCDEF"
+  },
+  "command": {
+    "twoSpacedFilters": {
+      "filters": [
+        "one two",
+        "three four"
+      ],
+      "words": [
+        "cargo",
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--lib",
+        "--features",
+        "test-only-switches",
+        "--no-fail-fast",
+        "one two",
+        "three four"
+      ],
+      "line": "'cargo' 'nextest' 'run' '--locked' '--offline' '--lib' '--features' 'test-only-switches' '--no-fail-fast' 'one two' 'three four'",
+      "received": [
+        "nextest",
+        "run",
+        "--locked",
+        "--offline",
+        "--lib",
+        "--features",
+        "test-only-switches",
+        "--no-fail-fast",
+        "one two",
+        "three four"
+      ]
+    },
+    "samplesRead": {
+      "line": "cat '/home/ubuntu/git-policy-cli-rented/meminfo-used-mib'",
+      "text": "1024\n2048\n"
+    },
+    "tailRead": {
+      "logPath": "/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log",
+      "fromLine": 2,
+      "logLines": [
+        "compiling one\n",
+        "compiling two\n",
+        "finished\n"
+      ],
+      "line": "tail --lines=+2 '/mnt/shared/rented-action-clippy-9f2c1d0e5b7a4c3f.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'",
+      "expected": "compiling two\nfinished\nRENTED-MACHINE-PAGE-END"
+    },
+    "treeSteps": {
+      "changedSourceLine": "RENTED-MACHINE: sources changed since the last unpack: src/a.rs (given the time of this unpack)",
+      "addedSourceLine": "RENTED-MACHINE: sources changed since the last unpack: src/added.rs (given the time of this unpack)",
+      "nothingChangedLine": "RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)",
+      "everyFileLine": "RENTED-MACHINE: sources changed since the last unpack: every file, because this machine holds no tree from an earlier call",
+      "escapedNameStderr": "RENTED-MACHINE: 1 file name(s) hold a backslash or a newline, which sha256sum writes escaped, so this call refused rather than compare the tree wrongly\n"
+    }
+  }
+}
