@@ -1,4 +1,15 @@
 import {
+  chmod,
+  mkdir,
+  mkdtempDisposable,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { createServer, type Socket, } from 'node:net';
+import { join, } from 'node:path';
+
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
   describe,
   expect,
   it,
@@ -17,12 +28,20 @@ import {
   synthesizeBinary,
   synthesizeText,
 } from './content-fixture.ts';
+import { createLedger, } from './ledger-fixture.ts';
 import {
   formatResult,
   runPassed,
   summarize,
 } from './report-fixture.ts';
-import type { ScenarioResult, } from './scenario-model-fixture.ts';
+import type {
+  ScenarioContext,
+  ScenarioResult,
+} from './scenario-model-fixture.ts';
+import type {
+  ScenarioRepository,
+  ScenarioService,
+} from './repository-fixture.ts';
 import { createSeededRandom, } from './seeded-random-fixture.ts';
 import {
   planTraceOperations,
@@ -33,7 +52,9 @@ import {
   blockerOf,
   createdPaths,
   removedPaths,
+  runTraceOperations,
 } from './trace-execution-fixture.ts';
+import type { TraceOperation, } from './trace-replay-fixture.ts';
 
 //region Fixtures
 
@@ -92,6 +113,317 @@ const RESULT: ScenarioResult = {
 
 //endregion Fixtures
 
+//region Fake Git fixture
+
+/**
+ Stand-in Git for trace-execution controls.
+ It models native Git's exclusive `index.lock` and records every start and end of an add and a commit.
+
+ @returns the fake script source
+
+ @example
+ ```ts
+ fakeGitSource();
+ ```
+ */
+function fakeGitSource(): string {
+  return `#!/usr/bin/env node
+'use strict';
+(async function main() {
+const { appendFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } = require('node:fs');
+const { connect } = require('node:net');
+const { join } = require('node:path');
+const args = process.argv.slice(2);
+const log = process.env.FAKE_GIT_LOG;
+const state = process.env.FAKE_GIT_STATE;
+const note = (event) => { appendFileSync(log, event + '\\n'); };
+mkdirSync(state, { recursive: true });
+const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+const waitFor = async (condition, timeoutMs) => {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (condition()) return true;
+    await pause(5);
+  }
+  return condition();
+};
+if (args[0] === 'rev-parse') {
+  process.stdout.write('f'.repeat(40) + '\\n');
+  process.exit(0);
+}
+if (args[0] === 'add') {
+  const target = args[args.length - 1];
+  writeFileSync(join(state, 'add-' + process.pid), target);
+  note('add-start:' + target);
+  const adds = Number(process.env.FAKE_GIT_ADD_BARRIER || '1');
+  if (adds > 1) {
+    await waitFor(
+      () => readdirSync(state).filter((name) => name.startsWith('add-')).length >= adds,
+      Number(process.env.FAKE_GIT_BARRIER_MS || '500'),
+    );
+  }
+  if (process.env.FAKE_GIT_FAIL_ADD === target) {
+    note('add-fail:' + target);
+    process.stderr.write("fatal: Unable to create '/repo/.git/index.lock': File exists.\\n");
+    process.exit(128);
+  }
+  const lock = join(state, 'index.lock');
+  try {
+    writeFileSync(lock, String(process.pid), { flag: 'wx' });
+  } catch {
+    note('add-locked:' + target);
+    process.stderr.write(
+      "fatal: Unable to create '/repo/.git/index.lock': File exists.\\n"
+      + 'Lock may be held by process ' + String(process.pid)
+      + '; if no git process is running, the lock file may be stale (PIDs can be reused)\\n',
+    );
+    process.exit(128);
+  }
+  for (let tick = 0; tick < 10; tick += 1) await pause(10);
+  rmSync(lock, { force: true });
+  note('add-end:' + target);
+  process.exit(0);
+}
+if (args[0] === 'commit') {
+  const token = process.env.E2E_TOKEN || 'unknown';
+  note('commit-start:' + token);
+  const socketPath = process.env.FAKE_GIT_SOCKET;
+  const socket = socketPath ? connect(socketPath) : undefined;
+  socket && socket.on('error', () => {});
+  writeFileSync(join(state, 'commit-' + process.pid), token);
+  const commits = Number(process.env.FAKE_GIT_COMMIT_BARRIER || '1');
+  if (commits > 1) {
+    await waitFor(
+      () => readdirSync(state).filter((name) => name.startsWith('commit-')).length >= commits,
+      Number(process.env.FAKE_GIT_BARRIER_MS || '500'),
+    );
+  }
+  note('commit-end:' + token);
+  socket && socket.destroy();
+  process.exit(0);
+}
+process.stderr.write('fake git: unknown ' + args.join(' ') + '\\n');
+process.exit(1);
+})().catch((error) => { process.stderr.write(String(error) + '\\n'); process.exit(1); });
+`;
+}
+
+/**
+ Repository whose Git invocations are the fake script, with the state of one control.
+ */
+type FakeGitFixture = Readonly<{
+  repository: ScenarioRepository;
+  log: string;
+  close: () => Promise<void>;
+}>;
+
+/**
+ Creates a disposable repository layout whose Git is the fake script and whose commit socket keeps
+ waitForConnection's descriptor check satisfied.
+
+ @param root - disposable root
+
+ @param env - extra fake-Git environment
+
+ @returns the repository and the log path
+
+ @example
+ ```ts
+ const fixture = await fakeGitFixture({ root: root.path });
+ ```
+ */
+async function fakeGitFixture({
+  root,
+  env = {},
+}: Readonly<{
+  root: string;
+  env?: Readonly<Record<string, string>>;
+}>,): Promise<FakeGitFixture> {
+  /**
+   Directory holding the fake `git`.
+   */
+  const bin = join(root, 'b',);
+  /**
+   Worktree of the fake repository.
+   */
+  const worktree = join(root, 'r',);
+  /**
+   State folder of the fake Git.
+   */
+  const state = join(root, 's',);
+  /**
+   Event log of the fake Git.
+   */
+  const log = join(root, 'e.log',);
+  /**
+   Socket path the fake commit connects to.
+   */
+  const socketPath = join(root, 'c.sock',);
+  await Promise.all([
+    mkdir(bin, { recursive: true, },),
+    mkdir(worktree, { recursive: true, },),
+    mkdir(state, { recursive: true, },),
+    writeFile(log, '',),
+    writeFile(join(bin, 'package.json',), '{"type":"commonjs"}\n',),
+  ],);
+  const program = join(bin, 'git',);
+  await writeFile(program, fakeGitSource(),);
+  await chmod(program, 0o755,);
+  /**
+   Open client sockets accepted by the fixture's server.
+   */
+  const sockets: Socket[] = [];
+  const server = createServer(function accept(socket,) {
+    sockets.push(socket,);
+  },);
+  await new Promise<void>(function listening(resolve,) {
+    server.listen(socketPath, resolve,);
+  },);
+  /**
+   Environment shared by fake Git runs.
+   */
+  const baseEnv: NodeJS.ProcessEnv = {
+    HOME: join(root, 'h',),
+    PATH: `${bin}:/usr/bin:/bin`,
+    FAKE_GIT_LOG: log,
+    FAKE_GIT_STATE: state,
+    FAKE_GIT_SOCKET: socketPath,
+    ...env,
+  };
+  /**
+   Unused service stub, because trace execution starts only fixture processes.
+   */
+  const service: ScenarioService = {
+    runtime: root,
+    bind: async function bind(): Promise<void> {},
+    pid() {
+      return 0;
+    },
+    hasExited() {
+      return true;
+    },
+    log() {
+      return '';
+    },
+    stall() {},
+    resume() {},
+    kill: async function kill(): Promise<void> {},
+    restart: async function restart(): Promise<void> {},
+    restartAfterExit: async function restartAfterExit(): Promise<void> {},
+    ensureRunning: async function ensureRunning(): Promise<void> {},
+  };
+  const repository: ScenarioRepository = {
+    root,
+    worktree,
+    commonDir: join(worktree, '.git',),
+    gitDir: join(worktree, '.git',),
+    remote: join(root, 'remote.git',),
+    branch: 'main',
+    realGit: program,
+    markerDir: join(root, 'm',),
+    logDir: join(root, 'l',),
+    editorProgram: '',
+    scriptedEditorProgram: '',
+    service,
+    wrapperEnv: baseEnv,
+    realEnv: baseEnv,
+    options: {
+      worktree: 'main',
+      hooks: 'none',
+      hookEvents: [],
+      signing: false,
+      seedFiles: [],
+    },
+  };
+  return {
+    repository,
+    log,
+    async close(): Promise<void> {
+      sockets.forEach(function destroy(socket,) {
+        socket.destroy();
+      },);
+      await new Promise<void>(function closing(resolve,) {
+        server.close(function closed() {
+          resolve();
+        },);
+      },);
+    },
+  };
+}
+
+/**
+ Builds a scenario context around a repository for trace-execution controls.
+
+ @param repository - fake repository
+
+ @param random - seeded source
+
+ @returns scenario context
+ */
+function contextOf(repository: ScenarioRepository, random: ReturnType<typeof createSeededRandom>,): ScenarioContext {
+  return {
+    repository,
+    ledger: createLedger(),
+    random,
+    trace: {
+      schemaVersion: 1,
+      source: 'fixture',
+      commitCount: 0,
+      pathCount: 0,
+      commits: [],
+    },
+    gitVersion: '2.56.1',
+  };
+}
+
+/**
+ Builds a trace operation that writes one text file and optionally stages it.
+
+ @param label - operation label
+
+ @param path - repository path
+
+ @param adds - paths the operation stages before its commit
+
+ @returns operation
+ */
+function operationOf(label: string, path: string, adds: readonly string[],): TraceOperation {
+  return {
+    label,
+    changes: [{
+      path,
+      shape: {
+        kind: 'add',
+        mode: 'file',
+        size: 40,
+        binary: false,
+        added: 2,
+        deleted: 0,
+      },
+    },],
+    adds,
+    selected: [path,],
+  };
+}
+
+/**
+ Reads event log lines written by the fake Git.
+
+ @param log - event log path
+
+ @returns event lines
+ */
+async function eventsOf(log: string,): Promise<readonly string[]> {
+  return (await readFile(log, 'utf8',))
+    .trim()
+    .split('\n',)
+    .filter(function nonEmpty(line,) {
+      return line !== '';
+    },);
+}
+
+//endregion Fake Git fixture
+
 await describe({
   name: '',
   children: [
@@ -104,6 +436,150 @@ await describe({
             expect(selectTraceWindow({ trace: TRACE, random: createSeededRandom(1,), length: 3, maxChanges: 2, },),).toEqual(WINDOW,);
             expect(selectTraceWindow({ trace: TRACE, random: createSeededRandom(1,), length: 3, maxChanges: 1, },),)
               .toEqual([WINDOW[2],],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'runTraceOperations',
+      children: [
+        it({
+          name: 'serializes staging runs so two adds never overlap each other\'s index lock',
+          fn: async () => {
+            await using root = await mkdtempDisposable(join(scratchRoot(), 'te-a-',),);
+            const created = await fakeGitFixture({
+              root: root.path,
+              env: {
+                FAKE_GIT_ADD_BARRIER: '2',
+                FAKE_GIT_BARRIER_MS: '500',
+              },
+            },);
+            try {
+              const context = contextOf(created.repository, createSeededRandom(1,),);
+              const attempts = await runTraceOperations({
+                context,
+                operations: [
+                  operationOf('t0', 'trace/p0', ['trace/p0',],),
+                  operationOf('t1', 'trace/p1', ['trace/p1',],),
+                ],
+                concurrency: 2,
+              },);
+              expect(attempts.map(function exitCode(attempt,) {
+                return attempt.outcome
+                  .exitCode;
+              },),).toEqual([0, 0,],);
+              const auxiliaries = context.ledger
+                .snapshot()
+                .auxiliaries;
+              expect(auxiliaries.map(function addOutcome(auxiliary,) {
+                return [auxiliary.label, auxiliary.outcome.exitCode,];
+              },),).toEqual([
+                ['t0 add', 0,],
+                ['t1 add', 0,],
+              ],);
+              const events = await eventsOf(created.log,);
+              expect(events.some(function locked(line,) {
+                return line.startsWith('add-locked:',);
+              },),).toBe(false,);
+              let active = 0;
+              let peak = 0;
+              events.forEach(function track(line,) {
+                if (line.startsWith('add-start:',)) {
+                  active += 1;
+                  peak = Math.max(peak, active,);
+                }
+                if (line.startsWith('add-end:',))
+                  active -= 1;
+              },);
+              expect(peak,).toBe(1,);
+            }
+            finally {
+              await created.close();
+            }
+          },
+        },),
+        it({
+          name: 'keeps operations without staging concurrent',
+          fn: async () => {
+            await using root = await mkdtempDisposable(join(scratchRoot(), 'te-c-',),);
+            const created = await fakeGitFixture({
+              root: root.path,
+              env: {
+                FAKE_GIT_COMMIT_BARRIER: '2',
+                FAKE_GIT_BARRIER_MS: '500',
+              },
+            },);
+            try {
+              const context = contextOf(created.repository, createSeededRandom(2,),);
+              const attempts = await runTraceOperations({
+                context,
+                operations: [
+                  operationOf('t0', 'trace/p0', [],),
+                  operationOf('t1', 'trace/p1', [],),
+                ],
+                concurrency: 2,
+              },);
+              expect(attempts.map(function exitCode(attempt,) {
+                return attempt.outcome
+                  .exitCode;
+              },),).toEqual([0, 0,],);
+              const events = await eventsOf(created.log,);
+              const starts = events.filter(function commitStart(line,) {
+                return line.startsWith('commit-start:',);
+              },);
+              const ends = events.filter(function commitEnd(line,) {
+                return line.startsWith('commit-end:',);
+              },);
+              expect(starts,).toHaveLength(2,);
+              expect(ends,).toHaveLength(2,);
+              expect(events.findLastIndex(function start(line,) {
+                return line.startsWith('commit-start:',);
+              },),).toBeLessThan(events.findIndex(function end(line,) {
+                return line.startsWith('commit-end:',);
+              },),);
+            }
+            finally {
+              await created.close();
+            }
+          },
+        },),
+        it({
+          name: 'records a failed add without retrying it and still runs the next add',
+          fn: async () => {
+            await using root = await mkdtempDisposable(join(scratchRoot(), 'te-f-',),);
+            const created = await fakeGitFixture({
+              root: root.path,
+              env: {
+                FAKE_GIT_FAIL_ADD: 'trace/p0',
+              },
+            },);
+            try {
+              const context = contextOf(created.repository, createSeededRandom(3,),);
+              await runTraceOperations({
+                context,
+                operations: [
+                  operationOf('t0', 'trace/p0', ['trace/p0',],),
+                  operationOf('t1', 'trace/p1', ['trace/p1',],),
+                ],
+                concurrency: 2,
+              },);
+              const auxiliaries = context.ledger
+                .snapshot()
+                .auxiliaries;
+              expect(auxiliaries.map(function addOutcome(auxiliary,) {
+                return [auxiliary.label, auxiliary.outcome.exitCode,];
+              },),).toEqual([
+                ['t0 add', 128,],
+                ['t1 add', 0,],
+              ],);
+              const events = await eventsOf(created.log,);
+              expect(events.filter(function firstAdd(line,) {
+                return line === 'add-start:trace/p0';
+              },),).toHaveLength(1,);
+            }
+            finally {
+              await created.close();
+            }
           },
         },),
       ],
