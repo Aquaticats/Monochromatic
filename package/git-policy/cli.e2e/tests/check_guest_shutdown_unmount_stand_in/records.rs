@@ -99,7 +99,9 @@ use std::path::PathBuf;
 #[derive(Debug, Serialize)]
 pub(crate) struct RecordedCall {
     /// What:
-    ///  The stand-in program name, such as `mvm`, `node` or `tar`.
+    ///  The stand-in program name,
+    ///  such as `mvm`,
+    ///  `node` or `tar`.
     /// Why:
     ///  A case checks which programs the driver invoked and in what order.
     ///
@@ -223,7 +225,8 @@ fn optional_path(name: &str) -> Option<PathBuf> {
 }
 
 /// What:
-///  Parse the case's answers file, or answer an empty value when none exists.
+///  Parse the case's answers file,
+///  or answer an empty value when none exists.
 /// Why:
 ///  Cases that need no special answer may omit the answers file.
 ///

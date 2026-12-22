@@ -11,7 +11,8 @@
 //! const run = await runGateCommand({ program: process.execPath, args: [driver, ...argv], environment });
 //! ```
 
-/// Import the shared program runner, request record and host query helper.
+/// Import the shared program runner,
+/// request record and host query helper.
 /// What:
 ///     `SupervisorProgramRunner` starts the CLI binary with its controlled
 ///     environment,

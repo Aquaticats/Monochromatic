@@ -5,7 +5,10 @@
 //!  its snapshot push and its pulled arm-log checks.
 //! Why:
 //!  This is the run half of `package/git-policy/cli/e2e/shutdown-unmount-guest.ts`,
-//!  using the shared guest, script, completion, pull and arm-log operations.
+//!  using the shared guest,
+//!  script,
+//!  completion,
+//!  pull and arm-log operations.
 //!  No real shutdown,
 //!  mount,
 //!  guest,

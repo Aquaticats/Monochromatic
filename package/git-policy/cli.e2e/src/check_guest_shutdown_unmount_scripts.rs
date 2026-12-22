@@ -28,7 +28,8 @@
 use git_policy_cli_container_tests::guest_options_bounds::SWAP_GIBIBYTES;
 
 /// What:
-///  Where the crate is unpacked inside the guest, which every account may traverse.
+///  Where the crate is unpacked inside the guest,
+///  which every account may traverse.
 /// Why:
 ///  The build script replaces this folder on a reused guest,
 ///  and the arm script changes into the wrapper package under it.
@@ -168,7 +169,8 @@ pub const OPENZFS_PREFIX: &str = "/opt/openzfs-2.4.4";
 pub const CHECKOUT: &str = "/var/lib/shutdown-unmount/checkout";
 
 /// What:
-///  The folder the pool image lies in, beside the checkout and never below it.
+///  The folder the pool image lies in,
+///  beside the checkout and never below it.
 /// Why:
 ///  The pool's file-backed image must not sit under a dataset mount point.
 ///
@@ -191,7 +193,8 @@ pub const POOL_IMAGE_FOLDER: &str = "/var/lib/shutdown-unmount";
 const OPENZFS_PATH: &str = "/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
 /// What:
-///  The lines a passing run must find in the arm log, one per claim the arm makes.
+///  The lines a passing run must find in the arm log,
+///  one per claim the arm makes.
 /// Why:
 ///  The driver rejects a pulled arm log that lacks any one of these exact strings.
 ///
@@ -222,7 +225,8 @@ pub const EXPECTED_MARKERS: [&str; 9] = [
 ];
 
 /// What:
-///  The `export` lines the arm's script starts with, in the order the arm reads them.
+///  The `export` lines the arm's script starts with,
+///  in the order the arm reads them.
 /// Why:
 ///  Every step names its own guest and its own pool,
 ///  and the captured script corpus pins these four exact lines.

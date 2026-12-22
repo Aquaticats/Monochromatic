@@ -19,7 +19,8 @@
 /// What:
 ///     `Parser` turns the raw-word struct into a command-line parser with generated usage and help plumbing.
 /// Why:
-///     The binary reads its raw words through clap while the shared legacy guest-option scan keeps the existing CLI behavior for flags, defaults and refusals.
+///     The binary reads its raw words through clap while the shared legacy guest-option scan keeps the existing CLI behavior for flags,
+/// defaults and refusals.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -31,7 +32,8 @@ use git_policy_cli_container_tests::guest_execution_whole_run::TerminalGuestRunR
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// Import the driver entry point and default log folder.
 /// What:
-///     `default_log_directory`, `run_driver` and the terminal reporter belong to the reusable driver module.
+///     `default_log_directory`,
+/// `run_driver` and the terminal reporter belong to the reusable driver module.
 /// Why:
 ///     The binary stays a thin clap and stream wrapper around the tested driver body.
 ///
@@ -120,8 +122,8 @@ use git_policy_cli_container_tests::release_smoke_paths::resolve_path;
 )]
 struct RawArguments {
     /// What:
-    ///  Every argument word after the program name, including hyphen-shaped
-    ///  step words and flags.
+    ///  Every argument word after the program name,
+    ///  including hyphen-shaped step words and flags.
     /// Why:
     ///  The shared legacy guest-option scan owns the first-step and
     ///  first-flag-occurrence rules the existing CLI keeps.

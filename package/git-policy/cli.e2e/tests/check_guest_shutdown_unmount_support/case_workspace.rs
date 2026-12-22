@@ -181,7 +181,10 @@ pub struct CaseWorkspace {
     /// What:
     ///  The complete child environment handed to the CLI or the library entry.
     /// Why:
-    ///  Both entries read `MVM_BACKEND`, `CHECK_HOME`, `HOME`, `PATH` and the
+    ///  Both entries read `MVM_BACKEND`,
+    ///  `CHECK_HOME`,
+    ///  `HOME`,
+    ///  `PATH` and the
     ///  stand-in files from this one controlled record.
     ///
     /// In TS you'd write (pseudocode):
@@ -435,7 +438,8 @@ pub fn workspace_from_case(case: &Value) -> CaseWorkspace {
 #[derive(Debug, Default)]
 pub struct RecordingReporter {
     /// What:
-    ///  Standard output lines, each ending in a newline.
+    ///  Standard output lines,
+    ///  each ending in a newline.
     /// Why:
     ///  The kept-guest line goes to standard output in the terminal reporter.
     ///
@@ -539,7 +543,8 @@ pub fn run_library(
 }
 
 /// What:
-///  Read one file back as text, failing with its path when it cannot be read.
+///  Read one file back as text,
+///  failing with its path when it cannot be read.
 /// Why:
 ///  The comparison reads every log and call record after a run.
 ///

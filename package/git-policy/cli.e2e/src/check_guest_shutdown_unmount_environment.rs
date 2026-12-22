@@ -33,7 +33,8 @@ use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorPr
 
 /// Import the shared owner-only folder mode.
 /// What:
-///     `FOLDER_MODE` is `0o700`, the mode a check gives its runtime folder.
+///     `FOLDER_MODE` is `0o700`,
+/// the mode a check gives its runtime folder.
 /// Why:
 ///     `XDG_RUNTIME_DIR` must belong to the account alone,
 ///     and the TS helper chmods that folder to `0o700`.
@@ -61,7 +62,8 @@ use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 /// Import the owned map type.
 /// What:
 ///     `BTreeMap` holds one entry per environment variable name in sorted
-///     order; its siblings would be `HashMap` (unordered) or a `Vec` of pairs
+///     order;
+/// its siblings would be `HashMap` (unordered) or a `Vec` of pairs
 ///     (which could hold duplicate names).
 /// Why:
 ///     Building the child environment from a map gives one value per name
@@ -80,7 +82,8 @@ use std::collections::BTreeMap;
 ///     and `Permissions::from_mode` builds that mode value.
 /// Why:
 ///     A named `CHECK_HOME` makes its home and XDG folders before the child
-///     starts, exactly as the TypeScript helper does.
+///     starts,
+/// exactly as the TypeScript helper does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

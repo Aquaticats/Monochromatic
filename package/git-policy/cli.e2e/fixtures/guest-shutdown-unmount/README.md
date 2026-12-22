@@ -78,7 +78,8 @@ Its `expected` records the exit status,
 stdout,
 console stderr lines,
 the name and message of a caught error,
-every `mvm`, `node` and `tar` invocation with the environment it saw,
+every `mvm`,
+`node` and `tar` invocation with the environment it saw,
 the log directory's modes and files,
 and the machine stores under the started home and a named `CHECK_HOME`.
 
@@ -106,7 +107,9 @@ The cases cover:
   `destroy` and
   `all`,
   an unknown step and a missing step word;
-  `--name`, `--log-dir`, `--keep-guest` and `--backend`;
+  `--name`,
+  `--log-dir`,
+  `--keep-guest` and `--backend`;
 - failures in the listing,
   recipe steps,
   snapshot archive and push,
@@ -140,10 +143,12 @@ byte for byte from the actual TypeScript module.
   The shared completion state machine owns that branch and is captured by
   the container-tests corpus.
 - The `environment` record of the `node` stand-in lists only the named home,
-  XDG, temporary and `DBUS_SESSION_BUS_ADDRESS` variables,
+  XDG,
+  temporary and `DBUS_SESSION_BUS_ADDRESS` variables,
   so unrelated inherited variables are deliberately absent from the fixture.
 - Logger timestamps and stack traces are excluded because they vary with the
-  capture process; the error name and message are kept whole.
+  capture process;
+  the error name and message are kept whole.
 
 ## Reproduction commands
 
