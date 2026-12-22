@@ -4,7 +4,7 @@
   "description": "Qwen Token Plan Individual provider for pi: overrides the builtin route with the live model list as the baseline catalog, refreshes it from the bounded live listing at session start, and resolves the API key from pi's credential, then the QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY and QWEN_TOKEN_PLAN_API_KEY environment names",
   "type": "module",
   "private": true,
-  "version": "0.0.108",
+  "version": "0.0.110",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

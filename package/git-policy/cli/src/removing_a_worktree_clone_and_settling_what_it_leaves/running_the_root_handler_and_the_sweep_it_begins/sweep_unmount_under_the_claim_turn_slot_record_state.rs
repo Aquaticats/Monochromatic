@@ -16,6 +16,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 /// The mount table's path and parser.
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{
     MOUNTINFO_PATH,
+    MountFacts,
     parse_mount_table,
 };
 /// The bounded read of the mount table.
@@ -52,14 +53,94 @@ pub(super) fn previous_done_and_still_mounted(
     let table: String =
         read_plain_text_at(Path::new(MOUNTINFO_PATH), MOUNT_TABLE_LIMIT).unwrap_or_default();
     let rows = parse_mount_table(table.as_bytes());
-    let mut still_mounted: bool = false;
-    for row in rows.iter() {
-        if row.mount_point == canonical_slot
-            || (row.filesystem_type == "zfs" && row.source == verified.dataset_name)
-        {
-            still_mounted = true;
-            break;
-        }
-    }
+    let still_mounted: bool = the_table_names_the_clone_or_its_slot(
+        rows.as_slice(),
+        verified.dataset_name.as_str(),
+        canonical_slot,
+    );
     return (previous_done, still_mounted);
 }
+
+/// What:
+///  Whether a mount table has a row of the clone's dataset at any place,
+///  or a row of anything at the clone's slot.
+/// Why:
+///  Either one means the clone or its slot is still in use,
+///  so nothing may treat the clone as unmounted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = rows.some((row) => row.mountPoint === slot || (row.type === 'zfs' && row.source === dataset));
+/// ```
+fn the_table_names_the_clone_or_its_slot(
+    rows: &[MountFacts],
+    dataset_name: &str,
+    canonical_slot: &Path,
+) -> bool {
+    for row in rows {
+        if row.mount_point == canonical_slot
+            || (row.filesystem_type == "zfs" && row.source == dataset_name)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  Whether a mount table proves that the clone is mounted nowhere and its slot is free.
+/// Why:
+///  A table without rows is one that was not read,
+///  because a running system always lists its root,
+///  and a removal destroys the clone on this answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const proves = rows.length > 0 && !namesTheCloneOrItsSlot(rows, dataset, slot);
+/// ```
+fn the_table_proves_the_clone_unmounted(
+    rows: &[MountFacts],
+    dataset_name: &str,
+    canonical_slot: &Path,
+) -> bool {
+    return !rows.is_empty()
+        && !the_table_names_the_clone_or_its_slot(rows, dataset_name, canonical_slot);
+}
+
+/// What:
+///  Read the host's mount table and answer whether it proves the clone unmounted.
+/// Why:
+///  A removal of a clone that is not mounted asks for an unmount that has already happened (issue 7217).
+///  A table that cannot be read proves nothing,
+///  so the turn goes on to its own checks and refuses there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unmounted = provesUnmounted(parse(readFileSync('/proc/self/mountinfo')), dataset, slot);
+/// ```
+pub(super) fn the_clone_is_mounted_nowhere(
+    dataset_name: &str,
+    canonical_slot: &Path,
+) -> bool {
+    // What: `match` separates the text that was read from a refused read.
+    // Why:  a refused read must not look like a table without the clone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { table = readFileSync(path, 'utf8'); } catch { return false; }
+    // ```
+    let table: String = match read_plain_text_at(Path::new(MOUNTINFO_PATH), MOUNT_TABLE_LIMIT) {
+        Ok(table) => table,
+        Err(_refusal) => return false,
+    };
+    return the_table_proves_the_clone_unmounted(
+        parse_mount_table(table.as_bytes()).as_slice(),
+        dataset_name,
+        canonical_slot,
+    );
+}
+
+/// The controls of the reading a removal of an unmounted clone rests on.
+#[cfg(test)]
+#[path = "sweep_unmount_under_the_claim_turn_slot_record_state_tests.rs"]
+mod tests;

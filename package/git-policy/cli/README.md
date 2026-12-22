@@ -3447,7 +3447,7 @@ An open file can force Git to put the clone back.
 Close the file before retrying removal.
 What a removal prints about another clone's staging folder treats an ended service attempt as an ended command:
 its empty folder,
-record and claim go under the same proofs,
+any record the handler left and its claim go under the same proofs,
 or stay with the reason,
 while a claim whose attempt is still at work stays with a sentence naming its process and what the person can do.
 A removal's staging notices name the staging folder of the clone being removed,
@@ -10140,7 +10140,7 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.clippy -- <machine>
 pants --no-pantsd run //package/git-policy/cli:native.rented.test -- <machine> <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- <machine> <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- <machine>
-pants --no-pantsd export-codegen //package/git-policy/cli:native.release.host-controls
+pants --no-pantsd run //package/git-policy/cli:native.release.host-controls
 pants --no-pantsd run //package/git-policy/cli:native.test.container
 pants --no-pantsd run //package/git-policy/cli:native.test.container -- --test-filter <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.ts-checks
@@ -10405,8 +10405,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
 - A wrapper release waits for that run,
   unless the version is an alpha:
   `native:release` dispatches nothing until `native:release:host-controls`
-  (`bin/native-release-host-controls.ts`) reports that every control passed on this host,
-  and that task is what the crate's entry in `package/crate-release/cli/releasable-crates.json` names as its
+  (`run_release_host_controls` of `package/git-policy/cli.container-tests`) reports that every control passed on this host,
+  and that program is what the crate's entry in `package/crate-release/cli/releasable-crates.json` names as its
   `dispatchGate`,
   so the dispatch runs it after every refusal that costs nothing and before it starts the workflow
   (`package/crate-release/cli/README.md`).
@@ -10935,7 +10935,8 @@ One task runs the same four steps of the gate on a machine this round rents,
 with the package's three TypeScript checks beside them,
 and answers with the gate's own status:
 `native:rented:gate`
-(`bin/native-rented-gate.ts`).
+(`cli.container-tests/src/bin/run_remote_gate.rs`).
+On the machine it builds and runs `run_remote_verification_program` of the same crate.
 It is the four everyday rented actions' route made wider
 (`native:rented:check` and the three beside it):
 the same recipe makes and takes the machine away,

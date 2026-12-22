@@ -115,11 +115,6 @@ const LOCAL_TASKS: readonly { readonly action: RentedAction; readonly task: stri
 ];
 
 /**
- Actions that need no virtual machine, which the Rust program runs in a container.
- */
-const ACTIONS_OF_THE_RUST_PROGRAM: ReadonlySet<RentedStep> = new Set<RentedStep>(['check', 'clippy',],);
-
-/**
  Words that start the Rust program, before the action's word.
  */
 const WORDS_THAT_START_THE_RUST_PROGRAM: readonly string[] = [
@@ -136,15 +131,7 @@ const WORDS_THAT_START_THE_RUST_PROGRAM: readonly string[] = [
 ];
 
 /**
- Words that start the TypeScript script, before the action's word.
- */
-const WORDS_THAT_START_THE_SCRIPT: readonly string[] = [
-  'node',
-  'bin/native-rented-machine.ts',
-];
-
-/**
- One row per rented task: the task's own name and the action word it hands the script.
+ One row per rented task: the task's own name and the action word it hands the program.
  */
 const RENTED_TASKS: readonly { readonly task: string; readonly action: RentedStep }[] = [
   {
@@ -1055,15 +1042,11 @@ async function setTheTimeOf({
  ```
  */
 function rentedTaskCase(row: { readonly task: string; readonly action: RentedStep },) {
-  /**
-   Whether the action has moved to the Rust program, which runs it in a container.
-   */
-  const runsTheRustProgram = ACTIONS_OF_THE_RUST_PROGRAM.has(row.action,);
   return it({
-    name: `${row.task} runs the ${row.action} action of the ${runsTheRustProgram ? 'Rust program' : 'TypeScript script'}`,
+    name: `${row.task} runs the ${row.action} action of the Rust program`,
     fn: async () => {
       expect(taskRunWordsOf({ task: row.task, },),).toEqual([
-        ...(runsTheRustProgram ? WORDS_THAT_START_THE_RUST_PROGRAM : WORDS_THAT_START_THE_SCRIPT),
+        ...WORDS_THAT_START_THE_RUST_PROGRAM,
         row.action,
       ],);
     },
@@ -1204,14 +1187,14 @@ await describe({
 
     //endregion The word that decides whether a test run stops at its first failure
 
-    //region Each rented task hands the script its action
+    //region Each rented task hands the program its action
 
     describe({
       name: 'rented tasks',
       children: RENTED_TASKS.map(rentedTaskCase,),
     },),
 
-    //endregion Each rented task hands the script its action
+    //endregion Each rented task hands the program its action
 
     //region A word reaches cargo as one word
 
