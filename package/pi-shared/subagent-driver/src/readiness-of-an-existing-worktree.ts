@@ -417,7 +417,6 @@ export async function readinessOfExistingWorktree({
     words: [
       'symbolic-ref',
       '--quiet',
-      '--short',
       'HEAD',
     ],
   },);
@@ -428,11 +427,11 @@ export async function readinessOfExistingWorktree({
     };
   }
   /**
-   The branch's name as Git printed it.
+   Compare the full reference. A tag with the same name changes Git's short spelling.
    */
   const actualBranch = checkedOutBranch.stdout
     .trim();
-  if (actualBranch !== branch) {
+  if (actualBranch !== `refs/heads/${branch}`) {
     return {
       ready: false,
       problem: `${worktree} is on branch ${actualBranch === '' ? 'none' : actualBranch}, not ${branch}`,
@@ -458,6 +457,8 @@ export async function readinessOfExistingWorktree({
     words: [
       'ls-files',
       '--cached',
+      // A mark per entry keeps long paths out of the command runner's output buffer.
+      '--format=.',
       '-z',
     ],
   },);
