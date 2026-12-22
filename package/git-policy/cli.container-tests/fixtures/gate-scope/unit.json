@@ -1,5 +1,5 @@
 {
-  "about": "Unit definition, launch arguments, stamps, names and label refusals of one release gate.",
+  "about": "Unit definition, launch arguments, stamps, names and label refusals of one release gate. The recorded TypeScript did not pass --setenv=PATH, which was added on 2026-12-22 because the unit could not find pants.",
   "captureRevision": "2d62fe86f14607f7458401a242d814985ab8f450",
   "sources": [
     "package/git-policy/cli/bin/native-gate-unit.ts",
@@ -110,6 +110,7 @@
           "--collect",
           "--expand-environment=no",
           "--working-directory=/repo/.claude/worktrees/gate-wrapper-next-alpha",
+          "--setenv=PATH",
           "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-wrapper-next-alpha-on-47eb745abb-20261110T180203-0500",
           "--property=CPUQuota=1000%",
           "--property=MemoryMax=20G",
@@ -147,6 +148,7 @@
           "--collect",
           "--expand-environment=no",
           "--working-directory=/w/${NAME}/$NAME/$$",
+          "--setenv=PATH",
           "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=gpc-gate-dollar-20261110T180203-0500",
           "--property=CPUQuota=1000%",
           "--property=MemoryMax=20G",

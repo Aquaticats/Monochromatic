@@ -3,6 +3,43 @@
 The shared check that tells a tool whether the repository link to the 860 drive is usable
 (work item W1 of `doc/planning/repository-on-the-860-drive.md`).
 
+## What it does
+
+The recordings use invented paths,
+filesystem UUIDs and a root commit,
+with the example repository at `~/Projects/example-repo`.
+Before the first prompt,
+each scenario creates the identity file and repository paths the check reads;
+the ready recording mounts a stand-in drive with its invented filesystem UUID in a private mount namespace.
+
+Check whether the repository link is ready:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-link/check/asset/readme/link-is-ready.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/link-is-ready-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/link-is-ready-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/link-is-ready-still-light.svg">
+<img src="asset/readme/link-is-ready-animated-light.svg" width="1024" height="464" alt="Terminal recording: repository-link-check reads the recorded identity, link and root-commit marker, then reports that the repository at ~/Projects/example-repo is ready on the 860.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+When the 860 drive is not mounted,
+the check prints the reason and exits 75:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-link/check/asset/readme/drive-not-mounted.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/drive-not-mounted-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/drive-not-mounted-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/drive-not-mounted-still-light.svg">
+<img src="asset/readme/drive-not-mounted-animated-light.svg" width="1024" height="486" alt="Terminal recording: repository-link-check reports that the invented 860 drive is not mounted yet and exits with status 75.">
+</picture>
+</a>
+
+The shell shows the status with `echo "exit status: $?"`.
+
 ## Bins
 
 - `repository-link-check [--identity=<file>] [--for=git] [--deadline-seconds=<n>]`:
