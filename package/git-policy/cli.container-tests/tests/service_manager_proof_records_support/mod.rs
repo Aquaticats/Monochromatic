@@ -31,7 +31,17 @@ pub fn fixture_directory() -> PathBuf {
 pub fn load_fixture(name: &str) -> Value {
     let path: PathBuf = fixture_directory().join(name);
     let text: String = fs::read_to_string(path.as_path()).expect("fixture file is readable");
-    return serde_json::from_str(text.as_str()).expect("fixture is valid JSON");
+    // Translate only the two usage prefixes. The captured argument lists,
+    // output streams, machine commands and errors must remain byte for byte.
+    let reload: String = text.replace(
+        "Usage: node bin/service-manager-proof.ts ",
+        "Usage: pants --no-pantsd run //package/git-policy/cli:test.service-manager -- ",
+    );
+    let installed: String = reload.replace(
+        "Usage: node bin/service-manager-install-proof.ts ",
+        "Usage: pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- ",
+    );
+    return serde_json::from_str(installed.as_str()).expect("fixture is valid JSON");
 }
 
 /// What:

@@ -373,7 +373,7 @@ fn lock_task_starts_in_the_checkout_containing_the_listed_manifests() {
         .split_once("\n)")
         .expect("end of the task")
         .0;
-    assert!(task.lines().any(|line| line.trim() == "workdir=\"/\","), "{task}");
+    assert!(task.lines().any(|line| return line.trim() == "workdir=\"/\","), "{task}");
     assert!(task.contains("\"--manifest-path\", \"package/git-policy/cli.container-tests/Cargo.toml\""), "{task}");
     assert!(task.contains("\"--bin\", \"check_tool_locks\""), "{task}");
 }
@@ -383,14 +383,14 @@ fn lock_task_starts_in_the_checkout_containing_the_listed_manifests() {
 fn lock_check_names_the_failed_directory_then_checks_the_next_manifest() {
     let scratch: tempfile::TempDir = make_scratch("tool-lock-check-recovery-");
     let missing: &str = "absent";
-    let ready: &str = "ready";
-    let (fixture, program_dir) = materialize_case(
-        &serde_json::json!({
-            "directories": [ready],
+    let control: Value = serde_json::from_str(
+        r#"{
+            "directories": ["ready"],
             "cargo": {"mode": "standin", "outcomes": [{"status": 0, "stdout": "", "stderr": ""}]}
-        }),
-        scratch.path(),
-    );
+        }"#,
+    ).expect("working cargo directory");
+    let ready: &str = control["directories"][0].as_str().expect("working directory name");
+    let (fixture, program_dir) = materialize_case(&control, scratch.path());
     let output: std::process::Output = Command::new(env!("CARGO_BIN_EXE_check_tool_locks"))
         .args([missing, ready])
         .current_dir(&fixture)

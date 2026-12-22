@@ -61,11 +61,7 @@ fn assert_option_outcome(
             assert_eq!(name, text(&expected["error"], "name"), "{label} name");
             assert_eq!(
                 message,
-                text(&expected["error"], "message").replacen(
-                    "Usage: node bin/service-manager-install-proof.ts",
-                    "Usage: pants --no-pantsd run //package/git-policy/cli:test.service-manager.install --",
-                    1,
-                ),
+                text(&expected["error"], "message"),
                 "{label} message"
             );
         }
