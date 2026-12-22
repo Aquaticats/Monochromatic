@@ -2720,3 +2720,24 @@ pub mod remote_branch_options;
 
 /// The branch check orchestration equivalent to `native:rented:branch`.
 pub mod remote_branch;
+
+/// The plain refusal shared by the lifted crate names readers.
+pub mod split_lifted_crate_names_error;
+
+/// One text folded onto one line with whitespace runs as single spaces.
+pub mod split_lifted_crate_names_one_line;
+
+/// JavaScript object shape and value ordering over the order-preserving JSON tree.
+pub mod split_lifted_crate_names_json_object_values;
+
+/// The plan's lifted and folded library lists, read as an answer or a refusal.
+pub mod split_lifted_crate_names_lifted_libraries;
+
+/// The folder, manifest, crate name and Rust path of one lifted library.
+pub mod split_lifted_crate_names_library_names;
+
+/// The sentences rounds 10 and 11 print about a library's lift.
+pub mod split_lifted_crate_names_sentences;
+
+/// Every standing lifted package with its two layout allow lists.
+pub mod split_lifted_crate_names_standing_packages;
