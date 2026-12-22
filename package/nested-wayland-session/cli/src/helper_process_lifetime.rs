@@ -23,6 +23,8 @@ use std::ffi::{
 
 /// Imports `Write` so the supervisor flushes the helper's process number.
 use std::io::Write;
+/// Imports file opening for the optional helper standard-error log.
+use std::fs::OpenOptions;
 
 /// Imports `OwnedFd` (an owned file descriptor,
 ///  sibling of raw `i32`) and `FromRawFd` to own descriptors returned by the C library.
@@ -80,6 +82,20 @@ use crate::lazy_error_text::with_message;
 /// const SUPERVISOR_ARGUMENT = '__supervise_helper_process';
 /// ```
 pub const SUPERVISOR_ARGUMENT: &str = "__supervise_helper_process";
+
+/// Environment variable naming a file that receives the supervised helper's standard error.
+///
+/// What:
+///      `pub const HELPER_STDERR_FILE_VARIABLE: &str = "__MONOCHROMATIC_HELPER_STDERR_FILE";`.
+/// Why:
+///       Most helpers discard standard error,
+///  but the sandboxed Orca helper needs `bwrap`'s and Orca's error text kept for diagnosis.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELPER_STDERR_FILE_VARIABLE = '__MONOCHROMATIC_HELPER_STDERR_FILE';
+/// ```
+pub const HELPER_STDERR_FILE_VARIABLE: &str = "__MONOCHROMATIC_HELPER_STDERR_FILE";
 
 /// Name of the shipped binary that contains the supervisor role.
 ///
@@ -345,11 +361,29 @@ pub fn supervise_helper(
     // Why:      The helper's own stdin and stdout are replaced with the null device so it
     //           cannot consume the supervisor pipe or write to the session's pipes.
     let mut command = Command::new(program);
+    let mut stdio_stderr = Stdio::null();
+    if let Some(stderr_file) = std::env::var_os(HELPER_STDERR_FILE_VARIABLE) {
+        match OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&stderr_file)
+        {
+            Ok(file) => stdio_stderr = Stdio::from(file),
+            Err(error) => {
+                tracing::warn!(
+                    %error,
+                    path = %std::path::Path::new(&stderr_file).display(),
+                    "failed to open the helper standard-error log; discarding helper standard error",
+                );
+            }
+        }
+    }
     command
         .args(arguments)
+        .env_remove(HELPER_STDERR_FILE_VARIABLE)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null());
+        .stderr(stdio_stderr);
     // What:     `with_message(command.spawn(), ...)` starts the helper and adds the helper
     //           path to any failure.
     // Why:      The session's error names the missing or failing helper.

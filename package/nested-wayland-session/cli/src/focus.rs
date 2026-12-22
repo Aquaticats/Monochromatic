@@ -11,6 +11,12 @@
 /// Smithay compositor types.
 use smithay::{
     reexports::{
+        calloop::{
+            timer::{
+                TimeoutAction,
+                Timer,
+            },
+        },
         wayland_protocols::xdg::shell::server::xdg_toplevel,
         wayland_server::{
             Resource,
@@ -24,6 +30,12 @@ use smithay::{
 use tracing::{
     debug,
     info,
+    warn,
+};
+/// Imports the duration type of the initial-focus delay.
+use std::time::{
+    Duration,
+    Instant,
 };
 
 /// Sibling modules of this crate.
@@ -137,6 +149,27 @@ fn apply_activation(
     }
 }
 
+/// How long a newly mapped toplevel waits before receiving first keyboard focus.
+///
+/// What:
+///      `pub const INITIAL_FOCUS_DELAY: Duration = Duration::from_millis(100)`.
+/// Why:
+///       Measured on 2026-12-22 with zenity 4.2.2 under GTK 4.24.2 and Orca 51.2:
+///  with immediate keyboard focus at the first buffer commit,
+///  Orca queried the dialog's active-state event source before GTK had exposed that
+///  object on the accessibility bus,
+///  marked the object dead,
+///  and did not announce the dialog title;
+///  with this delay every one of four consecutive runs announced the title.
+///  The delay lets GTK finish mapping and exposing its accessibility tree,
+///  while staying short enough that a person does not notice it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const INITIAL_FOCUS_DELAY_MS = 100;
+/// ```
+pub const INITIAL_FOCUS_DELAY: Duration = Duration::from_millis(100);
+
 /// Give a surface keyboard focus and make it the most recently focused window.
 ///
 /// What:
@@ -162,6 +195,82 @@ pub fn focus_surface(
         "keyboard focus moved to a toplevel; {} toplevels in the focus order",
         state.focus_order.len()
     );
+}
+
+/// Schedules first keyboard focus for a newly mapped toplevel after a short delay.
+///
+/// What:
+///      `pub fn schedule_mapped_focus(state: &mut Compositor, surface: WlSurface)`.
+///  Remembers `surface` as the pending focus target and inserts one delayed timer if none is
+///  scheduled.
+///  The timer callback focuses the pending surface when it has not been destroyed or focused
+///  meanwhile.
+/// Why:
+///       Sending keyboard enter after the toolkit has mapped the window and exposed its
+///  accessibility tree let GTK and Orca announce the window title reliably.
+///  Keeping the wait on a timer leaves the compositor event loop free in the meantime.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scheduleMappedFocus(state: Compositor, surface: Surface): void {
+///   state.pendingFocus = surface;
+///   if (state.pendingFocusTimerScheduled) return;
+///   state.pendingFocusTimerScheduled = true;
+///   state.loopHandle.insertSource(Timer.fromDuration(100), onInitialFocusTimer);
+/// }
+/// ```
+pub fn schedule_mapped_focus(
+    state: &mut Compositor,
+    surface: WlSurface,
+) {
+    state.pending_focus = Some(surface);
+    if state.pending_focus_timer_scheduled {
+        return;
+    }
+    state.pending_focus_timer_scheduled = true;
+    let inserted = state.loop_handle.insert_source(
+        Timer::from_duration(INITIAL_FOCUS_DELAY),
+        on_initial_focus_timer,
+    );
+    if inserted.is_err() {
+        state.pending_focus_timer_scheduled = false;
+        warn!("failed to register the initial keyboard focus timer");
+        if let Some(pending) = state.pending_focus.take() {
+            focus_surface(state, pending);
+        }
+    }
+}
+
+/// The delayed first-focus timer callback.
+///
+/// What:
+///      `fn on_initial_focus_timer(_deadline: Instant, _metadata: &mut (), state: &mut Compositor) -> TimeoutAction`.
+///  Takes the pending surface,
+///  skips it when it was destroyed or already focused,
+///  and otherwise calls [`focus_surface`], then drops the timer.
+/// Why:
+///       A named function fills calloop's callback signature without a closure.
+fn on_initial_focus_timer(
+    _deadline: Instant,
+    _metadata: &mut (),
+    state: &mut Compositor,
+) -> TimeoutAction {
+    state.pending_focus_timer_scheduled = false;
+    let Some(surface) = state.pending_focus.take() else {
+        return TimeoutAction::Drop;
+    };
+    if !surface.is_alive() {
+        return TimeoutAction::Drop;
+    }
+    let already_focused = state
+        .seat
+        .get_keyboard()
+        .and_then(|keyboard| return keyboard.current_focus())
+        .is_some_and(|focused| return focused == surface);
+    if !already_focused {
+        focus_surface(state, surface);
+    }
+    return TimeoutAction::Drop;
 }
 
 /// Send a new toplevel's first configure and then give it keyboard focus.

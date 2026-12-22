@@ -420,19 +420,20 @@ fn strip_outer_speak(text: &str) -> &str {
     return text;
 }
 
-/// Removes every `<mark name="__spd_..."/>` marker in one left-to-right pass.
+/// Removes every `<mark name="..."/>` index marker in one left-to-right pass.
 ///
 /// What:
 ///      `fn remove_speechd_marks(text: &str) -> String`.
 /// Why:
-///       `speech-dispatcher` inserts these markers at sentence boundaries before a module speaks,
-///  and they are not spoken words.
+///       `speech-dispatcher` inserts `<mark name="__spd_N"/>` at sentence boundaries,
+///  and a client speaking SSML such as Orca inserts its own `<mark name="offset"/>` tags;
+///  neither is a spoken word.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function removeSpeechdMarks(text: string): string {
+/// function removeIndexMarks(text: string): string {
 ///   let out = ''; let pos = 0;
-///   while ((i = text.indexOf('<mark name="__spd_', pos)) !== -1) {
+///   while ((i = text.indexOf('<mark name="', pos)) !== -1) {
 ///     out += text.slice(pos, i);
 ///     const end = text.indexOf('/>', i);
 ///     if (end === -1) return out + text.slice(i);
@@ -442,7 +443,7 @@ fn strip_outer_speak(text: &str) -> &str {
 /// }
 /// ```
 fn remove_speechd_marks(text: &str) -> String {
-    const MARKER: &str = "<mark name=\"__spd_";
+    const MARKER: &str = "<mark name=\"";
     let mut cleaned = String::with_capacity(text.len());
     let mut position = 0;
     loop {

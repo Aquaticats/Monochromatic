@@ -102,3 +102,33 @@ fn containerfile_installs_the_locked_nextest_version() {
         );
     }
 }
+
+/// What:
+/// The packages the real-Orca screen reader test needs installed in the image.
+/// Why:
+/// The `test` task runs inside this image and fails clearly when one is missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const orcaTestPackages = ['orca', 'zenity', 'bubblewrap', 'procps-ng', 'glib2'];
+/// ```
+const ORCA_TEST_PACKAGES: [&str; 5] = ["orca", "zenity", "bubblewrap", "procps-ng", "glib2"];
+
+/// The screen reader test's packages are installed in the image's pacman list.
+#[test]
+fn containerfile_installs_the_screen_reader_test_packages() {
+    for package in ORCA_TEST_PACKAGES {
+        // What: `format!("\n      {package} \\")` matches one pacman list entry line.
+        // Why:  Checking the install line avoids matching a package name in a comment.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const entry = `\n      ${package} \\`;
+        // ```
+        let entry = format!("\n      {package} \\");
+        assert!(
+            CONTAINERFILE.contains(&entry),
+            "the Containerfile does not install {package}"
+        );
+    }
+}

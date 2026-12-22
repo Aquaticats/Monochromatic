@@ -160,3 +160,23 @@ and by `qwen4-max` through Pi (independent).
 
 Orca refuses to start when `pgrep -u <uid> -x orca` finds another copy (`/usr/bin/orca`, `other_orcas`),
 which limits parallel sessions and use beside a desktop Orca.
+
+## Found during implementation on 2026-12-22
+
+- Orca imports `Gdk` and opens the nested Wayland display during startup,
+  so the compositor event loop must run while waiting for Orca readiness;
+  the hosted command is now queued and spawned by a startup timer once
+  `GetRegisteredEvents` from Orca's registering connection is observed.
+- GTK 4 emits the dialog active-state event before its accessibility object answers
+  when keyboard focus arrives at the first buffer commit;
+  Orca marks the event source dead,
+  lowers its priority,
+  and misses the window title.
+  First focus is now scheduled 100 ms after the first buffer commit;
+  see
+  [`doc/troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md`](../troubleshooting/gtk4-dialog-title-is-not-announced-by-orca-when-focus-arrives-with-the-first-buffer.md).
+- Orca 51 speaks SSML with its own `<mark name="0:3"/>` index marks,
+  which speech-dispatcher forwards to output modules;
+  the recording module now removes every `<mark name="..."/>` tag;
+  see
+  [`doc/troubleshooting/orca-ssml-index-marks-remain-in-recorded-speech.md`](../troubleshooting/orca-ssml-index-marks-remain-in-recorded-speech.md).

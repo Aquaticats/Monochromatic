@@ -28,6 +28,7 @@ use super::{
     record,
     scale,
     session,
+    speech,
     wheel,
 };
 /// Parse one request line into a `Command`.
@@ -139,6 +140,7 @@ pub fn parse_command(raw: &str) -> Result<Command, String> {
         "cursor" => return no_arguments(&mut tokens, "cursor", Command::Cursor),
         "gpu" => return no_arguments(&mut tokens, "gpu", Command::Gpu),
         "a11y" => return no_arguments(&mut tokens, "a11y", Command::Accessibility),
+        "speech" => return speech::parse(&mut tokens),
         "close" => return session::parse_close(&mut tokens),
         "record" => return record::parse(&mut tokens),
         "color-scheme" => return color_scheme::parse(&mut tokens),

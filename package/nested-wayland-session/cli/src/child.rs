@@ -422,14 +422,22 @@ pub fn register_exit_poll(loop_handle: &LoopHandle<Compositor>) {
 /// function pollChild(state) { ... }
 /// ```
 fn poll_child(state: &mut Compositor) {
-    // What:     `state.a11y.as_mut()` borrows the optional service mutably so its helper
-    //           processes can be checked; `.err()` keeps only the failure.
+    // What:     `state.a11y.as_ref()` borrows the optional service and locks its mutex so its
+    //           helper processes can be checked; `.err()` keeps only the failure.
     // Why:      A helper that exited must end the session with an error naming it.
-    let helper_failure = match state.a11y.as_mut() {
-        Some(service) => service.check_helpers().err(),
+    let helper_failure = match state.a11y.as_ref() {
+        Some(service) => service
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .check_helpers()
+            .err(),
         None => None,
     };
-    if let Some(error) = helper_failure {
+    let screen_reader_failure = match state.screen_reader.as_mut() {
+        Some(reader) => reader.check_helpers().err().or(helper_failure),
+        None => helper_failure,
+    };
+    if let Some(error) = screen_reader_failure {
         if let Some(child) = state.child.as_mut()
             && let Err(kill_error) = child.kill()
         {

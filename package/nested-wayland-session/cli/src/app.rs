@@ -88,7 +88,10 @@ use crate::{
 /// Shares the one private bus between the portal,
 ///  the listener,
 ///  and the compositor state.
-use std::sync::Arc;
+use std::sync::{
+    Arc,
+    Mutex,
+};
 
 /// Records which backend the session runs on.
 use tracing::info;
@@ -203,6 +206,7 @@ pub fn run(config: Config) -> Result<i32> {
         || config.accent_color.is_some()
         || config.launcher_log
         || config.accessibility
+        || config.screen_reader.is_some()
         || config.notifications.serves_notifications()
     {
         Some(Arc::new(
@@ -258,11 +262,12 @@ pub fn run(config: Config) -> Result<i32> {
     let private_bus_address = private_bus.as_ref().map(address_of_bus);
 
     // Keep the portal, bus, and listener reachable from control commands for the whole session.
-    state.a11y = match (config.accessibility, private_bus.as_ref()) {
-        (true, Some(bus)) => Some(
+    let wants_accessibility = config.accessibility || config.screen_reader.is_some();
+    state.a11y = match (wants_accessibility, private_bus.as_ref()) {
+        (true, Some(bus)) => Some(Arc::new(Mutex::new(
             crate::a11y_service::A11yService::start(Arc::clone(bus))
                 .context("starting the private accessibility bus")?,
-        ),
+        ))),
         _ => None,
     };
     // What:     `state.a11y.as_ref().map(...)` reads the private accessibility bus address into
@@ -275,6 +280,38 @@ pub fn run(config: Config) -> Result<i32> {
     state.notifications = notifications;
     state.private_bus = private_bus;
     state.launcher = launcher;
+
+    if config.screen_reader.is_some() {
+        let accessibility = state
+            .a11y
+            .as_ref()
+            .cloned()
+            .context("the accessibility service is missing for the screen reader")?;
+        let session_bus = state
+            .private_bus
+            .as_ref()
+            .cloned()
+            .context("the private session bus is missing for the screen reader")?;
+        let runtime_directory = std::env::var_os("XDG_RUNTIME_DIR")
+            .map(std::path::PathBuf::from)
+            .context(
+                "XDG_RUNTIME_DIR is not set; the screen reader needs the per-user runtime directory",
+            )?;
+        let wayland_socket = runtime_directory.join(&state.socket_name);
+        let start = crate::screen_reader::ScreenReaderStart {
+            runtime_directory: &runtime_directory,
+            wayland_socket: &wayland_socket,
+            session_bus_directory: session_bus.directory(),
+            session_bus_address: session_bus.address(),
+            accessibility,
+            settings_file: config.screen_reader_settings.as_deref(),
+        };
+        state.screen_reader = Some(
+            crate::screen_reader::ScreenReader::start(start)
+                .context("starting the Orca screen reader")?,
+        );
+        crate::control_speech::register(&loop_handle);
+    }
 
     // What:     `let isolation = Isolation { enabled: config.isolate, cpu_quota_percent:
     //           config.app_cpu_quota, cpu_weight: config.app_cpu_weight };`. Assemble the
@@ -289,6 +326,9 @@ pub fn run(config: Config) -> Result<i32> {
         state.repeat_info = (config.repeat_rate, config.repeat_delay);
     }
 
+    // Launch client on nested Wayland socket and private appearance and accessibility buses when configured.
+    // A screen reader session queues the child for the startup timer instead,
+    // because Orca's Gdk startup needs the compositor event loop running.
     let isolation = Isolation {
         enabled: config.isolate,
         cpu_quota_percent: config.app_cpu_quota,
@@ -296,15 +336,23 @@ pub fn run(config: Config) -> Result<i32> {
         memory_max: config.app_memory_max.clone(),
         tasks_max: config.app_tasks_max,
     };
-
-    // Launch client on nested Wayland socket and private appearance and accessibility buses when configured.
-    spawn_child(
-        &mut state,
-        &config.child_command,
-        &isolation,
-        private_bus_address.as_deref(),
-        accessibility_bus_address.as_deref(),
-    )?;
+    if config.screen_reader.is_some() {
+        state.pending_hosted_child = Some(crate::screen_reader_startup::PendingHostedChild {
+            command: config.child_command.clone(),
+            isolation,
+            session_bus_address: private_bus_address,
+            accessibility_bus_address,
+        });
+        crate::screen_reader_startup::register(&loop_handle);
+    } else {
+        spawn_child(
+            &mut state,
+            &config.child_command,
+            &isolation,
+            private_bus_address.as_deref(),
+            accessibility_bus_address.as_deref(),
+        )?;
+    }
 
     // What:     Register the fallback pacing timer, lending the loop handle and the state.
     // Why:      A locked or hidden parent window stops delivering redraws; the hosted client
@@ -374,17 +422,21 @@ fn address_of_bus(bus: &Arc<PrivateBus>) -> String {
 }
 
 /// What:
-///      `fn accessibility_address_of(service: &A11yService) -> String`.
+///      `fn accessibility_address_of(service: &Arc<Mutex<A11yService>>) -> String`.
 ///  The private accessibility bus address as an owned `String`.
 /// Why:
-///       `Option::map` takes it by path instead of a closure.
+///       `Option::map` takes it by path instead of a closure;
+///  the shared service is locked for this one read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const accessibilityAddressOf = (service: A11yService): string => service.accessibilityAddress();
 /// ```
-fn accessibility_address_of(service: &crate::a11y_service::A11yService) -> String {
-    return service.accessibility_address().to_owned();
+fn accessibility_address_of(service: &Arc<Mutex<crate::a11y_service::A11yService>>) -> String {
+    let guard = service
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    return guard.accessibility_address().to_owned();
 }
 
 /// What:
