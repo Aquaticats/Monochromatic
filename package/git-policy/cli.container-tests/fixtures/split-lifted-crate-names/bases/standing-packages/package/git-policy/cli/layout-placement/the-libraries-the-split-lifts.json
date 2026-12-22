@@ -1,0 +1,15 @@
+{
+  "lifted, in the order of the lifts": [
+    "second-library",
+    "first-library",
+    "second-library",
+    "missing-manifest",
+    "no-declared-package",
+    "missing-package-dir",
+    "directory-manifest",
+    "comment-manifest"
+  ],
+  "folded into the program": [
+    "cli"
+  ]
+}

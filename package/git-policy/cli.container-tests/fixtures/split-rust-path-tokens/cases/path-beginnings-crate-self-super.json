@@ -1,0 +1,59 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "alpha",
+          "Beta"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "self",
+        "inBraceList": false,
+        "segments": [
+          "gamma"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "super",
+        "inBraceList": false,
+        "segments": [
+          "delta"
+        ],
+        "upSteps": 1
+      },
+      {
+        "beginning": "super",
+        "inBraceList": false,
+        "segments": [
+          "epsilon"
+        ],
+        "upSteps": 2
+      },
+      {
+        "beginning": "super",
+        "inBraceList": false,
+        "segments": [
+          "zeta"
+        ],
+        "upSteps": 3
+      }
+    ],
+    "spelled": [
+      "crate::alpha::Beta",
+      "self::gamma",
+      "super::delta",
+      "super::super::epsilon",
+      "super::super::super::zeta"
+    ]
+  },
+  "name": "path-beginnings-crate-self-super",
+  "request": {
+    "operation": "pathsIn",
+    "text": "use crate::alpha::Beta;\nconst A: X = self::gamma();\nconst B: X = super::delta();\nconst C: X = super::super::epsilon();\nconst D: X = super::super::super::zeta();\n"
+  }
+}

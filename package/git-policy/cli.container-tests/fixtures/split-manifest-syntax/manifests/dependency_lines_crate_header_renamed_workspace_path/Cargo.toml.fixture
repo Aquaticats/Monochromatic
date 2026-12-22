@@ -1,0 +1,4 @@
+[dependencies.foo]
+package = "bar"
+workspace = true
+version = "1"

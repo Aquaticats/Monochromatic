@@ -1,0 +1,16 @@
+{
+  "expected": "self::alpha::Beta",
+  "name": "path-text-self-brace",
+  "request": {
+    "operation": "pathText",
+    "path": {
+      "beginning": "self",
+      "inBraceList": true,
+      "segments": [
+        "alpha",
+        "Beta"
+      ],
+      "upSteps": 0
+    }
+  }
+}

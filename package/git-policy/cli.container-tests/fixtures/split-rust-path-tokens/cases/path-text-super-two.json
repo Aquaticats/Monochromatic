@@ -1,0 +1,15 @@
+{
+  "expected": "super::super::x",
+  "name": "path-text-super-two",
+  "request": {
+    "operation": "pathText",
+    "path": {
+      "beginning": "super",
+      "inBraceList": false,
+      "segments": [
+        "x"
+      ],
+      "upSteps": 2
+    }
+  }
+}

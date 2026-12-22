@@ -1,0 +1,8 @@
+{
+  "native/other.rs": {
+    "crate": "cli",
+    "folder": "other",
+    "file": "other",
+    "why": "other reason"
+  }
+}

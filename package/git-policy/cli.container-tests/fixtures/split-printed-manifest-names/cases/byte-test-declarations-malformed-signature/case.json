@@ -1,0 +1,16 @@
+{
+  "description": "byteTestDeclarationsIn reads no body for a signature holding a semicolon.",
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "name": "is_space",
+        "parameter": ""
+      }
+    ]
+  },
+  "request": {
+    "operation": "byteTestDeclarationsIn",
+    "text": "fn is_space(byte: &u8) -> bool; fn other(byte: &u8) -> bool { return *byte == b' '; }\n"
+  }
+}

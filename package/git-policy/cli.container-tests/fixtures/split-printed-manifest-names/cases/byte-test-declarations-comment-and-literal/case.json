@@ -1,0 +1,20 @@
+{
+  "description": "byteTestDeclarationsIn reads declarations inside a comment and a text literal.",
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "name": "is_space",
+        "parameter": ""
+      },
+      {
+        "name": "is_newline",
+        "parameter": ""
+      }
+    ]
+  },
+  "request": {
+    "operation": "byteTestDeclarationsIn",
+    "text": "// fn is_space(byte: &u8) -> bool { return *byte == b' '; }\n/// doc\npub const NOTE: &str = \"fn is_newline(byte: &u8) -> bool { return *byte == b'\\\\n'; }\";\npub const ONE: u8 = 1;\n"
+  }
+}

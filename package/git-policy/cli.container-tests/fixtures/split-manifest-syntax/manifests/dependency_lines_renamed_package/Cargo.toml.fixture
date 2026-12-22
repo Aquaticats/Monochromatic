@@ -1,0 +1,4 @@
+[dependencies]
+program = { package = "monochromatic-git-policy-cli", path = "../..", features = ["a", "b"] }
+foo.package = "other"
+bar = { package = 'third', workspace = true }

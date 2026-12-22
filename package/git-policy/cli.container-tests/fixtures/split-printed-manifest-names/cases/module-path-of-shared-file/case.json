@@ -1,0 +1,12 @@
+{
+  "description": "modulePathOf writes the module names joined by ::.",
+  "expected": {
+    "ok": true,
+    "value": "the_text_of_a_line::the_bytes_that_separate_lines_paths_and_words"
+  },
+  "request": {
+    "needsTree": true,
+    "operation": "modulePathOf",
+    "source": "package/git-policy/cli/src/native/the_text_of_a_line/the_bytes_that_separate_lines_paths_and_words.rs"
+  }
+}

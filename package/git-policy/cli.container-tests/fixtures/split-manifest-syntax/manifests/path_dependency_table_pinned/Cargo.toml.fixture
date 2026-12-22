@@ -1,0 +1,6 @@
+[package]
+name = "lifted"
+
+[dependencies.monochromatic-safe-file-saving]
+path = "../safe-file-saving/core-rust"
+version = "=0.1.0"

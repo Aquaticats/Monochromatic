@@ -1,0 +1,13 @@
+{
+  "request": {
+    "operation": "standingLiftedPackagesOf",
+    "base": "standing-minimal"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "packages": [],
+      "problem": "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json names no lifted library"
+    }
+  }
+}

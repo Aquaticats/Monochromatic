@@ -1,0 +1,42 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "self",
+        "inBraceList": false,
+        "segments": [
+          "c",
+          "D"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "super",
+        "inBraceList": true,
+        "segments": [
+          "E"
+        ],
+        "upSteps": 1
+      }
+    ],
+    "spelled": [
+      "crate::a::B",
+      "self::c::D",
+      "super::E in a brace list"
+    ]
+  },
+  "name": "path-at-text-start-and-after-punctuation",
+  "request": {
+    "operation": "pathsIn",
+    "text": "crate::a::B(self::c::D); super::{E}\n"
+  }
+}

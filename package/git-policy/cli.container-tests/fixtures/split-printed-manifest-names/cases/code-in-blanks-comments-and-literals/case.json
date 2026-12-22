@@ -1,0 +1,11 @@
+{
+  "description": "codeIn blanks each comment and literal piece with one space.",
+  "expected": {
+    "ok": true,
+    "value": "return *byte ==  ;  \nlet x =  ;\n"
+  },
+  "request": {
+    "operation": "codeIn",
+    "text": "return *byte == b\" \"; // the space\nlet x = \"a\\n{}\";\n"
+  }
+}

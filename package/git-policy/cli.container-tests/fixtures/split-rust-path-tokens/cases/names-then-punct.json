@@ -1,0 +1,16 @@
+{
+  "expected": {
+    "end": 18,
+    "segments": [
+      "alpha",
+      "beta",
+      "gamma"
+    ]
+  },
+  "name": "names-then-punct",
+  "request": {
+    "from": 0,
+    "operation": "namesFrom",
+    "text": "alpha::beta::gamma()"
+  }
+}

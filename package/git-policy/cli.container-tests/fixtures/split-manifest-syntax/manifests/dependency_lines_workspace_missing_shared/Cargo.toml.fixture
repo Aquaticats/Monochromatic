@@ -1,0 +1,2 @@
+[dependencies]
+program = { workspace = true }

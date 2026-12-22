@@ -1,0 +1,15 @@
+{
+  "request": {
+    "operation": "liftedLibrariesReadingOf",
+    "base": "lifted-missing-folded"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "lifted": [
+        "safe-file-saving"
+      ],
+      "folded": []
+    }
+  }
+}

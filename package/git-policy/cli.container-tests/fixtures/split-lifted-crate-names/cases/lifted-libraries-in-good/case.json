@@ -1,0 +1,22 @@
+{
+  "request": {
+    "operation": "liftedLibrariesIn",
+    "base": "lifted-good"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "lifted": [
+        "safe-file-saving",
+        "parallel-work-within-a-budget",
+        "safe-file-saving",
+        "starting-and-watching-programs"
+      ],
+      "folded": [
+        "version-bump-cli",
+        "version-bump-cli",
+        "cli"
+      ]
+    }
+  }
+}

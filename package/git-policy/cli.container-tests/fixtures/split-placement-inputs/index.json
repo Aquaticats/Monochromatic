@@ -1,0 +1,207 @@
+{
+  "about": "Deterministic reference corpus for the shared crate-split reader structures captured from the TypeScript implementation.",
+  "sourceCommit": "41063927c02320efe81bf309daab4bad328c72aa",
+  "normalization": [
+    "A disposable fixture root in a path or message is recorded as <root>.",
+    "Operating system error detail is recorded as <os-error>; the Node error code and path remain.",
+    "A JSON parse error keeps the SyntaxError name and records <json-parse-error> for its message.",
+    "The decided-rows map is compared sorted by key because Node readdir order is not stable.",
+    "The program-folder group map keeps the TypeScript insertion order as an array of pairs."
+  ],
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-data-shapes.ts",
+      "bytes": 7358,
+      "sha256": "944f3201dbe68a0a55042643eb27ed636177d0cf461b1945e705ffd4c7c360bf"
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-decided-rows.ts",
+      "bytes": 2808,
+      "sha256": "dacf93be19cecc0778cac4d27f49e684c8dd91b5b0e1a97eba5ad2d7e48e9958"
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-groups-of-program-folders.ts",
+      "bytes": 5712,
+      "sha256": "e10e3c05afe6691938bbcdb1829bb93b2e46cfff1359b37996f345338d1c66f8"
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-reading.ts",
+      "bytes": 8295,
+      "sha256": "65682a86125e2cdcb2de94c8d88237baa4e3cfaab0b54299728ce378792c111b"
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-sources.ts",
+      "bytes": 5846,
+      "sha256": "d0e562c34625f2ca2795ec418f4d30d81e29ec74ab34e22096735c7d350c6b1f"
+    },
+    {
+      "path": "package/git-policy/cli/bin/source-tree-files.ts",
+      "bytes": 3345,
+      "sha256": "074c3a78097e2fff2b2644fcd6e8cdcf30bc9e8f80fd828d8a083759384cc451"
+    }
+  ],
+  "pureCaseCount": 55,
+  "treeCaseCount": 10,
+  "fixtures": [
+    {
+      "path": "pure-cases.json",
+      "bytes": 21419,
+      "sha256": "f8b6b9ad8d0ea9178e38d23b01d06b0f317d8bbe7d4a7a8891ed8322ad5ab347"
+    },
+    {
+      "path": "trees/decided-folder-is-file/case.json",
+      "bytes": 257,
+      "sha256": "c070f1da8e61b782b29033f6de32f86e529967ece2aceea86390e887fed9fbc6"
+    },
+    {
+      "path": "trees/decided-folder-is-file/package/git-policy/cli/layout-placement/decided",
+      "bytes": 13,
+      "sha256": "d335f960bd724b664c72b430ee4627725e3489281ddd9321709455762f25ec0d"
+    },
+    {
+      "path": "trees/decided-invalid-json/case.json",
+      "bytes": 338,
+      "sha256": "923fc6c7bce914c06c1a835c133ac0760fb4702a3c09a29d3ded74730cb64940"
+    },
+    {
+      "path": "trees/decided-invalid-json/package/git-policy/cli/layout-placement/decided/native.json",
+      "bytes": 2,
+      "sha256": "a6fb08fda1acb957b6116bd37811a1fe41a01611c0631edbf786d6889a27a55c"
+    },
+    {
+      "path": "trees/decided-missing/case.json",
+      "bytes": 250,
+      "sha256": "249b668dabd2ba6b8df7aa86dbd7ed62775e284f7743b7df1470d4de42e4a852"
+    },
+    {
+      "path": "trees/decided-missing/package/git-policy/cli/src/lib.rs.fixture",
+      "bytes": 17,
+      "sha256": "fe9173ab98cdb46c52f1ea0ae76eadc73892f28c589a97f1c48bc8f1113653a7"
+    },
+    {
+      "path": "trees/decided-not-object-text/case.json",
+      "bytes": 395,
+      "sha256": "d56001a0f1628a308cb7b8f5c4f7078c6e185d3e05490fd00d442fe8fc71aed9"
+    },
+    {
+      "path": "trees/decided-not-object-text/package/git-policy/cli/layout-placement/decided/native.json",
+      "bytes": 7,
+      "sha256": "dac9dd2e99a85b7f6a955288a0863b81f38fab9efd9011816937ff5b00742fd1"
+    },
+    {
+      "path": "trees/decided-not-object/case.json",
+      "bytes": 385,
+      "sha256": "080f0933242a46234ce3ff4f5fed37301ee7699e5bef1ca8fdb26e5be0aaa7f5"
+    },
+    {
+      "path": "trees/decided-not-object/package/git-policy/cli/layout-placement/decided/native.json",
+      "bytes": 5,
+      "sha256": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+    },
+    {
+      "path": "trees/decided-read-error/case.json",
+      "bytes": 348,
+      "sha256": "8369333cabbb33aef11a2629e8ad98090d6281b56bb07ff67adfd473077b02c4"
+    },
+    {
+      "path": "trees/decided-read-error/package/git-policy/cli/layout-placement/decided/broken.json/inside.txt",
+      "bytes": 37,
+      "sha256": "021b1dd6924688c628f6745335f648da36ed833618bb7b6ce135cb1cabe54caf"
+    },
+    {
+      "path": "trees/decided-valid/case.json",
+      "bytes": 1876,
+      "sha256": "b5ad5aa990583e75c05f3a2540b5c1c0a97264178740347eb91c88b9ac9274d8"
+    },
+    {
+      "path": "trees/decided-valid/package/git-policy/cli/layout-placement/decided/array-top.json",
+      "bytes": 79,
+      "sha256": "5781f8518d3f8304a8eb13c0cf5a7fe4e21c89ae5f06e4b1d35ac4a27ff37e03"
+    },
+    {
+      "path": "trees/decided-valid/package/git-policy/cli/layout-placement/decided/ignored.txt",
+      "bytes": 10,
+      "sha256": "23790cf84da5ce5aa8d3f1334fd03b9f55f822513916071a7b2c38e78a2cacef"
+    },
+    {
+      "path": "trees/decided-valid/package/git-policy/cli/layout-placement/decided/native.json",
+      "bytes": 1037,
+      "sha256": "a8a400bb156a4a6febc460f711ad4b7acda6d4ce6e14c2cd5c98691265701acf"
+    },
+    {
+      "path": "trees/decided-valid/package/git-policy/cli/layout-placement/decided/z-other.json",
+      "bytes": 121,
+      "sha256": "a78d74dc6560602aebc10a2794ecc80dcada9928848b93fb45a1313700e1a818"
+    },
+    {
+      "path": "trees/sources-missing-src/case.json",
+      "bytes": 414,
+      "sha256": "6c4c1c013a3db9889d93dd580e9d277602502a8a5137a3239e58c667a614da2b"
+    },
+    {
+      "path": "trees/sources-src-is-file/case.json",
+      "bytes": 415,
+      "sha256": "400a8ad35d1c04fc06bdab0815714a6c9bf3ac8420e14b35417890b4b007885a"
+    },
+    {
+      "path": "trees/sources-src-is-file/package/git-policy/cli/src",
+      "bytes": 13,
+      "sha256": "d335f960bd724b664c72b430ee4627725e3489281ddd9321709455762f25ec0d"
+    },
+    {
+      "path": "trees/sources-tree/case.json",
+      "bytes": 6854,
+      "sha256": "29333fb9ae51eecfb0d157341dc7e17c04662daa5c51ff93ec73649f4f8bd222"
+    },
+    {
+      "path": "trees/sources-tree/package/git-policy/cli/Cargo.toml.commented",
+      "bytes": 25,
+      "sha256": "91fb1bde08bb6102bb85129aa3edaed34277b2dbb45656d71e8e34e2d869686a"
+    },
+    {
+      "path": "trees/sources-tree/package/git-policy/cli/Cargo.toml.fixture",
+      "bytes": 48,
+      "sha256": "b05258464e2481b6b3180d50337ffa595f06524db05c307ed891243ce6becb07"
+    },
+    {
+      "path": "trees/sources-tree/package/git-policy/cli/Cargo.toml.plain",
+      "bytes": 17,
+      "sha256": "a51a37445ced138ef231f97d424c26c221b47e3532e0cea39a4cfd6e8594ddd2"
+    },
+    {
+      "path": "trees/sources-tree/package/git-policy/cli/outside-target.txt",
+      "bytes": 20,
+      "sha256": "796c34f2f04c7a164569ededdfa426a564083787e678ad30b7fb2761e1d24bc7"
+    },
+    {
+      "path": "trees/sources-tree/package/git-policy/cli/src/alpha.rs.fixture",
+      "bytes": 14,
+      "sha256": "f6aa05c60f2829b97ca732f8ef0dd11a339df6b7016118f51cd249a2109663a7"
+    },
+    {
+      "path": "trees/sources-tree/package/git-policy/cli/src/invalid-utf8.bin.fixture",
+      "bytes": 5,
+      "sha256": "1082f5e536b628b64767716f263b4e7b827af5b5f770a6c4f714ccd3e59ffab3"
+    },
+    {
+      "path": "trees/sources-tree/package/git-policy/cli/src/lib.rs.fixture",
+      "bytes": 15,
+      "sha256": "f50d4ff9fa3ee11f50244040ee5f5ac040ca0efda70e7414749db02816dc23f7"
+    },
+    {
+      "path": "trees/sources-tree/package/git-policy/cli/src/nested/inner.rs.fixture",
+      "bytes": 9,
+      "sha256": "df5ecebc65a56d319784c365ca34f35ec36285f4de04f5be9b2fad12d6f2281e"
+    },
+    {
+      "path": "trees/sources-tree/package/git-policy/cli/src/nested/mod.rs.fixture",
+      "bytes": 11,
+      "sha256": "b670ec2343b5600a48902f3cfe2f38a356b518a17274b874b10d0d31ceab7f62"
+    },
+    {
+      "path": "trees/sources-tree/package/git-policy/cli/src/notes.txt",
+      "bytes": 9,
+      "sha256": "00988045243452f0e953e9da20ef5a15a842dcfecab16e1400235a755c699ef7"
+    }
+  ]
+}

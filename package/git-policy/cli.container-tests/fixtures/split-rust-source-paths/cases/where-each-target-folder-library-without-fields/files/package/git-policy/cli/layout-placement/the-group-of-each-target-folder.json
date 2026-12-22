@@ -1,0 +1,8 @@
+{
+  "target_folders": {},
+  "libraries": {
+    "a-library": {
+      "spelled_as": "a_library"
+    }
+  }
+}

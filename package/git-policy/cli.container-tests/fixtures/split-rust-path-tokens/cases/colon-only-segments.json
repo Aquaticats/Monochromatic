@@ -1,0 +1,33 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "x",
+          "y"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a::B",
+      "crate::x::y"
+    ]
+  },
+  "name": "colon-only-segments",
+  "request": {
+    "operation": "pathsIn",
+    "text": "use crate:::a::B; use crate::x::::y;\n"
+  }
+}

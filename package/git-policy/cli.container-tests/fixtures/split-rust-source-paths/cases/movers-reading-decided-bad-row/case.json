@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "error": {
+      "message": "The decided row for 'native/folder/module.rs' in '<root>/package/git-policy/cli/layout-placement/decided/native__folder.json' is not { crate, folder, file, why }.",
+      "name": "PlacementDataError"
+    },
+    "ok": false
+  },
+  "name": "movers-reading-decided-bad-row",
+  "request": {
+    "base": "movers",
+    "childRequest": {
+      "crateRoot": "package/git-policy/cli",
+      "dataPath": "doc/planning/cli-git-source-layout-groups.json",
+      "decidedPath": "package/git-policy/cli/layout-placement/decided",
+      "groupPath": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+    },
+    "operation": "theMoversReadingOf"
+  }
+}

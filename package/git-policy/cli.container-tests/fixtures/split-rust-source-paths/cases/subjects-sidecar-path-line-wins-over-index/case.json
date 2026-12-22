@@ -1,0 +1,82 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "/repo/src/native/folder/plain_tests.rs": {
+        "declaringFile": "/repo/src/native/folder/mod.rs",
+        "module": "plain_tests"
+      },
+      "/repo/src/native/folder/subject_tests.rs": {
+        "declaringFile": "/repo/src/native/folder/subject.rs",
+        "module": "tests"
+      },
+      "/repo/src/native/folder/two_declared_tests.rs": {
+        "declaringFile": "/repo/src/native/folder/declaring.rs",
+        "module": "first"
+      }
+    }
+  },
+  "name": "subjects-sidecar-path-line-wins-over-index",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "sources": [
+        {
+          "path": "/repo/src/native/folder/subject.rs",
+          "text": "#[path = \"subject_tests.rs\"]\nmod tests;\n"
+        },
+        {
+          "path": "/repo/src/native/folder/subject_tests.rs",
+          "text": ""
+        },
+        {
+          "path": "/repo/src/native/folder/mod.rs",
+          "text": "mod subject_tests;\nmod plain_tests;\nmod not_a_sidecar;\n"
+        },
+        {
+          "path": "/repo/src/native/folder/plain_tests.rs",
+          "text": ""
+        },
+        {
+          "path": "/repo/src/native/folder/not_a_sidecar.rs",
+          "text": ""
+        },
+        {
+          "path": "/repo/src/native/folder/missing_declared_tests.rs",
+          "text": ""
+        },
+        {
+          "path": "/repo/src/native/folder/declaring.rs",
+          "text": "#[path = \"two_declared_tests.rs\"]\nmod first;\n"
+        },
+        {
+          "path": "/repo/src/native/folder/other_declaring.rs",
+          "text": "#[path = \"two_declared_tests.rs\"]\nmod second;\n"
+        },
+        {
+          "path": "/repo/src/native/folder/two_declared_tests.rs",
+          "text": ""
+        }
+      ],
+      "underOf": [
+        [
+          "/repo/src/native/folder/subject.rs",
+          "native/folder/subject.rs"
+        ],
+        [
+          "/repo/src/native/folder/subject_tests.rs",
+          "native/folder/subject_tests.rs"
+        ],
+        [
+          "/repo/src/native/folder/plain_tests.rs",
+          "native/folder/plain_tests.rs"
+        ],
+        [
+          "/repo/src/native/folder/two_declared_tests.rs",
+          "native/folder/two_declared_tests.rs"
+        ]
+      ]
+    },
+    "operation": "subjectsOfSidecars"
+  }
+}

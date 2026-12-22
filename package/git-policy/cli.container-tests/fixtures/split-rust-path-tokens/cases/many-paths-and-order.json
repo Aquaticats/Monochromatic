@@ -1,0 +1,68 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "a"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "self",
+        "inBraceList": false,
+        "segments": [
+          "b"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "super",
+        "inBraceList": false,
+        "segments": [
+          "c"
+        ],
+        "upSteps": 1
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "d"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "e",
+          "f"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "super",
+        "inBraceList": false,
+        "segments": [
+          "g"
+        ],
+        "upSteps": 2
+      }
+    ],
+    "spelled": [
+      "crate::a",
+      "self::b",
+      "super::c",
+      "crate::d in a brace list",
+      "crate::e::f in a brace list",
+      "super::super::g"
+    ]
+  },
+  "name": "many-paths-and-order",
+  "request": {
+    "operation": "pathsIn",
+    "text": "use crate::a; use self::b; use super::c; use crate::{d, e::f}; use super::super::g;\n"
+  }
+}

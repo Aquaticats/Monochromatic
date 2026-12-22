@@ -1,0 +1,12 @@
+{
+  "description": "modulePathOf answers crate for a file at the module root.",
+  "expected": {
+    "ok": true,
+    "value": "crate"
+  },
+  "request": {
+    "needsTree": true,
+    "operation": "modulePathOf",
+    "source": "package/git-policy/cli/src/native/lib.rs"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "request": {
+    "operation": "liftedLibrariesReadingOf",
+    "base": "lifted-object-values"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "lifted": [
+        "one",
+        "two"
+      ],
+      "folded": []
+    }
+  }
+}

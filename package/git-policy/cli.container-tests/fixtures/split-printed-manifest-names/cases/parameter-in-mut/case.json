@@ -1,0 +1,11 @@
+{
+  "description": "parameterIn takes mut off the parameter name.",
+  "expected": {
+    "ok": true,
+    "value": "byte"
+  },
+  "request": {
+    "operation": "parameterIn",
+    "signature": "pub fn is_space(mut byte: &mut u8) -> bool "
+  }
+}

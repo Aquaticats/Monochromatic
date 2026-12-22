@@ -1,0 +1,9 @@
+{
+  "expected": false,
+  "name": "touches-start",
+  "request": {
+    "at": 0,
+    "operation": "nameTouches",
+    "text": "mycrate::thing"
+  }
+}

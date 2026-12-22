@@ -1,0 +1,12 @@
+{
+  "description": "bodyClosesAt answers -1 when the body never closes.",
+  "expected": {
+    "ok": true,
+    "value": -1
+  },
+  "request": {
+    "open": 7,
+    "operation": "bodyClosesAt",
+    "text": "fn f() { if x { y(); }\n"
+  }
+}

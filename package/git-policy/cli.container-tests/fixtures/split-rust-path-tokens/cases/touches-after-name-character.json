@@ -1,0 +1,9 @@
+{
+  "expected": true,
+  "name": "touches-after-name-character",
+  "request": {
+    "at": 2,
+    "operation": "nameTouches",
+    "text": "mycrate::thing"
+  }
+}

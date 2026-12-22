@@ -1,0 +1,41 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "Thing"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "Other"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::Thing",
+      "crate::Other",
+      "crate::a::B in a brace list"
+    ]
+  },
+  "name": "brace-without-separator-is-no-list",
+  "request": {
+    "operation": "pathsIn",
+    "text": "let s = crate::Thing { field: value }; let t = crate::Other{field: value}; use crate::a::{B};\n"
+  }
+}

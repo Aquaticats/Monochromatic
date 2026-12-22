@@ -1,0 +1,19 @@
+{
+  "expected": {
+    "end": 22,
+    "entries": [
+      [
+        "A"
+      ],
+      [
+        "B"
+      ]
+    ]
+  },
+  "name": "brace-block-comment",
+  "request": {
+    "at": 0,
+    "operation": "braceListFrom",
+    "text": "{/* x */ A, /* y */ B}"
+  }
+}

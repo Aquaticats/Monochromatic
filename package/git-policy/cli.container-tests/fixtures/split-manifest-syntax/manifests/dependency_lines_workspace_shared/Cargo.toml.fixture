@@ -1,0 +1,9 @@
+[dependencies]
+program = { workspace = true }
+other.workspace = true
+own = "1"
+
+[workspace.dependencies]
+program = { package = "monochromatic-git-policy-cli" }
+other = { package = "renamed-other" }
+unused = "1"

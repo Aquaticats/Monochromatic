@@ -1,0 +1,106 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "super",
+        "inBraceList": false,
+        "segments": [
+          "ONE"
+        ],
+        "upSteps": 1
+      },
+      {
+        "beginning": "super",
+        "inBraceList": true,
+        "segments": [
+          "ONE"
+        ],
+        "upSteps": 1
+      },
+      {
+        "beginning": "super",
+        "inBraceList": true,
+        "segments": [
+          "TWO"
+        ],
+        "upSteps": 1
+      },
+      {
+        "beginning": "super",
+        "inBraceList": true,
+        "segments": [
+          "A"
+        ],
+        "upSteps": 2
+      },
+      {
+        "beginning": "super",
+        "inBraceList": true,
+        "segments": [
+          "B"
+        ],
+        "upSteps": 2
+      },
+      {
+        "beginning": "self",
+        "inBraceList": true,
+        "segments": [
+          "alpha"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "self",
+        "inBraceList": true,
+        "segments": [
+          "beta",
+          "Gamma"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "x"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "y",
+          "z"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "y",
+          "w"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "super::ONE",
+      "super::ONE in a brace list",
+      "super::TWO in a brace list",
+      "super::super::A in a brace list",
+      "super::super::B in a brace list",
+      "self::alpha in a brace list",
+      "self::beta::Gamma in a brace list",
+      "crate::x in a brace list",
+      "crate::y::z in a brace list",
+      "crate::y::w in a brace list"
+    ]
+  },
+  "name": "path-beginnings-bare-and-grouped-relative",
+  "request": {
+    "operation": "pathsIn",
+    "text": "use super::ONE;\nuse super::{ONE, TWO};\nuse super::super::{A, B};\nuse self::{alpha, beta::Gamma};\nuse crate::{x, y::{z, w}};\n"
+  }
+}

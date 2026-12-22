@@ -1,0 +1,8 @@
+{
+  "expected": "self::",
+  "name": "beginning-text-self",
+  "request": {
+    "beginning": "self",
+    "operation": "beginningText"
+  }
+}

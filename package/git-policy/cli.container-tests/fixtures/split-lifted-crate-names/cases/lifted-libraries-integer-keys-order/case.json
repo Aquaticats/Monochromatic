@@ -1,0 +1,19 @@
+{
+  "request": {
+    "operation": "liftedLibrariesReadingOf",
+    "base": "lifted-integer-keys"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "lifted": [
+        "one",
+        "two",
+        "ten",
+        "ex",
+        "why"
+      ],
+      "folded": []
+    }
+  }
+}

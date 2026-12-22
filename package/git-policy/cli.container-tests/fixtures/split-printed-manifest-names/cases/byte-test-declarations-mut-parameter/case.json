@@ -1,0 +1,24 @@
+{
+  "description": "byteTestDeclarationsIn reads a mut parameter and a call handing the bare name.",
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "call": {
+          "path": [
+            "crate",
+            "the_text_of_a_line",
+            "the_bytes_that_separate_lines_paths_and_words",
+            "is_slash"
+          ]
+        },
+        "name": "is_slash",
+        "parameter": "byte"
+      }
+    ]
+  },
+  "request": {
+    "operation": "byteTestDeclarationsIn",
+    "text": "pub fn is_slash(mut byte: &u8) -> bool {\n    return crate::the_text_of_a_line::the_bytes_that_separate_lines_paths_and_words::is_slash(byte);\n}\n"
+  }
+}

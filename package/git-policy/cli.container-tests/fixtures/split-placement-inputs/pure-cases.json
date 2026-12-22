@@ -1,0 +1,1052 @@
+{
+  "cases": [
+    {
+      "name": "is-an-object:null",
+      "operation": "isAnObject",
+      "input": null,
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "is-an-object:true",
+      "operation": "isAnObject",
+      "input": true,
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "is-an-object:false",
+      "operation": "isAnObject",
+      "input": false,
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "is-an-object:zero",
+      "operation": "isAnObject",
+      "input": 0,
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "is-an-object:text",
+      "operation": "isAnObject",
+      "input": "text",
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "is-an-object:array",
+      "operation": "isAnObject",
+      "input": [],
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "is-an-object:array-with-item",
+      "operation": "isAnObject",
+      "input": [
+        1,
+        "two"
+      ],
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "is-an-object:object-empty",
+      "operation": "isAnObject",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "is-an-object:object-with-member",
+      "operation": "isAnObject",
+      "input": {
+        "a": 1
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "member-of:object-member",
+      "operation": "memberOf",
+      "input": {
+        "holder": {
+          "a": {
+            "b": 1
+          },
+          "c": 2
+        },
+        "name": "a"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "member": {
+            "b": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "member-of:array-member",
+      "operation": "memberOf",
+      "input": {
+        "holder": {
+          "a": [
+            1,
+            2
+          ]
+        },
+        "name": "a"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "member": [
+            1,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "name": "member-of:null-member",
+      "operation": "memberOf",
+      "input": {
+        "holder": {
+          "a": null
+        },
+        "name": "a"
+      },
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "member-of:text-member",
+      "operation": "memberOf",
+      "input": {
+        "holder": {
+          "a": "text"
+        },
+        "name": "a"
+      },
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "member-of:number-member",
+      "operation": "memberOf",
+      "input": {
+        "holder": {
+          "a": 7
+        },
+        "name": "a"
+      },
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "member-of:missing-member",
+      "operation": "memberOf",
+      "input": {
+        "holder": {
+          "a": {}
+        },
+        "name": "z"
+      },
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "member-of:holder-array-object",
+      "operation": "memberOf",
+      "input": {
+        "holder": [
+          {
+            "b": 1
+          }
+        ],
+        "name": "0"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "member": {
+            "b": 1
+          }
+        }
+      }
+    },
+    {
+      "name": "member-of:holder-array-primitive",
+      "operation": "memberOf",
+      "input": {
+        "holder": [
+          1
+        ],
+        "name": "0"
+      },
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "member-of:holder-array-missing",
+      "operation": "memberOf",
+      "input": {
+        "holder": [
+          {
+            "b": 1
+          }
+        ],
+        "name": "1"
+      },
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "row-of:array-three",
+      "operation": "rowOf",
+      "input": [
+        "cli",
+        "folder",
+        "file"
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "row": {
+            "crate": "cli",
+            "file": "file",
+            "folder": "folder"
+          }
+        }
+      }
+    },
+    {
+      "name": "row-of:array-empty-strings",
+      "operation": "rowOf",
+      "input": [
+        "",
+        "",
+        ""
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "row": {
+            "crate": "",
+            "file": "",
+            "folder": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "row-of:array-extra-string",
+      "operation": "rowOf",
+      "input": [
+        "cli",
+        "folder",
+        "file",
+        "extra"
+      ],
+      "expected": {
+        "ok": true,
+        "value": {
+          "row": {
+            "crate": "cli",
+            "file": "file",
+            "folder": "folder"
+          }
+        }
+      }
+    },
+    {
+      "name": "row-of:array-short",
+      "operation": "rowOf",
+      "input": [
+        "cli",
+        "folder"
+      ],
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "row-of:array-bad-first",
+      "operation": "rowOf",
+      "input": [
+        7,
+        "folder",
+        "file"
+      ],
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "row-of:array-bad-second",
+      "operation": "rowOf",
+      "input": [
+        "cli",
+        null,
+        "file"
+      ],
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "row-of:array-bad-third",
+      "operation": "rowOf",
+      "input": [
+        "cli",
+        "folder",
+        3
+      ],
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "row-of:object-full",
+      "operation": "rowOf",
+      "input": {
+        "crate": "cli",
+        "folder": "folder",
+        "file": "file",
+        "why": "reason"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "row": {
+            "crate": "cli",
+            "file": "file",
+            "folder": "folder"
+          }
+        }
+      }
+    },
+    {
+      "name": "row-of:object-minimal",
+      "operation": "rowOf",
+      "input": {
+        "crate": "cli"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "row": {
+            "crate": "cli",
+            "file": "",
+            "folder": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "row-of:object-empty-folder",
+      "operation": "rowOf",
+      "input": {
+        "crate": "cli",
+        "folder": "",
+        "file": "file"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "row": {
+            "crate": "cli",
+            "file": "file",
+            "folder": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "row-of:object-nontext-folder",
+      "operation": "rowOf",
+      "input": {
+        "crate": "cli",
+        "folder": 7,
+        "file": "file"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "row": {
+            "crate": "cli",
+            "file": "file",
+            "folder": ""
+          }
+        }
+      }
+    },
+    {
+      "name": "row-of:object-nontext-file",
+      "operation": "rowOf",
+      "input": {
+        "crate": "cli",
+        "folder": "folder",
+        "file": null
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "row": {
+            "crate": "cli",
+            "file": "",
+            "folder": "folder"
+          }
+        }
+      }
+    },
+    {
+      "name": "row-of:object-empty-crate",
+      "operation": "rowOf",
+      "input": {
+        "crate": "",
+        "folder": "folder",
+        "file": "file"
+      },
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "row-of:object-nontext-crate",
+      "operation": "rowOf",
+      "input": {
+        "crate": 7,
+        "folder": "folder",
+        "file": "file"
+      },
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "row-of:object-missing-crate",
+      "operation": "rowOf",
+      "input": {
+        "folder": "folder",
+        "file": "file"
+      },
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "row-of:null",
+      "operation": "rowOf",
+      "input": null,
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "row-of:true",
+      "operation": "rowOf",
+      "input": true,
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "row-of:number",
+      "operation": "rowOf",
+      "input": 3,
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "row-of:string",
+      "operation": "rowOf",
+      "input": "cli",
+      "expected": {
+        "ok": true,
+        "value": {}
+      }
+    },
+    {
+      "name": "groups:full",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "after_adopted_crates": {
+            "program_groups": {
+              "entries": {
+                "top_level": "top_level_folder",
+                "renamed_group": "renamed_group_folder",
+                "unused_entry": "unused_folder",
+                "non_text_entry": 7
+              },
+              "groups": {
+                "top_level": [
+                  "top_level_folder"
+                ],
+                "renamed_group": [
+                  "child_one",
+                  "child_two"
+                ],
+                "fallback_group": [
+                  "fallback_one",
+                  "fallback_two"
+                ],
+                "empty_group": [],
+                "non_array_group": "not a list",
+                "mixed_group": [
+                  "kept",
+                  7,
+                  null,
+                  "also_kept"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "top_level_folder",
+            ""
+          ],
+          [
+            "child_one",
+            "renamed_group_folder"
+          ],
+          [
+            "child_two",
+            "renamed_group_folder"
+          ],
+          [
+            "fallback_one",
+            "fallback_group"
+          ],
+          [
+            "fallback_two",
+            "fallback_group"
+          ],
+          [
+            "kept",
+            "mixed_group"
+          ],
+          [
+            "also_kept",
+            "mixed_group"
+          ],
+          [
+            "renamed_group_folder",
+            ""
+          ],
+          [
+            "unused_folder",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "name": "groups:missing-adopted",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "program_groups": {
+            "entries": {
+              "a": "b"
+            },
+            "groups": {
+              "g": [
+                "a",
+                "b"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "groups:adopted-not-object",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "after_adopted_crates": "text"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "groups:missing-program-groups",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "after_adopted_crates": {
+            "other": 1
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "groups:program-groups-not-object",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "after_adopted_crates": {
+            "program_groups": "text"
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "groups:missing-entries-and-groups",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "after_adopted_crates": {
+            "program_groups": {}
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "groups:entries-only",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "after_adopted_crates": {
+            "program_groups": {
+              "entries": {
+                "a": "one",
+                "b": "two"
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "one",
+            ""
+          ],
+          [
+            "two",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "name": "groups:entries-array-member",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "after_adopted_crates": {
+            "program_groups": {
+              "entries": [
+                "x",
+                "y",
+                7
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "x",
+            ""
+          ],
+          [
+            "y",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "name": "groups:groups-only-one-child",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "after_adopted_crates": {
+            "program_groups": {
+              "groups": {
+                "g": [
+                  "only"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "only",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "name": "groups:groups-only-many-children",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "after_adopted_crates": {
+            "program_groups": {
+              "groups": {
+                "g": [
+                  "one",
+                  "two"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "one",
+            "g"
+          ],
+          [
+            "two",
+            "g"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "groups:group-entry-renamed-folder",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "after_adopted_crates": {
+            "program_groups": {
+              "entries": {
+                "g": "the_folder"
+              },
+              "groups": {
+                "g": [
+                  "one",
+                  "two"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "one",
+            "the_folder"
+          ],
+          [
+            "two",
+            "the_folder"
+          ],
+          [
+            "the_folder",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "name": "groups:repeated-child-last-group-wins",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "after_adopted_crates": {
+            "program_groups": {
+              "entries": {
+                "g1": "folder_one",
+                "g2": "folder_two"
+              },
+              "groups": {
+                "g1": [
+                  "shared",
+                  "first_only"
+                ],
+                "g2": [
+                  "shared",
+                  "second_only"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          [
+            "shared",
+            "folder_two"
+          ],
+          [
+            "first_only",
+            "folder_one"
+          ],
+          [
+            "second_only",
+            "folder_two"
+          ],
+          [
+            "folder_one",
+            ""
+          ],
+          [
+            "folder_two",
+            ""
+          ]
+        ]
+      }
+    },
+    {
+      "name": "groups:empty-child-list",
+      "operation": "groupsOfProgramFolders",
+      "input": {
+        "data": {
+          "after_adopted_crates": {
+            "program_groups": {
+              "groups": {
+                "g": []
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "reading:constants",
+      "operation": "constants",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": {
+          "CORE_RUST_FOLDER": "core-rust",
+          "FILE_RULE_ALLOW_LIST": "package/git-policy/cli/layout-allow-list/file-rule.txt",
+          "FILE_USES_ENTRY": "file-uses",
+          "FOLDER_RULE_ALLOW_LIST": "package/git-policy/cli/layout-allow-list/folder-rule.txt",
+          "INDEX_FILE_NAMES": [
+            "mod.rs",
+            "lib.rs",
+            "main.rs"
+          ],
+          "LINT_CONFIGURATION": "monochromatic-lint.config.jsonc",
+          "PACKAGE_FOLDER": "package/git-policy/cli",
+          "PACKAGE_NAME_PREFIX": "monochromatic-",
+          "PLACEMENT_DATA": "doc/planning/cli-git-source-layout-groups.json",
+          "PROGRAM_CRATE": "cli",
+          "PROGRAM_MANIFEST": "package/git-policy/cli/Cargo.toml",
+          "PROGRAM_PACKAGE": "monochromatic-git-policy-cli",
+          "SOURCE_FOLDER": "src",
+          "TEST_FOLDERS_LIBRARY": "disposable-test-folders",
+          "UNBOUNDED_WAIT_LEDGER_FOLDER": "test_waits_not_yet_bounded",
+          "UNREAD_LIFT": "it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper",
+          "WAIT_GUARD": "every_test_wait_is_bounded_tests.rs"
+        }
+      }
+    },
+    {
+      "name": "guarded:returns-reading",
+      "operation": "guarded",
+      "input": {
+        "number": 9,
+        "round": "split-folder-lists-and-links",
+        "read": {
+          "kind": "value",
+          "reading": {
+            "number": 9,
+            "round": "split-folder-lists-and-links",
+            "done": true,
+            "read": {
+              "count": 4,
+              "noun": "files"
+            },
+            "reason": "the lists are empty"
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "done": true,
+          "number": 9,
+          "read": {
+            "count": 4,
+            "noun": "files"
+          },
+          "reason": "the lists are empty",
+          "round": "split-folder-lists-and-links"
+        }
+      }
+    },
+    {
+      "name": "guarded:returns-other-reading",
+      "operation": "guarded",
+      "input": {
+        "number": 3,
+        "round": "outer-round",
+        "read": {
+          "kind": "value",
+          "reading": {
+            "number": 7,
+            "round": "inner-round",
+            "done": true,
+            "read": {
+              "count": 4,
+              "noun": "files"
+            },
+            "reason": "the lists are empty",
+            "toolFailure": "kept"
+          }
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "done": true,
+          "number": 7,
+          "read": {
+            "count": 4,
+            "noun": "files"
+          },
+          "reason": "the lists are empty",
+          "round": "inner-round",
+          "toolFailure": "kept"
+        }
+      }
+    },
+    {
+      "name": "guarded:throws-error",
+      "operation": "guarded",
+      "input": {
+        "number": 4,
+        "round": "split-call-changes",
+        "read": {
+          "kind": "throwsError"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "done": false,
+          "number": 4,
+          "read": {
+            "count": 0,
+            "noun": "entries"
+          },
+          "reason": "the predicate could not read the tree",
+          "round": "split-call-changes",
+          "toolFailure": "the predicate threw an Error"
+        }
+      }
+    },
+    {
+      "name": "guarded:throws-value",
+      "operation": "guarded",
+      "input": {
+        "number": 5,
+        "round": "split-lifted-library-files",
+        "read": {
+          "kind": "throwsValue"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "done": false,
+          "number": 5,
+          "read": {
+            "count": 0,
+            "noun": "entries"
+          },
+          "reason": "the predicate could not read the tree",
+          "round": "split-lifted-library-files",
+          "toolFailure": "the predicate threw a value that is no Error"
+        }
+      }
+    }
+  ]
+}

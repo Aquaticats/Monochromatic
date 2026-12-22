@@ -1,0 +1,24 @@
+{
+  "description": "byteTestDeclarationsIn reads a pub declaration whose body is one call of the shared file.",
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "call": {
+          "path": [
+            "crate",
+            "the_text_of_a_line",
+            "the_bytes_that_separate_lines_paths_and_words",
+            "is_slash"
+          ]
+        },
+        "name": "is_slash",
+        "parameter": "byte"
+      }
+    ]
+  },
+  "request": {
+    "operation": "byteTestDeclarationsIn",
+    "text": "//! A file the fixture places in one crate.\n\n/// Whether a byte is_slash asks about.\npub fn is_slash(byte: &u8) -> bool {\n    return crate::the_text_of_a_line::the_bytes_that_separate_lines_paths_and_words::is_slash(byte);\n}\n"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "sources-missing-src",
+  "links": [],
+  "operations": [
+    {
+      "name": "read-crate-sources-missing-src",
+      "operation": "readCrateSources",
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "<os-error>",
+          "code": "ENOENT",
+          "path": "<root>/package/git-policy/cli/src"
+        }
+      }
+    }
+  ]
+}

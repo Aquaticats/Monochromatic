@@ -1,0 +1,8 @@
+# comment
+
+  # indented comment
+  reading_the_index::index_byte_search fn is_slash  
+
+merging_a_second_pass::merge_second_pass_conflicts fn is_nul_byte
+planning_a_worktree_add::worktree_add_plan_path_questions fn is_slash
+# tail

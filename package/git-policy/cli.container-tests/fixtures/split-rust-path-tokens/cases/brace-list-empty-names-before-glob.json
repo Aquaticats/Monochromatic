@@ -1,0 +1,32 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "a"
+        ],
+        "upSteps": 0
+      },
+      {
+        "beginning": "crate",
+        "inBraceList": true,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a in a brace list",
+      "crate::a::B in a brace list"
+    ]
+  },
+  "name": "brace-list-empty-names-before-glob",
+  "request": {
+    "operation": "pathsIn",
+    "text": "use crate::a::{*, B};\n"
+  }
+}

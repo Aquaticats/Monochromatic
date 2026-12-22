@@ -1,0 +1,88 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "crateOfSpelledFolder": {
+        "a_lifted_library": "a-lifted-library"
+      },
+      "rows": 5,
+      "standings": [
+        {
+          "folder": "the_group/folder_one"
+        },
+        {
+          "folder": "the_group/folder_two"
+        },
+        {
+          "folder": "folder_three"
+        },
+        {
+          "folder": "lifted_folder"
+        },
+        {
+          "folder": "the_group/folded_folder"
+        },
+        {
+          "folder": ""
+        },
+        {
+          "folder": "",
+          "missing": "cli/missing_folder"
+        },
+        {
+          "folder": "",
+          "missing": "missing-crate/lifted_folder"
+        }
+      ]
+    }
+  },
+  "name": "where-each-target-folder-stands",
+  "request": {
+    "base": "empty",
+    "childRequest": {
+      "rows": [
+        {
+          "crate": "cli",
+          "file": "module",
+          "folder": "folder_one"
+        },
+        {
+          "crate": "cli",
+          "file": "module",
+          "folder": "folder_two"
+        },
+        {
+          "crate": "cli",
+          "file": "module",
+          "folder": "folder_three"
+        },
+        {
+          "crate": "a-lifted-library",
+          "file": "module",
+          "folder": "lifted_folder"
+        },
+        {
+          "crate": "a-folded-crate",
+          "file": "module",
+          "folder": "folded_folder"
+        },
+        {
+          "crate": "cli",
+          "file": "root_file",
+          "folder": ""
+        },
+        {
+          "crate": "cli",
+          "file": "module",
+          "folder": "missing_folder"
+        },
+        {
+          "crate": "missing-crate",
+          "file": "module",
+          "folder": "lifted_folder"
+        }
+      ]
+    },
+    "operation": "whereEachTargetFolderStandsOf"
+  }
+}

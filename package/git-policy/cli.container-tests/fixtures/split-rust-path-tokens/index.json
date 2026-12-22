@@ -1,0 +1,505 @@
+{
+  "boundary": "Rust path tokens: path characters, brace list entries, path beginnings, literals and comments",
+  "captureRevision": "01d55b912ae30d722a780a88bb96adcc417120cd",
+  "cases": [
+    "round-five-list-after-text-literal-comment-marker-and-glob",
+    "round-five-entry-after-text-literal-comment-marker-and-line-comment",
+    "round-five-list-line-writes-line-comment-marker-inside-text-literal",
+    "round-five-list-after-raw-text-literal-with-hashes",
+    "round-five-real-use-after-lifetime-and-block-comment-with-quote",
+    "round-five-real-use-after-unclosed-comment-marker-in-text-literal",
+    "path-beginnings-crate-self-super",
+    "path-beginnings-not-inside-longer-names",
+    "path-beginnings-bare-and-grouped-relative",
+    "grouped-relative-prefix-and-nested-list",
+    "list-entries-aliases-and-globs",
+    "list-entry-attributes-skipped",
+    "list-inside-line-comment-read-inside-comment",
+    "block-comment-list-closes-inside-comment",
+    "block-comment-unclosed-list-ends-at-comment-end",
+    "block-comment-nested-comment-end",
+    "block-comment-margin-not-glob",
+    "literal-path-text-counted",
+    "paths-in-brace-list-skip-inside-entry",
+    "brace-without-separator-is-no-list",
+    "empty-brace-list-after-crate",
+    "unclosed-brace-list-at-text-end",
+    "brace-list-with-trailing-comma",
+    "brace-list-empty-names-before-glob",
+    "colon-only-segments",
+    "path-with-trailing-separator",
+    "path-at-text-start-and-after-punctuation",
+    "line-comment-real-use-inside-comment-counted",
+    "raw-string-with-hashes-marker-and-quote",
+    "byte-string-and-char-literal-markers",
+    "lifetime-vs-char-literal",
+    "nested-comment-with-path-inside-and-outside",
+    "many-paths-and-order",
+    "create-empty-text",
+    "unicode-text-outside-paths",
+    "brace-after-unicode",
+    "brace-alpha-bravo",
+    "brace-inside-text",
+    "brace-past-end",
+    "brace-nested-lists",
+    "brace-glob-first",
+    "brace-alias-dropped",
+    "brace-attributes",
+    "brace-line-comment",
+    "brace-block-comment",
+    "brace-unclosed-at-end",
+    "brace-block-comment-margin",
+    "brace-line-comment-unclosed",
+    "brace-literal-marker-inside-entry",
+    "brace-empty",
+    "brace-before-opening-brace",
+    "names-run-basic",
+    "names-from-middle",
+    "names-empty-segments",
+    "names-non-name-start",
+    "names-past-end",
+    "names-empty-text",
+    "names-then-punct",
+    "names-after-unicode",
+    "written-crate",
+    "written-self",
+    "written-super-one",
+    "written-super-zero",
+    "written-super-two",
+    "path-text-crate",
+    "path-text-self-brace",
+    "path-text-super-two",
+    "path-text-empty-segments",
+    "beginning-text-crate",
+    "beginning-text-self",
+    "beginning-text-super",
+    "touches-start",
+    "touches-after-name-character",
+    "touches-after-underscore",
+    "touches-after-digit",
+    "touches-after-colon",
+    "touches-after-space",
+    "touches-after-unicode",
+    "touches-after-emoji-start",
+    "touches-after-emoji-name"
+  ],
+  "fixtures": [
+    {
+      "bytes": 141,
+      "path": "cases/beginning-text-crate.json",
+      "sha256": "8767b45578e5d3f93fd1bfbc0b0948bfc5c32457ac3e174069786731b2cd363f"
+    },
+    {
+      "bytes": 138,
+      "path": "cases/beginning-text-self.json",
+      "sha256": "ed8b0e357678ed3ff513390da40e89fc207b2a7738608b17a5529a9155c0c836"
+    },
+    {
+      "bytes": 141,
+      "path": "cases/beginning-text-super.json",
+      "sha256": "4781213893256535d34844016a7e9c5470a10cf680c40d3b192430ef48947474"
+    },
+    {
+      "bytes": 811,
+      "path": "cases/block-comment-list-closes-inside-comment.json",
+      "sha256": "5035825e230a3becef3b91b9deb167719cc0bbe8b0aa1e0942fe8004ae1ec88e"
+    },
+    {
+      "bytes": 606,
+      "path": "cases/block-comment-margin-not-glob.json",
+      "sha256": "cc7c6ac776b573e38ed9f98510df8e767da01d86d662da735236eb4aa0e48339"
+    },
+    {
+      "bytes": 841,
+      "path": "cases/block-comment-nested-comment-end.json",
+      "sha256": "6a172cd7ce069b3294c43e3b4314c3619d5d39620d6bf68bb225287b5189b99e"
+    },
+    {
+      "bytes": 619,
+      "path": "cases/block-comment-unclosed-list-ends-at-comment-end.json",
+      "sha256": "d912f9ef5cffe7a13d11f96d65d7e0c5197c84fe310128f9718bcb740c4e8933"
+    },
+    {
+      "bytes": 242,
+      "path": "cases/brace-after-unicode.json",
+      "sha256": "9681c4e02eb9e91e748dfeb1973ee6ac13ef04ff7bd68f3b485dfa1515000f2b"
+    },
+    {
+      "bytes": 245,
+      "path": "cases/brace-alias-dropped.json",
+      "sha256": "45fc7703d3a8e578b5dd6d467289ae8502ca87d932955c3284f425b56c72da3b"
+    },
+    {
+      "bytes": 276,
+      "path": "cases/brace-alpha-bravo.json",
+      "sha256": "5531938464cc00c1f9b1e36e45d015b6e6164d4b36bb17c07a712b7ace54b9ad"
+    },
+    {
+      "bytes": 250,
+      "path": "cases/brace-attributes.json",
+      "sha256": "9836ceaf11304559671e6c73ed448c3c5c01acf212be049d165065a1b00ff68e"
+    },
+    {
+      "bytes": 218,
+      "path": "cases/brace-before-opening-brace.json",
+      "sha256": "7e6420922296e30b6b9e81401745f257229277ac37c36c858857d8c844a13aee"
+    },
+    {
+      "bytes": 266,
+      "path": "cases/brace-block-comment-margin.json",
+      "sha256": "8f63222b8606df6c29d1e957a1e7b2e083058c05e68dbc931c9b84120d5c37e0"
+    },
+    {
+      "bytes": 256,
+      "path": "cases/brace-block-comment.json",
+      "sha256": "4e44fa076e9649df81f63132e033845a49541f1eb03467fb10da7db812552426"
+    },
+    {
+      "bytes": 165,
+      "path": "cases/brace-empty.json",
+      "sha256": "8d78532ce5a570d9e7be70582288163c36925adc46446103b94495aa1d753247"
+    },
+    {
+      "bytes": 217,
+      "path": "cases/brace-glob-first.json",
+      "sha256": "6f476a27742a6fd53ee305ebeda7e16af465958829be7d7a8de0bca217410110"
+    },
+    {
+      "bytes": 239,
+      "path": "cases/brace-inside-text.json",
+      "sha256": "156770b5c992ca4a206281152c8978e3afffe2bcbf9669106c7fbaa308b510a8"
+    },
+    {
+      "bytes": 248,
+      "path": "cases/brace-line-comment-unclosed.json",
+      "sha256": "f0f38bc89a537292c616fc82846356e324f3bbaa9e9c182c7d30606f00b30278"
+    },
+    {
+      "bytes": 249,
+      "path": "cases/brace-line-comment.json",
+      "sha256": "2e86a0a5026b893fdb4e83ed66b97ac8494019eff84c566e8851bd606e252fdc"
+    },
+    {
+      "bytes": 575,
+      "path": "cases/brace-list-empty-names-before-glob.json",
+      "sha256": "0c66101b6a3d97f63ab87e1236f47afc004ad43129f2864bc412d680396f5b21"
+    },
+    {
+      "bytes": 391,
+      "path": "cases/brace-list-with-trailing-comma.json",
+      "sha256": "ddcb2bdb4a20c9c5be7daa3d71255aade87f9e5ce017fab51676c6698033429d"
+    },
+    {
+      "bytes": 233,
+      "path": "cases/brace-literal-marker-inside-entry.json",
+      "sha256": "ba451402e2a2dae0357a0dfc9aff9d192d97dbd6c42730bd987c9d3aee931f12"
+    },
+    {
+      "bytes": 273,
+      "path": "cases/brace-nested-lists.json",
+      "sha256": "0632c70228183ef0ebe419c9fdfaa88e1bd117b137477646aecd3fddb8a14097"
+    },
+    {
+      "bytes": 170,
+      "path": "cases/brace-past-end.json",
+      "sha256": "f9634464d8a451c2f0f53bda5cc2f3bb9678359038496346a281dbe11ad2be3c"
+    },
+    {
+      "bytes": 211,
+      "path": "cases/brace-unclosed-at-end.json",
+      "sha256": "02866ea802af328d38704de28eeaede553ee5225b70814fae09a5b0a2f9a47b5"
+    },
+    {
+      "bytes": 811,
+      "path": "cases/brace-without-separator-is-no-list.json",
+      "sha256": "2d29aafdf3f484af1ffdbe54863f90ec15ec226f85de58ca4d80911fc6b19ace"
+    },
+    {
+      "bytes": 437,
+      "path": "cases/byte-string-and-char-literal-markers.json",
+      "sha256": "9f45aa9310ff338bf118bc20d6fd13a8e43c863dc367c8b4b6c1d7bb19913acc"
+    },
+    {
+      "bytes": 563,
+      "path": "cases/colon-only-segments.json",
+      "sha256": "6ec65694128c44e06a9431db2d0962e2876e45d594db2c7d415f0525413dcd7a"
+    },
+    {
+      "bytes": 153,
+      "path": "cases/create-empty-text.json",
+      "sha256": "19845b90c60febcf8ea854d173bade71f243aadc77120ed922e620950fde7e71"
+    },
+    {
+      "bytes": 387,
+      "path": "cases/empty-brace-list-after-crate.json",
+      "sha256": "76ecbdd440540cb48b51be36ada158252f5d1be41d89523aa63f0e6f7215e57d"
+    },
+    {
+      "bytes": 991,
+      "path": "cases/grouped-relative-prefix-and-nested-list.json",
+      "sha256": "1932e0b3c748e9b946d2303b3b8d7f1fffdcef3bc9b784da852199fd97cdc219"
+    },
+    {
+      "bytes": 407,
+      "path": "cases/lifetime-vs-char-literal.json",
+      "sha256": "b487359166b81ab27a29d24cc30aa96a975bae29a809deddfb074825bba23a01"
+    },
+    {
+      "bytes": 589,
+      "path": "cases/line-comment-real-use-inside-comment-counted.json",
+      "sha256": "6e494c3d0f744102c9690fd7bc472ff893be9ae611b406c6c45199344ed5a03b"
+    },
+    {
+      "bytes": 775,
+      "path": "cases/list-entries-aliases-and-globs.json",
+      "sha256": "bf2245d4e571abaa879d43e7ec64297f6eaa932538b6bfe4a9b45deacb090a3c"
+    },
+    {
+      "bytes": 625,
+      "path": "cases/list-entry-attributes-skipped.json",
+      "sha256": "aa42f1323d837cbdc61c00b6dadbfdd2027d102f18d7bf5609d858ed09e545b9"
+    },
+    {
+      "bytes": 835,
+      "path": "cases/list-inside-line-comment-read-inside-comment.json",
+      "sha256": "6d13ee08732fccff928154b6f1a2ba9fe92e93dc95d5cb22846e8278a564c98d"
+    },
+    {
+      "bytes": 574,
+      "path": "cases/literal-path-text-counted.json",
+      "sha256": "fd2b3f95bf44a13844b868fda2e3a36c10e464a390f310f75dd6338496e22a4a"
+    },
+    {
+      "bytes": 1280,
+      "path": "cases/many-paths-and-order.json",
+      "sha256": "daaded928c22f6a53dba9740cae96088a0863b83cf9fde6bf392c6132c9b5612"
+    },
+    {
+      "bytes": 225,
+      "path": "cases/names-after-unicode.json",
+      "sha256": "67e7c59f18db4ff27e1513da47d9a376404ac9bdbdc9881c616bfb773cd24d3c"
+    },
+    {
+      "bytes": 204,
+      "path": "cases/names-empty-segments.json",
+      "sha256": "a8f3380f7327cd321cdba153cadcf50171b40c7518e0e3dce784b0d3bbdd7990"
+    },
+    {
+      "bytes": 167,
+      "path": "cases/names-empty-text.json",
+      "sha256": "d3905e4cfae5d35b3a2532d857eb7d21b7d6ed3d9e19c5683b56c4e9343490c1"
+    },
+    {
+      "bytes": 221,
+      "path": "cases/names-from-middle.json",
+      "sha256": "70796ae67f36646e7047541f1dd1522cba54834f83a4056d7664c18c429a29fb"
+    },
+    {
+      "bytes": 203,
+      "path": "cases/names-non-name-start.json",
+      "sha256": "fda2294b02c3610d3a5b0763b9bb33ddae4d797f7c12549dbe5abc4f6b451918"
+    },
+    {
+      "bytes": 170,
+      "path": "cases/names-past-end.json",
+      "sha256": "99539c6c797b8cd533adc35f47bd743fb5c10183509e5dde919a73ea335aba19"
+    },
+    {
+      "bytes": 210,
+      "path": "cases/names-run-basic.json",
+      "sha256": "515fe7f36d199b3ef98af342b7481534f01baf0c2b5ee42af825a2e2a1956c8b"
+    },
+    {
+      "bytes": 236,
+      "path": "cases/names-then-punct.json",
+      "sha256": "38f106c81dd77dd9f270a375f7e79338f27efc5f72e83c59905870e2520f0b00"
+    },
+    {
+      "bytes": 633,
+      "path": "cases/nested-comment-with-path-inside-and-outside.json",
+      "sha256": "d82953f62cf1f8d36662848bb64a4d5df69d87c912155d4863274bd5b7f71fc7"
+    },
+    {
+      "bytes": 759,
+      "path": "cases/path-at-text-start-and-after-punctuation.json",
+      "sha256": "73572e6e45e15e2236dc738c921ab91f973048a91e8e16cbf795569ef06d2739"
+    },
+    {
+      "bytes": 2177,
+      "path": "cases/path-beginnings-bare-and-grouped-relative.json",
+      "sha256": "9a84e46622084b18f42401779a217c80928d25839556febff2e1927c9a3ac974"
+    },
+    {
+      "bytes": 1242,
+      "path": "cases/path-beginnings-crate-self-super.json",
+      "sha256": "dbca5cc48a9d1e702424332d04a143e3e08bea7bb4169b9758c279a29f3bf2d9"
+    },
+    {
+      "bytes": 267,
+      "path": "cases/path-beginnings-not-inside-longer-names.json",
+      "sha256": "c11dded405d802658807011bdd3c830ff286ad332c6b454fc3ace0b8e9d9cd10"
+    },
+    {
+      "bytes": 259,
+      "path": "cases/path-text-crate.json",
+      "sha256": "bf7684aa27e56db3ae0cabc4ac52a3034cd0f7838ca1e956de501bfb7fff881e"
+    },
+    {
+      "bytes": 232,
+      "path": "cases/path-text-empty-segments.json",
+      "sha256": "d034f2210d9673b60f2814db1d67223fe538fb7f2e1cfcccce638643710d7912"
+    },
+    {
+      "bytes": 275,
+      "path": "cases/path-text-self-brace.json",
+      "sha256": "db05a2368eac165d1dd42eeb5fa77bdbfaf030f6aa2e5503820ba8535a218618"
+    },
+    {
+      "bytes": 254,
+      "path": "cases/path-text-super-two.json",
+      "sha256": "adf1403c1c7aa4a9f416324e1ef81ad59a3b87a195d394fff7fd314488f6e64f"
+    },
+    {
+      "bytes": 528,
+      "path": "cases/path-with-trailing-separator.json",
+      "sha256": "0a8c8a55170d3de3fb40b6530bcbe8554800b18da5dace0550622fe66a791ca5"
+    },
+    {
+      "bytes": 813,
+      "path": "cases/paths-in-brace-list-skip-inside-entry.json",
+      "sha256": "15a3122485b909d9ec30b335acb280432e578324d179c807e3c14355350e80af"
+    },
+    {
+      "bytes": 428,
+      "path": "cases/raw-string-with-hashes-marker-and-quote.json",
+      "sha256": "ef94fef510e6e85594354d5a957593ae34049d9de07d9d6e869096ee1a19bbec"
+    },
+    {
+      "bytes": 664,
+      "path": "cases/round-five-entry-after-text-literal-comment-marker-and-line-comment.json",
+      "sha256": "2e5e0f7ce24edd41abfa76af2c0dfb32100909f4ed2833263b500ac7d977139d"
+    },
+    {
+      "bytes": 640,
+      "path": "cases/round-five-list-after-raw-text-literal-with-hashes.json",
+      "sha256": "f9563c1a9768a9475997fc7a32eecae6a8ae03b637734e1e2468d5729c8f5b92"
+    },
+    {
+      "bytes": 630,
+      "path": "cases/round-five-list-after-text-literal-comment-marker-and-glob.json",
+      "sha256": "f780447b13abff5b617aac55ba4ae46f3418e076335d8f1c30c3a93ecb65f640"
+    },
+    {
+      "bytes": 647,
+      "path": "cases/round-five-list-line-writes-line-comment-marker-inside-text-literal.json",
+      "sha256": "ac93d4e6624dcd471021e53c6c1363104f8166886d7e1fa909d25849ec54c53d"
+    },
+    {
+      "bytes": 479,
+      "path": "cases/round-five-real-use-after-lifetime-and-block-comment-with-quote.json",
+      "sha256": "e63773915e0e4c4a78fa42cac89b7b908566516c8c8ffc6eaec5696b014b7976"
+    },
+    {
+      "bytes": 431,
+      "path": "cases/round-five-real-use-after-unclosed-comment-marker-in-text-literal.json",
+      "sha256": "f5beae2443f64730270698288f105cdbf4604ce3696ebb3c0798353cff1f0942"
+    },
+    {
+      "bytes": 152,
+      "path": "cases/touches-after-colon.json",
+      "sha256": "d4fe7956e3f643c6fa2b2213397a2c4c950f6aecdea8bb2f2509dee491795239"
+    },
+    {
+      "bytes": 150,
+      "path": "cases/touches-after-digit.json",
+      "sha256": "5dd058878483f772ef815096932eed5d8896c015199f656e2b74de0afbc8006b"
+    },
+    {
+      "bytes": 157,
+      "path": "cases/touches-after-emoji-name.json",
+      "sha256": "33d6114505b2fda36bb84abd1d12185e20fc18dd8e6f954a4b12ed30406ed564"
+    },
+    {
+      "bytes": 159,
+      "path": "cases/touches-after-emoji-start.json",
+      "sha256": "58dd545351ac64ba998b1c6a94c3ac503a3bc2ee4a2b26cdd541513b5478a79a"
+    },
+    {
+      "bytes": 159,
+      "path": "cases/touches-after-name-character.json",
+      "sha256": "0d69f49625a6b20d9b23e50a832283f4584b39227a90b6bdfcbb6b8c4ddef924"
+    },
+    {
+      "bytes": 151,
+      "path": "cases/touches-after-space.json",
+      "sha256": "9ffd3e3c09a104e50fc84b6ad316a77f2a830a59eef73ebbbe5c2d92308ac7d6"
+    },
+    {
+      "bytes": 155,
+      "path": "cases/touches-after-underscore.json",
+      "sha256": "c53be10b1316b8ee2f73b8acae6863c91d71304f879a40caecc301b5fef02175"
+    },
+    {
+      "bytes": 153,
+      "path": "cases/touches-after-unicode.json",
+      "sha256": "37ad279935fc99e944c7afb9391145308bd547b44692757e929716886ebb4342"
+    },
+    {
+      "bytes": 145,
+      "path": "cases/touches-start.json",
+      "sha256": "b41cc690ad3a82757b9d55a4d87ed1c5abf1a484d6b5baa93948c94b2b6a3e03"
+    },
+    {
+      "bytes": 390,
+      "path": "cases/unclosed-brace-list-at-text-end.json",
+      "sha256": "c1e394c54ed429b001293df9c29d915016e6e8116f50e54a44dbbd71f04c1700"
+    },
+    {
+      "bytes": 424,
+      "path": "cases/unicode-text-outside-paths.json",
+      "sha256": "9ec96c4618136b44637ec8dfd06832005097f9d158c17585dc60eb8c28c4be1c"
+    },
+    {
+      "bytes": 157,
+      "path": "cases/written-crate.json",
+      "sha256": "88b460c7855b6d2770c71e7304f8e00672a62e2c5e80924739ad8634eedb6da9"
+    },
+    {
+      "bytes": 154,
+      "path": "cases/written-self.json",
+      "sha256": "2611b19b749ae8ef32b3cabc9162c6e5de71500a833b43ddecb2d40f3d73063d"
+    },
+    {
+      "bytes": 161,
+      "path": "cases/written-super-one.json",
+      "sha256": "004950be08cabd9ceca8e32282041ef1c705113783fc542c6cded12aec66a918"
+    },
+    {
+      "bytes": 168,
+      "path": "cases/written-super-two.json",
+      "sha256": "815baf347fdb82ba51a9a707e8f9bd0406999461c8937754a897aae0109653aa"
+    },
+    {
+      "bytes": 155,
+      "path": "cases/written-super-zero.json",
+      "sha256": "7db9292bfb0b06e4c1dd6b5f2d458ea8ac39b9d7c34541a1df909ce2a1fa71f7"
+    }
+  ],
+  "sources": [
+    {
+      "bytes": 5243,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-path-characters.ts",
+      "sha256": "537cf76d33e7c6d9a8abfa03d317ba084eef44c46ecd074d33692b774ae0df48"
+    },
+    {
+      "bytes": 10723,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-entries-in-a-brace-list.ts",
+      "sha256": "3d226041ed8292d05eeea02e3a85b7d8e27c6af86b08bcf15870054e0381637b"
+    },
+    {
+      "bytes": 10464,
+      "path": "package/git-policy/cli/bin/the-crate-split-rounds-left-paths-in-a-text.ts",
+      "sha256": "2aab7b1a04201c990600f8f7138afac61847f4a027e9cb2054ee4cd9ec797607"
+    }
+  ]
+}

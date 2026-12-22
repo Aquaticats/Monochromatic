@@ -1,0 +1,11 @@
+{
+  "description": "parameterIn answers the empty text for a declaration that takes no parameter.",
+  "expected": {
+    "ok": true,
+    "value": ""
+  },
+  "request": {
+    "operation": "parameterIn",
+    "signature": "fn is_space() -> bool "
+  }
+}

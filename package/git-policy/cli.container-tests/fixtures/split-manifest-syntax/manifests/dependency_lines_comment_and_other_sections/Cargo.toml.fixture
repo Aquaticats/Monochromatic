@@ -1,0 +1,24 @@
+[dependencies]
+# sysinfo = "1"
+serde = "1" # sysinfo
+
+[package]
+name = "x"
+
+[package.metadata]
+sysinfo = "0.30"
+
+[workspace.package]
+version = "0.0.0"
+
+[workspace.metadata]
+foo = "1"
+
+[lints.rust]
+unused = "allow"
+
+[profile.release]
+opt-level = 3
+
+[[bin]]
+name = "x"

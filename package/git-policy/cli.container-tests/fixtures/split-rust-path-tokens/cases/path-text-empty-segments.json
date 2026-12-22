@@ -1,0 +1,13 @@
+{
+  "expected": "crate::",
+  "name": "path-text-empty-segments",
+  "request": {
+    "operation": "pathText",
+    "path": {
+      "beginning": "crate",
+      "inBraceList": false,
+      "segments": [],
+      "upSteps": 0
+    }
+  }
+}

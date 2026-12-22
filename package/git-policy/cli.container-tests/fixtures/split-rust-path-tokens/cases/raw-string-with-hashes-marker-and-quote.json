@@ -1,0 +1,23 @@
+{
+  "expected": {
+    "paths": [
+      {
+        "beginning": "crate",
+        "inBraceList": false,
+        "segments": [
+          "a",
+          "B"
+        ],
+        "upSteps": 0
+      }
+    ],
+    "spelled": [
+      "crate::a::B"
+    ]
+  },
+  "name": "raw-string-with-hashes-marker-and-quote",
+  "request": {
+    "operation": "pathsIn",
+    "text": "let s = r##\"/* \" \"#; use crate::a::B; let t = r#\"a \"b\"#;\n"
+  }
+}

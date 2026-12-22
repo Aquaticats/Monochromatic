@@ -1,0 +1,8 @@
+{
+  "native/folder/module.rs": {
+    "crate": "cli",
+    "folder": "folder_one",
+    "file": "module",
+    "why": "The fixture decides this row."
+  }
+}

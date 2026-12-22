@@ -1,0 +1,9 @@
+[dependencies]
+= "x"
+sys info = 1
+"ok key" = 1
+"" = 1
+# comment
+
+no_equals
+"a=b" = 2

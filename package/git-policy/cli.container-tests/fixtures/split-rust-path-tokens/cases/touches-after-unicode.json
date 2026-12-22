@@ -1,0 +1,9 @@
+{
+  "expected": true,
+  "name": "touches-after-unicode",
+  "request": {
+    "at": 3,
+    "operation": "nameTouches",
+    "text": "é crate::thing"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "description": "Round 8's reading of a copy whose list holds comments, blank lines and one entry per line.",
+  "expected": {
+    "ok": true,
+    "value": {
+      "done": true,
+      "number": 8,
+      "read": {
+        "count": 8,
+        "noun": "source files"
+      },
+      "reason": "4 byte tests stand in one shared file, package/git-policy/cli/src/native/the_text_of_a_line/the_bytes_that_separate_lines_paths_and_words.rs; 3 published names keep one line that calls it: package/git-policy/cli/src/native/merging_a_second_pass/merge_second_pass_conflicts.rs is_nul_byte, package/git-policy/cli/src/native/planning_a_worktree_add/worktree_add_plan_path_questions.rs is_slash, package/git-policy/cli/src/native/reading_the_index/index_byte_search.rs is_slash; 1 declaration stands in a file the placement gives a library the split lifts: package/git-policy/cli/src/native/reading_holders/holder_identity_parts.rs is_space",
+      "round": "split-byte-tests"
+    }
+  },
+  "request": {
+    "operation": "roundEight"
+  }
+}

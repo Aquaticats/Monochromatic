@@ -1,0 +1,16 @@
+{
+  "description": "byteTestDeclarationsIn reads a declaration with nested code braces as no one call.",
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "name": "is_slash",
+        "parameter": "byte"
+      }
+    ]
+  },
+  "request": {
+    "operation": "byteTestDeclarationsIn",
+    "text": "pub fn is_slash(byte: &u8) -> bool {\n    if *byte == b'/' { return true; }\n    return false;\n}\n"
+  }
+}

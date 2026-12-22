@@ -1,0 +1,14 @@
+{
+  "description": "moduleRootOf answers the source root when the tree holds no lib.rs.",
+  "expected": {
+    "ok": true,
+    "value": "<root>/package/git-policy/cli/src"
+  },
+  "request": {
+    "needsTree": true,
+    "operation": "moduleRootOf",
+    "remove": [
+      "package/git-policy/cli/src/native/lib.rs"
+    ]
+  }
+}

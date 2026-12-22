@@ -1,0 +1,5 @@
+[dependencies]
+program = { package = "own-package", workspace = true }
+
+[workspace.dependencies]
+program = { package = "shared-package" }

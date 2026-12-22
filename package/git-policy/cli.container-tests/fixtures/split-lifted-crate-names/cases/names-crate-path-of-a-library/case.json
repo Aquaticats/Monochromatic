@@ -1,0 +1,10 @@
+{
+  "request": {
+    "operation": "cratePathOf",
+    "library": "safe-file-saving"
+  },
+  "expected": {
+    "ok": true,
+    "value": "monochromatic_safe_file_saving::"
+  }
+}

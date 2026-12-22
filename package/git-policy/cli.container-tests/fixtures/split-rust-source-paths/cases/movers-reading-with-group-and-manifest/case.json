@@ -1,0 +1,126 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "data": {
+        "folderPlacement": {
+          "src_folder": [
+            {
+              "files": 1,
+              "target": "cli/folder_one"
+            }
+          ]
+        },
+        "itemPlacements": {
+          "module_alpha::item": "cli/folder_one"
+        },
+        "newTargetFolders": {
+          "cli/folder_one": "One fixture folder that holds two modules."
+        },
+        "placements": {
+          "module_alpha": {
+            "crate": "cli",
+            "file": "module_alpha",
+            "folder": "folder_one"
+          },
+          "module_of_lifted": {
+            "crate": "a-lifted-library",
+            "file": "module_of_lifted",
+            "folder": "lifted_folder"
+          }
+        },
+        "rowsWhoseFileIsGone": [
+          "gone_module"
+        ]
+      },
+      "decided": {
+        "native/folder/module.rs": {
+          "crate": "cli",
+          "file": "module",
+          "folder": "folder_one"
+        }
+      },
+      "group": {
+        "libraries": {
+          "a-folded-crate": {
+            "holds_target_folders": true,
+            "spelled_as": "a_folded_crate",
+            "stands": "folded into the program"
+          },
+          "a-lifted-library": {
+            "holds_target_folders": true,
+            "spelled_as": "a_lifted_library",
+            "stands": "lifted"
+          }
+        },
+        "rows": {
+          "a-folded-crate/folded_folder": {
+            "crate": "a-folded-crate",
+            "folder": "folded_folder",
+            "stands_under": "the_group",
+            "what_it_holds": "One module of a crate the fixture folds into the program.",
+            "why": "The fixture places this folded crate folder in a shelf of the program."
+          },
+          "a-lifted-library/lifted_folder": {
+            "crate": "a-lifted-library",
+            "folder": "lifted_folder",
+            "stands_under": "a_lifted_library",
+            "what_it_holds": "One module the fixture lifts out of the program into a library.",
+            "why": "The fixture places this folder under the library it is lifted into."
+          },
+          "cli/folder_one": {
+            "crate": "cli",
+            "folder": "folder_one",
+            "stands_under": "the_group",
+            "what_it_holds": "One module of the fixture that does the first half of its job.",
+            "why": "The fixture places this folder in the group."
+          },
+          "cli/folder_three": {
+            "crate": "cli",
+            "folder": "folder_three",
+            "stands_under": "folder_three",
+            "what_it_holds": "One module of the fixture that does a job nothing else does.",
+            "why": "The fixture places this folder as an entry of one folder."
+          },
+          "cli/folder_two": {
+            "crate": "cli",
+            "folder": "folder_two",
+            "stands_under": "the_group",
+            "what_it_holds": "One module of the fixture that does the other half of its job.",
+            "why": "The fixture places this folder in the group."
+          }
+        },
+        "shelves": {
+          "folder_three": {
+            "children": [
+              "folder_three"
+            ],
+            "kind": "entry",
+            "purpose": "One fixture folder that does a job of its own."
+          },
+          "the_group": {
+            "children": [
+              "folder_one",
+              "folder_two"
+            ],
+            "kind": "group",
+            "purpose": "Two fixture folders that do one job."
+          }
+        }
+      },
+      "programCrate": "cli",
+      "sourceFolder": "native"
+    }
+  },
+  "name": "movers-reading-with-group-and-manifest",
+  "request": {
+    "base": "movers",
+    "childRequest": {
+      "crateRoot": "package/git-policy/cli",
+      "dataPath": "doc/planning/cli-git-source-layout-groups.json",
+      "decidedPath": "package/git-policy/cli/layout-placement/decided",
+      "groupPath": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+    },
+    "operation": "theMoversReadingOf"
+  }
+}

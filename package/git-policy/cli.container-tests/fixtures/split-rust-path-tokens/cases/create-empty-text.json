@@ -1,0 +1,11 @@
+{
+  "expected": {
+    "paths": [],
+    "spelled": []
+  },
+  "name": "create-empty-text",
+  "request": {
+    "operation": "pathsIn",
+    "text": ""
+  }
+}

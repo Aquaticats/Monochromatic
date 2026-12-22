@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "error": {
+      "message": "<os-error>: open '<root>/doc/planning/no-such-data.json'",
+      "name": "Error"
+    },
+    "ok": false
+  },
+  "name": "movers-reading-data-missing",
+  "request": {
+    "base": "movers",
+    "childRequest": {
+      "crateRoot": "package/git-policy/cli",
+      "dataPath": "doc/planning/no-such-data.json",
+      "decidedPath": "package/git-policy/cli/layout-placement/decided",
+      "groupPath": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+    },
+    "operation": "theMoversReadingOf"
+  }
+}

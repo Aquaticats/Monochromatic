@@ -1,0 +1,11 @@
+{
+  "request": {
+    "operation": "libraryManifestPathOf",
+    "root": "/repo/./here/",
+    "library": "a/../b"
+  },
+  "expected": {
+    "ok": true,
+    "value": "/repo/here/package/b/core-rust/Cargo.toml"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "native/a.rs": {
+    "crate": "cli",
+    "folder": "target_a",
+    "file": "a",
+    "why": "reason"
+  },
+  "native/array_row.rs": [
+    "cli",
+    "target_array",
+    "array_row"
+  ],
+  "native/empty_crate.rs": {
+    "crate": "",
+    "folder": "x",
+    "file": "y"
+  },
+  "native/no_folder.rs": {
+    "crate": "cli",
+    "file": "no_folder"
+  },
+  "native/no_file.rs": {
+    "crate": "cli",
+    "folder": "no_file_folder"
+  },
+  "native/bad_crate.rs": {
+    "crate": 7,
+    "folder": "x",
+    "file": "y"
+  },
+  "native/bad_folder.rs": {
+    "crate": "cli",
+    "folder": 7,
+    "file": "bad_folder"
+  },
+  "native/null_row.rs": null,
+  "native/string_row.rs": "x",
+  "native/array_short.rs": [
+    "cli",
+    "folder"
+  ],
+  "native/array_bad_type.rs": [
+    "cli",
+    1,
+    "file"
+  ],
+  "native/array_extra.rs": [
+    "cli",
+    "folder",
+    "file",
+    "extra"
+  ],
+  "native/nested_object.rs": {
+    "crate": "cli",
+    "folder": {
+      "x": 1
+    },
+    "file": "nested"
+  },
+  "native/why_only.rs": {
+    "why": "x"
+  }
+}

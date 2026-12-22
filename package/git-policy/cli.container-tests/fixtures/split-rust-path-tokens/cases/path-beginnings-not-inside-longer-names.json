@@ -1,0 +1,11 @@
+{
+  "expected": {
+    "paths": [],
+    "spelled": []
+  },
+  "name": "path-beginnings-not-inside-longer-names",
+  "request": {
+    "operation": "pathsIn",
+    "text": "let a = mycrate::thing; let b = myself::thing; let c = isuper::thing; let d = cratex::thing;"
+  }
+}

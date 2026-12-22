@@ -1,0 +1,9 @@
+{
+  "expected": "self::",
+  "name": "written-self",
+  "request": {
+    "beginning": "self",
+    "operation": "writtenBeginningOf",
+    "upSteps": 1
+  }
+}
