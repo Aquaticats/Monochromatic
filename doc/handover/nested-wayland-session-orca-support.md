@@ -16,14 +16,17 @@ and the GTK4,
 Slint,
 Qt,
 Chromium,
-Firefox and Electron tests are merged on `main`.
+Firefox and Electron tests are merged on `main`,
+and `verify.container` passed with every real-Orca test.
 
 ## Open
 
-- `verify.container` on `main` fails the GTK4 real-Orca test:
-  Orca speaks nothing about the dialog.
-  Pi unit `pi-orca-gtk4-container`,
-  branch `fix/nested-wayland-session-cli-orca-gtk4-container`.
+- Orca 51.2 can still miss the title of a GTK4 dialog,
+  `zenity` included,
+  when GTK reports focus before activation:
+  [the record](../troubleshooting/orca-51-2-dequeues-focused-before-active-skips-window-title.md).
+  Nothing is filed upstream.
+
 - Whether `tungstenite` replaces the hand-written WebSocket code of AT Driver is the owner's choice,
   asked once and not answered.
   Evidence:
