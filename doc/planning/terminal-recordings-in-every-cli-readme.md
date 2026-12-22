@@ -316,8 +316,15 @@ by reading what a person types.
 
 ## Open questions
 
-- Whether the hosted runners of GitHub Actions can start the virtual machines that some recordings need.
-  To be measured during the pilot.
+- Whether a hosted runner of GitHub Actions can start a virtual machine.
+  No recording needs one so far.
+  Containers work there:
+  the [first run of the weekly check](https://github.com/Aquaticats/Monochromatic/actions/runs/51007226949)
+  on 2026-12-22 built the recording image and replayed the three `watch-restart` recordings,
+  and all matched.
+- How the check behaves on GitHub when a recording is outdated:
+  opening,
+  updating and closing the issue has run only against a stand-in.
 
 - Whether the owner accepts the pilot READMEs as seen on GitHub.
 
