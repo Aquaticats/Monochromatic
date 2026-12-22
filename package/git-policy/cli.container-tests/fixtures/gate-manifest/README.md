@@ -2,9 +2,10 @@
 
 Status:
 unapproved and non-final.
-Captured from the live TypeScript helpers;
+Captured from the live TypeScript helpers.
+The Rust equivalent and its nextest tests replay every case in this corpus;
 open:
-the Rust port and its nextest tests.
+removing the TypeScript modules and final bindings in the coordinating session.
 
 ## What this corpus is
 

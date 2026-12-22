@@ -1024,3 +1024,36 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// The operating-system error wrapper and Node error code names shared by the
+/// gate manifest and evidence readers.
+pub mod gate_manifest_io_error;
+
+/// The gate manifest record shape and its atomic partial-file writer.
+pub mod gate_manifest;
+
+/// Gate path constants,
+/// path kind checks,
+/// checkout search and path selection.
+pub mod gate_manifest_paths;
+
+/// Evidence directory extraction,
+/// appended log reads and container ID readers.
+pub mod gate_manifest_evidence_directory;
+
+/// Serialized gate manifest writer ordering.
+pub mod gate_manifest_writer;
+
+/// Gate run container identities,
+/// CID files and records.
+pub mod gate_manifest_run_containers;
+
+/// The gate run manifest built from fixed fields and recorded container IDs.
+pub mod gate_manifest_run_manifest;
+
+/// Fixture root constants and tmpfs mount arguments.
+pub mod gate_manifest_fixture_root;
+
+/// Gate image repository,
+/// tag lookup and launcher arguments.
+pub mod gate_manifest_image_tag;
