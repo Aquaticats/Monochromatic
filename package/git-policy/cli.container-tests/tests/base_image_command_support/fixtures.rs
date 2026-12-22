@@ -15,7 +15,11 @@ pub fn read_fixture_json(path: &str) -> Value {
 }
 
 pub fn cases_of(file_name: &str) -> Vec<Value> {
-    let fixture: Value = read_fixture_json(file_name);
+    let fixture = super::current_toolchain::using_current_toolchain(
+        read_fixture_json(file_name),
+        &fixture_root(),
+        &read_fixture_json("cases/base-image.json"),
+    );
     return fixture["cases"]
         .as_array()
         .expect("fixture case list is present")

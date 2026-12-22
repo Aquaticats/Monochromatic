@@ -2,6 +2,7 @@
 
 pub mod cli_cases;
 pub mod controls;
+pub mod current_toolchain;
 pub mod fixtures;
 pub mod fuzz_cases;
 pub mod index_cases;
