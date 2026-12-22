@@ -36,7 +36,8 @@
 //!  "Dataset and path layout").
 //!  The configuration names only the checkout,
 //!  so the run reads the two dataset names through the design's fallback,
-//!  and the checkout's own mount is made private because the design's route requires a not-shared immediate parent.
+//!  and the checkout's own mount is made shared because the route requires it,
+//!  as the boot unit does.
 //!  Four further shapes name no checkout at all,
 //!  one of them no file,
 //!  and each has to attach the designed clone on its own run
@@ -1315,8 +1316,7 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         "the encrypted checkout is created with its key loaded: {}",
         encrypted_created.2
     );
-    // The design requires a not-shared immediate parent, which its boot unit sets; this arm sets it for its own
-    // checkout, as it does for the plain one above.
+    // The checkout starts private, so this arm also covers the sweep's own first step, which makes it shared.
     command_ok(
         "mount",
         &[
@@ -1948,9 +1948,11 @@ fn the_built_sweep_attaches_the_designs_clone_and_refuses_each_mismatch() {
         "the checkout dataset is mounted again for the arms after this one: {}",
         remounted.2
     );
+    // The route refuses a checkout whose mount is not shared, and the arms after this one read a slot before any sweep
+    // could share it.
     command_ok(
         "mount",
-        &["--make-private", checkout.display().to_string().as_str()],
+        &["--make-shared", checkout.display().to_string().as_str()],
     );
 
     // The account's clone, its snapshot and the container go away, so no later arm meets a second leaf row.
