@@ -4,6 +4,7 @@
 use super::{
     BEGIN_EVENT,
     END_EVENT,
+    ERROR_EVENT,
     READY_EVENT,
     STOP_EVENT,
     SpeechLogEvent,
@@ -37,6 +38,9 @@ fn events_round_trip_through_their_line_format() {
         SpeechLogEvent::Stop {
             sequence: 8,
             at_ms: 1_700_000_000_004,
+        },
+        SpeechLogEvent::Error {
+            message: "user speech service at unix socket /run/user/1000/a.sock: refused".to_owned(),
         },
     ];
     for event in &events {
@@ -90,6 +94,10 @@ fn malformed_event_lines_are_refused() {
         "end 1",
         "stop 1 2 extra",
         "end 1 not-a-time",
+        "error",
+        "error zz",
+        "error 4142 extra",
+        "error 4142 3",
     ];
     for line in bad_lines {
         let outcome = parse_event_line(line);
@@ -107,6 +115,7 @@ fn event_prefixes_are_stable() {
     assert_eq!(BEGIN_EVENT, "begin");
     assert_eq!(END_EVENT, "end");
     assert_eq!(STOP_EVENT, "stop");
+    assert_eq!(ERROR_EVENT, "error");
 }
 
 /// Hex encoding preserves every byte and rejects malformed text.
