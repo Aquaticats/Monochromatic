@@ -23,8 +23,10 @@
 use crate::commit_helper_hook_program::HookEvent;
 /// Import repository option types shared with repository setup.
 /// What:
-///     `RepositoryHookMode`, `RepositoryHooks`, `RepositoryOptions`, `RepositoryWorktree`
-///     and `SeedFile` are the typed option records repository creation reads.
+///     `RepositoryHookMode`,
+/// `RepositoryHooks`,
+/// `RepositoryOptions`,
+/// `RepositoryWorktree` and `SeedFile` are the typed option records repository creation reads.
 /// Why:
 ///     The helper returns the same option shape setup consumes.
 ///
@@ -95,19 +97,26 @@ pub const SEED_TEXT_BYTES: f64 = 1_200.0;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RepositoryOverrides {
-    /// Worktree kind override, default main.
+    /// Worktree kind override,
+    /// default main.
     pub worktree: Option<RepositoryWorktree>,
-    /// Hook source override, default none.
+    /// Hook source override,
+    /// default none.
     pub hooks: Option<RepositoryHooks>,
-    /// Hook event list override, default empty.
+    /// Hook event list override,
+    /// default empty.
     pub hook_events: Option<Vec<HookEvent>>,
-    /// Extra hook behavior override, default absent.
+    /// Extra hook behavior override,
+    /// default absent.
     pub hook_mode: Option<RepositoryHookMode>,
-    /// SSH signing override, default false.
+    /// SSH signing override,
+    /// default false.
     pub signing: Option<bool>,
-    /// Editor trailer check override, default absent.
+    /// Editor trailer check override,
+    /// default absent.
     pub editor_trailer: Option<bool>,
-    /// After-commit records check override, default absent.
+    /// After-commit records check override,
+    /// default absent.
     pub after_commit_records: Option<bool>,
     /// Seed files committed before scenario commands run.
     pub seed_files: Vec<SeedFile>,

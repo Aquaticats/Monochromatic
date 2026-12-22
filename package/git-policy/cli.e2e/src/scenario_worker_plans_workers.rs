@@ -162,7 +162,8 @@ use crate::trace_replay_content::synthesize_text;
 use std::collections::BTreeMap;
 /// Import the future and pinning types for concurrent worker waits.
 /// What:
-///     `Future`, `Pin` and `Context` let one task poll several worker futures fairly.
+///     `Future`,
+/// `Pin` and `Context` let one task poll several worker futures fairly.
 /// Why:
 ///     No third-party join combinator is a direct dependency of this crate.
 ///

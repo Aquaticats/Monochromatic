@@ -19,8 +19,12 @@ These files are the durable oracle for the exported functions of:
 - `runDisjointWorkers`,
 - `runSequentialWorkers`.
 
-They define no Rust names, crate layout, task bindings or production rollout.
-No live commit service, host repository, network or user state was used.
+They define no Rust names,
+crate layout,
+task bindings or production rollout.
+No live commit service,
+host repository,
+network or user state was used.
 Every temporary root lived under the capture run's own scratch folder with its own `HOME`,
 `XDG_CONFIG_HOME`,
 `XDG_RUNTIME_DIR`,
@@ -37,7 +41,9 @@ The capture driver stayed in the run's scratch folder and is not committed.
 ## Files
 
 - `seed_texts.json`:
-  `seedTexts` for seeds `0`, `7`, `42` and `4294967295` over one path,
+  `seedTexts` for seeds `0`,
+  `7`,
+  `42` and `4294967295` over one path,
   multiple paths including a unicode name,
   an empty path list and a duplicated path.
   Each expected seed file records its exact path and bytes in the Node `Buffer` JSON shape.
@@ -90,7 +96,8 @@ Normalization applied before writing:
 - `startedAt` and every `outcome.durationMs` are replaced by `0`.
 - Worktree entries in ledger snapshots are sorted by path,
   because `rewritePaths` starts concurrent filesystem writes.
-- Ledger attempts, wrapper invocations and environments in concurrent worker cases are sorted,
+- Ledger attempts,
+  wrapper invocations and environments in concurrent worker cases are sorted,
   because process completion and spawn order vary with the operating system scheduler.
   Sequential worker attempts and invocations keep plan order.
 - Complete invocation environments are sorted by variable name.
@@ -99,7 +106,12 @@ Normalization applied before writing:
   Real Git is an inert stand-in that answers `rev-parse HEAD` with one fixed object id.
 - The refused start case makes the wrapper stand-in non-executable and restricts `PATH` to its directory,
   so no host `git` is found.
-- No timestamp, duration, process identifier, runtime version, user, host or machine identifier appears in a fixture.
+- No timestamp,
+  duration,
+  process identifier,
+  runtime version,
+  user,
+  host or machine identifier appears in a fixture.
 
 ## Reproduction steps
 
