@@ -212,7 +212,16 @@ await describe({
             );
             await writeFile(
               join(packageDirectory, 'src', 'helper.ts',),
-              'export const local = "local";\n',
+              [
+                '/**',
+                ' @example',
+                ' ```ts',
+                ' import { example } from "example-only-in-comment";',
+                ' ```',
+                ' */',
+                'export const local = "local";',
+                '',
+              ].join('\n',),
               'utf8',
             );
             await writeFile(
