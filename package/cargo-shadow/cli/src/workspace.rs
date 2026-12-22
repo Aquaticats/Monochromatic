@@ -13,16 +13,6 @@
 //! export function findCargoRoot(start: string): string | undefined
 //! ```
 
-/// What:
-/// `use std::fs;` imports `fs` from the standard library so this file can name it unqualified.
-/// Why:
-/// `fs` is used by `find_cargo_root`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { fs } from 'std';
-/// ```
-use std::fs;
 // Imports `std::path::{Path, PathBuf}`.
 // What:     `PathBuf` is an owned file path and `&Path` the borrowed view of one (the same pair as `String` and `&str`).
 // Why:      Joined or stored paths are owned; paths passed in are borrowed.
@@ -79,6 +69,20 @@ use crate::constants::{
     CATALOG_ROOT_CRATE_DIR,
     MANIFEST_NAME,
 };
+
+/// What:
+/// `use crate::lean_text::read_regular_text;` imports `read_regular_text`,
+/// this crate's reader of a whole regular file that never waits on a pipe,
+/// from the shared text module so this file can name it unqualified.
+/// Why:
+/// `read_regular_text` is used by `find_cargo_root`,
+/// whose manifest name a writer may replace with a named pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { read_regular_text } from 'crate/lean_text';
+/// ```
+use crate::lean_text::read_regular_text;
 
 /// The nearest ancestor (the directory itself included) that holds `rust-catalog.toml`.
 pub fn find_catalog_root(start: &Path) -> Option<PathBuf> {
@@ -180,6 +184,9 @@ fn folder_spelling(path: &str) -> String {
 /// so a step that answered the excluding workspace would read a lockfile no command in that package resolves.
 /// In this repository every crate is its own workspace root,
 /// so the nearest manifest is nearly always the answer.
+/// A manifest is read only as a regular file, so a pipe,
+/// a device or a folder at the name is skipped without waiting,
+/// while a symbolic link is followed and a missing name is skipped as before.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -222,7 +229,16 @@ pub fn find_cargo_root(start: &Path) -> Option<PathBuf> {
         // ```ts
         // // TS has one type for this: string
         // ```
-        let text: String = match fs::read_to_string(&manifest) {
+        // What:     `read_regular_text(&manifest)` opens the manifest without waiting, follows a symbolic link,
+        //           and answers only when the entry it reached is a regular file.
+        // Why:      a pipe at a manifest holds a plain read until a writer arrives, and no writer is promised;
+        //           a name it cannot read as a regular file is skipped and the walk above it still answers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const text = readRegularText(manifest);
+        // ```
+        let text: String = match read_regular_text(&manifest) {
             // `Ok(...)`: builds the success or the failure variant of a `Result`.
             Ok(found) => found,
             // `Err(...)`: builds the success or the failure variant of a `Result`.
