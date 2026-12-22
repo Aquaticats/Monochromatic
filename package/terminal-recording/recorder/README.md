@@ -253,6 +253,10 @@ Inside the container:
   the home folder is `/home/recorder`,
   and the prompt is `recorder@recording:~$ `.
 - the shell is `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
+  Its start-up sets the plain prompt, creates the invented `XDG_RUNTIME_DIR`
+  (`/home/recorder/.run`) with owner-only permissions, and sources the
+  invented home's `.bashrc` when a scenario places one there, as a person's
+  own shell start-up would.
 - `node-pty` types the scenario into asciinema,
   which records the shell without `--headless`.
 - asciinema captures only `RECORDING_IMAGE`,

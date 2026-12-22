@@ -33,6 +33,15 @@ export const INVENTED_IDENTITY = {
 export const INVENTED_PROMPT: string = String.raw`recorder@recording:\w\$ `;
 
 /**
+ Runtime folder the invented user owns inside the throwaway home.
+
+ Programs that keep runtime sockets or private per-run folders, such as shell
+ prompts, expect an absolute `XDG_RUNTIME_DIR` that exists and belongs to the
+ user. The recording shell start-up creates it with owner-only permissions.
+ */
+export const INVENTED_RUNTIME_DIRECTORY = '/home/recorder/.run';
+
+/**
  Default image the recorder runs inside.
 
  The image is built by `pants --no-pantsd export-codegen
@@ -238,6 +247,8 @@ export function buildPodmanRunArguments({
     `LOGNAME=${INVENTED_IDENTITY.user}`,
     '--env',
     `SHELL=${INVENTED_IDENTITY.shell}`,
+    '--env',
+    `XDG_RUNTIME_DIR=${INVENTED_RUNTIME_DIRECTORY}`,
     '--env',
     'TERM=xterm-256color',
     '--env',
