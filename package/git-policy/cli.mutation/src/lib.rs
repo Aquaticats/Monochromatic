@@ -232,6 +232,32 @@ pub mod git_mutation_campaign_manifest;
 pub mod git_mutation_parallel_launch;
 
 /// What:
+///  Typed conversions between launcher,
+///  shared unit and planted evidence failures.
+/// Why:
+///  The executable keeps tooling refusals separate from named unexpected failures.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // error instanceof CargoMutantsToolingError ? error.message : `${error.name}: ${error.message}`
+/// ```
+pub mod run_parallel_git_commands_launch_errors;
+
+/// What:
+///  The concrete parallel launcher binding the shared mutation adapters.
+/// Why:
+///  It runs the real planner,
+///  image preparation,
+///  directory creation,
+///  planted-controls decision and concurrent unit launcher.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // package/git-policy/cli/bin/native-mutation-parallel.ts
+/// ```
+pub mod run_parallel_git_commands_shared_launcher;
+
+/// What:
 ///  Launch preparation of the native wrapper's container mutation campaign.
 /// Why:
 ///  It parses the wrapper's options,
