@@ -4,9 +4,9 @@
   "caseCount": 90,
   "fixtures": [
     {
-      "bytes": 207886,
+      "bytes": 206905,
       "path": "cases.json",
-      "sha256": "ad916c24d89c78aaca8d35297100fe26d55c659122cfe4c3ddac96a28bd258fe"
+      "sha256": "f1a527a22a52b86bd582db520cdcdae79f23c9296f4846b11818957c482280a3"
     }
   ],
   "normalization": [
