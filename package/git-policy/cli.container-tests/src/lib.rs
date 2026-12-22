@@ -1635,7 +1635,8 @@ pub mod service_manager_proof_install_proof;
 pub mod service_manager_proof_run;
 
 /// What:
-///  Planted defect records, exact edit matching and JavaScript replacement rules.
+///  Planted defect records,
+///  exact edit matching and JavaScript replacement rules.
 /// Why:
 ///  The planted controls apply text edits that must match exactly once and report exact refusals.
 ///
@@ -1692,7 +1693,9 @@ pub mod fuzz_controls_plant_table;
 /// What:
 ///  Nextest result-line scanning and the parsed generator-controls outcome.
 /// Why:
-///  Failed names, pass count, combined output and the notice verdict feed the planted workflow.
+///  Failed names,
+///  pass count,
+///  combined output and the notice verdict feed the planted workflow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1703,7 +1706,9 @@ pub mod fuzz_controls_outcome;
 /// What:
 ///  Running the generator controls through the shared process supervisor.
 /// Why:
-///  The command words, working folder, target folder and bounded wait match the TypeScript runner.
+///  The command words,
+///  working folder,
+///  target folder and bounded wait match the TypeScript runner.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1725,7 +1730,9 @@ pub mod fuzz_controls_planted_inputs;
 /// What:
 ///  One planted-defect run over a fresh disposable copy and its observation record.
 /// Why:
-///  The workflow finds the module, edits it, restores it and writes its evidence log.
+///  The workflow finds the module,
+///  edits it,
+///  restores it and writes its evidence log.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1737,7 +1744,9 @@ pub mod fuzz_controls_planted_run;
 /// What:
 ///  The complete planted-control workflow and its typed report or failure.
 /// Why:
-///  It checks the baseline, runs plants in order, writes results.json and refuses unnoticed defects.
+///  It checks the baseline,
+///  runs plants in order,
+///  writes results.json and refuses unnoticed defects.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1850,16 +1859,21 @@ pub mod source_groups_group_check;
 /// Gate unit and container caps and their refusal sentences.
 pub mod gate_scope_caps;
 
-/// Gate worktree, log folder, checkout search and environment answers.
+/// Gate worktree,
+/// log folder,
+/// checkout search and environment answers.
 pub mod gate_scope_paths;
 
-/// Gate option names, deadlines and caps read from a parsed command line.
+/// Gate option names,
+/// deadlines and caps read from a parsed command line.
 pub mod gate_scope_arguments;
 
-/// Gate labels, local stamps and systemd unit names.
+/// Gate labels,
+/// local stamps and systemd unit names.
 pub mod gate_scope_unit_name;
 
-/// The one gate unit's task, shell command and start arguments.
+/// The one gate unit's task,
+/// shell command and start arguments.
 pub mod gate_scope_unit;
 
 /// Bounded shell-free command starts and refusal sentences for gate commands.
@@ -1901,7 +1915,8 @@ pub mod gate_scope_main_tip;
 ///  process reader and gate command runner.
 /// Why:
 ///  One role,
-///  identity and outcome shape is passed between the runner, hooks and records.
+///  identity and outcome shape is passed between the runner,
+///  hooks and records.
 pub mod gate_child_types;
 
 /// What:
@@ -1996,16 +2011,21 @@ pub mod source_move_model_group_wire;
 /// Report records one source-folder move answers with.
 pub mod source_move_model_report_records;
 
-/// Plan, option, block, path and undo records of the mover.
+/// Plan,
+/// option,
+/// block,
+/// path and undo records of the mover.
 pub mod source_move_model_records;
 
-/// Allow-list line options, context and answer records.
+/// Allow-list line options,
+/// context and answer records.
 pub mod source_move_model_allow_line_records;
 
 /// Path helpers of the source-folder mover.
 pub mod source_move_model_path_of_each_move;
 
-/// Files one folder keeps, with sidecars and staying placements.
+/// Files one folder keeps,
+/// with sidecars and staying placements.
 pub mod source_move_model_files_a_folder_keeps;
 
 /// Typed integration seams for sibling modules the model calls.
@@ -2017,16 +2037,19 @@ pub mod source_move_model_folder_paths_of_a_move;
 /// Target tree block reader and checked line and word lookups.
 pub mod source_move_model_reading_the_target_blocks;
 
-/// Target folder files, standing files and test-only mounted names.
+/// Target folder files,
+/// standing files and test-only mounted names.
 pub mod source_move_model_files_a_target_folder_holds;
 
 /// Placement reading with single-item proof and collision checks.
 pub mod source_move_model_reading_the_placement;
 
-/// Files one folder leaves, read from its rows and placements.
+/// Files one folder leaves,
+/// read from its rows and placements.
 pub mod source_move_model_files_a_folder_leaves;
 
-/// Paths one source-folder move writes, worked out before any write.
+/// Paths one source-folder move writes,
+/// worked out before any write.
 pub mod source_move_model_paths_a_move_writes;
 
 /// Authoritative shared data model of the source-folder mover.
@@ -2123,10 +2146,12 @@ pub mod source_move_apply_plan_types;
 /// Refusing a move from an uncommitted tree.
 pub mod source_move_apply_refuse_dirty_tree;
 
-/// Repository paths, emptied folders and staging.
+/// Repository paths,
+/// emptied folders and staging.
 pub mod source_move_apply_commit_paths;
 
-/// Uncommitted-path refusal, unstaging and committing.
+/// Uncommitted-path refusal,
+/// unstaging and committing.
 pub mod source_move_apply_commit;
 
 /// Undo log recording and restoring move writes.
@@ -2138,7 +2163,10 @@ pub mod source_move_apply_written_paths;
 /// Rename and link re-aiming step of plan application.
 pub mod source_move_apply_plan_moves;
 
-/// Text, list, removal, folder and link steps of plan application.
+/// Text,
+/// list,
+/// removal,
+/// folder and link steps of plan application.
 pub mod source_move_apply_plan_files;
 
 /// Applying a plan to a disposable crate root.
@@ -2176,7 +2204,8 @@ pub mod source_layout_source_folder;
 /// The lifted and folded crate lists of the libraries file.
 pub mod source_layout_lifted_crates;
 
-/// The program crate's name, source root and edition read from the layout files.
+/// The program crate's name,
+/// source root and edition read from the layout files.
 pub mod source_layout;
 
 /// Finding one Rust module's file by the module's own name.
@@ -2330,10 +2359,12 @@ pub mod remote_verdict_verdict;
 /// Typed machine and preparation operations for the gate run module.
 pub mod remote_verdict_machine_operations;
 
-/// Typed podman, image and toolchain operations for the gate program.
+/// Typed podman,
+/// image and toolchain operations for the gate program.
 pub mod remote_verdict_program_operations;
 
-/// Gate preparation, script run and machine file reads.
+/// Gate preparation,
+/// script run and machine file reads.
 pub mod remote_verdict_run;
 
 /// Container bounds and argument helpers of the gate program.
@@ -2342,7 +2373,8 @@ pub mod remote_verdict_program_bounds;
 /// The gate program lifecycle on a rented machine.
 pub mod remote_verdict_program;
 
-/// Reading a gate call's files, printing its report and verdict.
+/// Reading a gate call's files,
+/// printing its report and verdict.
 pub mod remote_verdict_gate_report;
 
 /// One whole rented gate call and its verdict.
@@ -2366,7 +2398,9 @@ pub mod guest_execution_live_steps_process;
 /// Bounded waits for a grouped child through the shared supervisor.
 pub mod guest_execution_program_runner_wait;
 
-/// The create, prepare, work and destroy lifecycle of a whole guest run.
+/// The create,
+/// prepare,
+/// work and destroy lifecycle of a whole guest run.
 pub mod guest_execution_whole_run;
 
 /// The injectable program runner and its shared-supervisor implementation.
@@ -2375,10 +2409,13 @@ pub mod guest_execution_program_runner;
 /// The step and host command helpers over the injectable runner.
 pub mod guest_execution_step_commands;
 
-/// Host commands, recipe steps and the checkout snapshot push.
+/// Host commands,
+/// recipe steps and the checkout snapshot push.
 pub mod guest_execution_host_command;
 
-/// The hooks connecting guest CLI options, backend words, script arguments,
+/// The hooks connecting guest CLI options,
+/// backend words,
+/// script arguments,
 /// shared folders and detached completion.
 pub mod guest_execution_guest_cli_hooks;
 
@@ -2397,13 +2434,15 @@ pub mod source_move_allow_refusal;
 /// Path spelling and ordering helpers for the allow-list port.
 pub mod source_move_allow_paths;
 
-/// Production-text, folder-name and entry-walking readers.
+/// Production-text,
+/// folder-name and entry-walking readers.
 pub mod source_move_allow_source_text;
 
 /// Crate-path scanners for uses and moved item names.
 pub mod source_move_allow_scan;
 
-/// Shared path, text and scanner helpers for the allow-list port.
+/// Shared path,
+/// text and scanner helpers for the allow-list port.
 pub mod source_move_allow_text;
 
 /// Allow-list line proofs and the refusal sentence.
@@ -2424,7 +2463,8 @@ pub mod source_move_allow_context;
 /// Allow-list branch for a nested folder.
 pub mod source_move_allow_folder_named;
 
-/// Group, summary and group-file allow-list branches.
+/// Group,
+/// summary and group-file allow-list branches.
 pub mod source_move_allow_group_lines;
 
 /// Link and glob allow-list branches.
@@ -2439,7 +2479,8 @@ pub mod source_move_allow_two_ended;
 /// Allow-list line dispatch.
 pub mod source_move_allow_lines;
 
-/// Post-move folder graph, loop walk and line counts.
+/// Post-move folder graph,
+/// loop walk and line counts.
 pub mod source_move_allow_graph;
 
 /// Allow-list reconciliation and stale-line refusal.
@@ -2448,10 +2489,12 @@ pub mod source_move_allow_reconcile;
 /// Allow-list planning and report generation.
 pub mod source_move_allow_plan;
 
-/// Typed visibility, link and refusal inputs and answers.
+/// Typed visibility,
+/// link and refusal inputs and answers.
 pub mod source_move_visibility_types;
 
-/// Regex-free visibility, declaration and word-boundary scanners.
+/// Regex-free visibility,
+/// declaration and word-boundary scanners.
 pub mod source_move_visibility_rust_scanner;
 
 /// POSIX path arithmetic and link-target resolution.
@@ -2478,13 +2521,15 @@ pub mod source_move_visibility_links_of_a_move;
 /// Links of a standing folder whose files partly leave.
 pub mod source_move_visibility_links_of_files_leaving;
 
-/// Links a move renames, makes and removes.
+/// Links a move renames,
+/// makes and removes.
 pub mod source_move_visibility_link_moves;
 
 /// Collisions and retired-index refusals before a first write.
 pub mod source_move_visibility_taken_targets;
 
-/// Already-aimed links, taken link names and symlink tests.
+/// Already-aimed links,
+/// taken link names and symlink tests.
 pub mod source_move_visibility_link_targets;
 
 /// Narrow report view traits read by the source-move sweep and runner printers.
@@ -2517,7 +2562,8 @@ pub mod source_move_sweep_boundary;
 /// Everything a sweep reads before its first folder moves.
 pub mod source_move_sweep_reading;
 
-/// The walk over one sweep's folders, one move at a time.
+/// The walk over one sweep's folders,
+/// one move at a time.
 pub mod source_move_sweep_walk;
 
 /// What one every-folder run prints and its failure decision.
@@ -2724,7 +2770,9 @@ pub mod remote_branch;
 /// What:
 ///  The crate source walk record and shared names of the split's source readings.
 /// Why:
-///  Every source path, standing, subject and target folder reading shares them.
+///  Every source path,
+///  standing,
+///  subject and target folder reading shares them.
 pub mod split_rust_source_paths_sources;
 
 /// What:
