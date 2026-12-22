@@ -57,7 +57,13 @@ use crate::error::{
 /// The `Global\` namespace makes this visible across sessions,
 /// which matters because the service runs in session 0 and the CLI in the user's session — a
 /// session-local mutex would not be seen by both.
+/// Name of the lock,
+/// shared by every wfwc process on the computer.
 const MUTEX_NAME: &str = r"Global\wfwc-reconcile";
+/// Who may use the lock:
+/// the service's account and administrators,
+/// fully.
+const MUTEX_SDDL: &str = "D:(A;;GA;;;SY)(A;;GA;;;BA)";
 
 /// Held for as long as a mutation is in progress.
 ///
@@ -111,6 +117,22 @@ impl ReconcileLock {
     /// and proceeding anyway is exactly the race this exists to prevent.
     pub fn acquire(timeout_ms: u32) -> Result<Self> {
         /// What:
+        ///     `use windows::core::HSTRING;` imports `HSTRING` from Microsoft's official `windows` crate binding for `windows::core::HSTRING`,
+        ///     the same Win32 API the firewall itself uses.
+        /// Why:
+        ///     This file needs `HSTRING` for its job:
+        ///     A machine-wide lock around firewall mutations.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// // No built-in Node module; native FFI bindings to the same Win32 functions.
+        /// ```
+        /// The calls that free the converted permission list.
+        use windows::Win32::Foundation::{
+            HLOCAL,
+            LocalFree,
+        };
+        /// What:
         ///     `use windows::Win32::Foundation::{ WAIT_ABANDONED, WAIT_OBJECT_0, };` imports `WAIT_ABANDONED`,
         ///     `WAIT_OBJECT_0` from Microsoft's official `windows` crate binding for `windows::Win32::Foundation`,
         ///     the same Win32 API the firewall itself uses.
@@ -126,6 +148,16 @@ impl ReconcileLock {
         use windows::Win32::Foundation::{
             WAIT_ABANDONED,
             WAIT_OBJECT_0,
+        };
+        /// Turns the permission text into the structure Windows reads.
+        use windows::Win32::Security::Authorization::{
+            ConvertStringSecurityDescriptorToSecurityDescriptorW,
+            SDDL_REVISION_1,
+        };
+        /// The structures that carry permissions to the new lock.
+        use windows::Win32::Security::{
+            PSECURITY_DESCRIPTOR,
+            SECURITY_ATTRIBUTES,
         };
         /// What:
         ///     `use windows::Win32::System::Threading::{ CreateMutexW, WaitForSingleObject, };` imports `CreateMutexW`,
@@ -144,24 +176,42 @@ impl ReconcileLock {
             CreateMutexW,
             WaitForSingleObject,
         };
-        /// What:
-        ///     `use windows::core::HSTRING;` imports `HSTRING` from Microsoft's official `windows` crate binding for `windows::core::HSTRING`,
-        ///     the same Win32 API the firewall itself uses.
-        /// Why:
-        ///     This file needs `HSTRING` for its job:
-        ///     A machine-wide lock around firewall mutations.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// // No built-in Node module; native FFI bindings to the same Win32 functions.
-        /// ```
-        use windows::core::HSTRING;
+        /// Text types the Windows calls take.
+        use windows::core::{
+            HSTRING,
+            PCWSTR,
+        };
 
         let name = HSTRING::from(MUTEX_NAME);
 
         // SAFETY: `name` outlives the call. Passing FALSE for bInitialOwner means
         // we must wait for it below rather than assuming ownership.
-        let handle = unsafe { CreateMutexW(None, false, &name) }.map_err(|e| {
+        // The service runs as SYSTEM and often creates this first. Without an explicit permission list,
+        // administrators would get "access is denied" whenever the service holds the lock.
+        let sddl = HSTRING::from(MUTEX_SDDL);
+        let mut descriptor = PSECURITY_DESCRIPTOR::default();
+        // SAFETY: the text is null terminated; `descriptor` receives memory freed below.
+        unsafe {
+            ConvertStringSecurityDescriptorToSecurityDescriptorW(
+                PCWSTR(sddl.as_ptr()),
+                SDDL_REVISION_1,
+                &mut descriptor,
+                None,
+            )
+        }
+        .map_err(|e| {
+            return WfwcError::Invalid(format!("cannot describe the lock's permissions: {e}"));
+        })?;
+        let attributes = SECURITY_ATTRIBUTES {
+            nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+            lpSecurityDescriptor: descriptor.0,
+            bInheritHandle: false.into(),
+        };
+        // SAFETY: `attributes` and the name outlive the call.
+        let created = unsafe { CreateMutexW(Some(&attributes), false, &name) };
+        // SAFETY: frees what the conversion allocated; the mutex keeps its own copy.
+        let _freed = unsafe { LocalFree(Some(HLOCAL(descriptor.0))) };
+        let handle = created.map_err(|e| {
             return WfwcError::Invalid(format!("cannot create the reconcile lock: {e}"));
         })?;
 
@@ -227,52 +277,6 @@ impl Drop for ReconcileLock {
             let _ = windows::Win32::System::Threading::ReleaseMutex(self.handle);
             let _ = windows::Win32::Foundation::CloseHandle(self.handle);
         }
-    }
-}
-
-/// Non-Windows builds have no firewall to race over;
-/// the lock is a no-op so the pure logic still compiles and tests on any host.
-#[cfg(not(windows))]
-pub struct ReconcileLock {
-    /// What:
-    ///     `_not_send: PhantomData<*const ()>` holds not send as a zero-sized `PhantomData<*const ()>` marker that tells the compiler to treat this type as if it held `*const ()` (its sibling is no marker at all).
-    /// Why:
-    ///     It records not send for `ReconcileLock`;
-    ///     `PhantomData<*const ()>` is used because the marker opts the struct out of `Send` and `Sync` without storing an actual pointer.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// undefined
-    /// ```
-    _not_send: PhantomData<*const ()>,
-}
-
-/// What:
-///     `impl ReconcileLock` adds the inherent methods and constants of `ReconcileLock`.
-/// Why:
-///     It gives `ReconcileLock` the operations it needs for its job in this file:
-///     A machine-wide lock around firewall mutations.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Methods on `ReconcileLock`
-/// ```
-#[cfg(not(windows))]
-impl ReconcileLock {
-    /// What:
-    ///     `pub fn acquire(_timeout_ms: u32) -> Result<Self>` computes `acquire` as part of this file.
-    /// Why:
-    ///     This file needs `acquire` to acquire as part of its job:
-    ///     A machine-wide lock around firewall mutations.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// function acquire(_timeout_ms: u32): Self;
-    /// ```
-    pub fn acquire(_timeout_ms: u32) -> Result<Self> {
-        Ok(Self {
-            _not_send: PhantomData,
-        })
     }
 }
 
