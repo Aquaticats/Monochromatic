@@ -1,0 +1,13 @@
+{
+  "command": "catalog-tighten",
+  "entry": "src/index.ts",
+  "build": [
+    {
+      "program": "node",
+      "arguments": [
+        "--check",
+        "package/dependency-catalog/cli-tighten/src/index.ts"
+      ]
+    }
+  ]
+}

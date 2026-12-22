@@ -1,0 +1,16 @@
+version = 4
+
+[[package]]
+name = "invented-crate"
+version = "0.1.0"
+dependencies = ["anyhow", "serde"]
+
+[[package]]
+name = "anyhow"
+version = "1.0.104"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+
+[[package]]
+name = "serde"
+version = "1.0.220"
+source = "registry+https://github.com/rust-lang/crates.io-index"

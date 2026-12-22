@@ -1,0 +1,8 @@
+[catalog]
+anyhow = '>=1.0.0'
+serde = ">=1.0.80"
+unused = '>=1.0.0'
+gitdep = { git = "https://example.invalid/demo.git", rev = "abc123" }
+
+[catalogs.extra]
+tracing = '^0.1'

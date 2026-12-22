@@ -1,0 +1,7 @@
+packages:
+  - 'package/*/*'
+
+catalog:
+  'chalk': '*'
+  'picomatch': '>=4.0.0'
+  'yaml': '>=2.8.1'

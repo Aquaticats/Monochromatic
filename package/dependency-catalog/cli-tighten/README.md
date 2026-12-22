@@ -5,6 +5,49 @@ to match the versions actually installed in `node_modules`.
 
 ## What it does
 
+Preview the pnpm catalog tightening without writing any file:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/dependency-catalog/cli-tighten/asset/readme/preview-pnpm-catalog.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-pnpm-catalog-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-pnpm-catalog-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-pnpm-catalog-still-light.svg">
+<img src="asset/readme/preview-pnpm-catalog-animated-light.svg" width="824" height="398" alt="Terminal recording: catalog-tighten --dry-run previews tightening picomatch from &gt;=4.0.0 to &gt;=4.0.2, keeps yaml at its floor, skips non-range chalk, and prints the summary.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Tighten the pnpm catalog:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/dependency-catalog/cli-tighten/asset/readme/tighten-pnpm-catalog.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/tighten-pnpm-catalog-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/tighten-pnpm-catalog-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/tighten-pnpm-catalog-still-light.svg">
+<img src="asset/readme/tighten-pnpm-catalog-animated-light.svg" width="824" height="574" alt="Terminal recording: catalog-tighten raises the picomatch floor in pnpm-workspace.yaml to &gt;=4.0.2, skips non-range chalk and reports the summary, and cat shows the rewritten file.">
+</picture>
+</a>
+
+The same command tightens `rust-catalog.toml` from the consuming crates' lockfiles:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/dependency-catalog/cli-tighten/asset/readme/tighten-cargo-catalog.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/tighten-cargo-catalog-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/tighten-cargo-catalog-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/tighten-cargo-catalog-still-light.svg">
+<img src="asset/readme/tighten-cargo-catalog-animated-light.svg" width="1224" height="728" alt="Terminal recording: catalog-tighten raises the anyhow and serde floors in rust-catalog.toml from a crate Cargo.lock, skips a git pin, a named catalog entry and an unused floor, and cat shows the rewritten file.">
+</picture>
+</a>
+
+**Known issue**:
+`catalog-tighten` reports writing tightened floors to `rust-catalog.toml` while an entry with a quoted TOML key stays unchanged
+([issue 7203](https://github.com/Aquaticats/Monochromatic/issues/7203)).
+
+The recordings use invented package names, versions and addresses,
+and a stand-in `pnpm` that answers `node_modules`.
+
 For each entry in the default `catalog:` block:
 
 1.  Skips entries that are not `>=` ranges (`*`,
