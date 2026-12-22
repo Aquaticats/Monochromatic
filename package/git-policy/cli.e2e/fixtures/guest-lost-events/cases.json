@@ -5914,28 +5914,6 @@
         "arguments": [
           "--backend",
           "local-beam-gcloud",
-          "exec",
-          "virt-one",
-          "--",
-          "sudo",
-          "--non-interactive",
-          "--",
-          "install",
-          "--directory",
-          "--owner",
-          "ubuntu",
-          "--group",
-          "ubuntu",
-          "--mode",
-          "0755",
-          "/mnt/shared"
-        ]
-      },
-      {
-        "program": "mvm",
-        "arguments": [
-          "--backend",
-          "local-beam-gcloud",
           "push",
           "virt-one",
           "<case>/logs/zed-test-<temp>/target/debug/deps/native_binary-abc123",
@@ -6021,10 +5999,6 @@
       },
       "files": {
         "guest-push-lost-event-arm.log.log": {
-          "mode": "0600",
-          "content": ""
-        },
-        "guest-shared-folder.log": {
           "mode": "0600",
           "content": ""
         },
@@ -6559,28 +6533,6 @@
         "arguments": [
           "--backend",
           "local-beam-gcloud",
-          "exec",
-          "virt-four",
-          "--",
-          "sudo",
-          "--non-interactive",
-          "--",
-          "install",
-          "--directory",
-          "--owner",
-          "ubuntu",
-          "--group",
-          "ubuntu",
-          "--mode",
-          "0755",
-          "/mnt/shared"
-        ]
-      },
-      {
-        "program": "mvm",
-        "arguments": [
-          "--backend",
-          "local-beam-gcloud",
           "push",
           "virt-four",
           "<case>/logs/zed-test-<temp>/target/debug/deps/native_binary-abc123",
@@ -6666,10 +6618,6 @@
       },
       "files": {
         "guest-push-lost-event-arm.log.log": {
-          "mode": "0600",
-          "content": ""
-        },
-        "guest-shared-folder.log": {
           "mode": "0600",
           "content": ""
         },

@@ -15,6 +15,10 @@
 //! // make stand-in links, write config and inputs, run driver, read records
 //! ```
 
+/// The machine records a driver called as a library reads.
+#[path = "../machine_records_of_a_case/a_library_call_reads_this_cases_machine_records.rs"]
+mod machine_records;
+
 /// Import JSON's value type for case inputs and records.
 /// What:
 ///     `Value` holds the fixture's input and expected JSON objects (sibling
@@ -254,6 +258,12 @@ fn run_through_library(
     // ```ts
     // const environment = { backendEnv: baseEnv.MVM_BACKEND, home: join(caseDir, 'home'), providerRecordsOverride: baseEnv.MVM_PROVIDER_RECORDS_DIR };
     // ```
+    machine_records::a_library_call_reads_this_cases_machine_records(
+        case_dir.join("home").as_path(),
+        base_env
+            .get("MVM_PROVIDER_RECORDS_DIR")
+            .map(String::as_str),
+    );
     let environment: DeferredOriginEnvironment = DeferredOriginEnvironment {
         backend_env: base_env.get("MVM_BACKEND").cloned(),
         home: case_dir.join("home"),

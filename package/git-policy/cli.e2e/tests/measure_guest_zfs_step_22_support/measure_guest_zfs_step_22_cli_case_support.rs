@@ -4,6 +4,10 @@
 //!  It builds the case environment,
 //!  runs the Rust driver and compares every captured outcome.
 
+/// The machine records a driver called as a library reads.
+#[path = "../machine_records_of_a_case/a_library_call_reads_this_cases_machine_records.rs"]
+mod machine_records;
+
 use super::fixture_support::{
     fresh_case,
     materialize,
@@ -119,6 +123,10 @@ pub fn run_cli_case(case: &Value) {
     if let Some(backend) = input["backend"].as_str() {
         environment.insert(String::from("MVM_BACKEND"), backend.to_owned());
     }
+    machine_records::a_library_call_reads_this_cases_machine_records(
+        case_root.join("home").as_path(),
+        None,
+    );
     let default_log_dir: String = materialize(
         &Value::String(String::from(
             "<case>/package/git-policy/cli/target/step-22-guest-logs",

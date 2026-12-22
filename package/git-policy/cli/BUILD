@@ -1327,6 +1327,16 @@ adhoc_tool(
     log_output=True,
 )
 
+# task //package/git-policy/cli:e2e:start-probe
+# Workspace: runs host programs or toolchains from the workspace
+run_shell_command(
+    name="e2e.start-probe",
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.e2e/Cargo.toml --bin check_guest_start_probe -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//:mvm", "//package/git-policy/cli.e2e:sources"],
+    workdir=".",
+    tags=["manual"],
+)
+
 # task //package/git-policy/cli:e2e:sanoid-coverage
 # Workspace: runs host programs or toolchains from the workspace
 run_shell_command(

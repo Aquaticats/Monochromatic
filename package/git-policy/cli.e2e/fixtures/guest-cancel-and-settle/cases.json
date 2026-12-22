@@ -1,5 +1,5 @@
 {
-  "about": "Guest cancel-and-settle driver reference cases",
+  "about": "Guest cancel-and-settle driver reference cases The recorded TypeScript also made the shared folder on a local machine; since 2026-12-22 that is left to the host.",
   "captureRevision": "d329e3156ebe0af6da2e0b936cd0634aec76303e",
   "sources": [
     "package/git-policy/cli/e2e/cancel-and-settle-commands-guest.ts",
@@ -3592,28 +3592,6 @@
             "args": [
               "--backend",
               "local-beam-gcloud",
-              "exec",
-              "guest-v",
-              "--",
-              "sudo",
-              "--non-interactive",
-              "--",
-              "install",
-              "--directory",
-              "--owner",
-              "ubuntu",
-              "--group",
-              "ubuntu",
-              "--mode",
-              "0755",
-              "/mnt/shared"
-            ]
-          },
-          {
-            "program": "mvm",
-            "args": [
-              "--backend",
-              "local-beam-gcloud",
               "push",
               "guest-v",
               "<case>/logs/grammar-commands-build.log.step.sh",
@@ -3796,11 +3774,6 @@
           },
           {
             "path": "guest-push.log",
-            "mode": 384,
-            "text": ""
-          },
-          {
-            "path": "guest-shared-folder.log",
             "mode": 384,
             "text": ""
           },

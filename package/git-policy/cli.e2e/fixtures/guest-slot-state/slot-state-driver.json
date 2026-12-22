@@ -1,5 +1,5 @@
 {
-  "about": "Slot-state guest driver: steps, outputs, calls, logs, errors and markers",
+  "about": "Slot-state guest driver: steps, outputs, calls, logs, errors and markers The recorded TypeScript also made the shared folder on a local machine; since 2026-12-22 that is left to the host.",
   "captureRevision": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
   "expectedMarkers": [
     "SLOT-STATE mounted class=mounted managed clone dataset=",
@@ -1994,7 +1994,6 @@
             {},
             {},
             {},
-            {},
             {
               "stdout": "DONE=0\n"
             },
@@ -2026,28 +2025,6 @@
               "--directory",
               "<case>/logs/snapshot",
               "."
-            ]
-          },
-          {
-            "program": "mvm",
-            "args": [
-              "--backend",
-              "local-beam-gcloud",
-              "exec",
-              "guest-a",
-              "--",
-              "sudo",
-              "--non-interactive",
-              "--",
-              "install",
-              "--directory",
-              "--owner",
-              "ubuntu",
-              "--group",
-              "ubuntu",
-              "--mode",
-              "0755",
-              "/mnt/shared"
             ]
           },
           {
@@ -2159,11 +2136,6 @@
             },
             {
               "path": "<case>/logs/guest-push.log",
-              "mode": 384,
-              "content": ""
-            },
-            {
-              "path": "<case>/logs/guest-shared-folder.log",
               "mode": 384,
               "content": ""
             },

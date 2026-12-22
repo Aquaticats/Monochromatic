@@ -1,5 +1,5 @@
 {
-  "about": "Deferred-origin guest driver run order, guest scripts, markers, failures and multi-failure output; the swap file and the printed build log were added to the build script on 2026-12-22 and are not in the recorded TypeScript",
+  "about": "Deferred-origin guest driver run order, guest scripts, markers, failures and multi-failure output; the swap file and the printed build log were added to the build script on 2026-12-22 and are not in the recorded TypeScript The recorded TypeScript also made the shared folder on a local machine; since 2026-12-22 that is left to the host.",
   "captureRevision": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
   "cases": [
     {
@@ -785,7 +785,6 @@
               {},
               {},
               {},
-              {},
               {
                 "writeLastArgument": "DEFERRED planned=proceed mark=0\nDEFERRED marked counts clones=1 holds=Counted(0)\nDEFERRED marked=refused step=origin-mark\nDEFERRED reaped=gone origin=\nDEFERRED promoted=refused\nDEFERRED done\n"
               }
@@ -809,28 +808,6 @@
               "--directory",
               "<case>/logs/snapshot",
               "."
-            ]
-          },
-          {
-            "program": "mvm",
-            "args": [
-              "--backend",
-              "local-beam-gcloud",
-              "exec",
-              "guest-a",
-              "--",
-              "sudo",
-              "--non-interactive",
-              "--",
-              "install",
-              "--directory",
-              "--owner",
-              "ubuntu",
-              "--group",
-              "ubuntu",
-              "--mode",
-              "0755",
-              "/mnt/shared"
             ]
           },
           {
@@ -905,12 +882,6 @@
           },
           {
             "path": "<case>/logs/guest-push.log",
-            "exists": true,
-            "mode": 384,
-            "content": ""
-          },
-          {
-            "path": "<case>/logs/guest-shared-folder.log",
             "exists": true,
             "mode": 384,
             "content": ""
