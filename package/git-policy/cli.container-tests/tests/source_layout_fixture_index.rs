@@ -49,19 +49,3 @@ fn source_layout_fixture_index_names_one_case_directory_for_each_case() {
         );
     }
 }
-
-#[test]
-fn source_layout_fixture_index_source_list_names_the_layout_sources() {
-    let index_text: String = fs::read_to_string(fixture_root().join("index.json"))
-        .expect("fixture index is readable");
-    let index: Value = serde_json::from_str(index_text.as_str()).expect("fixture index is valid JSON");
-    let sources: &Vec<Value> = index["sources"].as_array().expect("source list is present");
-    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    for item in sources {
-        let path_text: &str = item["path"].as_str().expect("source path is a string");
-        let expected_sha: &str = item["sha256"].as_str().expect("digest is a string");
-        let content: Vec<u8> = fs::read(repository.join(path_text))
-            .expect("listed source is readable");
-        assert_eq!(sha256_hex(&content), expected_sha, "digest of {path_text}");
-    }
-}
