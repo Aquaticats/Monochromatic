@@ -62,38 +62,43 @@ as the session already does for `dbus-daemon`.
 - Each session gets an empty temporary Orca home with default settings;
   an option loads a settings file.
 
-## Proposed details, not yet reviewed with the owner
+## Feasibility, measured on 2026-12-22
 
-- `--screen-reader orca` implies `--accessibility`, and `a11y` reads the new accessibility bus.
-- Only the owner of `org.gnome.Orca.KeyboardMonitor` may call `KeyboardMonitor`, as KWin and Mutter do;
-  the bus is private to the session.
-- Ready means: Orca owns its D-Bus names, the registry lists the app, and the speech module has connected.
-- Orca or the registry exiting during a session makes later `speech` and command calls errors.
-- Tests are Rust tests under nextest, in the package's container with Orca, `at-spi2-core`
-  and `speech-dispatcher` installed; each no-false-pass error has a test that provokes it.
-- The first release covers speech and keyboard; braille and the pointer interface
-  (`org.freedesktop.a11y.PointerLocator`) are left out.
+With the separate accessibility bus, `at-spi2-registryd` and `AT_SPI_BUS_ADDRESS` set,
+Orca 51.2 spoke app content from a `zenity` dialog:
+`No button`, `N`, `Alt+N` after one `Tab` and `Yes button`, `Y`, `Alt+Y` after the next.
 
-## Open risks
+This retracts an earlier reading in this interview that a running Orca stops focus events:
+in a run with the same environment for both arms, the arm with Orca got the events and the arm without got none.
 
-- **Orca has never spoken app content in the session.**
-  With `AT_SPI_BUS_ADDRESS` set, a `zenity` dialog registers, shows as `active` with a focused button,
-  and a Python AT-SPI listener receives focus events for `Tab` when Orca is not running.
-  With Orca started first, the same listener and Orca receive none. The cause is unknown.
-  This supersedes the inference under "Measured" that GTK had asked the session's stub.
-  Finding the cause comes first in the build; the design is reopened if it cannot be fixed.
-- Events from other toolkits (Slint through AccessKit, browsers) with a real registry are untested.
-- The recording output module is untried.
+Still unexplained:
 
-## Precedent
+- Focus events are intermittent. In some runs `zenity` had no focused widget and sent none.
+  Those runs include one where it started two seconds after the registry.
+- Orca did not announce the dialog when it opened; no `window:activate` reached it.
 
-[Guidepup](https://github.com/guidepup/guidepup/tree/main/src/linux/Orca) automates Orca on Linux (read 2026-12-22):
-a private `speech-dispatcher` whose module sends each utterance to a socket,
-Orca's `org.gnome.Orca1.Service` D-Bus interface for commands,
-and AT-SPI `GenerateKeyboardEvent` under an X server for keys.
-[AT Driver](https://w3c.github.io/at-driver/) is a W3C draft protocol for driving a screen reader
-and receiving its speech as events.
+## Design details from the reviews
 
-## Not covered by the runs
+Reviewed on 2026-12-22 by `claude-fable-5-2` (same vendor, a second pass)
+and by `qwen4-max` through Pi (independent).
 
-Window focus, object events, keyboard handling, braille, and any audio.
+- The accessibility bus gets its own configuration with a private socket;
+  the stock `accessibility.conf` listens in `/tmp`.
+  `at-spi2-registryd` is started explicitly.
+- The session keeps serving `org.a11y.Bus` and `org.a11y.Status`;
+  its own `org.a11y.atspi.Registry` stub is retired, and `a11y` reads the new bus.
+- `KeyboardMonitor`: name `org.freedesktop.a11y.Manager`, path `/org/freedesktop/a11y/Manager`,
+  methods `WatchKeyboard`, `SetKeyGrabs`, `GrabKeyboard`, `UngrabKeyboard`,
+  signal `KeyEvent` with signature `buuuq`; the caller owns `org.gnome.Orca.KeyboardMonitor`.
+  The session also checks that the caller is the Orca it started.
+- Orca 51 keeps settings in GSettings, so defaults and the override file are a per-session GSettings keyfile,
+  with sound and braille off.
+- Ready means Orca's event listeners are registered, not only that its D-Bus names exist.
+  The app registering is a separate, later condition.
+- A speech read waits a minimum time before it may report quiet, records interruptions,
+  and errors at its timeout.
+- The recording module must hold each message for a realistic time, or interruptions never show.
+- Tests need a new runtime image; the package's `Containerfile` only builds.
+
+Orca refuses to start when `pgrep -u <uid> -x orca` finds another copy (`/usr/bin/orca`, `other_orcas`),
+which limits parallel sessions and use beside a desktop Orca.
