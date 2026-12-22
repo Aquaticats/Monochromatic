@@ -2720,3 +2720,10 @@ pub mod remote_branch_options;
 
 /// The branch check orchestration equivalent to `native:rented:branch`.
 pub mod remote_branch;
+
+/// Inline module bodies,
+/// declared item names and published imports of one text.
+pub mod split_module_exports_inline_modules_in_a_text;
+
+/// Whether a re-export path stays inside the inline module bodies of one file.
+pub mod split_module_exports_whether_a_path_stays_inside_a_body;
