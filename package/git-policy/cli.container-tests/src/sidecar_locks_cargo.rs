@@ -234,7 +234,3 @@ pub fn read_resolution(
 #[cfg(test)]
 #[path = "sidecar_locks_cargo_tests.rs"]
 mod cargo_tests;
-/// Sidecar tests for the stand-in `cargo` fixture outcomes.
-#[cfg(test)]
-#[path = "sidecar_locks_read_resolution_tests.rs"]
-mod read_resolution_tests;

@@ -1,9 +1,8 @@
 //! Sidecar tests for the captured stand-in Cargo resolution cases.
 
-use super::*;
-use crate::sidecar_locks_types::Resolution;
+use git_policy_cli_container_tests::sidecar_locks_cargo::read_resolution_with_program;
+use git_policy_cli_container_tests::sidecar_locks_types::Resolution;
 use serde_json::Value;
-use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::path::PathBuf;
 
@@ -46,29 +45,13 @@ fn normalize_value(
     }
 }
 
-fn write_standin_cargo(
-    folder: &Path,
-    plan: &Value,
-) -> PathBuf {
-    let script_path: PathBuf = folder.join("cargo");
-    let plan_text: String = serde_json::to_string(plan).expect("plan serializes");
-    let script: String = format!(
-        "#!/usr/bin/env node\n\
-const fs = require('node:fs');\n\
-const plan = {plan_text};\n\
-if (plan.invocationFile !== undefined)\n\
-  fs.writeFileSync(plan.invocationFile, JSON.stringify({{cwd: process.cwd(), args: process.argv.slice(2)}}));\n\
-fs.writeSync(1, plan.stdout ?? '');\n\
-fs.writeSync(2, plan.stderr ?? '');\n\
-if (plan.signal !== undefined)\n\
-  process.kill(process.pid, plan.signal);\n\
-else\n\
-  process.exit(plan.status ?? 0);\n"
-    );
-    std::fs::write(&script_path, script).expect("stand-in script is written");
-    std::fs::set_permissions(&script_path, std::fs::Permissions::from_mode(0o700))
-        .expect("stand-in script is executable");
-    return script_path;
+fn write_standin_cargo(folder: &Path, outcome: &Value) -> PathBuf {
+    let program = folder.join("cargo");
+    let text = serde_json::to_vec(outcome).expect("serialize the recorded output");
+    std::fs::write(folder.join("outcome.json"), text).expect("write the outcome");
+    std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_respond_to_cargo_probe"), &program)
+        .expect("point this case at the Rust stand-in");
+    return program;
 }
 
 fn expected_error(case: &Value) -> (&str, &str) {
@@ -109,25 +92,18 @@ fn read_resolution_matches_captured_standin_outcomes_and_invocations() {
             .expect("asDependency flag");
         let cwd: PathBuf = scratch.path().join("standin/cwd");
         std::fs::create_dir_all(&cwd).expect("stand-in cwd exists");
-        let invocation_path: PathBuf = scratch.path().join(format!("{id}.invocation.json"));
+        let program_dir = scratch.path().join(format!("{id}.bin"));
+        let invocation_path = program_dir.join("invocation.json");
         let outcome = input.get("outcome").expect("case outcome");
         let start_failure: bool = outcome
             .get("startFailure")
             .and_then(Value::as_bool)
             .unwrap_or(false);
-        let mut plan = outcome.clone();
-        if let Some(map) = plan.as_object_mut() {
-            map.insert(
-                "invocationFile".to_string(),
-                Value::from(invocation_path.to_string_lossy().into_owned()),
-            );
-        }
         let script_path: PathBuf = if start_failure {
             scratch.path().join("missing-cargo")
         } else {
-            let program_dir: PathBuf = scratch.path().join(format!("{id}.bin"));
             std::fs::create_dir_all(&program_dir).expect("program folder exists");
-            write_standin_cargo(program_dir.as_path(), &plan)
+            write_standin_cargo(program_dir.as_path(), outcome)
         };
         let result =
             read_resolution_with_program(cwd.as_path(), as_dependency, script_path.as_path());
