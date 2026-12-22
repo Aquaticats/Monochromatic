@@ -2024,7 +2024,7 @@ fn a_same_sized_overwrite_in_an_interrupted_mounted_slot_is_kept() {
     let original: Vec<u8> = std::fs::read(tracked.as_path()).expect("the fill's file reads");
     // A stopped retry can leave this shared fixture at a different commit.
     // Change the bytes read from that commit without changing the file length.
-    let replacement: Vec<u8> = original.iter().map(|byte| !*byte).collect();
+    let replacement: Vec<u8> = original.iter().map(|byte| return !*byte).collect();
     assert_ne!(original, replacement, "a nonempty file must actually change");
     assert_eq!(
         replacement.len(),
