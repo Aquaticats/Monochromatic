@@ -1,0 +1,7 @@
+//! A library module the plan has carried out of the program crate.
+
+pub const HELD: u8 = 1;
+
+pub fn nearby() -> u8 {
+    return path_bytes::HELD;
+}

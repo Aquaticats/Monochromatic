@@ -1,0 +1,33 @@
+{
+  "name": "program-path-library-module-only-no-line",
+  "tsName": "round 13 reads done when a program file's code names a module called path_monochromatic_<job> and nothing else of the library's crate, and the manifest holds no line for it",
+  "operation": "roundThirteen",
+  "expected": {
+    "thirteen": {
+      "ok": true,
+      "value": {
+        "number": 13,
+        "round": "split-program-leftovers",
+        "done": true,
+        "read": {
+          "count": 3,
+          "noun": "entries"
+        },
+        "reason": "package/git-policy/cli/Cargo.toml keeps its binary, its test target, the binstall metadata and its release profile, holds a line for every library one of the 1 files the placing gives the program names, and holds no line for a crate one of the 4 files the lifted packages hold names; it does not read that the test target it finds is the one the built program's tests run in, nor what the sections it finds hold"
+      }
+    },
+    "eleven": {
+      "ok": true,
+      "value": {
+        "number": 11,
+        "round": "split-lift-<library>",
+        "done": false,
+        "read": {
+          "count": 2,
+          "noun": "entries"
+        },
+        "reason": "1 of 2 libraries do not read lifted: parallel-work-within-a-budget (package/git-policy/cli/Cargo.toml names no monochromatic-parallel-work-within-a-budget, which 1 files of the program name); files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+      }
+    }
+  }
+}

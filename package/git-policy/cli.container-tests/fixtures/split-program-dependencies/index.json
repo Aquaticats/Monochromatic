@@ -1,0 +1,261 @@
+{
+  "sourceCommit": "dd1ed45fcae",
+  "assignedTypeScript": [
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-dependency-lines-the-program-keeps-lines-and-files.ts",
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-dependency-lines-the-program-keeps.ts",
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-round-thirteen.ts",
+    "package/git-policy/cli/bin/the-crate-split-rounds-left-round-thirteen-reads-the-programs-manifest.unit.test.ts"
+  ],
+  "cases": [
+    {
+      "name": "kept-line-when-program-names-library",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads done when a program file names a lifted library's crate and the manifest holds its line"
+    },
+    {
+      "name": "owed-line-when-program-names-library",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a program file names a lifted library's crate and the manifest holds no line for it, and the line names the library"
+    },
+    {
+      "name": "program-comment-names-taken-crate",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a program file names the crate a lifted library took only in a comment, and the line names the crate the library took"
+    },
+    {
+      "name": "program-comment-names-library-owed",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads done when a program file's comment alone names a lifted library's crate and the manifest holds no line for it"
+    },
+    {
+      "name": "library-comment-names-taken-crate",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads done when a lifted library's file names a crate only in a comment, and no line is named as one the library took"
+    },
+    {
+      "name": "program-comment-names-library-line-unused",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a program file names a lifted library's crate only in a comment, and the line names the library as one no file of the program names"
+    },
+    {
+      "name": "program-path-bytes-only-taken-line",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a program file's code names path_bytes only and the manifest holds the bytes line a lifted library took, and the line names the crate the library took"
+    },
+    {
+      "name": "library-path-bytes-only-bytes-line",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads done when a lifted library's file's code names path_bytes only and the manifest holds the bytes line, and no line is named as one the library took"
+    },
+    {
+      "name": "program-path-library-module-only-no-line",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads done when a program file's code names a module called path_monochromatic_<job> and nothing else of the library's crate, and the manifest holds no line for it"
+    },
+    {
+      "name": "program-path-library-module-only-line-unused",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a program file's code names a module called path_monochromatic_<job> and nothing else of the library's crate, and the line names the library as one no file of the program names"
+    },
+    {
+      "name": "library-names-sysinfo-taken-line",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a lifted library's file names sysinfo, no program file names it, and the manifest holds sysinfo, and the line names the crate the library took"
+    },
+    {
+      "name": "program-names-serde-json",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads done when a program file names serde_json and the manifest holds it"
+    },
+    {
+      "name": "unused-library-line",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a line names a lifted library no file of the program names"
+    },
+    {
+      "name": "taken-table-of-its-own",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a table of its own, `[dependencies.sysinfo]`, and the line names the crate"
+    },
+    {
+      "name": "taken-dev-dependencies-table",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a table of its own under `[dev-dependencies]`, `[dev-dependencies.sysinfo]`, and the line names the crate"
+    },
+    {
+      "name": "taken-build-dependencies-table",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a table of its own under `[build-dependencies]`, `[build-dependencies.sysinfo]`, and the line names the crate"
+    },
+    {
+      "name": "taken-target-dependencies-table",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a table of its own under a target, `[target.'cfg(unix)'.dependencies.sysinfo]`, and the line names the crate"
+    },
+    {
+      "name": "taken-dotted-workspace",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a dotted key, `sysinfo.workspace = true`, and the line names the crate"
+    },
+    {
+      "name": "taken-dotted-version",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a dotted key with another field, `sysinfo.version = \"0.30\"`, and the line names the crate"
+    },
+    {
+      "name": "taken-quoted-key",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a quoted key, `\"sysinfo\" = \"0.30\"`, and the line names the crate"
+    },
+    {
+      "name": "taken-target-dev-dependencies-bare",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a bare key under a target's `[target.'cfg(unix)'.dev-dependencies]`, and the line names the crate"
+    },
+    {
+      "name": "taken-target-build-dependencies-bare",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a bare key under a target's `[target.'cfg(unix)'.build-dependencies]`, and the line names the crate"
+    },
+    {
+      "name": "taken-target-dev-dependencies-table",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a table of its own under a target's `[target.'cfg(unix)'.dev-dependencies]`, `[target.'cfg(unix)'.dev-dependencies.sysinfo]`, and the line names the crate"
+    },
+    {
+      "name": "taken-target-build-dependencies-table",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a table of its own under a target's `[target.'cfg(unix)'.build-dependencies]`, `[target.'cfg(unix)'.build-dependencies.sysinfo]`, and the line names the crate"
+    },
+    {
+      "name": "taken-target-dev-dependencies-dotted",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a dotted key under a target's `[target.'cfg(unix)'.dev-dependencies]`, and the line names the crate"
+    },
+    {
+      "name": "taken-target-build-dependencies-quoted",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when a crate a lifted library took stands as a quoted key under a target's `[target.'cfg(unix)'.build-dependencies]`, and the line names the crate"
+    },
+    {
+      "name": "library-shape-table",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads done when a program file names a lifted library's crate and the manifest holds its line as a table of its own"
+    },
+    {
+      "name": "library-shape-dotted",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads done when a program file names a lifted library's crate and the manifest holds its line as a dotted key"
+    },
+    {
+      "name": "library-shape-quoted",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads done when a program file names a lifted library's crate and the manifest holds its line as a quoted key"
+    },
+    {
+      "name": "commented-shape",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads done when a commented-out table header and a header after a `#` are the only places the crate stands"
+    },
+    {
+      "name": "deeper-shape",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads not done once when the crate stands in a deeper table, `[dependencies.sysinfo.features]`"
+    },
+    {
+      "name": "workspace-and-metadata-shape",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads done when the crate stands only in a `[workspace.dependencies]` table and in a `[package.metadata]` table"
+    },
+    {
+      "name": "list-missing",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when the list of lifted libraries is missing, and prints its refusal"
+    },
+    {
+      "name": "list-not-json",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when the list of lifted libraries is not JSON, and prints its refusal"
+    },
+    {
+      "name": "list-empty",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when the list of lifted libraries names no library, because an empty list proves nothing"
+    },
+    {
+      "name": "list-unreadable",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when the list of lifted libraries cannot be read, and prints its refusal"
+    },
+    {
+      "name": "binstall-gone",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when the program's manifest lost the binstall metadata step 11 keeps"
+    },
+    {
+      "name": "binstall-stands",
+      "operation": "roundThirteen",
+      "tsName": "round 13 reads done when the manifest names every section step 11 keeps, and says what it did not read"
+    },
+    {
+      "name": "missing-all-kept-sections",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when all kept sections are missing"
+    },
+    {
+      "name": "two-program-files-name-library",
+      "operation": "roundThirteen",
+      "tsName": "round 13 names two files of the program that name one library"
+    },
+    {
+      "name": "both-libraries-name-sysinfo",
+      "operation": "roundThirteen",
+      "tsName": "round 13 names both libraries that took sysinfo in line order"
+    },
+    {
+      "name": "two-lines-to-lose",
+      "operation": "roundThirteen",
+      "tsName": "round 13 joins two lost dependency lines with semicolons"
+    },
+    {
+      "name": "standing-library-missing",
+      "operation": "roundThirteen",
+      "tsName": "round 13 does not read done when fewer lifted libraries stand"
+    },
+    {
+      "name": "missing-program-manifest",
+      "operation": "roundThirteen",
+      "tsName": "round 13 rejects when the program manifest is missing"
+    },
+    {
+      "name": "invalid-placement-json",
+      "operation": "roundThirteen",
+      "tsName": "round 13 rejects when placement data is not JSON"
+    },
+    {
+      "name": "placement-data-missing-map",
+      "operation": "roundThirteen",
+      "tsName": "round 13 rejects when placement data holds no placements map"
+    },
+    {
+      "name": "unreadable-library-manifest",
+      "operation": "roundThirteen",
+      "tsName": "round 13 rejects when a library manifest cannot be read"
+    },
+    {
+      "name": "two-sides-base",
+      "operation": "twoSides",
+      "tsName": "filesOfTheTwoSides over the base tree"
+    },
+    {
+      "name": "dependency-lines-base",
+      "operation": "dependencyLines",
+      "tsName": "dependencyLinesTheProgramKeeps over the base tree"
+    },
+    {
+      "name": "dependency-lines-missing-manifest",
+      "operation": "dependencyLines",
+      "tsName": "dependencyLinesTheProgramKeeps rejects when the program manifest is missing"
+    }
+  ]
+}

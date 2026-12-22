@@ -1,0 +1,9 @@
+//! A program module of the fixture tree.
+
+pub const ONE: u8 = 1;
+
+pub fn thing() {}
+
+pub fn held_elsewhere() -> u8 {
+    return monochromatic_parallel_work_within_a_budget::HELD;
+}

@@ -1,0 +1,401 @@
+{
+  "writtenCratePath": [
+    {
+      "crate": "serde_json",
+      "expected": "serde_json::"
+    },
+    {
+      "crate": "monochromatic-safe-file-saving",
+      "expected": "monochromatic_safe_file_saving::"
+    },
+    {
+      "crate": "a-b-c",
+      "expected": "a_b_c::"
+    },
+    {
+      "crate": "",
+      "expected": "::"
+    },
+    {
+      "crate": "already_underscored",
+      "expected": "already_underscored::"
+    }
+  ],
+  "writtenCratePathOfALibrary": [
+    {
+      "library": "parallel-work-within-a-budget",
+      "expected": "monochromatic_parallel_work_within_a_budget::"
+    },
+    {
+      "library": "safe-file-saving",
+      "expected": "monochromatic_safe_file_saving::"
+    },
+    {
+      "library": "disposable-test-folders",
+      "expected": "monochromatic_disposable_test_folders::"
+    },
+    {
+      "library": "",
+      "expected": "monochromatic_::"
+    }
+  ],
+  "writesCratePath": [
+    {
+      "code": "let b = bytes::Bytes::new();",
+      "path": "bytes::",
+      "expected": true
+    },
+    {
+      "code": "let b = path_bytes::Bytes::new();",
+      "path": "bytes::",
+      "expected": false
+    },
+    {
+      "code": "let b = crate::bytes::Bytes::new();",
+      "path": "bytes::",
+      "expected": true
+    },
+    {
+      "code": "let b = mybytes::Bytes::new();",
+      "path": "bytes::",
+      "expected": false
+    },
+    {
+      "code": "bytes::Bytes",
+      "path": "bytes::",
+      "expected": true
+    },
+    {
+      "code": "xbytes::Bytes; bytes::Bytes",
+      "path": "bytes::",
+      "expected": true
+    },
+    {
+      "code": "xbytes::Bytes; path_bytes::",
+      "path": "bytes::",
+      "expected": false
+    },
+    {
+      "code": "// bytes::\nfn x() {}",
+      "path": "bytes::",
+      "expected": true
+    },
+    {
+      "code": "ébytes::",
+      "path": "bytes::",
+      "expected": true
+    },
+    {
+      "code": "",
+      "path": "bytes::",
+      "expected": false
+    },
+    {
+      "code": "bytes",
+      "path": "bytes::",
+      "expected": false
+    },
+    {
+      "code": "bytes::bytes::",
+      "path": "bytes::",
+      "expected": true
+    },
+    {
+      "code": "policy_forbidden_strings::",
+      "path": "forbidden_strings::",
+      "expected": false
+    },
+    {
+      "code": "path_bytes::",
+      "path": "bytes::",
+      "expected": false
+    },
+    {
+      "code": "crate::bytes::; bytes::",
+      "path": "bytes::",
+      "expected": true
+    },
+    {
+      "code": "anything",
+      "path": "",
+      "expected": true
+    }
+  ],
+  "libraryCratesOf": [
+    {
+      "lifted": [
+        "a",
+        "b-c",
+        ""
+      ],
+      "expected": [
+        [
+          "monochromatic-a",
+          "a"
+        ],
+        [
+          "monochromatic-b-c",
+          "b-c"
+        ],
+        [
+          "monochromatic-",
+          ""
+        ]
+      ]
+    },
+    {
+      "lifted": [],
+      "expected": []
+    },
+    {
+      "lifted": [
+        "parallel-work-within-a-budget",
+        "disposable-test-folders"
+      ],
+      "expected": [
+        [
+          "monochromatic-parallel-work-within-a-budget",
+          "parallel-work-within-a-budget"
+        ],
+        [
+          "monochromatic-disposable-test-folders",
+          "disposable-test-folders"
+        ]
+      ]
+    }
+  ],
+  "tookCratesOf": [
+    {
+      "input": {
+        "lines": [
+          {
+            "crate": "bytes"
+          },
+          {
+            "crate": "monochromatic-safe-file-saving"
+          },
+          {
+            "crate": "serde_json"
+          }
+        ],
+        "libraries": [
+          {
+            "library": "one",
+            "file": "/x/one/lib.rs",
+            "code": "fn a() { bytes::B; serde_json::Value }"
+          },
+          {
+            "library": "two",
+            "file": "/x/two/lib.rs",
+            "code": "fn b() { bytes::B; monochromatic_safe_file_saving::X }"
+          },
+          {
+            "library": "one",
+            "file": "/x/one/other.rs",
+            "code": "fn c() { serde_json::Value }"
+          }
+        ],
+        "libraryCrates": [
+          [
+            "monochromatic-safe-file-saving",
+            "safe-file-saving"
+          ]
+        ]
+      },
+      "expected": [
+        [
+          "bytes",
+          [
+            "one",
+            "two"
+          ]
+        ],
+        [
+          "serde_json",
+          [
+            "one"
+          ]
+        ]
+      ]
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "crate": "bytes"
+          }
+        ],
+        "libraries": [
+          {
+            "library": "one",
+            "file": "/x/one/lib.rs",
+            "code": "path_bytes::B"
+          }
+        ],
+        "libraryCrates": []
+      },
+      "expected": []
+    },
+    {
+      "input": {
+        "lines": [],
+        "libraries": [],
+        "libraryCrates": []
+      },
+      "expected": []
+    }
+  ],
+  "linesToLose": [
+    {
+      "input": {
+        "lines": [
+          {
+            "line": "a",
+            "crate": "monochromatic-lib"
+          }
+        ],
+        "program": [
+          {
+            "file": "/x/p.rs",
+            "under": "p.rs",
+            "code": "monochromatic_lib::X"
+          }
+        ],
+        "held": [
+          "monochromatic_lib::X"
+        ],
+        "libraryCrates": [
+          [
+            "monochromatic-lib",
+            "lib"
+          ]
+        ],
+        "took": []
+      },
+      "expected": []
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "line": "a",
+            "crate": "monochromatic-lib"
+          }
+        ],
+        "program": [
+          {
+            "file": "/x/p.rs",
+            "under": "p.rs",
+            "code": "path_monochromatic_lib::X"
+          }
+        ],
+        "held": [],
+        "libraryCrates": [
+          [
+            "monochromatic-lib",
+            "lib"
+          ]
+        ],
+        "took": []
+      },
+      "expected": [
+        {
+          "crate": "monochromatic-lib",
+          "line": "a",
+          "namedLibrary": "lib",
+          "tookBy": []
+        }
+      ]
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "line": "b",
+            "crate": "sysinfo"
+          },
+          {
+            "line": "c",
+            "crate": "bytes"
+          },
+          {
+            "line": "d",
+            "crate": "other"
+          }
+        ],
+        "program": [],
+        "held": [
+          "bytes::X"
+        ],
+        "libraryCrates": [],
+        "took": [
+          [
+            "sysinfo",
+            [
+              "one",
+              "two"
+            ]
+          ],
+          [
+            "bytes",
+            [
+              "one"
+            ]
+          ]
+        ]
+      },
+      "expected": [
+        {
+          "crate": "sysinfo",
+          "line": "b",
+          "tookBy": [
+            "one",
+            "two"
+          ]
+        }
+      ]
+    },
+    {
+      "input": {
+        "lines": [
+          {
+            "line": "a",
+            "crate": "monochromatic-lib"
+          }
+        ],
+        "program": [
+          {
+            "file": "/x/p.rs",
+            "under": "p.rs",
+            "code": ""
+          }
+        ],
+        "held": [],
+        "libraryCrates": [
+          [
+            "monochromatic-lib",
+            "lib"
+          ]
+        ],
+        "took": [
+          [
+            "monochromatic-lib",
+            [
+              "one"
+            ]
+          ]
+        ]
+      },
+      "expected": [
+        {
+          "crate": "monochromatic-lib",
+          "line": "a",
+          "namedLibrary": "lib",
+          "tookBy": [
+            "one"
+          ]
+        }
+      ]
+    }
+  ]
+}

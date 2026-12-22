@@ -1,0 +1,9 @@
+//! A program module of the fixture tree.
+
+pub const ONE: u8 = 1;
+
+pub fn thing() {}
+
+pub fn nearby() -> u8 {
+    return path_monochromatic_parallel_work_within_a_budget::HELD;
+}

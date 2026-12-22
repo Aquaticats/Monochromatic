@@ -1,0 +1,7 @@
+//! A library module the plan has carried out of the program crate, using one crate of its own.
+
+pub const HELD: u8 = 1;
+
+pub fn memory() -> sysinfo::System {
+    return sysinfo::System::new();
+}

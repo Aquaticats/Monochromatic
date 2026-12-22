@@ -1,0 +1,18 @@
+[package]
+name = "monochromatic-git-policy-cli"
+version = "0.0.0"
+
+[[bin]]
+name = "monochromatic-git-policy-cli"
+path = "src/main.rs"
+
+[[test]]
+name = "a_test_target"
+path = "src/a_test_target_tests.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+sysinfo = { workspace = true }
+
+[profile.release]
+opt-level = 3

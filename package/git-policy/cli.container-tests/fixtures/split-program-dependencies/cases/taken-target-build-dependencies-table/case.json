@@ -1,0 +1,33 @@
+{
+  "name": "taken-target-build-dependencies-table",
+  "tsName": "round 13 does not read done when a crate a lifted library took stands as a table of its own under a target's `[target.'cfg(unix)'.build-dependencies]`, `[target.'cfg(unix)'.build-dependencies.sysinfo]`, and the line names the crate",
+  "operation": "roundThirteen",
+  "expected": {
+    "thirteen": {
+      "ok": true,
+      "value": {
+        "number": 13,
+        "round": "split-program-leftovers",
+        "done": false,
+        "read": {
+          "count": 3,
+          "noun": "entries"
+        },
+        "reason": "package/git-policy/cli/Cargo.toml still names sysinfo, which parallel-work-within-a-budget took: no file the program crate holds names it; it does not read that the test target it finds is the one the built program's tests run in, nor what the sections it finds hold"
+      }
+    },
+    "eleven": {
+      "ok": true,
+      "value": {
+        "number": 11,
+        "round": "split-lift-<library>",
+        "done": true,
+        "read": {
+          "count": 2,
+          "noun": "entries"
+        },
+        "reason": "every one of the 2 libraries reads lifted: each holds a manifest under package/<job>/core-rust with a README.md and a BUILD beside it, source of its own that names no crate of the program and holds a path dependency pinned to one version for each library crate its files name, none of the files the placing gives them stands in package/git-policy/cli/src, and package/git-policy/cli/Cargo.toml names every library a file of the program names; files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+      }
+    }
+  }
+}
