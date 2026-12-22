@@ -31,6 +31,7 @@ use super::{
 use crate::container_options_constants::{
     DISK_WEIGHT_OFF,
     DISK_WEIGHT_SWITCH,
+    LOWEST_DISK_WEIGHT,
 };
 /// Import the disk-weight options record the builders take.
 use crate::container_options_disk_weight_types::DiskWeightOptions;
@@ -38,6 +39,56 @@ use crate::container_options_disk_weight_types::DiskWeightOptions;
 use crate::container_options_errors::CargoMutantsToolingError;
 /// Import maps for an explicit switch-off environment.
 use std::collections::BTreeMap;
+/// Import filesystem writes for a disposable cgroup tree.
+use std::fs;
+/// Import path types for the disposable root.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import the disposable directory holder.
+use tempfile::TempDir;
+
+/// What:
+///  Creates a disposable directory under the package build directory.
+/// Why:
+///  The available cgroup tree must live in a writable build folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdtempDisposable(join(scratchRoot(), 'limits-'));
+/// ```
+fn disposable_tree() -> TempDir {
+    let base: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("target")
+        .join("test-fixtures");
+    fs::create_dir_all(base.as_path()).expect("fixture base directory");
+    return tempfile::Builder::new()
+        .prefix("container-options-limits-")
+        .tempdir_in(base.as_path())
+        .expect("disposable fixture directory");
+}
+
+/// What:
+///  Writes one relative fixture file below a root.
+/// Why:
+///  The available cgroup tree needs controller and weight files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await writeFile(join(root, relative), content);
+/// ```
+fn write_tree_file(
+    root: &Path,
+    relative: &str,
+    content: &str,
+) {
+    let destination: PathBuf = root.join(relative);
+    if let Some(parent) = destination.parent() {
+        fs::create_dir_all(parent).expect("fixture parent directory");
+    }
+    fs::write(destination.as_path(), content.as_bytes()).expect("fixture file write");
+}
 
 /// What:
 ///  Builds deterministic disk-weight options with the switch off.
@@ -181,6 +232,42 @@ fn overrides_build_and_run_arguments() {
         run_limit_arguments(&limits, false, &mut without_pids),
         vec!["--memory=512m".to_string(), "--cpus=1.5".to_string()]
     );
+}
+
+/// Every run argument list ends with the disk weight, whatever the limits and process cap.
+#[test]
+fn run_arguments_end_with_disk_weight_for_available_hierarchy() {
+    let temp: TempDir = disposable_tree();
+    let root: &Path = temp.path();
+    write_tree_file(root, "cgroup.controllers", "cpu io\n");
+    write_tree_file(root, "cgroup.subtree_control", "cpu io\n");
+    write_tree_file(root, "io.cost.model", "");
+    write_tree_file(root, "machine.slice/cgroup.controllers", "cpu io\n");
+    write_tree_file(root, "machine.slice/io.weight", "default 100\n");
+    let empty: BTreeMap<String, String> = BTreeMap::<String, String>::new();
+    let defaults: ContainerLimits = default_container_limits();
+    let overridden: ContainerLimits = overridden_limits();
+    let limits_list: [ContainerLimits; 2] = [defaults, overridden];
+    for limits in &limits_list {
+        for with_pids_limit in [true, false] {
+            let mut options: DiskWeightOptions<'_> = DiskWeightOptions {
+                environment: Some(&empty),
+                control_group_root: Some(root),
+                user_id: None,
+                rootful: Some(true),
+                stderr: None,
+            };
+            let built: Vec<String> = run_limit_arguments(limits, with_pids_limit, &mut options);
+            let tail: Vec<String> = built[built.len() - 2..].to_vec();
+            assert_eq!(
+                tail,
+                vec![
+                    format!("--blkio-weight={LOWEST_DISK_WEIGHT}"),
+                    format!("--cgroup-conf=io.weight={LOWEST_DISK_WEIGHT}"),
+                ]
+            );
+        }
+    }
 }
 
 /// The CFS quota rounds floating point noise to a whole microsecond.
