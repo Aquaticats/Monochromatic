@@ -14,6 +14,16 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
+- `package/deps-update/cli`.
+- `package/dependency-catalog/cli-cube`.
+- `package/llm/image-diff`.
+- `package/llm/token-count`.
+- `package/open-code-review-issue/cli`.
+- `package/rgffplay/cli`.
+- `package/search-fetch/cli`.
+- `package/terminal-exec/cli`.
+- `package/repository-link/check`.
+- `package/claude-code-plugin/session-transcript`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -59,23 +69,6 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs replay <package
 ```
 
 A moved entry file or build command also needs a change in the package's `asset/readme/recordings.json`.
-
-## Next group, not started
-
-These start once the packages under "Held now" are merged and reviewed.
-If you are changing the commands of one,
-write it under "Coming later" and it moves back:
-
-- `package/deps-update/cli`.
-- `package/dependency-catalog/cli-cube`.
-- `package/llm/image-diff`.
-- `package/llm/token-count`.
-- `package/open-code-review-issue/cli`.
-- `package/rgffplay/cli`.
-- `package/search-fetch/cli`.
-- `package/terminal-exec/cli`.
-- `package/repository-link/check`.
-- `package/claude-code-plugin/session-transcript`.
 
 ## Coming later
 
