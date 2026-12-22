@@ -35,6 +35,8 @@
 //! - `lfs_upload_plan_awaiting.rs`:
 //!   the same plan worked out with every wait on the runtime,
 //!   beside the plan itself so that neither file passes the package's length limit.
+//! - `where_a_service_transfer_starts.rs`:
+//!   preserve worktree settings while a service push waits outside a removable checkout.
 //! - `lfs_bounded_push.rs`:
 //!   the auto-push's bounded `git push`,
 //!   preceded by the upload,
@@ -78,6 +80,9 @@ pub mod lfs_upload_explanations;
 /// The check that `git-lfs` can start,
 /// made before a push that is preceded by the upload.
 pub mod lfs_push_precheck;
+
+/// The service transfer directory and explicit repository paths.
+mod where_a_service_transfer_starts;
 
 /// The auto-push's bounded `git push`,
 /// preceded by the upload,

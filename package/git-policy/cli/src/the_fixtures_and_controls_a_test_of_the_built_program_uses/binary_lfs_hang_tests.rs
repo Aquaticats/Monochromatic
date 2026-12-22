@@ -157,7 +157,7 @@ fn two_worktrees_committing_at_once_with_a_slow_upload_both_finish_without_waiti
     let marks: PathBuf = fixture.root.join("marks");
     std::fs::create_dir(&marks).expect("marks directory");
     let barrier: String = format!(
-        "#!/bin/sh\ncase \"$PWD\" in */second) sleep {slow} ;; esac\ntouch '{dir}/started.'$$\ni=0\nwhile [ \"$(ls '{dir}' | grep -c '^started\\.')\" -lt 2 ] && [ $i -lt {tries} ]; do sleep 0.1; i=$((i+1)); done\n\
+        "#!/bin/sh\ncase \"$GIT_WORK_TREE\" in */second) pwd > '{dir}/linked-upload-directory'; sleep {slow} ;; esac\ntouch '{dir}/started.'$$\ni=0\nwhile [ \"$(ls '{dir}' | grep -c '^started\\.')\" -lt 2 ] && [ $i -lt {tries} ]; do sleep 0.1; i=$((i+1)); done\n\
          if [ \"$(ls '{dir}' | grep -c '^started\\.')\" -lt 2 ]; then touch '{dir}/alone'; fi\nexit 0\n",
         dir = marks.display(),
         // The service pushes the branches of one repository one after another, so its uploads cannot wait for each other.
@@ -223,6 +223,16 @@ fn two_worktrees_committing_at_once_with_a_slow_upload_both_finish_without_waiti
             "{branch}: the new commit, not the earlier one, reached the origin"
         );
     }
+    // The service still tells LFS which linked checkout supplied its attributes.
+    // The helper records its actual working directory before delaying that upload.
+    // A transfer that stayed in the checkout would keep an otherwise finished tree busy.
+    let directory = std::fs::read_to_string(marks.join("linked-upload-directory"))
+        .expect("the second upload must identify its own worktree");
+    assert_eq!(
+        Path::new(directory.trim_end()),
+        repo.join(".git").canonicalize().expect("the shared directory"),
+        "the LFS transfer must wait in the stable repository directory"
+    );
     // The forcing itself is controlled: the wait after the second worktree's commit outlasted its slowed upload, so the
     //  wait above covered that push and not only the commit.
     assert!(
