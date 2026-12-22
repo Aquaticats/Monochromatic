@@ -1,8 +1,10 @@
 //! What:
-//!  Path resolution, sibling sidecar discovery and manifest presence checks.
+//!  Path resolution,
+//!  sibling sidecar discovery and manifest presence checks.
 //! Why:
 //!  A sidecar is a sibling directory whose name starts with the subject's name and a dot,
-//!  holds a `Cargo.toml` file, and sorts by JavaScript's default code-unit order.
+//!  holds a `Cargo.toml` file,
+//!  and sorts by JavaScript's default code-unit order.
 //!  Captured from `package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -26,7 +28,8 @@ use std::path::{
 ///  Resolve a path the way Node's `path.resolve` does on Unix.
 /// Why:
 ///  The TypeScript calls `resolve` before taking the package basename and parent,
-///  so trailing slashes, `.` and `..` disappear without following symlinks or requiring existence.
+///  so trailing slashes,
+///  `.` and `..` disappear without following symlinks or requiring existence.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

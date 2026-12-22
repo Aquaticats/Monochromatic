@@ -1,4 +1,6 @@
-//! Sidecar tests for the captured real Cargo dependency, alias, malformed-lock and entry-point cases.
+//! Sidecar tests for the captured real Cargo dependency,
+//! alias,
+//! malformed-lock and entry-point cases.
 
 use super::*;
 use crate::sidecar_locks_cargo::read_resolution;

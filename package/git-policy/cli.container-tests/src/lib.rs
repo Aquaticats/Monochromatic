@@ -1,4 +1,5 @@
-//! Git wrapper release checks, test images and gate evidence.
+//! Git wrapper release checks,
+//! test images and gate evidence.
 //!
 //! Uses the same process supervisor as the Git wrapper to run verification commands.
 //! See the accepted comparison and removal protocol in
@@ -10,14 +11,18 @@ pub mod sidecar_locks_types;
 /// Locale and code-unit string comparisons used by package and version sorting.
 pub mod sidecar_locks_collation;
 
-/// Cargo metadata package reading, tree label reading and stale comparison.
+/// Cargo metadata package reading,
+/// tree label reading and stale comparison.
 pub mod sidecar_locks_packages;
 
-/// Cargo query arguments, refusal line selection and resolution reading.
+/// Cargo query arguments,
+/// refusal line selection and resolution reading.
 pub mod sidecar_locks_cargo;
 
-/// Lexical path resolution, sibling sidecar discovery and manifest checks.
+/// Lexical path resolution,
+/// sibling sidecar discovery and manifest checks.
 pub mod sidecar_locks_traversal;
 
-/// Sidecar problem discovery, repair task naming and diagnostic report lines.
+/// Sidecar problem discovery,
+/// repair task naming and diagnostic report lines.
 pub mod sidecar_locks_problems;

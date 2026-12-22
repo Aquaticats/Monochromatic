@@ -1,7 +1,8 @@
 //! What:
 //!  Shared records and refusal errors of the sidecar lock check.
 //! Why:
-//!  The lock reader, traversal and reporting share one typed package record,
+//!  The lock reader,
+//!  traversal and reporting share one typed package record,
 //!  one stale-dependency record and one error whose class name matches the TypeScript refusal.
 //!  Captured from `package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts`
 //!  and `package/git-policy/cli/bin/native-sidecar-lock-check.ts`.
@@ -35,7 +36,8 @@ use std::io;
 /// ```
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct LockedPackage {
-    /// Package name, which is the crate name Cargo resolved.
+    /// Package name,
+    /// which is the crate name Cargo resolved.
     pub name: String,
     /// Version string exactly as Cargo printed it.
     pub version: String,
@@ -56,7 +58,8 @@ pub struct StaleDependency {
     pub name: String,
     /// Version the subject locks and the sidecar must also lock.
     pub expected: String,
-    /// Versions the sidecar locks under the name, absent when it locks none.
+    /// Versions the sidecar locks under the name,
+    /// absent when it locks none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub found: Option<Vec<String>>,
 }
@@ -64,7 +67,8 @@ pub struct StaleDependency {
 /// What:
 ///  What one sidecar's lock disagrees with its subject's lock.
 /// Why:
-///  A report carries the sidecar directory, Cargo's refusal and the stale package list together.
+///  A report carries the sidecar directory,
+///  Cargo's refusal and the stale package list together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,18 +76,21 @@ pub struct StaleDependency {
 /// ```
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct SidecarLockProblem {
-    /// Sidecar directory name, such as `cli.fuzz`.
+    /// Sidecar directory name,
+    /// such as `cli.fuzz`.
     pub sidecar: String,
     /// Absolute sidecar directory used to name its repair task.
     pub directory: std::path::PathBuf,
-    /// Cargo's refusal sentence, empty when Cargo read the sidecar lock.
+    /// Cargo's refusal sentence,
+    /// empty when Cargo read the sidecar lock.
     pub refusal: String,
     /// Packages the subject locks that this sidecar does not lock at that version.
     pub stale: Vec<StaleDependency>,
 }
 
 /// What:
-///  One directory's Cargo resolution, either packages or Cargo's refusal line.
+///  One directory's Cargo resolution,
+///  either packages or Cargo's refusal line.
 /// Why:
 ///  The subject and sidecar readers return a refusal instead of failing so the caller can report it.
 ///
@@ -93,9 +100,11 @@ pub struct SidecarLockProblem {
 /// ```
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct Resolution {
-    /// Packages Cargo resolved, sorted as by `lockedPackages`.
+    /// Packages Cargo resolved,
+    /// sorted as by `lockedPackages`.
     pub packages: Vec<LockedPackage>,
-    /// First Cargo refusal line, empty when Cargo read the lock.
+    /// First Cargo refusal line,
+    /// empty when Cargo read the lock.
     pub refusal: String,
 }
 
@@ -124,7 +133,8 @@ pub enum SidecarLockError {
     MetadataPackageNotObject,
     /// One package entry lacked string name and version fields.
     MetadataPackageWithoutNameAndVersion {
-        /// The rejected JSON entry, rendered compactly in the message.
+        /// The rejected JSON entry,
+        /// rendered compactly in the message.
         entry: Value,
     },
     /// Cargo tree printed a line that was not a package label.
@@ -139,7 +149,8 @@ pub enum SidecarLockError {
     },
     /// Cargo could not be started or its output could not be read.
     CargoRunFailed {
-        /// The step name, such as `cargo metadata`.
+        /// The step name,
+        /// such as `cargo metadata`.
         step: String,
         /// The start or output error.
         source: io::Error,
@@ -264,7 +275,8 @@ impl fmt::Display for SidecarLockError {
     }
 }
 
-/// Expose the underlying parser, Cargo or filesystem error.
+/// Expose the underlying parser,
+/// Cargo or filesystem error.
 impl std::error::Error for SidecarLockError {
     /// Return the wrapped error for the branches that carry one.
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {

@@ -1,5 +1,6 @@
 //! What:
-//!  Sidecar lock problem discovery, Pants task naming and human-readable diagnostic lines.
+//!  Sidecar lock problem discovery,
+//!  Pants task naming and human-readable diagnostic lines.
 //! Why:
 //!  The TypeScript entry compares each sidecar with the subject,
 //!  prints one diagnostic per disagreement and exits nonzero when any sidecar is stale or refused.
@@ -15,7 +16,8 @@
 use crate::sidecar_locks_cargo::read_resolution;
 /// Import package and stale-dependency comparison.
 use crate::sidecar_locks_packages::stale_dependencies;
-/// Import path resolution, basename text and sibling discovery.
+/// Import path resolution,
+/// basename text and sibling discovery.
 use crate::sidecar_locks_traversal::{
     basename_text,
     resolve_path,
@@ -106,7 +108,8 @@ pub fn pants_task_command_of(
 /// What:
 ///  The diagnostic lines for one sidecar's disagreement.
 /// Why:
-///  Each line names the subject version, the sidecar's versions or Cargo's refusal,
+///  Each line names the subject version,
+///  the sidecar's versions or Cargo's refusal,
 ///  and the task that refreshes the sidecar lock.
 ///
 /// In TS you'd write (pseudocode):
@@ -160,11 +163,13 @@ pub fn describe_problem(
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SidecarLocksReport {
-    /// Problems discovered by the check, in sidecar order.
+    /// Problems discovered by the check,
+    /// in sidecar order.
     pub problems: Vec<SidecarLockProblem>,
     /// Diagnostic lines printed for each problem.
     pub diagnostics: Vec<String>,
-    /// Zero when no problem was found, one otherwise.
+    /// Zero when no problem was found,
+    /// one otherwise.
     pub exit_code: i32,
 }
 

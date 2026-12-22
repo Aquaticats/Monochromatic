@@ -1,9 +1,11 @@
 # Sidecar lock check reference fixtures
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 Captured from the live TypeScript sidecar lock check at commit
 `3af15d15c180d57222bb899de1a05b70365f0930`.
-Open: the Rust port and its bindings.
+Open:
+the Rust port and its bindings.
 
 ## Boundary
 
@@ -68,7 +70,9 @@ expected outputs and fixture crate sources.
 ## Fixture groups
 
 - `pure-cases.json`:
-  typed cases for `lockedPackages`, `staleDependencies`, `refusalLine`,
+  typed cases for `lockedPackages`,
+  `staleDependencies`,
+  `refusalLine`,
   `pantsTaskCommandOf` and `describeProblem`.
 - `collation-order.json`:
   printable ASCII order produced by `localeCompare` and used to sort packages.

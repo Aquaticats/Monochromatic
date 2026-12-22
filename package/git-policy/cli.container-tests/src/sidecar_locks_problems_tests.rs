@@ -1,4 +1,5 @@
-//! Sidecar tests for the captured diagnostic, Pants task and empty-report cases.
+//! Sidecar tests for the captured diagnostic,
+//! Pants task and empty-report cases.
 
 use super::*;
 use crate::sidecar_locks_types::SidecarLockProblem;

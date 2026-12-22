@@ -1,4 +1,5 @@
-//! Sidecar tests for the captured lock package sorting, malformed metadata and stale comparison cases.
+//! Sidecar tests for the captured lock package sorting,
+//! malformed metadata and stale comparison cases.
 
 use super::*;
 use crate::sidecar_locks_types::{

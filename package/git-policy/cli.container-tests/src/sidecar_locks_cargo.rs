@@ -1,8 +1,10 @@
 //! What:
-//!  Cargo command arguments, refusal line selection and one directory's Cargo resolution.
+//!  Cargo command arguments,
+//!  refusal line selection and one directory's Cargo resolution.
 //! Why:
 //!  The sidecar check asks Cargo for the subject's normal and build dependency graph
-//!  and each sidecar's locked metadata, then treats a nonzero exit as a refusal line.
+//!  and each sidecar's locked metadata,
+//!  then treats a nonzero exit as a refusal line.
 //!  Captured from `package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts`.
 //!
 //! In TS you'd write (pseudocode):
@@ -47,7 +49,9 @@ use std::time::Duration;
 pub const CARGO_QUERY_BOUND: Duration = Duration::from_secs(600);
 
 /// What:
-///  Remove surrounding JavaScript whitespace, including a byte-order mark, from one line.
+///  Remove surrounding JavaScript whitespace,
+///  including a byte-order mark,
+///  from one line.
 /// Why:
 ///  `refusalLine` trims each line before selecting Cargo's first error line.
 ///
@@ -62,9 +66,12 @@ fn js_trim(text: &str) -> &str {
 }
 
 /// What:
-///  The first `error:` line Cargo printed, or its first non-empty line, or empty text.
+///  The first `error:` line Cargo printed,
+///  or its first non-empty line,
+///  or empty text.
 /// Why:
-///  Cargo prints progress, lock waits and warnings before its refusal.
+///  Cargo prints progress,
+///  lock waits and warnings before its refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,7 +105,8 @@ pub fn refusal_line(stderr: &str) -> String {
 ///  The Cargo arguments after the program name for one resolution query.
 /// Why:
 ///  The record fixes whether the subject asks for its normal and build graph across all targets or
-///  whether a sidecar asks for locked metadata, both with `--locked --offline`.
+///  whether a sidecar asks for locked metadata,
+///  both with `--locked --offline`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -221,7 +229,8 @@ pub fn read_resolution(
     return read_resolution_with_program(directory, as_dependency, Path::new("cargo"));
 }
 
-/// Sidecar tests for the captured refusal, argument and stand-in resolution cases.
+/// Sidecar tests for the captured refusal,
+/// argument and stand-in resolution cases.
 #[cfg(test)]
 #[path = "sidecar_locks_cargo_tests.rs"]
 mod cargo_tests;

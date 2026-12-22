@@ -1,4 +1,5 @@
-//! Sidecar tests for path text, lexical resolution and manifest presence.
+//! Sidecar tests for path text,
+//! lexical resolution and manifest presence.
 
 use super::*;
 use serde_json::Value;

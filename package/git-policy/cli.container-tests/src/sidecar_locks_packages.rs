@@ -1,5 +1,6 @@
 //! What:
-//!  Lock package reading, Cargo tree label reading and stale dependency comparison.
+//!  Lock package reading,
+//!  Cargo tree label reading and stale dependency comparison.
 //! Why:
 //!  The sidecar check compares the subject's resolved package set with each sidecar's lock
 //!  without reading or writing any lock file itself.
@@ -27,9 +28,12 @@ use serde_json::Value;
 use std::collections::HashMap;
 
 /// What:
-///  Remove trailing JavaScript whitespace, including a byte-order mark, from a string.
+///  Remove trailing JavaScript whitespace,
+///  including a byte-order mark,
+///  from a string.
 /// Why:
-///  Cargo tree labels end with `\n`, `\r\n` or extra blank lines that `trimEnd` removes before splitting.
+///  Cargo tree labels end with `\n`,
+///  `\r\n` or extra blank lines that `trimEnd` removes before splitting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,7 +52,8 @@ fn trim_end_js(text: &str) -> &str {
 }
 
 /// What:
-///  Split one line at its first space, keeping the rest or its first segment up to the second space.
+///  Split one line at its first space,
+///  keeping the rest or its first segment up to the second space.
 /// Why:
 ///  JavaScript's `line.split(' ', 2)` takes the package name and first version field and ignores later markers.
 ///
@@ -102,7 +107,8 @@ fn unique_sorted_packages(packages: Vec<LockedPackage>) -> Vec<LockedPackage> {
 }
 
 /// What:
-///  The packages one `cargo metadata` document lists, in name and version order.
+///  The packages one `cargo metadata` document lists,
+///  in name and version order.
 /// Why:
 ///  The check reads the lock's package set from Cargo's metadata rather than parsing the lock TOML.
 ///

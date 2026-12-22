@@ -17,7 +17,8 @@
 use std::cmp::Ordering;
 
 /// What:
-///  ASCII punctuation and digits in the captured locale order, then lower-case letters.
+///  ASCII punctuation and digits in the captured locale order,
+///  then lower-case letters.
 /// Why:
 ///  The captured `en-CA` collation orders control characters and punctuation before digits
 ///  and treats upper and lower case at one primary rank.
@@ -154,7 +155,8 @@ pub fn compare_collated(
 }
 
 /// What:
-///  Compare two strings by UTF-16 code units, matching the default order of JavaScript array sorting.
+///  Compare two strings by UTF-16 code units,
+///  matching the default order of JavaScript array sorting.
 /// Why:
 ///  The captured fixture shows `toSorted()` orders `1.0.2` before `1.0.10` and upper-case before lower-case,
 ///  while Rust's ordinary string order is UTF-8 bytes and agrees with this order only for ASCII.
