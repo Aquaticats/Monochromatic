@@ -96,11 +96,9 @@ It carries no digest of a Markdown document outside the corpus.
 ## Limitations
 
 - The capture generator is not committed.
-- The fixture sources are already rustfmt-stable,
-  so formatting changes no file byte in the captured
-  tree while the formatter list still names every selected Rust file.
-- The Rust replay uses the captured tree and report bytes as the oracle and a native no-op formatter
-  stand-in,
+- The fixture sources were formatted under the default rustfmt configuration,
+  and the replay writes an empty `rustfmt.toml` beside the disposable crate so the repository settings do not reach it.
+- The Rust replay uses the captured tree and report bytes as the oracle and the production rustfmt formatter,
   while Git commands still run as real Git commands in the disposable repository.
 - The file-move fixture keeps `pub use leaver::Leaver;` directly below `pub mod leaver;` so the shared
   old-index parser's blank-line handling stays outside this composition group's scope.
