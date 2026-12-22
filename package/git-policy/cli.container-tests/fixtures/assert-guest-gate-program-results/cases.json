@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "about": "Deterministic inputs and expected results for the gate script, gate program and gate call controls of issue 6360. The expected values were verified against the active TypeScript modules under a closed inert PATH in a disposable HOME before the Rust suite was written.",
+  "launcherPath": {
+    "declarationRelativePath": "package/environment/launcher/repository-declaration.json",
+    "expectedPathEntries": [
+      ".cache/search-shadow-bin",
+      ".cache/pnpm-shadow-bin",
+      ".cache/cargo-shadow-bin",
+      ".cache/chromapm-bin",
+      ".cache/monochromatic-git-policy-cli-bin",
+      "node_modules/.bin"
+    ]
+  },
+  "checkMarks": {
+    "statuses": [7, 0, 1],
+    "bashStatus": 1,
+    "marks": [
+      "CHECKS-END: test.unit 7",
+      "CHECKS-END: lint.types 0",
+      "CHECKS-END: lint.oxlint 1"
+    ],
+    "answerLines": [
+      "check test.unit: exit 7, so this gate is not green",
+      "check lint.types: exit 0",
+      "check lint.oxlint: exit 1, so this gate is not green"
+    ],
+    "everyCheckPassed": false
+  },
+  "gateSuccess": {
+    "gateLog": "1796091001 PID NAMESPACE CONTROLS RAN: 4 of 4\n1796091003 stage clippy: 62 s, status 0\n1796091004 GATE-END=0\n",
+    "checksLog": "1796091005 CHECKS-END: test.unit 0\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: lint.oxlint 0\n",
+    "samples": "1796091002 8166 \n",
+    "timeline": "1796091000 gate-start\n1796091004 gate-status\n",
+    "kernelRelease": "7.0.0-28-generic",
+    "expectedStdout": [
+      "stage image build: not shown by this run",
+      "stage compile: not shown by this run",
+      "stage suite: not shown by this run",
+      "stage clippy: not shown by this run",
+      "gate wall time: 3 s",
+      "gate status: 0",
+      "highest memory in use: 8166 MiB, from the machine's own /proc/meminfo",
+      "pid-namespace controls: 4 of 4 passed outside the containers on the machine, before the suite's container started",
+      "check test.unit: exit 0",
+      "check lint.types: exit 0",
+      "check lint.oxlint: exit 0"
+    ],
+    "forbiddenStdout": [
+      "gate wall time: not shown by this run"
+    ]
+  },
+  "checksCall": {
+    "checksLog": "1796091005 CHECKS-END: test.unit 0\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: lint.oxlint 0\n",
+    "kernelRelease": "7.0.0-28-generic",
+    "expectedStdout": [
+      "check test.unit: exit 0",
+      "check lint.types: exit 0",
+      "check lint.oxlint: exit 0"
+    ],
+    "forbiddenStdout": [
+      "gate status:",
+      "stage ",
+      "gate wall time:"
+    ]
+  },
+  "providerListingFailure": {
+    "providerLine": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error"
+  },
+  "gateProgramSources": [
+    "src/remote_verdict_program.rs",
+    "src/remote_verdict_production_program.rs",
+    "src/remote_verdict_program_bounds.rs",
+    "src/remote_verdict_program_operations.rs",
+    "src/remote_verdict_production_process.rs",
+    "src/remote_verdict_script_constants.rs",
+    "src/remote_verdict_error.rs",
+    "src/remote_verdict_step.rs",
+    "src/remote_verification_program_command.rs",
+    "src/remote_verification_program_layers.rs",
+    "src/bin/run_remote_verification_program.rs",
+    "src/remote_prepare_gate_command.rs",
+    "src/remote_prepare_gate_step.rs",
+    "src/remote_prepare_gate_images.rs",
+    "src/remote_prepare_gate_images_base.rs",
+    "src/remote_prepare_gate_images_bounds.rs",
+    "src/remote_prepare_gate_images_context.rs",
+    "src/remote_prepare_gate_images_derived.rs",
+    "src/remote_prepare_gate_images_pull.rs",
+    "src/remote_prepare_gate_images_stubs.rs",
+    "src/remote_prepare_gate_images_vendor.rs",
+    "src/remote_prepare_pid_controls.rs",
+    "src/remote_prepare_pid_control_words.rs",
+    "src/gate_arguments_clippy_toolchain.rs",
+    "src/gate_profile_podman_report.rs",
+    "src/gate_profile_podman_command.rs",
+    "src/gate_profile_syscall_profile.rs",
+    "src/gate_profile_records.rs",
+    "src/container_image_containerfile.rs",
+    "src/container_image_gate_limits.rs",
+    "src/container_image_base_image_constants.rs",
+    "src/container_image_settings_file.rs"
+  ],
+  "gateSteps": {
+    "buildTarget": "_native.test.container_step_1",
+    "buildTargetArgs": [
+      "bin/test-native-container.ts"
+    ],
+    "workstationSources": [
+      "src/test_container_workflow.rs",
+      "src/test_container_workflow_arguments.rs",
+      "src/test_container_workflow_checks.rs",
+      "src/test_container_workflow_context.rs",
+      "src/test_container_workflow_evidence.rs"
+    ],
+    "rentedSources": [
+      "src/remote_verdict_program.rs",
+      "src/remote_verdict_production_program.rs",
+      "src/remote_verdict_program_bounds.rs",
+      "src/remote_verification_program_layers.rs",
+      "src/remote_prepare_gate_images_bounds.rs",
+      "src/remote_prepare_gate_images_context.rs",
+      "src/remote_prepare_gate_images_derived.rs",
+      "src/remote_prepare_gate_images_pull.rs"
+    ],
+    "sharedModules": [
+      {
+        "typescript": "native-test-base.ts",
+        "workstation": ["gate_checks_test_base"],
+        "rented": ["remote_prepare_gate_images_pull", "remote_prepare_gate_images_derived"]
+      },
+      {
+        "typescript": "native-test-containerfile.ts",
+        "workstation": ["container_image_containerfile"],
+        "rented": ["container_image_containerfile"]
+      },
+      {
+        "typescript": "native-gate-clippy-toolchain.ts",
+        "workstation": ["gate_arguments_clippy_toolchain"],
+        "rented": ["gate_arguments_clippy_toolchain"]
+      },
+      {
+        "typescript": "native-gate-container-limits.ts",
+        "workstation": ["container_image_gate_limits"],
+        "rented": ["container_image_gate_limits"]
+      },
+      {
+        "typescript": "native-gate-fixture-root.ts",
+        "workstation": ["gate_manifest_fixture_root"],
+        "rented": ["remote_verdict_program_bounds"]
+      },
+      {
+        "typescript": "native-gate-syscall-profile.ts",
+        "workstation": ["gate_profile_syscall_profile"],
+        "rented": ["gate_profile_syscall_profile"]
+      }
+    ],
+    "orderedStages": [
+      {
+        "name": "syscall profile",
+        "workstationSource": "src/test_container_workflow.rs",
+        "workstationToken": "syscall_profile_for_the_gate_containers",
+        "rentedSource": "src/remote_verdict_program.rs",
+        "rentedToken": "syscall_profile"
+      },
+      {
+        "name": "base image",
+        "workstationSource": "src/test_container_workflow.rs",
+        "workstationToken": "ensure_test_base",
+        "rentedSource": "src/remote_verdict_program.rs",
+        "rentedToken": "ensure_the_base"
+      },
+      {
+        "name": "test image build",
+        "workstationSource": "src/test_container_workflow.rs",
+        "workstationToken": "build_test_container_workflow_image",
+        "rentedSource": "src/remote_verdict_program.rs",
+        "rentedToken": "build_the_test_image"
+      },
+      {
+        "name": "suite and clippy",
+        "workstationSource": "src/test_container_workflow.rs",
+        "workstationToken": "run_test_container_workflow_checks",
+        "rentedSource": "src/remote_verdict_program.rs",
+        "rentedToken": "clippy_step_of"
+      }
+    ]
+  }
+}
