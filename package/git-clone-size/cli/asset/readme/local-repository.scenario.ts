@@ -10,19 +10,45 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented home folder.
+ Prompt of the recorded shell inside the prepared sample repository.
  */
-const PROMPT = 'recorder@recording:~$ ';
+const PROJECT_PROMPT = 'recorder@recording:~/Projects/demo-project$ ';
 
 /**
- Prompt of the recorded shell inside the sample repository.
+ Shell startup that prepares the sample repository before the first prompt.
+
+ @returns `.bashrc` text for the invented home folder
  */
-const PROJECT_PROMPT = 'recorder@recording:~/.cache/demo-project$ ';
+function sampleRepositoryBashrc(): string {
+  return [
+    'cd "$HOME/Projects/demo-project"',
+    'git init -q -b main',
+    'git config user.name demo',
+    'git config user.email demo@example.invalid',
+    'git config color.ui false',
+    'git config core.pager cat',
+    "export GIT_AUTHOR_DATE='2020-01-01T00:00:00 +0000'",
+    'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
+    'git add README.md',
+    "git commit -q -m 'first draft'",
+    String.raw`printf 'second draft\n' >> README.md`,
+    "git commit -q -am 'second draft'",
+    'git switch -q -c feature',
+    String.raw`printf 'draft the welcome page\n' > welcome.txt`,
+    'git add welcome.txt',
+    "git commit -q -m 'add welcome'",
+    'git switch -q main',
+    String.raw`printf 'prepare the release notes\n' > notes.txt`,
+    'git add notes.txt',
+    "git commit -q -m 'add notes'",
+    '',
+  ].join('\n',);
+}
 
 /**
- Longest pause, in milliseconds, for the viewer to read the input files.
+ Longest pause, in milliseconds, for the viewer to read the commit graph.
  */
-const INPUT_READING_PAUSE_MS = 1_200;
+const INPUT_READING_PAUSE_MS = 2_500;
 
 /**
  What the recorder types, waits for and changes.
@@ -30,89 +56,38 @@ const INPUT_READING_PAUSE_MS = 1_200;
 const scenario: Scenario = {
   name: 'local-repository',
   title: 'git-clone-size measures a complete local repository',
-  columns: 110,
-  rows: 14,
+  columns: 100,
+  rows: 16,
   sampleFiles: [
     {
-      path: '.cache/demo-project/README.md',
-      content: 'first draft\n',
+      path: '.bashrc',
+      content: sampleRepositoryBashrc(),
     },
     {
-      path: 'setup-demo-project.sh',
-      from: 'files/setup-demo-project.sh',
+      path: 'Projects/demo-project/README.md',
+      content: 'first draft\n',
     },
   ],
   steps: [
     {
       kind: 'waitFor',
-      text: PROMPT,
-      label: 'first prompt',
-    },
-    {
-      kind: 'type',
-      text: 'cat setup-demo-project.sh',
-    },
-    {
-      kind: 'waitFor',
-      text: 'git switch -q main',
-      label: 'setup script text',
-      readingPauseMs: INPUT_READING_PAUSE_MS,
-    },
-    {
-      kind: 'waitFor',
-      text: PROMPT,
-      label: 'prompt after the setup script text',
-      readingPauseMs: 300,
-    },
-    {
-      kind: 'type',
-      text: 'bash setup-demo-project.sh',
-    },
-    {
-      kind: 'waitFor',
-      text: PROMPT,
-      label: 'prompt after creating the sample repository',
-      readingPauseMs: 300,
-    },
-    {
-      kind: 'type',
-      text: 'cd .cache/demo-project',
-    },
-    {
-      kind: 'waitFor',
       text: PROJECT_PROMPT,
-      label: 'prompt inside the sample repository',
+      label: 'first prompt in the prepared repository',
     },
     {
       kind: 'type',
-      text: 'cat README.md notes.txt',
+      text: 'git log --oneline --graph --all',
     },
     {
       kind: 'waitFor',
-      text: 'prepare the release notes',
-      label: 'sample file text',
+      text: 'add welcome',
+      label: 'commit graph',
       readingPauseMs: INPUT_READING_PAUSE_MS,
     },
     {
       kind: 'waitFor',
       text: PROJECT_PROMPT,
-      label: 'prompt after the sample files',
-      readingPauseMs: 300,
-    },
-    {
-      kind: 'type',
-      text: 'git log --format=%s --all | sort',
-    },
-    {
-      kind: 'waitFor',
-      text: 'second draft',
-      label: 'commit subjects',
-      readingPauseMs: INPUT_READING_PAUSE_MS,
-    },
-    {
-      kind: 'waitFor',
-      text: PROJECT_PROMPT,
-      label: 'prompt after the commit subjects',
+      label: 'prompt after the commit graph',
       readingPauseMs: 300,
     },
     {
