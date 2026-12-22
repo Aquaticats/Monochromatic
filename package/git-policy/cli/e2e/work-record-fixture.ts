@@ -1,13 +1,14 @@
 /**
  Observation of the after-commit work records a landed commit leaves for the service.
 
- The wrapper writes a `push-<oid>` record under `monochromatic-git-policy-cli/work/pending` once a commit has landed and before it wakes the
+ The wrapper writes a `push-<oid>-<branch digest>` record under `monochromatic-git-policy-cli/work/pending` once a commit has landed and before it wakes the
  service, so the record is the earliest durable trace of a landing that a harness can watch from outside.
  It moves through `claimed` to `done` or `failed` as the service works.
 
  @module
  */
 
+import { createHash, } from 'node:crypto';
 import {
   readdir,
   readFile,
@@ -42,6 +43,39 @@ const STATES: readonly string[] = [
 
 //endregion Constants
 
+/**
+ Lowercase hex characters in the service's branch suffix.
+ Matches `BRANCH_DIGEST_LENGTH` in `work_item_ids_and_names.rs`.
+ */
+const BRANCH_DIGEST_LENGTH = 16;
+
+/**
+ Build the suffix of a push job for this scenario's local branch.
+ The service hashes the full reference name including its namespace.
+
+ @param branch - local branch name from scenario setup
+ @returns suffix distinguishing two pushes of the same object
+ */
+export function pushBranchSuffix(branch: string,): string {
+  const digest = createHash('sha256',).update(`refs/heads/${branch}`,).digest('hex',);
+  return `-${digest.slice(0, BRANCH_DIGEST_LENGTH,)}`;
+}
+
+/**
+ Identify the exact push whose claim the service must recover.
+
+ @param branch - determines which destination owns the work
+ @param commit - landed object to observe
+ @returns work item ID without the temporary claim holder
+ */
+export function pushRecordId({ branch, commit, }: Readonly<{
+  branch: string;
+  commit: string;
+}>,): string {
+  return `push-${commit}${pushBranchSuffix(branch,)}`;
+}
+
+
 //region Observation
 
 /**
@@ -63,9 +97,10 @@ export async function pushRecordNames({
   repository,
   states = STATES,
 }: Readonly<{
-  repository: ScenarioRepository;
+  repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>;
   states?: readonly string[];
 }>,): Promise<readonly string[]> {
+  const suffix = pushBranchSuffix(repository.branch,);
   return (await Promise.all(states.map(async function listState(state,) {
     try {
       return await readdir(join(
@@ -84,7 +119,8 @@ export async function pushRecordNames({
     }
   },),)).flat()
     .filter(function isPush(name,) {
-      return name.startsWith('push-',);
+      const [id,] = name.split('~', 1,);
+      return (id !== undefined) && id.startsWith('push-',) && id.endsWith(suffix,);
     },);
 }
 
@@ -272,7 +308,7 @@ function triesOf(text: string,): Readonly<{ tries?: number; }> {
 
  @example
  ```ts
- await workRecordPlacements({ repository, id: `push-${oid}` });
+ await workRecordPlacements({ repository, id: pushRecordId({ branch: repository.branch, commit: oid }) });
  ```
  */
 export async function workRecordPlacements({
