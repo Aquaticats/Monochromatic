@@ -33,7 +33,7 @@ function startsFileDump(line: string,): boolean {
    Start of the byte count label in this header candidate.
    */
   const size = line.lastIndexOf(separator,);
-  if (size === -1) return false;
+  if (size === (-1)) return false;
   if (!isDigits(line.slice(
     size + separator.length,
     -1,
@@ -49,7 +49,7 @@ function startsFileDump(line: string,): boolean {
    Full or truncated digest between the labels.
    */
   const digest = line.slice(
-    (prefix === -1) ? 0 : (prefix + header.length),
+    (prefix === (-1)) ? 0 : (prefix + header.length),
     size,
   );
   return (digest !== '') && isHexText(digest,);
@@ -103,11 +103,14 @@ export function errorOf(result: CheckResult,): FirstError {
     /**
      First compiler line, which may still be readable when the continuation holds file contents.
      */
-    const [firstLine = '',] = firstError.excerpt
-      .split(
-        '\n',
-        1,
-      );
+    const { excerpt, } = firstError;
+    /**
+     Only retain the initial line of a diagnostic whose continuation cannot be included.
+     */
+    const [firstLine = '',] = excerpt.split(
+      '\n',
+      1,
+    );
     return {
       ...firstError,
       excerpt: needsLocalInspection(firstLine,) ? LOCAL_OUTPUT : `${firstLine}\n${LOCAL_OUTPUT}`,
