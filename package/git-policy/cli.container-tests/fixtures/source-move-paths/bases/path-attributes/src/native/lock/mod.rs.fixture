@@ -1,0 +1,7 @@
+//! The lock folder.
+#[path = "actual_name.rs"]
+mod declared_name;
+#[path = "other.rs"] pub(crate) mod other_declared;
+// #[path = "commented.rs"] mod commented;
+const TEXT: &str = "#[path = \"literal.rs\"] mod literal;";
+pub mod plain;

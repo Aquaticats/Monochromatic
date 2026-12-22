@@ -1,0 +1,55 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "escapes": [
+        "a\\.b",
+        "x\\(y\\)\\[z\\]\\{1\\}\\|\\^\\$\\*\\+\\?\\\\",
+        "plain/path",
+        "a-b_c"
+      ],
+      "folderPaths": [
+        "the_first",
+        "moved"
+      ],
+      "modulePaths": [
+        "the_first::first",
+        "moved::new_name"
+      ]
+    }
+  },
+  "name": "path-spelling-helpers",
+  "request": {
+    "escapes": [
+      "a.b",
+      "x(y)[z]{1}|^$*+?\\",
+      "plain/path",
+      "a-b_c"
+    ],
+    "operation": "path-spelling-helpers",
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "first",
+        "modulePath": "the_first",
+        "rule": "row",
+        "shelf": "the_first",
+        "source": "source_folder/first.rs",
+        "target": "the_first/first.rs",
+        "targetFolder": "the_first",
+        "targetModule": "first"
+      },
+      {
+        "crate": "cli",
+        "module": "old_name",
+        "modulePath": "moved",
+        "rule": "row",
+        "shelf": "group",
+        "source": "lock/old_name.rs",
+        "target": "moved/new_name.rs",
+        "targetFolder": "moved",
+        "targetModule": "new_name"
+      }
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      "<crate>/src/lib.rs",
+      "<crate>/src/native/lock/first.rs",
+      "<crate>/src/native/lock/first_tests.rs",
+      "<crate>/src/native/lock/mod.rs",
+      "<crate>/src/native/lock/table.json",
+      "<crate>/src/native/notes.txt",
+      "<crate>/BUILD",
+      "<crate>/bin/config.toml",
+      "<crate>/bin/other.ts",
+      "<crate>/e2e/other.ts",
+      "<crate>/e2e/page.md",
+      "<crate>/beside/other.ts",
+      "<crate>/clippy.toml",
+      "<crate>/DESIGN.md",
+      "<crate>/native-test-base.Containerfile",
+      "<crate>/README.md",
+      "<crate>/SPEC.md",
+      "<crate>/Cargo.toml",
+      "<crate>/layout-allow-list/file-rule.txt"
+    ]
+  },
+  "name": "files-to-rewrite",
+  "request": {
+    "base": "files-base",
+    "besideTheCrate": [
+      "beside"
+    ],
+    "operation": "files-to-rewrite"
+  }
+}

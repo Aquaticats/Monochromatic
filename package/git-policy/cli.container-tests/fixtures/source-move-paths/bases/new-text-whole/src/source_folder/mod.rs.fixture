@@ -1,0 +1,6 @@
+//! The source folder.
+use crate::source_folder::first::First;
+#[path = "declared_file.rs"]
+pub mod declared_name;
+pub mod first;
+pub mod second;

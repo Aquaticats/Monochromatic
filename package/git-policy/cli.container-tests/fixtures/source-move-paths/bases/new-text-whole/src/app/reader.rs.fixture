@@ -1,0 +1,5 @@
+//! Names src/source_folder/first.rs and crate::source_folder::first::First.
+use crate::source_folder::first::First;
+use crate::source_folder::declared_file::Declared;
+const LIST: &str = include_str!("../source_folder/table.json");
+pub fn read() { let _ = super::other::Other; }

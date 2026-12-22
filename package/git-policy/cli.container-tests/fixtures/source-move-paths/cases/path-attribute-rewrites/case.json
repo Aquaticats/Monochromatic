@@ -1,0 +1,369 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        {
+          "from": "#[path = \"held_tests.rs\"]",
+          "to": "#[path = \"../other_target/held_tests.rs\"]"
+        },
+        {
+          "from": "#[path = \"speller.rs\"]",
+          "to": "#[path = \"../../shelf/target/speller.rs\"]"
+        }
+      ],
+      [
+        {
+          "from": "#[path = \"held_tests.rs\"]",
+          "to": "#[path = \"../other_target/held_tests.rs\"]"
+        },
+        {
+          "from": "#[path = \"speller.rs\"]",
+          "to": "#[path = \"../../shelf/target/speller.rs\"]"
+        }
+      ],
+      [],
+      [],
+      [
+        {
+          "from": "#[path = \"../elsewhere/only_one.rs\"]",
+          "to": "#[path = \"../../native/elsewhere/only_one.rs\"]"
+        },
+        {
+          "from": "#[path = \"held_tests.rs\"]",
+          "to": "#[path = \"../other_target/held_tests.rs\"]"
+        },
+        {
+          "from": "#[path = \"speller.rs\"]",
+          "to": "#[path = \"../../shelf/target/speller.rs\"]"
+        }
+      ],
+      [
+        {
+          "from": "#[path = \"../elsewhere/duplicate_a.rs\"]",
+          "to": "#[path = \"../../native/elsewhere/duplicate_a.rs\"]"
+        },
+        {
+          "from": "#[path = \"held_tests.rs\"]",
+          "to": "#[path = \"../../groups/other_target/held_tests.rs\"]"
+        },
+        {
+          "from": "#[path = \"owner.rs\"]",
+          "to": "#[path = \"../../groups/owner_target/owner.rs\"]"
+        },
+        {
+          "from": "#[path = \"same.rs\"]",
+          "to": "#[path = \"../../groups/owner_target/same.rs\"]"
+        }
+      ]
+    ]
+  },
+  "name": "path-attribute-rewrites",
+  "request": {
+    "base": "path-attributes",
+    "inputs": [
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "owner",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/owner.rs",
+            "target": "groups/owner_target/owner.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "owner"
+          },
+          {
+            "crate": "cli",
+            "module": "held_tests",
+            "modulePath": "groups::other_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/held_tests.rs",
+            "target": "groups/other_target/held_tests.rs",
+            "targetFolder": "other_target",
+            "targetModule": "held_tests"
+          },
+          {
+            "crate": "cli",
+            "module": "same",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/same.rs",
+            "target": "groups/owner_target/same.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "same"
+          },
+          {
+            "crate": "cli",
+            "module": "speller",
+            "modulePath": "shelf::target",
+            "rule": "row",
+            "shelf": "shelf",
+            "source": "native/lock/speller.rs",
+            "target": "shelf/target/speller.rs",
+            "targetFolder": "target",
+            "targetModule": "speller"
+          }
+        ],
+        "source": "src/native/lock/owner.rs"
+      },
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "owner",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/owner.rs",
+            "target": "groups/owner_target/owner.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "owner"
+          },
+          {
+            "crate": "cli",
+            "module": "held_tests",
+            "modulePath": "groups::other_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/held_tests.rs",
+            "target": "groups/other_target/held_tests.rs",
+            "targetFolder": "other_target",
+            "targetModule": "held_tests"
+          },
+          {
+            "crate": "cli",
+            "module": "same",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/same.rs",
+            "target": "groups/owner_target/same.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "same"
+          },
+          {
+            "crate": "cli",
+            "module": "speller",
+            "modulePath": "shelf::target",
+            "rule": "row",
+            "shelf": "shelf",
+            "source": "native/lock/speller.rs",
+            "target": "shelf/target/speller.rs",
+            "targetFolder": "target",
+            "targetModule": "speller"
+          }
+        ],
+        "source": "src/native/lock/owner.rs",
+        "text": "#[path = \"held_tests.rs\"]\nmod held;\n"
+      },
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "owner",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/owner.rs",
+            "target": "groups/owner_target/owner.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "owner"
+          },
+          {
+            "crate": "cli",
+            "module": "held_tests",
+            "modulePath": "groups::other_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/held_tests.rs",
+            "target": "groups/other_target/held_tests.rs",
+            "targetFolder": "other_target",
+            "targetModule": "held_tests"
+          },
+          {
+            "crate": "cli",
+            "module": "same",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/same.rs",
+            "target": "groups/owner_target/same.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "same"
+          },
+          {
+            "crate": "cli",
+            "module": "speller",
+            "modulePath": "shelf::target",
+            "rule": "row",
+            "shelf": "shelf",
+            "source": "native/lock/speller.rs",
+            "target": "shelf/target/speller.rs",
+            "targetFolder": "target",
+            "targetModule": "speller"
+          }
+        ],
+        "source": "src/native/unmoved/owner.rs"
+      },
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "owner",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/owner.rs",
+            "target": "groups/owner_target/owner.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "owner"
+          },
+          {
+            "crate": "cli",
+            "module": "held_tests",
+            "modulePath": "groups::other_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/held_tests.rs",
+            "target": "groups/other_target/held_tests.rs",
+            "targetFolder": "other_target",
+            "targetModule": "held_tests"
+          },
+          {
+            "crate": "cli",
+            "module": "same",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/same.rs",
+            "target": "groups/owner_target/same.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "same"
+          },
+          {
+            "crate": "cli",
+            "module": "speller",
+            "modulePath": "shelf::target",
+            "rule": "row",
+            "shelf": "shelf",
+            "source": "native/lock/speller.rs",
+            "target": "shelf/target/speller.rs",
+            "targetFolder": "target",
+            "targetModule": "speller"
+          }
+        ],
+        "source": "src/native/lock/mod.rs"
+      },
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "owner",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/owner.rs",
+            "target": "groups/owner_target/owner.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "owner"
+          },
+          {
+            "crate": "cli",
+            "module": "held_tests",
+            "modulePath": "groups::other_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/held_tests.rs",
+            "target": "groups/other_target/held_tests.rs",
+            "targetFolder": "other_target",
+            "targetModule": "held_tests"
+          },
+          {
+            "crate": "cli",
+            "module": "same",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/same.rs",
+            "target": "groups/owner_target/same.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "same"
+          },
+          {
+            "crate": "cli",
+            "module": "speller",
+            "modulePath": "shelf::target",
+            "rule": "row",
+            "shelf": "shelf",
+            "source": "native/lock/speller.rs",
+            "target": "shelf/target/speller.rs",
+            "targetFolder": "target",
+            "targetModule": "speller"
+          }
+        ],
+        "source": "src/native/lock/owner.rs",
+        "sourceRoot": "native",
+        "text": "#[path = \"same.rs\"]\n#[path = \"../elsewhere/only_one.rs\"]\nmod same;\n",
+        "withCrateRoot": true
+      },
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "owner",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/owner.rs",
+            "target": "groups/owner_target/owner.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "owner"
+          },
+          {
+            "crate": "cli",
+            "module": "held_tests",
+            "modulePath": "groups::other_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/held_tests.rs",
+            "target": "groups/other_target/held_tests.rs",
+            "targetFolder": "other_target",
+            "targetModule": "held_tests"
+          },
+          {
+            "crate": "cli",
+            "module": "same",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/same.rs",
+            "target": "groups/owner_target/same.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "same"
+          },
+          {
+            "crate": "cli",
+            "module": "speller",
+            "modulePath": "shelf::target",
+            "rule": "row",
+            "shelf": "shelf",
+            "source": "native/lock/speller.rs",
+            "target": "shelf/target/speller.rs",
+            "targetFolder": "target",
+            "targetModule": "speller"
+          }
+        ],
+        "source": "src/native/lock/speller.rs",
+        "sourceRoot": "native",
+        "text": "#[path = \"../elsewhere/duplicate_a.rs\"]\n",
+        "withCrateRoot": true
+      }
+    ],
+    "operation": "path-attribute-rewrites"
+  }
+}

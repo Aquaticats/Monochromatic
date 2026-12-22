@@ -1,0 +1,154 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "from": "lock::declared_name",
+        "to": "target::declared_name"
+      },
+      {
+        "from": "lock::other_declared",
+        "to": "target::other_declared"
+      },
+      {
+        "from": "split::split_decl",
+        "to": "split_target::split_decl"
+      }
+    ]
+  },
+  "name": "declared-pairs",
+  "request": {
+    "answer": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "target",
+          "rule": "row",
+          "source": "native/lock/mod.rs",
+          "target": "native/target/mod.rs",
+          "targetFolder": "target",
+          "targetModule": "mod"
+        },
+        {
+          "crate": "cli",
+          "module": "actual_name",
+          "modulePath": "target",
+          "rule": "row",
+          "source": "native/lock/actual_name.rs",
+          "target": "native/target/actual_name.rs",
+          "targetFolder": "target",
+          "targetModule": "actual_name"
+        },
+        {
+          "crate": "cli",
+          "module": "other",
+          "modulePath": "target",
+          "rule": "row",
+          "source": "native/lock/other.rs",
+          "target": "native/target/other.rs",
+          "targetFolder": "target",
+          "targetModule": "other"
+        },
+        {
+          "crate": "cli",
+          "module": "missing",
+          "modulePath": "target",
+          "rule": "row",
+          "source": "native/lock/missing.rs",
+          "target": "native/target/missing.rs",
+          "targetFolder": "target",
+          "targetModule": "missing"
+        },
+        {
+          "crate": "cli",
+          "module": "split_file",
+          "modulePath": "split_target",
+          "rule": "row",
+          "source": "native/split/split_file.rs",
+          "target": "native/split_target/split_file.rs",
+          "targetFolder": "split_target",
+          "targetModule": "split_file"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [
+        "native/split/mod.rs"
+      ],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [
+        {
+          "carried": [],
+          "modulePath": "split_target",
+          "oldNoteAfterTheList": "",
+          "oldParagraph": "",
+          "reexportedNames": [],
+          "source": "native/split/mod.rs",
+          "target": "native/split_target/mod.rs",
+          "targetFolder": "split_target",
+          "text": "pub mod split_decl;\n"
+        }
+      ],
+      "targetFolders": [
+        "target",
+        "split_target"
+      ]
+    },
+    "base": "path-attributes",
+    "operation": "declared-pairs",
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "mod",
+        "modulePath": "target",
+        "rule": "row",
+        "source": "native/lock/mod.rs",
+        "target": "native/target/mod.rs",
+        "targetFolder": "target",
+        "targetModule": "mod"
+      },
+      {
+        "crate": "cli",
+        "module": "actual_name",
+        "modulePath": "target",
+        "rule": "row",
+        "source": "native/lock/actual_name.rs",
+        "target": "native/target/actual_name.rs",
+        "targetFolder": "target",
+        "targetModule": "actual_name"
+      },
+      {
+        "crate": "cli",
+        "module": "other",
+        "modulePath": "target",
+        "rule": "row",
+        "source": "native/lock/other.rs",
+        "target": "native/target/other.rs",
+        "targetFolder": "target",
+        "targetModule": "other"
+      },
+      {
+        "crate": "cli",
+        "module": "missing",
+        "modulePath": "target",
+        "rule": "row",
+        "source": "native/lock/missing.rs",
+        "target": "native/target/missing.rs",
+        "targetFolder": "target",
+        "targetModule": "missing"
+      },
+      {
+        "crate": "cli",
+        "module": "split_file",
+        "modulePath": "split_target",
+        "rule": "row",
+        "source": "native/split/split_file.rs",
+        "target": "native/split_target/split_file.rs",
+        "targetFolder": "split_target",
+        "targetModule": "split_file"
+      }
+    ],
+    "sourceRoot": "native"
+  }
+}

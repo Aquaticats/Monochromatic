@@ -1,0 +1,122 @@
+{
+  "expected": {
+    "error": {
+      "message": "'bin/tool.ts' writes the folder 'source_folder' two ways: this move rewrote its path and left a run's 'source_folder' standing, where the folder's files stand at src/the_first/ after this move; a file that names one folder as two paths is refused, so nothing of this move is written.",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "name": "new-text-refusal",
+  "request": {
+    "base": "new-text-refusal",
+    "carried": [
+      {
+        "from": "source_folder",
+        "pathUnderSrc": "source_folder",
+        "to": [
+          "src/the_first/"
+        ],
+        "under": [
+          "src/source_folder/mod.rs",
+          "src/source_folder/a.rs",
+          "source_folder/mod.rs",
+          "source_folder/a.rs",
+          "source_folder"
+        ]
+      }
+    ],
+    "childFolders": [],
+    "declaredPairs": [],
+    "folderOf": [
+      [
+        "src/source_folder/a.rs",
+        "the_first"
+      ],
+      [
+        "src/source_folder/mod.rs",
+        "the_first"
+      ]
+    ],
+    "levelTake": false,
+    "newPathOf": [
+      [
+        "src/source_folder/a.rs",
+        "src/the_first/a.rs"
+      ],
+      [
+        "src/source_folder/mod.rs",
+        "src/the_first/mod.rs"
+      ]
+    ],
+    "oldFolder": "source_folder",
+    "operation": "new-text",
+    "paths": [
+      {
+        "from": "src/source_folder/mod.rs",
+        "to": "src/the_first/mod.rs"
+      },
+      {
+        "from": "src/source_folder/a.rs",
+        "to": "src/the_first/a.rs"
+      },
+      {
+        "from": "source_folder/mod.rs",
+        "to": "the_first/mod.rs"
+      },
+      {
+        "from": "source_folder/a.rs",
+        "to": "the_first/a.rs"
+      },
+      {
+        "aListOfEveryTargetFolder": true,
+        "aWholePath": true,
+        "from": "src/source_folder/",
+        "to": "src/the_first/"
+      },
+      {
+        "aWholePath": true,
+        "from": "source_folder/",
+        "to": "the_first/"
+      }
+    ],
+    "placementMoved": [
+      {
+        "from": "src/source_folder/a.rs",
+        "to": "src/the_first/a.rs"
+      },
+      {
+        "from": "src/source_folder/mod.rs",
+        "to": "src/the_first/mod.rs"
+      }
+    ],
+    "placements": [
+      {
+        "crate": "cli",
+        "module": "a",
+        "modulePath": "the_first",
+        "rule": "row",
+        "shelf": "the_first",
+        "source": "source_folder/a.rs",
+        "target": "the_first/a.rs",
+        "targetFolder": "the_first",
+        "targetModule": "a"
+      },
+      {
+        "crate": "cli",
+        "module": "mod",
+        "modulePath": "the_first",
+        "rule": "row",
+        "shelf": "the_first",
+        "source": "source_folder/mod.rs",
+        "target": "the_first/mod.rs",
+        "targetFolder": "the_first",
+        "targetModule": "mod"
+      }
+    ],
+    "reexports": [],
+    "removed": [],
+    "sourceFolder": "source_folder",
+    "sourceRoot": "",
+    "theFolderGoes": true
+  }
+}
