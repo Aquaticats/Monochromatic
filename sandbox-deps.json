@@ -1945,6 +1945,10 @@
         "kind": "workspace",
         "path": "package/ownership-marker/foreign-borrowed"
       },
+      "@monochromatic-dev/terminal-recording-recorder": {
+        "kind": "workspace",
+        "path": "package/terminal-recording/recorder"
+      },
       "@monochromatic-dev/test-harness-core": {
         "kind": "workspace",
         "path": "package/test-harness/core"

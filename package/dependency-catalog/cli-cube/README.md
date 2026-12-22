@@ -14,6 +14,40 @@ not an UpSet plot.
 UpSet binarises continuous attributes that are more useful at full resolution.
 See `../../../doc/decision/deps-cube.md` for the design rationale.
 
+## What it does
+
+The recordings use an invented catalog and invented cached probe answers for its two packages,
+standing in for the npm registry and GitHub API.
+The recorded command is `deps-cube`,
+the package's bin entry installed in the recording home.
+A terminal cannot show the rendered 3D page:
+open the path printed after `Saved to` in a browser to see the scene and its control panel.
+
+Run the command from a folder with a `pnpm-workspace.yaml` catalog:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/dependency-catalog/cli-cube/asset/readme/render-catalog-report.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/render-catalog-report-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/render-catalog-report-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/render-catalog-report-still-light.svg">
+<img src="asset/readme/render-catalog-report-animated-light.svg" width="1024" height="354" alt="Terminal recording: deps-cube reads an invented pnpm catalog, prints one probe line per package, and saves a timestamped HTML report.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Running the command again keeps the first report and writes a second timestamped file:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/dependency-catalog/cli-cube/asset/readme/keep-each-report.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/keep-each-report-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/keep-each-report-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/keep-each-report-still-light.svg">
+<img src="asset/readme/keep-each-report-animated-light.svg" width="1024" height="464" alt="Terminal recording: deps-cube runs twice on the invented catalog and saves a separate timestamped HTML report each time.">
+</picture>
+</a>
+
 ## Usage
 
 ```sh
