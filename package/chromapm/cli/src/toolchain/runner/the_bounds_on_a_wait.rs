@@ -20,8 +20,8 @@
 //! ```ts
 //! // the-bounds-on-a-wait.ts
 //! export const A_WAIT_LONGER_THAN_ORDINARY_MS = 2000;
-//! export const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS_MS = 500;
-//! export const THE_SLOWEST_HONEST_ANSWER_MEASURED_MS = 34.559;
+//! export const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS_MS = 8_000;
+//! export const THE_SLOWEST_HONEST_ANSWER_MEASURED_MS = 748.023;
 //! export const THE_BOUND_ON_ENDING_A_PROGRAM_MS = 300;
 //! export const THE_GRAIN_OF_A_PROGRAM_THAT_CLOSED_ITS_PIPES_MS = 1;
 //! ```
@@ -70,7 +70,7 @@ use std::time::Duration;
 /// and the slower question's median 21.081 ms.
 /// The figures are this machine's on 2026-11-30,
 /// in the package's record `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
-/// So 2 s is 58 times the slowest answer of either question and 95 times the slower question's median.
+/// In that measurement 2 s was 58 times the slowest answer of either question and 95 times the slower question's median.
 /// It is above the whole `list` command the README's own measurement took (20 to 116 ms) and above the spread both rounds showed (a slowest sample 1.45 to 3.26 times its median).
 ///
 /// In TS you'd write (pseudocode):
@@ -87,46 +87,27 @@ pub const A_WAIT_LONGER_THAN_ORDINARY: Duration = Duration::from_secs(2);
 /// which says which parts that toolchain holds.
 /// Why:
 /// The owner's answer of 2026-11-30 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-/// "Which of `chromapm`'s waits get a deadline") chose that these two end at a deadline with a failure saying the toolchain's parts could not be read,
+/// "Which of `mpm-shadow`'s waits get a deadline") chose that these two end at a deadline with a failure saying the toolchain's parts could not be read,
 /// and that the bound comes from a measurement of the slowest honest answer,
 /// made first.
 /// Every other program this command starts keeps no deadline,
 /// so a download,
 /// a compile or an installer is still waited for as long as it needs.
-/// The measurement,
-/// and how far the bound lies from it:
-/// this round took 600 answers of each question in two runs of 300 rounds on 2026-11-30,
-/// interleaved with the control `rustup --version` in the same rounds (the record is `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`).
-/// The slowest of the 1,200 answers was 34.559 ms,
-/// and the control took 12.928 ms and 12.572 ms at its medians,
-/// so each question's median was 0.42 and 1.65 times the control's in the same round.
-/// 500 ms is 14 times that slowest answer,
-/// which is the margin an ordinary answer keeps against the machine being slower than it was;
-/// the same rounds showed a slowest sample up to 3.26 times its own median,
-/// so a host three times slower again than its worst sample still answers inside the bound.
-/// It is also below `A_WAIT_LONGER_THAN_ORDINARY`,
-/// so neither question ever reaches the line that says no deadline ends a wait:
-/// the deadline comes first and ends it.
-/// What it gives up,
-/// which the owner's answer names:
-/// an honest answer slower than 500 ms is reported as unreadable.
-/// A toolchain folder on a network file system,
-/// the first question after a boot,
-/// or a host loaded far past what these rounds saw can take longer than that,
-/// and the command then says it could not read the toolchain's parts instead of waiting.
-/// The way not taken is the 2 s the wait line already uses:
-/// it would tolerate a host 58 times slower than the slowest answer measured,
-/// at the cost of an unattended run hanging four times as long and of a wait line whose sentence ("no deadline ends that wait") would be false at the same instant as the deadline.
+/// In the 2026-12-22 measurement four successful queries took longer than the old 500 ms bound.
+/// The largest of 128 answers was 748.023 ms.
+/// Keep the tested tenfold margin and round up to the next whole second.
+/// A request passing the ordinary notice threshold already prints its actual deadline.
+/// A slower query can still fail and an unanswered one can now last 7.5 seconds longer.
+///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS = 500;
+/// const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS = 8_000;
 /// ```
-pub const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS: Duration = Duration::from_millis(500);
+pub const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS: Duration = Duration::from_secs(8);
 
 /// What:
-/// The slowest of the 1,200 ordinary answers the measurement behind the deadline took:
-/// 600 answers of `rustup which --toolchain <channel> rustc` and 600 of `rustup component list --installed --toolchain <channel>`,
-/// interleaved with the control in each of 600 rounds on 2026-11-30.
+/// The slowest successful component listing among the two read-only queries
+/// in the paired December runs with the locked compiler.
 /// Why:
 /// The deadline is stated as a multiple of this figure,
 /// so the sentence a person reads and the constant they can read from source hold one derivation,
@@ -134,9 +115,9 @@ pub const THE_DEADLINE_OF_THE_TWO_RUSTUP_QUESTIONS: Duration = Duration::from_mi
 /// Its own record is `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_SLOWEST_HONEST_ANSWER_MEASURED = 34.559;
+/// const THE_SLOWEST_HONEST_ANSWER_MEASURED = 748.023;
 /// ```
-pub const THE_SLOWEST_HONEST_ANSWER_MEASURED: Duration = Duration::from_micros(34_559);
+pub const THE_SLOWEST_HONEST_ANSWER_MEASURED: Duration = Duration::from_micros(748_023);
 
 /// What:
 /// How long this command keeps asking the system whether a program it stopped has ended,
@@ -217,10 +198,9 @@ pub const THE_BOUND_ON_ENDING_A_PROGRAM: Duration = Duration::from_millis(300);
 /// by the grain alone,
 /// a millisecond between asks is a thousand asks a second while such a program runs,
 /// which is 0.405 milliseconds of this process's own CPU per second,
-/// and the whole 0.5 s a `rustup` question may spend here is 500 asks and 0.203 milliseconds;
-/// measured,
-/// the same loop made 911 to 925 asks a second in the record's ten rounds of three seconds,
-/// which is about 0.37 milliseconds of CPU per second and 458 asks and 0.185 milliseconds in one deadline,
+/// and a full 8 s deadline permits 8,000 asks at a cost of about 3.24 milliseconds.
+/// In the measurement the same loop made 911 to 925 asks a second in the record's ten rounds of three seconds,
+/// which is about 0.37 milliseconds of CPU per second and about 7,344 asks and 2.97 milliseconds in one deadline,
 /// because a `sleep` of a millisecond really takes a little longer than a millisecond.
 /// The control `the_grain_spends_the_cpu_per_second_the_record_says` holds the nominal figures,
 /// and says so.

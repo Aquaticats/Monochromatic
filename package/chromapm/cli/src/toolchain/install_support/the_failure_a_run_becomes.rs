@@ -176,7 +176,7 @@ pub fn the_deadline_failure(
     // how many times the slowest honest answer measured the bound is,
     // worked out from the two constants so the sentence cannot drift from them.
     // Why:
-    // A stranger reading "0.5 s" has no way to know whether that is generous or tight,
+    // A reader seeing a duration alone has no way to know whether that is generous or tight,
     // and the ratio is what makes the figure judgeable against their own machine.
     // In TS you'd write (pseudocode):
     // ```ts
@@ -186,14 +186,9 @@ pub fn the_deadline_failure(
     return ToolchainError::failure(format!(
         "`{}` gave no answer within {:.1} s of this command starting it, so this command stopped waiting for it, \
          ending it if it was still running, and the toolchain's parts could not be read.{stopped} That is not an answer \
-         that the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing \
-         is installed, removed or written down on the strength of it. The bound is {:.1} s because that is about \
-         {times} times the slowest of 1,200 ordinary answers these two questions gave in a measurement taken for this \
-         release, on one machine, on 2026-11-30, so a machine whose ordinary answers are slower than that one's gets \
-         less room than {times} times. A busy machine, the first question after a boot, or a toolchain folder on a \
-         network file system can be slower than the measurement was. Run the command again when the machine is \
-         quieter, and if the same question still does not answer, run `{}` yourself: what that prints, or the \
-         toolchain folders it reads, is then what to look at",
+         that the toolchain holds nothing. This result cannot authorize an installation or removal. \
+         The deadline is {:.1} s, at least {times} times the slowest of 128 successful queries measured on 2026-12-22. \
+         Try this command again. If the same question fails, run `{}` directly and check its output and the installed toolchain folders",
         request.line(),
         waited.as_secs_f64(),
         bound.as_secs_f64(),

@@ -1,5 +1,20 @@
 # The bounds on a wait for a program, and the measurements they cite
 
+## Projecting the polling cost for the measured query deadline at 2026-12-22T00:30:33-05:00
+
+The [read-only query measurement](the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md)
+sets the deadline at 8 s.
+The polling interval is unchanged.
+Codex projected the cost using the November measurement of 0.4045 microseconds per ask.
+At the nominal rate,
+1,000 asks per second take about 0.405 ms of CPU and 8,000 asks take about 3.24 ms.
+At the measured rate of 911 to 925 asks per second,
+the estimate is about 0.37 ms per second.
+The midpoint gives 7,344 asks and about 2.97 ms over the whole deadline.
+These figures apply only to waiting on a question whose output pipes have closed.
+The historical figures for the half-second deadline describe the November build.
+No new owner sign-off is recorded.
+
 Written by the round that mended M-2,
 L-5,
 L-7 and L-8 of [the second pass of 0.2.7-alpha.30](second-pass-read-of-0.2.7-alpha.30-of-2026-11-30.md),

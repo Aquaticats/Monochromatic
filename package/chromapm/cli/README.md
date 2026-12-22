@@ -514,7 +514,7 @@ or a Java major line such as `21`).
   `list` fails with a sentence naming the question it asked,
   and the command to run,
   rather than reporting a state nobody read.
-  That question ends at the same 0.5 s deadline as the other read-only `rustup` question,
+  That question ends at the same 8 s deadline as the other read-only `rustup` question,
   and it runs with `RUSTUP_AUTO_INSTALL=0`,
   so asking about a channel that is not installed never installs it.
   `install` asks the same listing,
@@ -1184,12 +1184,11 @@ llama-cpu-cli \
   (see "The plan" for that reading and for what each state prints).
   Both of those questions end at a deadline:
   `rustup which --toolchain <channel> rustc`
-  and `rustup component list --installed --toolchain <channel>` are ended at 0.5 s.
-  An ended `rustup which` fails the command with a sentence saying the toolchain's parts could not be read:
-
-  ```text
-  chromapm: `rustup which --toolchain nightly-2026-11-30 rustc` gave no answer within 0.5 s of this command starting it, so this command stopped waiting for it, ending it if it was still running, and the toolchain's parts could not be read. That is not an answer that the toolchain holds nothing: this command stops rather than act on an answer that never came, so nothing is installed, removed or written down on the strength of it. The bound is 0.5 s because that is about 14 times the slowest of 1,200 ordinary answers these two questions gave in a measurement taken for this release, on one machine, on 2026-11-30, so a machine whose ordinary answers are slower than that one's gets less room than 14 times. A busy machine, the first question after a boot, or a toolchain folder on a network file system can be slower than the measurement was. Run the command again when the machine is quieter, and if the same question still does not answer, run `rustup which --toolchain nightly-2026-11-30 rustc` yourself: what that prints, or the toolchain folders it reads, is then what to look at
-  ```
+  and `rustup component list --installed --toolchain <channel>` each have 8 s to answer.
+  If a query is still running after 2 s,
+  the progress message names the command and its deadline.
+  An expired query reports how long the command waited,
+  explains that the parts could not be read and names the command to retry.
 
   What each command does when that first question is ended is under its own bullet:
   `list` prints no report and exits 1,
@@ -1223,32 +1222,26 @@ llama-cpu-cli \
   and that measurement is what the bound was set from before the check itself was stopped;
   the real program's slowest stop is 15.9 times the stand-in's.
   The bound is below the question's own deadline,
-  so an ended question still costs under 0.8 s.
+  so the 8 s deadline and the 300 ms stop allowance together budget 8.3 s.
   While a question whose pipes have closed is awaited before its deadline,
   the command asks the system whether the program has ended once a millisecond.
   Two counts of what that costs are in the record,
   and they differ because a pause of a millisecond really takes a little longer than a millisecond:
   by the grain alone it is a thousand asks a second,
   0.405 ms of this command's own CPU per second of waiting,
-  and 500 asks and 0.203 ms in the whole 0.5 s a question may spend there;
-  measured,
-  the same loop made 911 to 925 asks a second,
+  and 8,000 asks and about 3.24 ms in the full 8 s deadline.
+  In the measurement the same loop made 911 to 925 asks a second,
   about 0.37 ms of CPU per second,
-  and 458 asks and 0.185 ms in that whole deadline.
+  and at the midpoint about 7,344 asks and 2.97 ms in that whole deadline.
   One ask was measured at 0.4045 microseconds over 2,000 asks on 2026-11-30,
   and the rates came from ten rounds of three seconds at this grain.
   What that trades is the lag between a program ending and this command noticing it,
   which the grain makes one millisecond and a measured pause makes that little bit more.
   The three measurements,
   their commands and their figures are in the package's record `doc/the-bounds-on-a-wait-for-a-program-and-the-measurements-they-cite.md`.
-  The bound rests on a measurement of the two real questions,
-  taken on 2026-11-30 in two runs of 300 rounds each:
-  the slowest of the 1,200 answers was 34.559 ms,
-  the slower question's median 21.081 ms,
-  and the control `rustup --version` 12.928 ms and 12.572 ms at its two medians.
-  0.5 s is 14 times that slowest answer,
-  and it is below the 2 s at which the wait line prints,
-  so neither question ever reaches a line that would say no deadline ends its wait.
+  The longest of 128 successful answers measured on 2026-12-22 took 748.023 ms.
+  Four answers exceeded the old half-second deadline.
+  The 8 s deadline retains at least ten times the observed maximum.
   The full method,
   the ratios with their ranges,
   and what the measurement does not cover are in `doc/the-deadline-of-the-two-read-only-rustup-questions-and-the-measurement-it-rests-on.md`.
@@ -1279,9 +1272,7 @@ llama-cpu-cli \
   30 times the slowest sample of the two stand-in arms,
   and above the spread of the control arm,
   whose slowest sample was 10.4 times its median.
-  This round then timed the two real questions,
-  as above:
-  2 s is 58 times the slowest of their 1,200 answers and 95 times the slower question's median.
+  The November timing of the real queries placed 2 s at 58 times their maximum.
   What that costs when `rustup` answers:
   20 to 116 ms for the whole `list` command with the row's components and targets declared,
   against 6 to 15 ms for a row that declares none and so asks only which toolchain the channel is,
@@ -2097,8 +2088,8 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   after the installers ran,
   to learn the directory the farm links from (see "The plan");
   `list` does not build the farm and never asks that question of an install.
-  That question and the listing above end at 0.5 s each:
-  a question ended there fails that tool with a sentence saying the toolchain's parts could not be read,
+  That question and the component listing each have an 8 s deadline.
+  A question ended there fails that tool with a sentence saying the toolchain's parts could not be read,
   and nothing is added and nothing is written down for it
   (the measurement behind that bound is under the `list` bullet of "Commands").
   Every other program this command starts keeps no deadline,

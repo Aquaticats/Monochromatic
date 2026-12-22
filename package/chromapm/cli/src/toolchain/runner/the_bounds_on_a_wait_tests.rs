@@ -191,7 +191,7 @@ fn the_grain_spends_the_cpu_per_second_the_record_says() {
     );
     // What:
     // the asks and the CPU one whole deadline costs at the measured rate,
-    // which is the record's 458 asks and the 0.185 ms that follows from it.
+    // which gives about 7,344 asks and 2.97 ms at the measured rate.
     // Why:
     // This is the pair the record mixes with the nominal one,
     // and the README and the record must agree on it.
@@ -209,8 +209,8 @@ fn the_grain_spends_the_cpu_per_second_the_record_says() {
         "the whole deadline is about 7,344 asks at the measured rate: {measured_asks_in_one_deadline}"
     );
     assert!(
-        (measured_cpu_in_one_deadline - 2.974).abs() < 0.005,
-        "the whole deadline costs about 2.974 ms of CPU at the measured rate: {measured_cpu_in_one_deadline}"
+        (measured_cpu_in_one_deadline - 2.97).abs() < 0.005,
+        "the whole deadline costs about 2.97 ms of CPU at the measured rate: {measured_cpu_in_one_deadline}"
     );
 }
 
@@ -255,9 +255,9 @@ fn the_readme_and_the_record_state_the_same_two_figures_of_the_grain() {
     // a text that loses one of them leaves a reader with the other and no way to tell which is which.
     // In TS you'd write (pseudocode):
     // ```ts
-    // const figures = ['0.405', '0.203', '0.37', '0.185', '911 to 925'];
+    // const figures = ['0.405', '3.24', '0.37', '2.97', '911 to 925'];
     // ```
-    let figures: [&str; 5] = ["0.405", "0.203", "0.37", "0.185", "911 to 925"];
+    let figures: [&str; 5] = ["0.405", "3.24", "0.37", "2.97", "911 to 925"];
     for figure in figures {
         assert!(
             readme.contains(figure),
