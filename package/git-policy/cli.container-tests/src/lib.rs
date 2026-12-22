@@ -1314,3 +1314,25 @@ pub mod gate_arguments_clippy_toolchain;
 
 /// Typed clap arguments for the new gate and check-scope command lines.
 pub mod gate_arguments_clap;
+
+/// Typed refusals with the captured TypeScript error names and sentences.
+pub mod source_snapshot_error;
+
+/// Bounded shell-free Cargo and tar command execution through the shared supervisor.
+pub mod source_snapshot_command;
+
+/// Wrapper crate snapshot entries and recursive verbatim-symlink copying.
+pub mod source_snapshot_wrapper;
+
+/// Gate source snapshot with the repository settings and placement files.
+pub mod source_snapshot_test_tree;
+
+/// Vendored registry dependency mapping for the offline image.
+pub mod source_snapshot_vendor;
+
+/// Pinned cargo-nextest archive checksum,
+/// cache and extraction.
+pub mod source_snapshot_nextest;
+
+/// Dependency stand-ins and layered Cargo build lines.
+pub mod source_snapshot_layered;

@@ -1,0 +1,65 @@
+{
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    {
+      "bytes": 4090,
+      "path": "package/git-policy/cli/bin/command-deadline.ts",
+      "sha256": "c5694274dc018058884a7e366bfe5da4acdb34cf65afc37a2060bfb30668ac0d"
+    },
+    {
+      "bytes": 644,
+      "path": "package/git-policy/cli/bin/native-e2e-snapshot.ts",
+      "sha256": "7f7146f1cb7f3dadd05423adc2a4094061c8e8c4b3d75e75c688ef1f215bc3a1"
+    },
+    {
+      "bytes": 11129,
+      "path": "package/git-policy/cli/bin/native-layered-build.ts",
+      "sha256": "f0d0ce9f52fba60c4c9fa00afe6cb5cacb0771baf02e0cab3de515bd9b166728"
+    },
+    {
+      "bytes": 14229,
+      "path": "package/git-policy/cli/bin/native-layered-build.unit.test.ts",
+      "sha256": "602539582d05369a82708b2b7aa52381568ed2f72f034b7c393f66bd930adc03"
+    },
+    {
+      "bytes": 5352,
+      "path": "package/git-policy/cli/bin/native-nextest-snapshot.ts",
+      "sha256": "74ebef46f00a116b9be0aa2a84c17855ee8cffdad9893c8248a65f5798be4b19"
+    },
+    {
+      "bytes": 3149,
+      "path": "package/git-policy/cli/bin/native-scanner-snapshot.ts",
+      "sha256": "bef4b53253118d738c6e35a0392e67e4c4f2d428a544dd52e7fced195b4bcdfa"
+    },
+    {
+      "bytes": 2200,
+      "path": "package/git-policy/cli/bin/native-test-settings-file.ts",
+      "sha256": "7f13b058bcad9f2032e5c39c12930af4d7736a7ad1ba8c810091bd9b5c35d4a4"
+    },
+    {
+      "bytes": 2924,
+      "path": "package/git-policy/cli/bin/native-test-snapshot.ts",
+      "sha256": "1174c45d13810def5e70815d995173784b98af3bf0c29ac3fd665a029a2facf5"
+    },
+    {
+      "bytes": 17526,
+      "path": "package/git-policy/cli/bin/native-verification-process.ts",
+      "sha256": "9a7a3914142a66bc04c0a7b88499192c3afbd8c91a1f697cbf32a2703760d23d"
+    },
+    {
+      "bytes": 10649,
+      "path": "package/git-policy/cli/bin/native-wrapper-snapshot.ts",
+      "sha256": "93dcf47177d141e1e9d794e1aefe6f5572042723cf71b80477f347dde32abbfc"
+    },
+    {
+      "bytes": 9829,
+      "path": "package/git-policy/cli/bin/native-wrapper-snapshot.unit.test.ts",
+      "sha256": "0af9b1b35b9bcaf9c633f3a39ff96489f3f05b0b20f468b6aec8dea3a41ff8a9"
+    },
+    {
+      "bytes": 1835,
+      "path": "package/git-policy/cli/bin/process-group-stop.ts",
+      "sha256": "9fac34ce9183dfe7058b37aab4e83fcbf7985b57e21379fe468a66775c43b6e3"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "cases": [
+    {
+      "contextTree": null,
+      "name": "download-status-refusal",
+      "outcome": {
+        "error": {
+          "message": "Downloading https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.148/cargo-nextest-0.9.148-x86_64-unknown-linux-musl.tar.gz failed with status 503.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "targetTree": [
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "verification"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "verification/nextest-cache"
+        }
+      ]
+    },
+    {
+      "contextTree": null,
+      "name": "checksum-mismatch-refusal",
+      "outcome": {
+        "error": {
+          "message": "The cargo-nextest 0.9.148 archive has SHA-256 56041e4ee0a24a42dac2f5d1774519dd4548a2fbba2c9b72d75a21b47fb1d9bc, not the pinned bf92cb81450872d960ffa13857a83084d557ec0cdc141663d263bb23ef756f97; nothing was extracted.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "targetTree": [
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "verification"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "verification/nextest-cache"
+        }
+      ]
+    },
+    {
+      "contextTree": null,
+      "name": "wrong-cached-archive-redownload-status-refusal",
+      "outcome": {
+        "error": {
+          "message": "Downloading https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.148/cargo-nextest-0.9.148-x86_64-unknown-linux-musl.tar.gz failed with status 503.",
+          "name": "NativeVerificationError"
+        },
+        "ok": false
+      },
+      "targetTree": [
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "verification"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "verification/nextest-cache"
+        },
+        {
+          "kind": "file",
+          "mode": "640",
+          "path": "verification/nextest-cache/cargo-nextest-0.9.148-musl.tar.gz",
+          "text": "stale bytes\n"
+        }
+      ]
+    },
+    {
+      "contextTree": null,
+      "name": "fetch-throws-refusal",
+      "outcome": {
+        "error": {
+          "message": "offline fixture",
+          "name": "Error"
+        },
+        "ok": false
+      },
+      "targetTree": [
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "verification"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "verification/nextest-cache"
+        }
+      ]
+    }
+  ],
+  "copyLines": [
+    "COPY cargo-nextest /usr/local/bin/cargo-nextest",
+    "RUN [\"cargo-nextest\", \"--version\"]"
+  ],
+  "nextestVersion": "0.9.148"
+}
