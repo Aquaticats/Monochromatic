@@ -46,6 +46,17 @@ use std::path::PathBuf;
 /// const link = installedName('sweep');
 /// ```
 pub fn installed_name(what: &str) -> PathBuf {
+    return installed_name_for(
+        what,
+        std::path::Path::new(crate::support_program_names_and_time_bound::built_wrapper()),
+    );
+}
+
+/// The recovery guest can use the released executable after the test build creates an interruption.
+pub(crate) fn installed_name_for(
+    what: &str,
+    program: &std::path::Path,
+) -> PathBuf {
     let folder: PathBuf = crate::support_fixture_directories::fixture_root()
         .join("installed-name")
         .join(what);
@@ -53,7 +64,7 @@ pub fn installed_name(what: &str) -> PathBuf {
     let link: PathBuf = folder.join(ZEDLET_START_NAME);
     let _removed: std::io::Result<()> = std::fs::remove_file(link.as_path());
     std::os::unix::fs::symlink(
-        crate::support_program_names_and_time_bound::built_wrapper(),
+        program,
         link.as_path(),
     )
     .expect("the installed name's link");

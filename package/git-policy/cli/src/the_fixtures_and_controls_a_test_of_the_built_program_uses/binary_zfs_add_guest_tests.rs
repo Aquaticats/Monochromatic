@@ -335,6 +335,8 @@ struct Fixture {
     pool: String,
     /// The OpenZFS userspace.
     sbin: String,
+    /// Both the Git command and its root handler must use the selected program.
+    wrapper: PathBuf,
 }
 
 /// Only the freshly allocated device and directory number may change between empty guest pools.
@@ -512,7 +514,7 @@ impl Fixture {
 
     /// Run one pass of the built root handler's default sweep.
     fn run_the_real_handler(&self) {
-        let binary: PathBuf = super::support_installed_name::installed_name("add-handler");
+        let binary: PathBuf = super::support_installed_name::installed_name_for("add-handler", &self.wrapper);
         let mut command: Command = Command::new(binary);
         command
             .env(
@@ -625,7 +627,7 @@ impl Fixture {
         return command;
     }
 
-    /// The fixture's three names and nothing else,
+    /// The fixture paths before it touches the pool,
     /// for the halves that must import the pool before they can read or write anything on it.
     fn bare() -> Fixture {
         let root: PathBuf = PathBuf::from(required(ROOT_VARIABLE));
@@ -635,6 +637,7 @@ impl Fixture {
             root,
             pool,
             sbin,
+            wrapper: PathBuf::from(crate::support_program_names_and_time_bound::built_wrapper()),
         };
     }
 
@@ -761,6 +764,19 @@ impl Fixture {
         return folder;
     }
 
+    /// The test build can die at an exact step. The release excludes those switches.
+    /// Only after that step may the guest use a separately verified release for recovery.
+    fn select_recovery_program(&mut self) {
+        let Some(program) = std::env::var_os("CLI_GIT_ZFS_ADD_RECOVERY_WRAPPER") else {
+            return;
+        };
+        let path = PathBuf::from(program);
+        assert!(path.is_absolute() && path.is_file(), "expected a guest executable at {}", path.display());
+        self.wrapper = path;
+        self.make_the_wrapper_link();
+        eprintln!("using {} for both recovery and the mount handler", self.wrapper.display());
+    }
+
     /// The link the arm starts as `git`.
     fn make_the_wrapper_link(&self) {
         let bin: PathBuf = self.bin_folder();
@@ -769,7 +785,7 @@ impl Fixture {
         let link: PathBuf = bin.join("git");
         let _stale: std::io::Result<()> = std::fs::remove_file(link.as_path());
         std::os::unix::fs::symlink(
-            crate::support_program_names_and_time_bound::built_wrapper(),
+            &self.wrapper,
             link.as_path(),
         )
         .expect("the wrapper's git link");
@@ -4398,7 +4414,7 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
     if !guest() {
         return;
     }
-    let fixture = Fixture::prepare();
+    let mut fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     let name = "no-mount-digest";
     fixture.clear_the_slot(name);
@@ -4407,6 +4423,7 @@ fn an_unproved_mount_only_blocks_commands_that_need_that_worktree() {
     fixture.serve_the_real_handler_until_end(&child);
     let killed = output_of_the_started_child(child);
     assert_eq!(killed.status.signal(), Some(libc::SIGKILL));
+    fixture.select_recovery_program();
     let slot = fixture.slot(name);
     let administration = slot.join(".git");
     assert!(administration.is_dir());
@@ -4470,7 +4487,7 @@ fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
     if !guest() {
         return;
     }
-    let fixture = Fixture::prepare();
+    let mut fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     let name = "late-mount-receipt";
     fixture.clear_the_slot(name);
@@ -4478,6 +4495,7 @@ fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
     let child = spawn_owned(&mut command).expect("the add starts");
     fixture.serve_the_real_handler_until_end(&child);
     assert_eq!(output_of_the_started_child(child).status.signal(), Some(libc::SIGKILL));
+    fixture.select_recovery_program();
     let slot = fixture.slot(name);
     assert!(fixture.mounted_at(&slot));
     assert!(slot.join(".git").is_dir());
@@ -4536,10 +4554,11 @@ fn an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal() {
     if !guest() {
         return;
     }
-    let fixture = Fixture::prepare();
+    let mut fixture = Fixture::prepare();
     fixture.prepare_the_real_handler();
     let name = "unmounted-settle";
     let _refusal = fixture.leave_a_half_filled_worktree(name);
+    fixture.select_recovery_program();
     fixture.write_the_cache_pin();
     let slot = fixture.slot(name);
     let dataset = fixture.clone(name);
