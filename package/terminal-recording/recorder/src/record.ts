@@ -86,7 +86,6 @@ export type RecordScenarioOptions = {
   readonly scanOptions?: PrivateDataScanOptions;
   readonly stagingRoot?: string;
   readonly installInHome?: boolean;
-  readonly packageFiles?: readonly string[];
 };
 
 /**
@@ -435,7 +434,6 @@ export async function recordScenarioToReadme(
       ...options.image === undefined ? {} : { image: options.image, },
       ...options.limits === undefined ? {} : { limits: options.limits, },
       ...options.installInHome === undefined ? {} : { installInHome: options.installInHome, },
-      ...options.packageFiles === undefined ? {} : { packageFiles: options.packageFiles, },
     },);
     /**
      Raw cast text written by asciinema in the staging folder.

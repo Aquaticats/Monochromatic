@@ -377,7 +377,6 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
     await stageInstalledHomePackage({
       cliExecutablePath: request.cliExecutablePath,
       inputDirectory,
-      ...request.packageFiles === undefined ? {} : { packageFiles: request.packageFiles, },
     },);
   }
   else {

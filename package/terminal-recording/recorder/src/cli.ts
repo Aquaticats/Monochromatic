@@ -89,7 +89,6 @@ const HELP_LINES: readonly string[] = [
   '  --image <image>        recording image, default localhost/monochromatic/terminal-recording:latest',
   '  --staging-root <dir>   parent folder for the temporary staging folder',
   '  --install-in-home      stage the built entry as an installed home package',
-  '  --package-file <path>  stage a package file beside the entry; repeatable',
   '',
   'Replay rebuilds each package program, replays every scenario and reports',
   'changed or unreplayable recordings; no package folder means all packages.',
@@ -107,24 +106,6 @@ const HELP_LINES: readonly string[] = [
  */
 function printHelp(): void {
   console.log(HELP_LINES.join('\n',),);
-}
-
-/**
- Builds the scattered package-file option for the record request.
-
- @param packageFiles - package file paths from the record command
-
- @returns an object holding the list only when one was declared
-
- @example
- ```ts
- const option = packageFilesOptionOf([]);
- ```
- */
-function packageFilesOptionOf(packageFiles: readonly string[],): { readonly packageFiles?: readonly string[]; } {
-  if (packageFiles.length === 0)
-    return {};
-  return { packageFiles, };
 }
 
 /**
@@ -152,7 +133,6 @@ async function runRecord(command: RecordCommand,): Promise<number> {
     ...command.image === undefined ? {} : { image: command.image, },
     ...command.stagingRoot === undefined ? {} : { stagingRoot: command.stagingRoot, },
     installInHome: command.installInHome,
-    ...packageFilesOptionOf(command.packageFiles,),
   },);
   console.log(`recorded: ${result.castPath}`,);
   console.log(`image: ${result.imageReference}`,);

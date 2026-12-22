@@ -522,9 +522,7 @@ change while a changed image name still does.
 It then applies these declared masks to both sides:
 
 - `clock`:
-  ISO 8601 date-times,
-  including hyphen-separated times such as `2026-12-22T15-08-57Z`,
-  and times of day with seconds.
+  ISO 8601 date-times and times of day with seconds.
 - `log-file`:
   generated logger file paths with their day folder,
   timestamp and UUID.
@@ -591,15 +589,11 @@ so adding a package needs no list elsewhere.
 A package whose README tells a person to run it through `node` and declares no
 `bin` in its manifest sets `"installInHome": true`.
 That stages the built entry under the invented home instead of the input bin folder.
-The recorder places the built entry at `node_modules/<package name>/<entry>` in the invented home,
-copies its `package.json` and manifest `files` entries,
-copies its declared runtime dependencies,
-and copies its imported runtime dependencies to the home's `node_modules`.
-An optional `packageFiles` array lists the package files to stage instead of the manifest `files` entries.
-It requires `installInHome` and holds plain relative paths.
+The recorder places the built entry at `node_modules/<package name>/<entry>` in the invented home
+and copies its runtime dependencies to the home's `node_modules`.
 A scenario then types the README's built-output command,
 such as `node node_modules/@scope/package/dist/final/node/index.mjs`.
-The matching `record` options are `--install-in-home` and a repeated `--package-file <path>`.
+The matching `record` option is `--install-in-home`.
 
 Replay one package or every package:
 
