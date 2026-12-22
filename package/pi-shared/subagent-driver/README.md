@@ -2309,9 +2309,19 @@ and its status stopped nothing and named nothing a reader could act on
 (issue 6418).
 It now prints one line saying where the worktree's `node_modules` comes from,
 and one line after it saying which of the queue's states that relink is in.
-A worktree this launch found already there took no add of its own,
-so this launch hands no relink over and installs nothing,
-and the queue line says that as a worktree no record of the queue names.
+Before reusing a worktree,
+the launcher requires an ordinary `.git` pointer file.
+It never runs Git inside a copied `.git` directory.
+It checks that the checkout registered this path,
+the common Git directory agrees,
+the full branch reference is the one requested,
+and the folder and index both hold checkout entries.
+A tag with the same name as the branch does not prevent reuse.
+Local edits and missing dependencies also allow reuse.
+A refused path stays in place and other launches can continue.
+
+A reused worktree needs no new add.
+The launcher reads the state of any relink already requested and installs nothing itself.
 
 For as long as the service has not run that record,
 the worktree holds the copied links,

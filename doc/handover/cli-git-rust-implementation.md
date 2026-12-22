@@ -61,7 +61,10 @@ Compare the Rust scenarios against the captured reports and account for each nam
 Check every other caller against the current graph and both sets of fixtures before its old source goes.
 Keep the separate mutation campaign hold and native platform holds.
 The Rust runners and fixture checks in `747ca53425c` still need the concrete command bindings.
-The crate split readers are in `feat/git-policy-cli-bind-rust-helpers-and-replay-scenarios`.
+The placement and source readers are on main through `d941dd868e8`.
+Finish the dependent rounds and bind them to the existing command.
+The concurrent workloads use the repository and service adapters in `63a2f3e1edf`.
+Integrate their socket and worker controls and compare the live reports.
 Keep the reference cases byte-exact,
 including the line endings in the recorded manifests.
 
@@ -84,7 +87,8 @@ including the line endings in the recorded manifests.
   The [guest and Pi checks][shared-commands] cover guest commands and the configuration part of issue 624.
   Codex verified the shared message readers and the active goal verifier.
   Both hosts use the [shared launch and delivery code](../planning/the-pi-and-claude-spawn-commands.md).
-  Check the final race controls and the deployed commands for issue 625.
+  The record races and workspace commands passed for issue 625.
+  Check delivery in newly started hosts.
   The hooks no longer create the removed home links.
   Keep the owner decisions about the decryption and response deadlines separate from issue 6556.
   The [launcher plan][pi-limits] describes the current command lookup for issue 470.
@@ -108,6 +112,10 @@ including the line endings in the recorded manifests.
   Check actual Pi cleanup for the same kind of live holder.
   [The late mount][late-mount] was removed by the tested candidate.
   Check a new occurrence on the published release before closing the issue.
+  [Issue 7191](https://github.com/Aquaticats/Monochromatic/issues/7191) needs release and installation.
+  Keep the unregistered branch verification clone and both unmounted registrations for the owner decision.
+  Do not infer the absence of edits from the space used.
+  Check concurrent retirement of an unrelated origin cleanup record for issue 7192.
   The conditional include,
   staged LFS input and changed working file controls failed before the repairs
   and passed in `7080bf83995`.

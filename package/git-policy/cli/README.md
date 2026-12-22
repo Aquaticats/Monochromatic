@@ -3132,6 +3132,14 @@ that nothing was moved,
 and that moving the work means removing the clone first,
 which `git worktree remove` of the slot does.
 
+An interrupted add can leave a clone unmounted while the folder holds just the Git pointer.
+After the binding records the clone,
+that state still belongs to managed removal.
+The add can resume.
+An ordinary removal keeps the folder and registration because the clone's contents cannot be checked there.
+Use one force only when you intend to discard the clone and its contents.
+The usual identity and holder checks still apply.
+
 `git worktree remove` of a slot the binding record proves is a whole worktree removes that clone,
 whatever options the command carries (`-f -f` and every other spelling Git accepts,
 and the global options before `worktree` read by Git's own table:
