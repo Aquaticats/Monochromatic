@@ -11,6 +11,9 @@ into asciinema's input.
 import {
   environmentWithoutGithubToken,
 } from './child-environment.ts';
+import {
+  checkContainerRequirements,
+} from './container-requirement-probe.ts';
 import { RecordingEnvironmentError, } from './errors.ts';
 import {
   INVENTED_IDENTITY,
@@ -331,6 +334,9 @@ export async function runScenarioInContainer({
   readonly castPath: string;
   readonly sampleFiles?: readonly ResolvedScenarioSampleFile[];
 },): Promise<PtyExit> {
+  if (scenario.container !== undefined) {
+    await checkContainerRequirements({ requirements: scenario.container, },);
+  }
   await placeScenarioSampleFiles({
     homeDirectory: INVENTED_IDENTITY.home,
     files: sampleFiles,

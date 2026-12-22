@@ -194,10 +194,10 @@ and a `waitForExit` step can override `endPauseMs`.
 All are non-negative integers in milliseconds,
 and unit tests inject the clock instead of waiting.
 
-### Container rights and packages
+### Container rights, packages and kernel modules
 
-A scenario that needs more than the default container asks for each right or
-package by name in an optional `container` field:
+A scenario that needs more than the default container asks for each right,
+package or kernel module by name in an optional `container` field:
 
 ```ts
 // package/demo/asset/readme/demo.scenario.ts
@@ -208,6 +208,7 @@ const scenario: Scenario = {
     capabilities: ['NET_ADMIN'],
     sysctls: ['net.ipv4.conf.all.src_valid_mark=1'],
     packages: ['wireguard-tools'],
+    kernelModules: ['wireguard'],
   },
   steps: [{ kind: 'waitForExit' }],
 };
@@ -216,14 +217,30 @@ const scenario: Scenario = {
 The recorder refuses a name it does not know.
 The known capabilities are `NET_ADMIN`,
 the known sysctls are `net.ipv4.conf.all.src_valid_mark=1`,
-and the known package is `wireguard-tools`.
+the known package is `wireguard-tools`,
+and the known kernel module is `wireguard`.
 Capabilities become `--cap-add` flags and sysctls become `--sysctl` arguments;
-requested packages name what the image built from `Containerfile` carries.
+requested packages name what the image built from `Containerfile` carries;
+kernel modules are checked in the container's own kernel.
 The container still runs with `--network=none`,
 a read-only root,
 no `--privileged`,
 and its default limits,
 and a scenario that asks for nothing keeps its arguments unchanged.
+
+Before recording starts,
+the container checks each requested facility:
+`NET_ADMIN` in `/proc/self/status`,
+each sysctl value in `/proc/sys`,
+`wg --version` for `wireguard-tools`,
+and for each kernel module,
+that `ip link add dev wgqprobe0 type <module>` succeeds and is removed again.
+When one is absent,
+the container writes `missing-container-requirement.json` into the output folder,
+exits nonzero,
+and the host throws `MissingContainerRequirementError` naming the kind and value.
+A replay reports that as its `missing-requirement` result,
+not as a changed recording.
 
 ### Sample files and outside changes
 
@@ -444,13 +461,20 @@ Each scenario produces one result:
 the masked replay equals the committed cast.
 - `outdated`:
 the replay differs and the result names the first differing region and line.
+- `missing-requirement`:
+the recording container lacked a capability,
+sysctl,
+package or kernel module its scenario asks for;
+the result names which one and its diagnostic,
+and this is never reported as a changed recording.
 - `unreplayable`:
 loading,
 building,
 replaying or comparing failed;
 this is never reported as unchanged and does not stop later scenarios.
 
-`replay` exits 0 when every recording matches and 1 when any is outdated or unreplayable.
+`replay` exits 0 when every recording matches and 1 when any is outdated,
+missing a requirement or unreplayable.
 `--report <file>` writes the results as JSON.
 `--update-issue` opens one GitHub issue,
 updates the open issue owned by the check,
@@ -477,7 +501,8 @@ Podman and recording child processes receive an environment without `GITHUB_TOKE
 
 The issue body names each outdated package,
 recording and first differing line,
-and lists recordings that could not be replayed as their own section.
+lists recordings whose container lacks a requirement as their own section naming what is missing,
+and lists recordings that could not be replayed as another section.
 Recording text goes in fenced blocks as data,
 with a fence longer than any backtick run it holds,
 `@` defanged so no mention notifies a person,
@@ -501,7 +526,7 @@ interface:
   the recorder bundle path,
   and optional image and container bounds.
 - the scenario's checked container requirements become `--cap-add` and `--sysctl` arguments,
-  while the network stays off.
+  while the network stays off and container checks verify requested packages and kernel modules.
 - it returns the staged cast path and the digest-qualified image reference.
 
 Later work for stand-in services,
@@ -519,7 +544,9 @@ pants --no-pantsd export-codegen //package/terminal-recording/recorder:test.cont
 ```
 
 The unit tests cover scenario validation,
-including refused unknown container rights and packages,
+including refused unknown container rights,
+packages and kernel modules,
+the container requirement probe and missing-requirement report,
 the viewing pace with an injected clock,
 the pseudo-terminal driver with a prompt that never appears and an early exit,
 sample files from text and beside the scenario,
@@ -533,6 +560,7 @@ the rebuilt image digest,
 manifest validation,
 a matching replay,
 a changed first line,
+a missing-requirement replay result,
 a failed replay and build failures that leave later recordings checked,
 hostile text in the issue body,
 personal token refusal,
@@ -545,7 +573,8 @@ updating and closing the issue against a stand-in for the GitHub API.
 matches the replays,
 places sample files and records an outside change with its caption,
 grants a scenario the capability,
-sysctl and package it names,
+sysctl,
+package and kernel module it names,
 reports a planted change,
 and checks the missing-prompt,
 early-exit and private-data failure paths with the real `node-pty` and
@@ -568,5 +597,6 @@ asciinema.
   final run with the viewing pace;
   the 30 second step deadline leaves room for a slow CI host.
 - The manifest declares build commands and command naming only;
-  a package that needs container network rights or capabilities extends the
-  recording environment and manifest together.
+  a package that needs other container rights,
+  packages or kernel modules
+  extends the recording environment and manifest together.

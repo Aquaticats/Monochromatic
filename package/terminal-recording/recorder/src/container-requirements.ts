@@ -1,15 +1,18 @@
 /**
- Named extra container rights and packages a scenario can request.
+ Named extra container rights, packages and kernel modules a scenario can
+ request.
 
  A scenario that needs more than the recorder's default container asks for
- each capability, sysctl and package by name. Only the names in these lists
- are accepted, so a scenario cannot ask for an arbitrary capability, an
- arbitrary sysctl or a package the recording image does not carry.
+ each capability, sysctl, package and kernel module by name. Only the names
+ in these lists are accepted, so a scenario cannot ask for an arbitrary
+ capability, an arbitrary sysctl, a package the recording image does not
+ carry or a module it does not know how to check.
 
  Capabilities and sysctls become Podman arguments in
  {@link containerRequirementArguments}; packages name what the recording
- image built from `Containerfile` already carries. The container stays on
- `--network=none` with its default limits either way.
+ image built from `Containerfile` already carries, and kernel modules name
+ what the host kernel must provide. The container stays on `--network=none`
+ with its default limits either way.
  */
 
 import { ScenarioError, } from './errors.ts';
@@ -41,6 +44,15 @@ export const KNOWN_CONTAINER_SYSCTLS = [
 export const KNOWN_CONTAINER_PACKAGES = ['wireguard-tools',] as const;
 
 /**
+ Kernel modules a recording scenario may require from its container's host
+ kernel.
+
+ `wireguard` supplies the interface type `ip link add type wireguard`
+ creates; a rootless container cannot load a missing module itself.
+ */
+export const KNOWN_CONTAINER_KERNEL_MODULES = ['wireguard',] as const;
+
+/**
  One Linux capability a scenario may request.
  */
 export type ContainerCapability = (typeof KNOWN_CONTAINER_CAPABILITIES)[number];
@@ -54,6 +66,12 @@ export type ContainerSysctl = (typeof KNOWN_CONTAINER_SYSCTLS)[number];
  One extra package a scenario may request.
  */
 export type ContainerPackage = (typeof KNOWN_CONTAINER_PACKAGES)[number];
+
+/**
+ One kernel module a scenario may require.
+ */
+export type ContainerKernelModule =
+  (typeof KNOWN_CONTAINER_KERNEL_MODULES)[number];
 
 /**
  Sentinel returned when a scenario declares no container requirements.
@@ -87,6 +105,11 @@ export type ContainerRequirements = {
    Extra packages the scenario relies on.
    */
   readonly packages?: readonly ContainerPackage[];
+
+  /**
+   Kernel modules the container's host kernel must provide.
+   */
+  readonly kernelModules?: readonly ContainerKernelModule[];
 };
 
 /**
@@ -139,6 +162,26 @@ export function isContainerSysctl(value: string,): value is ContainerSysctl {
  */
 export function isContainerPackage(value: string,): value is ContainerPackage {
   return KNOWN_CONTAINER_PACKAGES.some(function matches(candidate,): boolean {
+    return candidate === value;
+  },);
+}
+
+/**
+ Reports whether a value is one of the known kernel modules.
+
+ @param value - candidate kernel module name
+
+ @returns whether the value can be required
+
+ @example
+ ```ts
+ isContainerKernelModule('wireguard'); // true
+ ```
+ */
+export function isContainerKernelModule(
+  value: string,
+): value is ContainerKernelModule {
+  return KNOWN_CONTAINER_KERNEL_MODULES.some(function matches(candidate,): boolean {
     return candidate === value;
   },);
 }
@@ -262,10 +305,21 @@ export function validateContainerRequirements(
     isKnown: isContainerPackage,
     known: KNOWN_CONTAINER_PACKAGES,
   },);
+  /**
+   Checked kernel module names.
+   */
+  const kernelModules = validateKnownList({
+    value: value.kernelModules,
+    field: 'kernelModules',
+    where,
+    isKnown: isContainerKernelModule,
+    known: KNOWN_CONTAINER_KERNEL_MODULES,
+  },);
   return {
     ...capabilities === NO_KNOWN_VALUES ? {} : { capabilities, },
     ...sysctls === NO_KNOWN_VALUES ? {} : { sysctls, },
     ...packages === NO_KNOWN_VALUES ? {} : { packages, },
+    ...kernelModules === NO_KNOWN_VALUES ? {} : { kernelModules, },
   };
 }
 

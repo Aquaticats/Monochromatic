@@ -161,6 +161,7 @@ await describe({
                 capabilities: ['NET_ADMIN',],
                 sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
                 packages: ['wireguard-tools',],
+                kernelModules: ['wireguard',],
               },
             },);
             expect(args,).toContain('--cap-add=NET_ADMIN',);

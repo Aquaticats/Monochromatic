@@ -409,6 +409,7 @@ await describe({
                 capabilities: ['NET_ADMIN',],
                 sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
                 packages: ['wireguard-tools',],
+                kernelModules: ['wireguard',],
               },
               steps: [{ kind: 'waitForExit', },],
             },);
@@ -416,6 +417,7 @@ await describe({
               capabilities: ['NET_ADMIN',],
               sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
               packages: ['wireguard-tools',],
+              kernelModules: ['wireguard',],
             },);
           },
         },),
@@ -427,6 +429,7 @@ await describe({
               { capabilities: ['SYS_ADMIN',], },
               { sysctls: ['net.ipv4.ip_forward=1',], },
               { packages: ['nftables',], },
+              { kernelModules: ['tun',], },
               { capabilities: 'NET_ADMIN', },
               { packages: ['wireguard-tools', 'wireguard-tools',], },
               { capabilities: [7,], },
@@ -449,9 +452,10 @@ await describe({
             expect(failures[0],).toContain('NET_ADMIN',);
             expect(failures[1],).toContain('does not know "net.ipv4.ip_forward=1"',);
             expect(failures[2],).toContain('does not know "nftables"',);
-            expect(failures[3],).toContain('must be an array',);
-            expect(failures[4],).toContain('repeats "wireguard-tools"',);
-            expect(failures[5],).toContain('entries must be strings',);
+            expect(failures[3],).toContain('does not know "tun"',);
+            expect(failures[4],).toContain('must be an array',);
+            expect(failures[5],).toContain('repeats "wireguard-tools"',);
+            expect(failures[6],).toContain('entries must be strings',);
           },
         },),
         it({

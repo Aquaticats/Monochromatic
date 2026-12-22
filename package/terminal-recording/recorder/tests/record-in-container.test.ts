@@ -245,7 +245,7 @@ await describe({
       },
     },),
     it({
-      name: 'grants a scenario only the named container rights and package it asks for',
+      name: 'grants a scenario only the named container rights, package and kernel module it asks for',
       timeout: 180_000,
       fn: async () => {
         const out = join(readmeDirectory, 'container-rights.cast',);

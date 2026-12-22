@@ -25,6 +25,7 @@ import {
 
 import {
   loadReplayManifest,
+  MissingContainerRequirementError,
   parseReplayManifest,
   replayRecordings,
   type RecordingEnvironment,
@@ -725,6 +726,85 @@ await describe({
               castPath,
               'utf8',
             ),).toBe(committed,);
+          },
+        },),
+        it({
+          name: 'reports a missing container requirement as its own kind of result and still checks later scenarios',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(
+                scratchRoot(),
+                'recordings-missing-requirement-',
+              ),
+            );
+            /**
+             Fine cast text for the second scenario.
+             */
+            const matching = castText('still checked\n',);
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: [
+                [
+                  'a-missing',
+                  castText('first\n',),
+                ],
+                [
+                  'b-matches',
+                  matching,
+                ],
+              ],
+              manifest: manifestFor(),
+            },);
+            /**
+             Replay report with one unavailable scenario and one matching scenario.
+             */
+            const report = await replayRecordings({
+              repositoryRoot: directory.path,
+              recorderBundlePath: join(
+                directory.path,
+                'recorder.mjs',
+              ),
+              stagingRoot: join(
+                directory.path,
+                'staging',
+              ),
+              environment: fakeEnvironment(new Map<string, string | Error>([
+                [
+                  'a-missing.cast',
+                  new MissingContainerRequirementError({
+                    kind: 'kernel-module',
+                    name: 'wireguard',
+                    detail: 'RTNETLINK answers: Operation not supported',
+                  },),
+                ],
+                [
+                  'b-matches.cast',
+                  matching,
+                ],
+              ],),),
+              scanOptions: FIXTURE_SCAN_OPTIONS,
+            },);
+            /**
+             Missing-requirement first scenario result.
+             */
+            const missing = resultFor(
+              report.results,
+              'a-missing.cast',
+            );
+            expect(missing,).toEqual({
+              kind: 'missing-requirement',
+              packagePath: 'package/demo/cli',
+              scenarioPath: 'package/demo/cli/asset/readme/a-missing.scenario.ts',
+              castPath: 'package/demo/cli/asset/readme/a-missing.cast',
+              requirementKind: 'kernel-module',
+              requirementName: 'wireguard',
+              reason: 'RTNETLINK answers: Operation not supported',
+            },);
+            expect(resultFor(
+              report.results,
+              'b-matches.cast',
+            ).kind,).toBe('match',);
           },
         },),
         it({

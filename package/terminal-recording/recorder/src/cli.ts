@@ -35,6 +35,12 @@ import {
   compareCasts,
 } from './compare.ts';
 import {
+  writeMissingContainerRequirementReport,
+} from './container-requirement-report.ts';
+import {
+  isMissingContainerRequirementError,
+} from './errors.ts';
+import {
   updateRecordingsIssue,
 } from './recordings-issue.ts';
 import {
@@ -308,11 +314,24 @@ async function runContainer(command: ContainerCommand,): Promise<number> {
    Sample files staged beside the scenario on the host.
    */
   const sampleFiles = await readStagedSampleFiles(dirname(command.scenarioPath,),);
-  await runScenarioInContainer({
-    scenario,
-    castPath: command.castPath,
-    sampleFiles,
-  },);
+  try {
+    await runScenarioInContainer({
+      scenario,
+      castPath: command.castPath,
+      sampleFiles,
+    },);
+  }
+  catch (error) {
+    if (isMissingContainerRequirementError(error,)) {
+      await writeMissingContainerRequirementReport({
+        directory: dirname(command.castPath,),
+        kind: error.requirementKind,
+        name: error.requirementName,
+        detail: error.requirementDetail,
+      },);
+    }
+    throw error;
+  }
   return 0;
 }
 

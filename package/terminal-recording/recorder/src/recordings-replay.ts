@@ -24,6 +24,10 @@ import {
 import type {
   RecordingEnvironment,
 } from './environment.ts';
+import {
+  isMissingContainerRequirementError,
+  type ContainerRequirementKind,
+} from './errors.ts';
 import type {
   PrivateDataScanOptions,
 } from './private-data-scan.ts';
@@ -58,6 +62,15 @@ export type RecordingReplayResult =
       readonly scenarioPath: string;
       readonly castPath: string;
       readonly difference: CastDifference;
+    }
+    | {
+      readonly kind: 'missing-requirement';
+      readonly packagePath: string;
+      readonly scenarioPath: string;
+      readonly castPath: string;
+      readonly requirementKind: ContainerRequirementKind;
+      readonly requirementName: string;
+      readonly reason: string;
     }
     | {
       readonly kind: 'unreplayable';
@@ -323,6 +336,18 @@ export async function replayRecordings(
         },);
       }
       catch (error) {
+        if (isMissingContainerRequirementError(error,)) {
+          results.push({
+            kind: 'missing-requirement',
+            packagePath: pkg.packagePath,
+            scenarioPath,
+            castPath,
+            requirementKind: error.requirementKind,
+            requirementName: error.requirementName,
+            reason: error.requirementDetail,
+          },);
+          continue;
+        }
         results.push(unreplayableResult({
           packagePath: pkg.packagePath,
           scenarioPath,
@@ -373,6 +398,9 @@ export function describeReplayResult(result: RecordingReplayResult,): string {
     return `outdated: ${result.castPath} (package ${result.packagePath}; ${result.difference
       .region} line ${String(result.difference
         .line,)})`;
+  }
+  if (result.kind === 'missing-requirement') {
+    return `missing-requirement: ${result.castPath} (package ${result.packagePath}): ${result.requirementKind} ${result.requirementName} is missing: ${result.reason}`;
   }
   return `unreplayable: ${result.castPath} (package ${result.packagePath}): ${result.reason}`;
 }

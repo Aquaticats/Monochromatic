@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 /**
- Fixture command that proves the scenario's requested capability, sysctl and
- package are available inside the recording container.
+ Fixture command that proves the scenario's requested capability, sysctl,
+ package and kernel module are available inside the recording container.
 
  The staged file loses its extension, so it holds no TypeScript syntax.
  */

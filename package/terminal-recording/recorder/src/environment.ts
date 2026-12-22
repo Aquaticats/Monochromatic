@@ -18,6 +18,10 @@ import { join, } from 'node:path';
 import type { ContainerLimits, } from '@monochromatic-dev/container-limit-core/ts';
 
 import {
+  NO_MISSING_CONTAINER_REQUIREMENT,
+  readMissingContainerRequirementReport,
+} from './container-requirement-report.ts';
+import {
   buildPodmanRunArguments,
   DEFAULT_CONTAINER_LIMITS,
   DEFAULT_RECORDING_IMAGE,
@@ -30,6 +34,7 @@ import {
   stageInputs,
 } from './environment-process.ts';
 import {
+  MissingContainerRequirementError,
   RecordingEnvironmentError,
 } from './errors.ts';
 
@@ -114,6 +119,20 @@ export function createPodmanRecordingEnvironment({
         args,
       },);
       if (result.code !== 0) {
+        /**
+         Missing-requirement report written by the container, when present.
+         */
+        const requirement = await readMissingContainerRequirementReport(join(
+          request.stagingDirectory,
+          'output',
+        ),);
+        if (requirement !== NO_MISSING_CONTAINER_REQUIREMENT) {
+          throw new MissingContainerRequirementError({
+            kind: requirement.kind,
+            name: requirement.name,
+            detail: requirement.detail,
+          },);
+        }
         /**
          Diagnostic text from the failed container run.
          */

@@ -8,22 +8,45 @@ export {
   containerFieldOf,
   containerRequirementArguments,
   isContainerCapability,
+  isContainerKernelModule,
   isContainerPackage,
   isContainerSysctl,
   KNOWN_CONTAINER_CAPABILITIES,
+  KNOWN_CONTAINER_KERNEL_MODULES,
   KNOWN_CONTAINER_PACKAGES,
   KNOWN_CONTAINER_SYSCTLS,
   NO_CONTAINER_REQUIREMENTS,
   validateContainerRequirements,
   type ContainerCapability,
+  type ContainerKernelModule,
   type ContainerPackage,
   type ContainerRequirements,
   type ContainerSysctl,
 } from './container-requirements.ts';
 export {
+  CONTAINER_PROBE_ENVIRONMENT,
+  type ProbeCommandRequest,
+  type ProbeCommandResult,
+  type RequirementProbeEnvironment,
+} from './container-requirement-command.ts';
+export {
+  checkContainerRequirements,
+} from './container-requirement-probe.ts';
+export {
+  MISSING_CONTAINER_REQUIREMENT_FILE,
+  NO_MISSING_CONTAINER_REQUIREMENT,
+  readMissingContainerRequirementReport,
+  writeMissingContainerRequirementReport,
+  type MissingContainerRequirementRead,
+  type MissingContainerRequirementReport,
+} from './container-requirement-report.ts';
+export {
   CastFormatError,
   CliUsageError,
+  isMissingContainerRequirementError,
+  MissingContainerRequirementError,
   PrivateDataError,
+  type ContainerRequirementKind,
   RecordingBuildError,
   RecordingEnvironmentError,
   RecordingPathError,

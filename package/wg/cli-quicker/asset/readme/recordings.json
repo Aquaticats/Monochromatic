@@ -1,0 +1,14 @@
+{
+  "command": "wg-quicker",
+  "entry": "dist/final/node/index.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/wg/cli-quicker:build"
+      ]
+    }
+  ]
+}
