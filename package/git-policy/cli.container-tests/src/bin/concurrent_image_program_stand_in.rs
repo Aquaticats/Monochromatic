@@ -1,5 +1,6 @@
 //! What:
-//!  An inert recorded stand-in for the `node`, `podman` and `cargo` programs
+//!  An inert recorded stand-in for the `node`,
+//!  `podman` and `cargo` programs
 //!  the concurrent image runner starts.
 //! Why:
 //!  Tests exercise the real host runner and shell-free argument arrays

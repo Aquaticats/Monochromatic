@@ -28,7 +28,8 @@
 /// ```
 use std::collections::BTreeMap;
 
-/// Import clap's parser, subcommand and args derives.
+/// Import clap's parser,
+/// subcommand and args derives.
 ///
 /// What:
 ///     `Parser` builds the command grammar from the struct,

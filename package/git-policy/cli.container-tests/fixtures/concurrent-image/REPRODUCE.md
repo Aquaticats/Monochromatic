@@ -12,7 +12,8 @@ The two output folders were compared byte for byte and were identical.
 The capture helper stayed in scratch and is not committed.
 
 The child environment fixed `CONTAINER_LIMIT_DISK_WEIGHT=off` and put native stand-in
-`node`, `podman` and `cargo` executables first on `PATH`.
+`node`,
+`podman` and `cargo` executables first on `PATH`.
 The stand-ins recorded their arguments,
 working directory,
 `TMPDIR`,

@@ -32,7 +32,8 @@ use std::fmt;
 ///     `CargoMutantsToolingError` keeps the exact option refusal sentences and class name;
 ///     its sibling a local enum would duplicate the shared parser's diagnostics.
 /// Why:
-///     invalid `--memory`, `--cpus` and `--pids-limit` cases are shared with other runners.
+///     invalid `--memory`,
+///     `--cpus` and `--pids-limit` cases are shared with other runners.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -46,7 +47,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_errors::Car
 ///     `TestBaseError` keeps a `NativeVerificationError` apart from an operating system error;
 ///     its sibling a single string would lose the recorded class name.
 /// Why:
-///     the derived base image handle returns this error for pull, build and read failures.
+///     the derived base image handle returns this error for pull,
+///     build and read failures.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

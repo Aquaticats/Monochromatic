@@ -45,7 +45,10 @@ The corpus holds 26 cases across five groups:
   build bounds and image tag.
 - `run`:
   the default consumer command with native wrapper environment and read-only volumes,
-  forwarding `usage_seed`, `usage_scenario`, `usage_git`, image tag and limits,
+  forwarding `usage_seed`,
+  `usage_scenario`,
+  `usage_git`,
+  image tag and limits,
   and ignoring empty limit environment values.
 - `refusal`:
   pull failure without a local copy,

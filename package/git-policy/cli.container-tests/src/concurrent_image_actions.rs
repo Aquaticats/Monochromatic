@@ -242,7 +242,8 @@ const IMAGE_CONTEXT_PREFIX: &str = "cli-git-e2e-native-";
 /// What:
 ///  names the three values forwarded into the suite container.
 /// Why:
-///  the mise task forwards `--seed`, `--scenario` and `--git` through them.
+///  the mise task forwards `--seed`,
+///  `--scenario` and `--git` through them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
