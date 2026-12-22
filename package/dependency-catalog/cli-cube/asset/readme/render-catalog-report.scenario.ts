@@ -54,7 +54,7 @@ const scenario: Scenario = {
     },
     {
       path: `${INSTALLED_PACKAGE}/src/styles.css`,
-      from: 'files/cube-page-styles.css',
+      content: '/* The recording never opens the page, so it needs no styles. */\n',
     },
     {
       path: 'pnpm-workspace.yaml',
