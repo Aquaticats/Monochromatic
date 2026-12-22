@@ -167,7 +167,7 @@ impl ConcurrentCatalogScenarioRuntime for LiveCatalog {
         &'a self,
         definition: &'a ScenarioDefinition,
         context: ScenarioContext<'a, RunningScenario>,
-    ) -> ConcurrentCatalogFuture<'a, Result<Expectations, String>> {
+    ) -> crate::concurrent_catalog_scenario_runtime::WorkloadFuture<'a> {
         return Box::pin(async move {
             let scenario = context.repository;
             let input = ScenarioContext {
