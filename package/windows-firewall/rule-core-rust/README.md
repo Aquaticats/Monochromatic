@@ -191,6 +191,9 @@ and no meaning rests on colour alone.
 Lines wrap at spaces,
 and a path is never cut:
 when it does not fit it stays whole on its own line.
+A wrapped row detail continues under its own column;
+when that column leaves fewer than 20 characters,
+the whole detail moves to its own line indented like a path.
 Columns align by display width,
 so names with non-ASCII letters still line up.
 
@@ -276,8 +279,6 @@ The answer and emphasis helpers are `Question::interpret`,
 `Span::plain`,
 `Span::styled`,
 `Span::unbreakable` and `render_screen`.
-- `intro_screen()`:
-  the opening lines of the accepted record.
 - `notices_screen(notices)`:
   the status warning lines for a missing service or refusal log.
 - `service_not_running_screen()` and `refusals_not_recorded_screen()`:
@@ -311,6 +312,10 @@ The answer and emphasis helpers are `Question::interpret`,
 - `folder_block_confirmation_screen(request)` and `folder_allow_confirmation_screen(request)`:
   blocking or allowing a whole folder,
   with its full path and an empty-folder variant.
+- `delete_own_answer_confirmation_screen(deletion)`:
+  forgetting one of the person's own program,
+  folder or port answers,
+  including the second folder wording where unanswered programs may use the internet.
 - `open_port_confirmation_screen(request)`:
   opening a port,
   with or without a waiting program and blocking rule.

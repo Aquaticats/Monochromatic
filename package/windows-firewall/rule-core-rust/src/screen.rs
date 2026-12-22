@@ -14,6 +14,12 @@
 //! ```
 
 /// What:
+///     `screen::answer_deletion` builds screens for forgetting one of the person's own answers.
+/// Why:
+///     Program,
+///     folder and port answer deletion wording lives beside the other change screens.
+mod answer_deletion;
+/// What:
 ///     `screen::changes` builds confirmation screens for allowing,
 ///     blocking,
 ///     opening a port and undoing.
@@ -94,6 +100,16 @@ mod text;
 ///     clocks and Windows.
 mod values;
 
+/// What:
+///     The own-answer deletion screen builder re-exported here.
+/// Why:
+///     Callers import every screen builder from the one `screen` module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { deleteOwnAnswerConfirmationScreen } from './answer_deletion.ts';
+/// ```
+pub use answer_deletion::delete_own_answer_confirmation_screen;
 /// What:
 ///     The change-confirmation and conflict screen builders re-exported here.
 /// Why:
@@ -233,13 +249,12 @@ pub use rules::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { introScreen, missingPathScreen, noMatchScreen, notProgramScreen,
+/// export { missingPathScreen, noMatchScreen, notProgramScreen,
 ///   notAPortScreen, noticesScreen, numberNotInListScreen, programChoicesScreen,
 ///   programSuggestionsScreen, refusalsNotRecordedScreen, serviceNotRunningScreen,
 ///   stoppedEmptyScreen, stoppedListScreen, unknownCommandScreen } from './stopped.ts';
 /// ```
 pub use stopped::{
-    intro_screen,
     missing_path_screen,
     no_match_screen,
     not_a_port_screen,
@@ -302,6 +317,7 @@ pub use values::{
     FolderSummary,
     OpenPortRequest,
     OtherRuleChange,
+    OwnAnswerDeletion,
     OwnRuleChange,
     ProgramChange,
     RuleChangeConfirmation,
@@ -435,6 +451,11 @@ pub fn render_screen(
 #[cfg(test)]
 #[path = "screen_added_tests.rs"]
 mod added_tests;
+/// Own-answer deletion screen controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_answer_deletion_tests.rs"]
+mod answer_deletion_tests;
 /// Approved recording screen controls,
 /// compiled only for a test run.
 #[cfg(test)]
@@ -460,3 +481,8 @@ mod further_tests;
 #[cfg(test)]
 #[path = "screen_question_tests.rs"]
 mod question_tests;
+/// First row width controls,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "screen_row_width_tests.rs"]
+mod row_width_tests;

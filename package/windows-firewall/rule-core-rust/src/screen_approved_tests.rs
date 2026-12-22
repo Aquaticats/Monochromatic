@@ -8,18 +8,6 @@ use super::fixture_support::*;
 /// Everything visible through the screen module.
 use super::*;
 
-/// The opening three lines match the approved file.
-#[test]
-fn approved_intro_matches_the_file() {
-    let header: String = APPROVED
-        .split("\n=== 1.")
-        .next()
-        .expect("header exists")
-        .trim_end_matches('\n')
-        .to_string();
-    assert_eq!(rendered_block(&intro_screen()), header);
-}
-
 /// Section 1 compares the stopped list as whole text.
 #[test]
 fn approved_stopped_list_matches_the_file() {

@@ -175,3 +175,32 @@
 === A rule that cannot be changed here
   "Company VPN" was set by whoever manages this PC, so it cannot be changed here.
   Nothing was changed.
+
+=== Delete your own answer for a program (programs without an answer are stopped on this PC)
+  This forgets your answer for cargo.exe. It will be stopped again until you decide.
+  C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+
+  Type y to do it, or press Enter to leave it: 
+
+=== The same, where programs without an answer may use the internet
+  This forgets your answer for cargo.exe. It can use the internet, like any program you did not decide on.
+  C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete your own answer for a folder
+  This forgets your answer for C:\Program Files\Adobe and the 267 programs in it.
+  They will be stopped again until you decide.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete your own answer for a port
+  This closes port 25565 again. Visitors will be turned away.
+
+  Type y to do it, or press Enter to leave it: 
+
+=== Delete an answer when a wider one takes over
+  This forgets your answer for Acrobat.exe. Your answer for its folder decides again: blocked.
+  C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
+
+  Type y to do it, or press Enter to leave it: 

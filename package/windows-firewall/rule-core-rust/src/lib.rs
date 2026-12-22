@@ -46,6 +46,8 @@
 //! - `screen/layout.rs`:
 //!   emphasised spans,
 //!   width wrapping and final colouring.
+//! - `screen/layout/wrap.rs`:
+//!   line wrapping and hanging detail columns.
 //! - `screen/question.rs`:
 //!   a screen's question and what each answer means.
 //! - `screen.rs`:
@@ -73,6 +75,9 @@
 //! - `screen/changes.rs`:
 //!   confirmations before a change,
 //!   conflicts and undo.
+//! - `screen/answer_deletion.rs`:
+//!   forgetting one of the person's own program,
+//!   folder or port answers.
 //! - `screen/outcomes.rs`:
 //!   permission,
 //!   done,

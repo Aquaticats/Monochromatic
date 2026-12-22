@@ -209,6 +209,7 @@ pub(crate) fn rule_choice_rows(choices: &[RuleChoice]) -> Vec<Line> {
         let mut spans: Vec<Span> = Vec::new();
         spans.push(Span::plain(&prefix));
         spans.push(Span::plain(&description));
+        let mut detail_span: usize = 0;
         if !detail.is_empty() {
             let description_end: usize = prefix_width + display_width(&description);
             let padding: usize = detail_column.saturating_sub(description_end);
@@ -216,9 +217,14 @@ pub(crate) fn rule_choice_rows(choices: &[RuleChoice]) -> Vec<Line> {
                 let spaces: String = " ".repeat(padding);
                 spans.push(Span::plain(&spaces));
             }
+            detail_span = spans.len();
             spans.push(Span::plain(&detail));
         }
-        lines.push(Line::new(spans));
+        let mut row_line: Line = Line::new(spans);
+        if !detail.is_empty() {
+            row_line = row_line.with_detail_hang(detail_span, detail_column, prefix_width);
+        }
+        lines.push(row_line);
     }
     return lines;
 }

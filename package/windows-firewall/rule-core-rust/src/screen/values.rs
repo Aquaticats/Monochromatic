@@ -11,9 +11,9 @@
 //! ```ts
 //! export type { AnswerAlreadyHolds, AudienceChoice, BlockConflict, BlockedFolder, BlockingRule,
 //!   ExpiryChoice, FolderAllowRequest, FolderBlockRequest, FolderSummary, OpenPortRequest,
-//!   OtherRuleChange, OwnRuleChange, ProgramChange, RuleChangeConfirmation, RuleChoice,
-//!   RuleChoiceList, RuleDeletion, RuleEntry, RulesList, StatusNotices, StoppedEntry, StoppedList,
-//!   UndoConfirmation, UndoneChange, UpdateFollowed } from './values.ts';
+//!   OtherRuleChange, OwnAnswerDeletion, OwnRuleChange, ProgramChange, RuleChangeConfirmation,
+//!   RuleChoice, RuleChoiceList, RuleDeletion, RuleEntry, RulesList, StatusNotices, StoppedEntry,
+//!   StoppedList, UndoConfirmation, UndoneChange, UpdateFollowed } from './values.ts';
 //! ```
 
 /// What:
@@ -716,4 +716,49 @@ pub struct AnswerAlreadyHolds {
     pub action: Action,
     /// The program that already has that answer.
     pub program: ProgramMatch,
+}
+
+/// What:
+///     `OwnAnswerDeletion` is one answer the person stored that a delete screen will forget:
+///     a program answer,
+///     a folder answer or a port answer.
+/// Why:
+///     Deleting an own answer says what happens to the program,
+///     folder programs or port visitors after the answer is forgotten.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OwnAnswerDeletion =
+///   | { kind: 'program'; path: WindowsPath; programs_without_answer_may_use_internet: boolean;
+///       wider_folder_action?: Action }
+///   | { kind: 'folder'; path: WindowsPath; program_count: number;
+///       programs_without_answer_may_use_internet: boolean }
+///   | { kind: 'port'; port: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum OwnAnswerDeletion {
+    /// Forgetting one program's answer.
+    Program {
+        /// The program file whose answer is forgotten.
+        path: WindowsPath,
+        /// Whether programs without an answer may use the internet on this PC.
+        programs_without_answer_may_use_internet: bool,
+        /// The folder answer that decides again,
+        /// when a wider folder answer takes over.
+        wider_folder_action: Option<Action>,
+    },
+    /// Forgetting one folder's answer.
+    Folder {
+        /// The folder whose answer is forgotten.
+        path: WindowsPath,
+        /// How many programs the folder answer covers.
+        program_count: usize,
+        /// Whether programs without an answer may use the internet on this PC.
+        programs_without_answer_may_use_internet: bool,
+    },
+    /// Forgetting one port answer.
+    Port {
+        /// The incoming port the answer opened.
+        port: u16,
+    },
 }

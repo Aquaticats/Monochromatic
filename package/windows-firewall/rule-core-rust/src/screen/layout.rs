@@ -16,20 +16,21 @@
 //! ```
 
 /// What:
-///     `crate::screen::text::{ display_width, sanitize_external }` measure columns
-///     and make text from other programs safe for one line.
+///     `layout::wrap` breaks lines at spaces and keeps unbreakable paths whole.
 /// Why:
-///     Wrapping and padding measure columns,
-///     and every span cleans any control character before it can reach a screen.
+///     Wrapping is its own file so the layout module stays within the line budget.
+mod wrap;
+
+/// What:
+///     `crate::screen::text::sanitize_external` makes text from other programs safe for one line.
+/// Why:
+///     Every span cleans any control character before it can reach a screen.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { displayWidth, sanitizeExternal } from './text.ts';
+/// import { sanitizeExternal } from './text.ts';
 /// ```
-use crate::screen::text::{
-    display_width,
-    sanitize_external,
-};
+use crate::screen::text::sanitize_external;
 
 /// What:
 ///     `MIN_SCREEN_WIDTH` and `MAX_SCREEN_WIDTH` are the narrowest and widest columns a screen is laid out for.
@@ -44,6 +45,26 @@ use crate::screen::text::{
 pub const MIN_SCREEN_WIDTH: usize = 60;
 /// The widest column count a screen may use.
 pub const MAX_SCREEN_WIDTH: usize = 90;
+/// What:
+///     `RowHang` marks where a row's detail span starts and how a moved detail line is indented.
+/// Why:
+///     Wrapped detail continues under its own column,
+///     and a narrow window moves the whole detail below its row.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RowHang = { detailSpan: number; column: number; indent: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct RowHang {
+    /// Index of the first detail span;
+    /// spans before it form the row head.
+    pub(crate) detail_span: usize,
+    /// First display column of the detail when it shares the row line.
+    pub(crate) column: usize,
+    /// Leading spaces on a detail line moved below the row.
+    pub(crate) indent: usize,
+}
 
 /// What:
 ///     `ANSI_BOLD`,
@@ -221,6 +242,9 @@ pub struct Line {
     /// The runs of text in this line,
     /// in reading order.
     pub spans: Vec<Span>,
+    /// Where this row's detail column starts,
+    /// when this line is a row with a detail column.
+    pub(crate) hang: Option<RowHang>,
 }
 
 /// Building and inspecting logical lines.
@@ -237,7 +261,32 @@ impl Line {
     pub fn new(spans: Vec<Span>) -> Self {
         return Self {
             spans,
+            hang: None,
         };
+    }
+
+    /// What:
+    ///     `Line::with_detail_hang` marks the first detail span and the columns its wrapping follows.
+    /// Why:
+    ///     A row's detail wraps under its own column,
+    ///     or moves whole to its own indented line when that column is too close to the edge.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// withDetailHang(detailSpan: number, column: number, indent: number): Line
+    /// ```
+    pub(crate) fn with_detail_hang(
+        mut self,
+        detail_span: usize,
+        column: usize,
+        indent: usize,
+    ) -> Self {
+        self.hang = Some(RowHang {
+            detail_span,
+            column,
+            indent,
+        });
+        return self;
     }
 
     /// What:
@@ -253,6 +302,7 @@ impl Line {
         let spans: Vec<Span> = Vec::from([Span::plain(text)]);
         return Self {
             spans,
+            hang: None,
         };
     }
 
@@ -269,6 +319,7 @@ impl Line {
     pub fn empty() -> Self {
         return Self {
             spans: Vec::new(),
+            hang: None,
         };
     }
 
@@ -385,207 +436,6 @@ impl RenderOptions {
 }
 
 /// What:
-///     `Atom` is one word,
-///     one run of spaces or one unbreakable run during wrapping.
-/// Why:
-///     Wrapping moves whole words and whole paths to the next line without losing their emphasis.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Atom = { text: string; emphasis: Emphasis; space: boolean; unbreakable: boolean };
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-struct Atom {
-    /// The sanitized text of this wrapping unit.
-    text: String,
-    /// Why this unit is emphasised.
-    emphasis: Emphasis,
-    /// Whether this unit is a run of spaces.
-    space: bool,
-    /// Whether this unit must stay whole.
-    unbreakable: bool,
-}
-
-/// What:
-///     `split_into_atoms` breaks a logical line into words,
-///     space runs and unbreakable runs.
-/// Why:
-///     Wrapping breaks lines only at spaces,
-///     so a word or path is never cut in the middle.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function splitIntoAtoms(line: Line): Atom[]
-/// ```
-fn split_into_atoms(line: &Line) -> Vec<Atom> {
-    // An owned list starts empty; `Vec::new()` is its constructor.
-    let mut atoms: Vec<Atom> = Vec::new();
-    for span in &line.spans {
-        if span.kind == SpanKind::Unbreakable {
-            atoms.push(Atom {
-                text: span.text.clone(),
-                emphasis: span.emphasis,
-                space: false,
-                unbreakable: true,
-            });
-            continue;
-        }
-        // The current run of characters starts empty and has no space classification yet.
-        let mut current: String = String::new();
-        // `Option<bool>` is either "not started" or whether the run is spaces;
-        // its sibling `bool` would not say the run has not begun.
-        let mut current_is_space: Option<bool> = None;
-        for character in span.text.chars() {
-            let character_is_space: bool = character == ' ';
-            // `match` handles the not-started case and a change from spaces to a word.
-            match current_is_space {
-                Some(previous) if previous == character_is_space => {
-                    current.push(character);
-                }
-                Some(previous) => {
-                    // `std::mem::take` moves the finished run out and leaves an empty String for the next run,
-                    // without allocating a temporary replacement.
-                    let finished: String = std::mem::take(&mut current);
-                    atoms.push(Atom {
-                        text: finished,
-                        emphasis: span.emphasis,
-                        space: previous,
-                        unbreakable: false,
-                    });
-                    current.push(character);
-                    current_is_space = Some(character_is_space);
-                }
-                None => {
-                    current.push(character);
-                    current_is_space = Some(character_is_space);
-                }
-            }
-        }
-        // `let Some` writes the final run when the span was not empty; `None` means nothing to flush.
-        let Some(run_was_space) = current_is_space else {
-            continue;
-        };
-        atoms.push(Atom {
-            text: current,
-            emphasis: span.emphasis,
-            space: run_was_space,
-            unbreakable: false,
-        });
-    }
-    return atoms;
-}
-
-/// What:
-///     `atoms_to_line` merges neighbouring atoms of one emphasis back into spans of one line.
-/// Why:
-///     One emphasised name prints with one style wrapper even after wrapping split its words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function atomsToLine(atoms: Atom[]): Line
-/// ```
-fn atoms_to_line(atoms: Vec<Atom>) -> Line {
-    let mut spans: Vec<Span> = Vec::new();
-    for atom in atoms {
-        // `last_mut()` lends the last span for appending; `Some` means one exists.
-        let last: Option<&mut Span> = spans.last_mut();
-        let Some(previous) = last else {
-            spans.push(Span {
-                text: atom.text,
-                emphasis: atom.emphasis,
-                kind: SpanKind::Text,
-            });
-            continue;
-        };
-        if previous.emphasis == atom.emphasis {
-            previous.text.push_str(&atom.text);
-            continue;
-        }
-        spans.push(Span {
-            text: atom.text,
-            emphasis: atom.emphasis,
-            kind: SpanKind::Text,
-        });
-    }
-    return Line::new(spans);
-}
-
-/// What:
-///     `wrap_line` turns one logical line into one or more lines that fit `width`,
-///     keeping unbreakable paths whole and preserving a line's leading indent on continuations.
-/// Why:
-///     Every screen line fits the terminal width,
-///     except a path longer than the width,
-///     which stays whole on its own line instead of being cut.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function wrapLine(line: Line, width: number): Line[]
-/// ```
-pub(crate) fn wrap_line(
-    line: &Line,
-    width: usize,
-) -> Vec<Line> {
-    let plain_line: String = line.plain_text();
-    if display_width(&plain_line) <= width {
-        let fitting: Vec<Line> = Vec::from([line.clone()]);
-        return fitting;
-    }
-    let atoms: Vec<Atom> = split_into_atoms(line);
-    let mut wrapped: Vec<Line> = Vec::new();
-    let mut current_atoms: Vec<Atom> = Vec::new();
-    let mut indent_atoms: Vec<Atom> = Vec::new();
-    let mut pending_spaces: Vec<Atom> = Vec::new();
-    let mut current_width: usize = 0;
-    let mut indent_width: usize = 0;
-    let mut has_word: bool = false;
-    for atom in atoms {
-        let atom_width: usize = display_width(&atom.text);
-        if atom.space {
-            if !has_word {
-                indent_atoms.push(atom.clone());
-                current_atoms.push(atom);
-                current_width += atom_width;
-                indent_width += atom_width;
-            } else {
-                pending_spaces.push(atom);
-            }
-            continue;
-        }
-        let mut spaces_width: usize = 0;
-        for space_atom in &pending_spaces {
-            spaces_width += display_width(&space_atom.text);
-        }
-        if has_word && current_width + spaces_width + atom_width > width {
-            // The pending spaces are dropped at the break, and the next line starts with the same indent.
-            wrapped.push(atoms_to_line(current_atoms));
-            current_atoms = indent_atoms.clone();
-            current_width = indent_width;
-            pending_spaces.clear();
-        }
-        // `drain(..)` moves each pending space into the finished line in order.
-        for space_atom in pending_spaces.drain(..) {
-            current_width += display_width(&space_atom.text);
-            current_atoms.push(space_atom);
-        }
-        current_width += atom_width;
-        current_atoms.push(atom);
-        has_word = true;
-    }
-    // Trailing spaces at the end of a line, such as a question prompt's space, are kept.
-    for space_atom in pending_spaces.drain(..) {
-        current_atoms.push(space_atom);
-    }
-    if !current_atoms.is_empty() {
-        wrapped.push(atoms_to_line(current_atoms));
-    }
-    if wrapped.is_empty() {
-        wrapped.push(Line::empty());
-    }
-    return wrapped;
-}
-
-/// What:
 ///     `ansi_prefix` returns the escape sequence that carries one emphasis meaning,
 ///     or nothing for plain text.
 /// Why:
@@ -654,7 +504,7 @@ pub(crate) fn render_line(
     options: RenderOptions,
 ) -> Vec<String> {
     let width: usize = options.width.clamp(MIN_SCREEN_WIDTH, MAX_SCREEN_WIDTH);
-    let wrapped: Vec<Line> = wrap_line(line, width);
+    let wrapped: Vec<Line> = wrap::wrap_line(line, width);
     let mut rendered: Vec<String> = Vec::new();
     for wrapped_line in &wrapped {
         rendered.push(format_spans(&wrapped_line.spans, options.color));

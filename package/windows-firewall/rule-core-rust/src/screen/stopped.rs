@@ -204,30 +204,6 @@ pub(crate) fn notice_lines(notices: &StatusNotices) -> Vec<Line> {
 }
 
 /// What:
-///     `intro_screen` writes the three opening lines of the accepted screens.
-/// Why:
-///     The approved record opens with this statement of what `wfwc` does and that Enter never changes anything.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function introScreen(): Screen
-/// ```
-pub fn intro_screen() -> Screen {
-    let title_spans: Vec<Span> = Vec::from([Span::styled(
-        "wfwc: answer what was stopped",
-        Emphasis::Heading,
-    )]);
-    let lines: Vec<Line> = Vec::from([
-        Line::new(title_spans),
-        Line::plain("wfwc shows what Windows stopped. You allow it or leave it."),
-        Line::plain(
-            "One kind of rule, for a program or a whole folder. Enter never changes anything.",
-        ),
-    ]);
-    return Screen::new(lines, None);
-}
-
-/// What:
 ///     `service_not_running_screen` shows the warning lines for a missing background service.
 /// Why:
 ///     The accepted further screens state the service warning on its own.

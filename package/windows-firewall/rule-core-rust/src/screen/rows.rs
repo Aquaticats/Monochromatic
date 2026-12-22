@@ -243,8 +243,9 @@ pub(crate) fn stopped_rows(
             let spaces: String = " ".repeat(padding);
             spans.push(Span::plain(&spaces));
         }
+        let detail_span: usize = spans.len();
         spans.push(Span::plain(&value));
-        lines.push(Line::new(spans));
+        lines.push(Line::new(spans).with_detail_hang(detail_span, value_column, prefix_width));
         let location: String = if entry.program.runs_many_services {
             sanitized_path(&entry.program.path)
         } else {

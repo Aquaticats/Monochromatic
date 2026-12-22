@@ -473,6 +473,7 @@ pub(crate) fn rule_rows(
             spans.push(Span::plain(&spaces));
         }
         spans.push(Span::plain(&row.target));
+        let mut detail_span: usize = 0;
         if !row.detail.is_empty() {
             let target_end: usize = target_start + display_width(&row.target);
             let detail_padding: usize = detail_column.saturating_sub(target_end);
@@ -480,9 +481,14 @@ pub(crate) fn rule_rows(
                 let spaces: String = " ".repeat(detail_padding);
                 spans.push(Span::plain(&spaces));
             }
+            detail_span = spans.len();
             spans.push(Span::plain(&row.detail));
         }
-        lines.push(Line::new(spans));
+        let mut row_line: Line = Line::new(spans);
+        if !row.detail.is_empty() {
+            row_line = row_line.with_detail_hang(detail_span, detail_column, target_start);
+        }
+        lines.push(row_line);
         if let Some(update_line) = &row.update {
             let indent: String = " ".repeat(target_start);
             let update_spans: Vec<Span> =
