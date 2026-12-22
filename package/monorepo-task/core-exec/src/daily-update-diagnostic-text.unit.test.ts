@@ -87,7 +87,7 @@ async function runFailedCheck(outcome: {
 }
 
 await describe({
-  name: '',
+  name: 'diagnostics in the daily check log and issue',
   concurrency: 1,
   children: [
     it({
