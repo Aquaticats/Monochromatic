@@ -1,0 +1,193 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "3e909bc1768f735e07e4d451267076a5b4a006cc",
+    "files": [
+      "package/git-policy/cli/e2e/prepared-commit-barrier-fixture.ts",
+      "package/git-policy/cli/e2e/landing-kill-fixture.ts",
+      "package/git-policy/cli/e2e/worker-fixture.ts",
+      "package/git-policy/cli/e2e/process-fixture.ts",
+      "package/git-policy/cli/e2e/barrier-fixture.ts",
+      "package/git-policy/cli/e2e/work-record-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-shared-file-fixture.unit.test.ts",
+      "package/git-policy/cli/e2e/scenario-subsumption-fixture.unit.test.ts",
+      "package/git-policy/cli/e2e/scenario-sigkill-fixture-the-kill-points.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [
+      "rejection.message"
+    ],
+    "note": "Every occurrence of the case root is replaced by <root>. The timeout case advances Date.now so the wait reaches its deadline on the first poll. No process is started or signalled."
+  },
+  "killWhenLanded": [
+    {
+      "name": "moves the branch before the victim settles",
+      "input": {
+        "branchRef": "after-commit\n",
+        "from": "before-commit",
+        "isSettled": false,
+        "jumpClock": false,
+        "stallError": null,
+        "killError": null
+      },
+      "output": {
+        "arrival": "moved",
+        "rejection": null,
+        "events": [
+          "stall",
+          "kill"
+        ],
+        "settledCalls": 0
+      }
+    },
+    {
+      "name": "reports moved even when the victim already settled",
+      "input": {
+        "branchRef": "after-commit\n",
+        "from": "before-commit",
+        "isSettled": true,
+        "jumpClock": false,
+        "stallError": null,
+        "killError": null
+      },
+      "output": {
+        "arrival": "moved",
+        "rejection": null,
+        "events": [
+          "stall",
+          "kill"
+        ],
+        "settledCalls": 0
+      }
+    },
+    {
+      "name": "reports settled when branch stays and victim settled",
+      "input": {
+        "branchRef": "before-commit\n",
+        "from": "before-commit",
+        "isSettled": true,
+        "jumpClock": false,
+        "stallError": null,
+        "killError": null
+      },
+      "output": {
+        "arrival": "settled",
+        "rejection": null,
+        "events": [
+          "stall",
+          "kill"
+        ],
+        "settledCalls": 1
+      }
+    },
+    {
+      "name": "reports timeout when branch stays and victim stays running",
+      "input": {
+        "branchRef": "before-commit\n",
+        "from": "before-commit",
+        "isSettled": false,
+        "jumpClock": true,
+        "stallError": null,
+        "killError": null
+      },
+      "output": {
+        "arrival": "timeout",
+        "rejection": null,
+        "events": [
+          "stall",
+          "kill"
+        ],
+        "settledCalls": 1
+      }
+    },
+    {
+      "name": "rejects a missing branch reference without stalling or killing",
+      "input": {
+        "branchRef": null,
+        "from": "before-commit",
+        "isSettled": false,
+        "jumpClock": false,
+        "stallError": null,
+        "killError": null
+      },
+      "output": {
+        "arrival": null,
+        "rejection": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "ENOENT: no such file or directory, open '<root>/common/refs/heads/main'"
+        },
+        "events": [],
+        "settledCalls": 0
+      }
+    },
+    {
+      "name": "reports a stall failure without killing",
+      "input": {
+        "branchRef": "after-commit\n",
+        "from": "before-commit",
+        "isSettled": false,
+        "jumpClock": false,
+        "stallError": "stall failed",
+        "killError": null
+      },
+      "output": {
+        "arrival": null,
+        "rejection": {
+          "name": "Error",
+          "code": null,
+          "message": "stall failed"
+        },
+        "events": [
+          "stall"
+        ],
+        "settledCalls": 0
+      }
+    },
+    {
+      "name": "reports a kill failure after stalling",
+      "input": {
+        "branchRef": "after-commit\n",
+        "from": "before-commit",
+        "isSettled": false,
+        "jumpClock": false,
+        "stallError": null,
+        "killError": "kill failed"
+      },
+      "output": {
+        "arrival": null,
+        "rejection": {
+          "name": "Error",
+          "code": null,
+          "message": "kill failed"
+        },
+        "events": [
+          "stall",
+          "kill"
+        ],
+        "settledCalls": 0
+      }
+    },
+    {
+      "name": "trims surrounding whitespace from the branch tip",
+      "input": {
+        "branchRef": "  before-commit\n",
+        "from": "before-commit",
+        "isSettled": true,
+        "jumpClock": false,
+        "stallError": null,
+        "killError": null
+      },
+      "output": {
+        "arrival": "settled",
+        "rejection": null,
+        "events": [
+          "stall",
+          "kill"
+        ],
+        "settledCalls": 1
+      }
+    }
+  ]
+}
