@@ -10,16 +10,6 @@
 //! function loadFixture(text: string): Fixture { return JSON.parse(text); }
 //! ```
 
-/// The requirement violation record compared across fixtures.
-use git_policy_cli_bench::latency_judging::BoundViolation;
-/// The scenario report and statistic records compared across fixtures.
-use git_policy_cli_bench::latency_scenario_report::ScenarioReport;
-/// The sample,
-/// summary and paired delta records compared across fixtures.
-use git_policy_cli_bench::latency_statistics::{
-    PairedDeltaSummary,
-    SampleSummary,
-};
 /// The JSON value tree and deserialization traits typed cases need.
 use serde::{
     Deserialize,
@@ -27,21 +17,6 @@ use serde::{
 };
 /// The parsed JSON document type.
 use serde_json::Value;
-
-/// Greatest difference allowed between a timing value captured through JSON and
-/// the same value rebuilt in Rust.
-///
-/// The committed fixture stores TypeScript decimal numbers.
-/// The dependency set
-/// parses JSON without the exact float round-trip feature,
-/// so a fractional timing
-/// value can land one adjacent double away from the same decimal parsed by another
-/// reader.
-/// A difference under a picosecond is this serialization boundary,
-/// while every verdict,
-/// round number,
-/// label and printed line still compares exactly.
-pub const FLOAT_TOLERANCE_MILLISECONDS: f64 = 1.0e-9;
 
 /// The byte-identical copy of the checked-in native latency baseline.
 pub const BASELINE_FIXTURE: &str =
@@ -149,122 +124,4 @@ pub fn expected_value<T: DeserializeOwned>(case: &Value) -> T {
     };
     return serde_json::from_value(expected.clone())
         .expect("fixture expected value matches the operation type");
-}
-
-/// Assert two timing values agree inside the JSON serialization tolerance.
-pub fn assert_milliseconds_match(
-    actual: f64,
-    expected: f64,
-    context: &str,
-) {
-    assert!(
-        (actual - expected).abs() <= FLOAT_TOLERANCE_MILLISECONDS,
-        "{context}: actual {actual} differs from expected {expected}"
-    );
-}
-
-/// Assert two sample summaries agree field by field.
-fn assert_summary_matches(
-    actual: &SampleSummary,
-    expected: &SampleSummary,
-    context: &str,
-) {
-    assert_milliseconds_match(actual.median, expected.median, context);
-    assert_milliseconds_match(actual.p95, expected.p95, context);
-    assert_milliseconds_match(
-        actual.median_absolute_deviation,
-        expected.median_absolute_deviation,
-        context,
-    );
-}
-
-/// Assert two paired delta summaries agree field by field.
-fn assert_paired_delta_matches(
-    actual: &PairedDeltaSummary,
-    expected: &PairedDeltaSummary,
-    context: &str,
-) {
-    assert_milliseconds_match(actual.median, expected.median, context);
-    assert_milliseconds_match(actual.p95, expected.p95, context);
-    assert_milliseconds_match(actual.maximum, expected.maximum, context);
-}
-
-/// Assert two number lists agree at every position.
-fn assert_values_match(
-    actual: &[f64],
-    expected: &[f64],
-    context: &str,
-) {
-    assert_eq!(actual.len(), expected.len(), "{context}: value count");
-    for (position, value) in actual.iter().enumerate() {
-        assert_milliseconds_match(*value, expected[position], context);
-    }
-}
-
-/// Assert two scenario reports agree at every recorded field.
-pub fn assert_report_matches(
-    actual: &ScenarioReport,
-    expected: &ScenarioReport,
-    context: &str,
-) {
-    assert_eq!(actual.scenario, expected.scenario, "{context}: scenario name");
-    assert_eq!(actual.kind, expected.kind, "{context}: scenario kind");
-    assert_summary_matches(&actual.direct, &expected.direct, context);
-    assert_summary_matches(&actual.wrapped, &expected.wrapped, context);
-    assert_milliseconds_match(
-        actual.added_median_milliseconds,
-        expected.added_median_milliseconds,
-        context,
-    );
-    assert_milliseconds_match(
-        actual.added_p95_milliseconds,
-        expected.added_p95_milliseconds,
-        context,
-    );
-    assert_paired_delta_matches(&actual.paired_delta, &expected.paired_delta, context);
-    assert_eq!(
-        actual.paired_rounds.len(),
-        expected.paired_rounds.len(),
-        "{context}: paired round count"
-    );
-    for (position, round) in actual.paired_rounds.iter().enumerate() {
-        let expected_round = expected.paired_rounds[position];
-        assert_eq!(round.round, expected_round.round, "{context}: round number");
-        assert_milliseconds_match(round.direct, expected_round.direct, context);
-        assert_milliseconds_match(round.wrapped, expected_round.wrapped, context);
-    }
-    assert_values_match(&actual.raw_direct, &expected.raw_direct, context);
-    assert_values_match(&actual.raw_wrapped, &expected.raw_wrapped, context);
-    assert_values_match(&actual.raw_paired_deltas, &expected.raw_paired_deltas, context);
-}
-
-/// Assert two violation lists agree in order and every field.
-pub fn assert_violations_match(
-    actual: &[BoundViolation],
-    expected: &[BoundViolation],
-    context: &str,
-) {
-    assert_eq!(actual.len(), expected.len(), "{context}: violation count");
-    for (position, violation) in actual.iter().enumerate() {
-        let expected_violation: &BoundViolation = &expected[position];
-        assert_eq!(
-            violation.scenario, expected_violation.scenario,
-            "{context}: scenario"
-        );
-        assert_eq!(
-            violation.statistic, expected_violation.statistic,
-            "{context}: statistic"
-        );
-        assert_milliseconds_match(violation.value, expected_violation.value, context);
-        assert_milliseconds_match(violation.limit, expected_violation.limit, context);
-        assert_eq!(violation.round, expected_violation.round, "{context}: round");
-        match (violation.native_milliseconds, expected_violation.native_milliseconds) {
-            (Some(actual_native), Some(expected_native)) => {
-                assert_milliseconds_match(actual_native, expected_native, context);
-            }
-            (actual_native, expected_native) => {
-                assert_eq!(actual_native, expected_native, "{context}: native time");
-            }
-        }
-    }
 }

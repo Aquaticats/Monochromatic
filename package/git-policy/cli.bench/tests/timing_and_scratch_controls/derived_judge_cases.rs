@@ -18,8 +18,6 @@
 /// Shared fixture readers.
 use crate::fixture_support::{
     RecordedScenario,
-    assert_report_matches,
-    assert_violations_match,
     case_by_id,
     case_id,
     expected_value,
@@ -222,9 +220,9 @@ fn run_case(wanted_id: &str) -> DerivedActual {
         other => panic!("derived case {id} holds unknown operation {other}"),
     };
     let expected: DerivedExpected = expected_value(case);
-    assert_report_matches(&report, &expected.report, id);
+    assert_eq!(report, expected.report, "{id} report");
     let violations: Vec<BoundViolation> = judge(std::slice::from_ref(&report));
-    assert_violations_match(&violations, &expected.violations, id);
+    assert_eq!(violations, expected.violations, "{id} violations");
     let printed_line: String = report_line(&report);
     assert_eq!(printed_line, expected.report_line, "{id} report line");
     let mut printed_violations: Vec<String> = Vec::<String>::new();

@@ -14,8 +14,6 @@
 /// Shared fixture readers.
 use crate::fixture_support::{
     RecordedScenario,
-    assert_report_matches,
-    assert_violations_match,
     case_by_id,
     expected_value,
     load_baseline,
@@ -100,16 +98,9 @@ fn judge_matches_captured_cases() {
     let replay_fixture = load_fixture(BASELINE_REPLAY_FIXTURE);
     let case = case_by_id(&replay_fixture, "recorded-baseline-as-recorded");
     let expected: BaselineReplayExpected = expected_value(case);
-    assert_eq!(reports.len(), expected.reports.len());
-    for (position, report) in reports.iter().enumerate() {
-        assert_report_matches(
-            report,
-            &expected.reports[position],
-            "rebuilt baseline report",
-        );
-    }
+    assert_eq!(reports, expected.reports, "rebuilt baseline reports");
     let violations: Vec<BoundViolation> = judge(reports.as_slice());
-    assert_violations_match(&violations, &expected.violations, "baseline violations");
+    assert_eq!(violations, expected.violations, "baseline violations");
     assert!(
         violations.is_empty(),
         "the recorded baseline breaks neither requirement"
