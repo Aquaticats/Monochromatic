@@ -373,3 +373,43 @@ It did not measure service shutdown.
 No acceptance of this implementation is recorded.
 
 [publish132]: https://github.com/Aquaticats/Monochromatic/actions/runs/50995977871
+
+## A stopped fallback after unmount at 2026-12-22T04:23:52-05:00
+
+Codex found [issue 7191][unmounted-issue] while checking abandoned Pi launches for issue 6360.
+The affected adds had recorded `phase=settling`,
+`settleReason=proof` and `next=fallback`.
+The clone had been unmounted and its destroy returned `EBUSY`.
+Each slot held only a Git pointer and an indexless locked registration.
+No Pi writer had started and the branches were already in both copies of `main`.
+The installed `0.6.1-alpha.132` removed one pointer and registration through ordinary folder cleanup.
+The dataset,
+its origin and its recovery records remained.
+Codex left the remaining registrations in place.
+
+The host control failed before the change.
+The unrecorded and pre-clone controls retained their existing behavior.
+Codex reproduced the missing pointer on a real encrypted pool in a disposable `mvm` guest,
+using the ordinary wrapper and root handler from the same nextest archive.
+The retry path still reports an add in progress.
+The removal path at `2d3147fc104` keeps unmounted clones under managed removal as soon as their identity is recorded.
+The selected host tests passed 53 cases.
+An initial guest experiment unmounted the slot directly.
+It left the handler's previous mount request and identity in place,
+so the handler reached a different state.
+The improved control placed a snapshot on the clone and resumed a refused proof through the actual handler.
+That unmounted the clone before its destroy failed.
+An unforced removal then preserved the two pointer files.
+One explicit force removed the clone,
+its own snapshot,
+the slot and its registration.
+
+The guest fixture at `dd1ed45fcae` also expects a replacement empty pool to allocate a new inode,
+even on the same device.
+It refuses a change to a nonempty checkout or to the owner's identity or permissions.
+Both guest cases passed on Linux `7.3.5-1-cachyos` with OpenZFS `2.4.4-1`.
+Codex checked both Clippy configurations and the repository linter.
+This is a test and source record.
+It records no owner acceptance or authorization to discard any unverified checkout.
+
+[unmounted-issue]: https://github.com/Aquaticats/Monochromatic/issues/7191

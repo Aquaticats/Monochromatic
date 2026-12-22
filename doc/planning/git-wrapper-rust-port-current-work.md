@@ -204,3 +204,41 @@ They establish the components exercised by their named fixtures.
 The comparisons still needed include the complete concurrent scenarios and the executable dispatch paths.
 No live campaign or rental ran.
 The owner has not accepted this implementation.
+
+## Repository setup and placement comparisons at 2026-12-22T04:21:46-05:00
+
+Pi captured the TypeScript behavior and implemented the individual readers.
+Codex combined the branches and checked both declaration order and the selection of nextest binaries.
+The merged readers in `5fa94abf966` passed 180 selected cases.
+The final source path group passed three index checks and 37 cases in the direct and fixture binaries.
+Another 422 tests in the other new binaries had names outside the first filter.
+Codex selected these by binary with the original names excluded and all passed.
+The combined file placement,
+manifest use,
+lifted library and linter checks in `d941dd868e8` passed 272 selected tests.
+Both integrations retain the original line endings of captured manifest bytes.
+
+The integration at `63a2f3e1edf` joins the repository's concrete runner to the process tracker,
+the service to the requested Git directory and workers to the selected checkout.
+Codex replaced the independent fixture launcher and exercised the real command path.
+All ten selected repository and service tests passed.
+Substituting the direct Git environment for the worker's wrapper environment broke the setup check.
+Restoring the wrapper environment passed it again.
+The combined run passed 78 checks including setup,
+amend evidence,
+service recovery,
+worker plans,
+shared edits and commit barriers.
+The real-service test here used a private stand-in which implements the service lifecycle.
+
+In `df84173d82a` Codex checked a real held editor in an isolated nextest process.
+Direct cancellation worked,
+but the timeout path saw zero active worker groups.
+The control stopped and reaped its own child before failing.
+At `4f635277c28` the suite and worker use one process tracker.
+All 19 selected worker and process checks passed,
+including scenario cancellation and an already settled child.
+Codex compared both main tips and removed 61 superseded local and remote branches with no linked checkout.
+
+No full Rust seed replay or owner acceptance is asserted by these results.
+Keep the TypeScript catalog and all unmatched entry points until the corresponding live comparisons pass.

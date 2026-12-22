@@ -338,7 +338,9 @@ struct Fixture {
 }
 
 /// Only the freshly allocated device and directory number may change between empty guest pools.
-/// The guest owner, permissions, dataset evidence and both ACLs remain mandatory.
+/// The guest owner,
+/// permissions,
+/// dataset evidence and both ACLs remain mandatory.
 fn freshly_allocated_parent(empty: bool, changes: &[CloneFolderField]) -> bool {
     return empty && !changes.is_empty() && changes.iter().all(|field| {
         return matches!(field, CloneFolderField::Device | CloneFolderField::Inode);
@@ -4520,7 +4522,8 @@ fn a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed() {
 ///  A refused proof can stop after the unmount but before the dataset goes away.
 /// Why:
 ///  Issue 7191 reached ordinary folder cleanup through the indexless registration.
-///  The first call must leave a usable route for an explicit, verified removal.
+///  The first call must leave a usable route for an explicit,
+///  verified removal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

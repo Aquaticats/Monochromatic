@@ -492,8 +492,9 @@ fn every_other_slot_stays_gits() {
 /// What:
 ///  A yet unmounted clone stays on the managed removal path even while its add can resume.
 /// Why:
-///  With an indexless registration and a lone pointer, ordinary folder cleanup would leave the
-///  dataset behind. Issue 7191 reached this state after a failed proof and a refused destroy.
+///  With an indexless registration and a lone pointer,
+///  ordinary folder cleanup would leave the dataset behind.
+///  Issue 7191 reached this state after a failed proof and a refused destroy.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
