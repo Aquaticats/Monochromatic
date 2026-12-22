@@ -19,7 +19,7 @@ use crate::check_guest_propagation_options::{
     parse_step,
 };
 use crate::check_guest_propagation_whole_run::all;
-use crate::check_guest_shutdown_unmount_environment::supervisor_runner_from_environment;
+use crate::guest_check_home::supervisor_runner_from_inherited_environment;
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::select_guest_cli;
 use git_policy_cli_container_tests::guest_execution_host_command::recipe;
 use git_policy_cli_container_tests::guest_execution_program_runner::{
@@ -276,12 +276,7 @@ pub fn run_driver<Reporter: GuestRunReporter>(
     // const given = await environmentAGuestDriversChildIsGiven();
     // ```
     let mut runner: SupervisorProgramRunner =
-        match supervisor_runner_from_environment(inherited_environment) {
-            Ok(built) => built,
-            Err(error) => {
-                return Err(GuestScriptRefusal::plain(error.to_string()));
-            }
-        };
+        supervisor_runner_from_inherited_environment(inherited_environment)?;
     // Start with no guest shared folder prepared.
     // Why: One process remembers each guest's preparation once.
     //

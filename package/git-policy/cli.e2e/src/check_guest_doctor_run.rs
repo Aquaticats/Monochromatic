@@ -21,7 +21,7 @@ use crate::check_guest_doctor_steps::{
     run_check_guest_doctor_prepare_step,
 };
 use crate::check_guest_doctor_stdout::CheckGuestDoctorStdout;
-use crate::check_guest_shutdown_unmount_environment::supervisor_runner_from_environment;
+use crate::guest_check_home::supervisor_runner_from_inherited_environment;
 use git_policy_cli_container_tests::guest_execution_program_runner::SupervisorProgramRunner;
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
 use git_policy_cli_container_tests::guest_options_backend_resolution::GuestBackendChoiceError;
@@ -140,14 +140,8 @@ pub fn run_check_guest_doctor<
             .map_err(CheckGuestDoctorFailure::Guest);
     }
     let mut runner: SupervisorProgramRunner =
-        match supervisor_runner_from_environment(inherited_environment) {
-            Ok(built) => built,
-            Err(error) => {
-                return Err(CheckGuestDoctorFailure::Guest(
-                    GuestScriptRefusal::plain(error.to_string()),
-                ));
-            }
-        };
+        supervisor_runner_from_inherited_environment(inherited_environment)
+            .map_err(CheckGuestDoctorFailure::Guest)?;
     let mut prepared: PreparedGuests = PreparedGuests::new();
     let result: Result<(), GuestScriptRefusal> = match step {
         CheckGuestDoctorStep::Create => {

@@ -25,6 +25,10 @@ use git_policy_cli_e2e::check_guest_checkout_boot_options::{
 };
 use git_policy_cli_container_tests::guest_options_backend::GuestBackend;
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
+use git_policy_cli_e2e::guest_check_home::{
+    process_home_directory,
+    supervisor_runner_from_environment,
+};
 use std::collections::BTreeMap;
 use std::process::ExitCode;
 
@@ -72,29 +76,10 @@ fn run_command_line(
         Err(error) => return Err(GuestScriptRefusal::plain(error.to_string())),
     };
     validate_before_children(words.as_slice(), environment)?;
-    let check_home: Option<String> = environment.get("CHECK_HOME").cloned();
-    let inherited: Vec<(String, String)> = environment
-        .iter()
-        .map(|(name, value)| return (name.clone(), value.clone()))
-        .collect();
-    let child_variables = match git_policy_cli_e2e::check_guest_zfs_step_21_environment::guest_child_environment(
-        check_home.as_deref(),
-        inherited.as_slice(),
-    ) {
-        Ok(Some(variables)) => variables,
-        Ok(None) => Vec::new(),
-        Err(error) => return Err(GuestScriptRefusal::plain(error.to_string())),
-    };
-    let mut runner: SupervisorProgramRunner = if child_variables.is_empty() {
-        SupervisorProgramRunner::new()
-    } else {
-        SupervisorProgramRunner::with_environment(child_variables)
-    };
+    let mut runner: SupervisorProgramRunner = supervisor_runner_from_environment(environment)?;
     let package_root =
         git_policy_cli_e2e::measure_guest_zfs_step_22::checkout_package_root()?;
-    let process_home: String = git_policy_cli_e2e::measure_guest_zfs_step_22_environment::process_home_directory(
-        environment,
-    )?;
+    let process_home: String = process_home_directory(environment)?;
     let config: CheckoutBootDriverConfig = CheckoutBootDriverConfig {
         default_name: DEFAULT_GUEST_NAME.to_owned(),
         default_log_dir: default_log_folder(),
