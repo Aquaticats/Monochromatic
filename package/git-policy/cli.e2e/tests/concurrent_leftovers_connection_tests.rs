@@ -17,7 +17,12 @@ use git_policy_cli_e2e::concurrent_leftovers_connection::{
     wait_for_connection,
     wait_for_connection_with,
 };
-use git_policy_cli_e2e::concurrent_leftovers_fixture::{
+/// Integration tests compile as their own crate, so share the unit test reader here.
+/// The installed catalog does not parse the connection test inputs.
+#[path = "../src/concurrent_leftovers_fixture.rs"]
+pub mod concurrent_leftovers_fixture;
+
+use concurrent_leftovers_fixture::{
     client_connection_fixture,
     scratch_directory,
 };

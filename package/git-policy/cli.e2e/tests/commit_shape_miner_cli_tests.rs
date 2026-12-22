@@ -302,6 +302,17 @@ fn writes_the_captured_toy_traces_for_each_limit() {
         &runtime,
     );
     assert_miner_output(&toy, &[], "toy-repository.trace.json", &home, &runtime);
+    // The workspace first supplies checkout-relative defaults. The caller's last value wins.
+    let destination = toy.join("trace-output.json");
+    let destination_text = destination.to_str().expect("a text fixture path");
+    let repository = toy.to_str().expect("the disposable repository");
+    assert_miner_output(
+        &toy,
+        &["--repository", repository, "--output", destination_text, "--limit", "2", "--limit", "1"],
+        "toy-repository.trace.limit-1.json",
+        &home,
+        &runtime,
+    );
 }
 
 /// What:

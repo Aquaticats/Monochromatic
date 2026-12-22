@@ -1,0 +1,169 @@
+{
+  "about": "Whether a systemd unit state is the exact running invocation a campaign deferred to.",
+  "captureRevision": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "sources": [
+    "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+    "package/git-policy/cli/bin/native-planted-controls-units.ts",
+    "package/git-policy/cli/bin/native-planted-parallel.ts",
+    "package/git-policy/cli/bin/native-planted-parallel.unit.test.ts"
+  ],
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "active matching invocation runs",
+      "term": "native-planted-controls-unit.ts isInvocationRunning",
+      "operation": "is-invocation-running",
+      "input": {
+        "state": {
+          "state": "active",
+          "invocation": "abc"
+        },
+        "invocation": "abc"
+      },
+      "expected": true
+    },
+    {
+      "name": "activating matching invocation runs",
+      "term": "native-planted-controls-unit.ts isInvocationRunning",
+      "operation": "is-invocation-running",
+      "input": {
+        "state": {
+          "state": "activating",
+          "invocation": "inv-1"
+        },
+        "invocation": "inv-1"
+      },
+      "expected": true
+    },
+    {
+      "name": "deactivating matching invocation runs",
+      "term": "native-planted-controls-unit.ts isInvocationRunning",
+      "operation": "is-invocation-running",
+      "input": {
+        "state": {
+          "state": "deactivating",
+          "invocation": "inv-1"
+        },
+        "invocation": "inv-1"
+      },
+      "expected": true
+    },
+    {
+      "name": "empty requested invocation never runs",
+      "term": "native-planted-controls-unit.ts isInvocationRunning",
+      "operation": "is-invocation-running",
+      "input": {
+        "state": {
+          "state": "active",
+          "invocation": ""
+        },
+        "invocation": ""
+      },
+      "expected": false
+    },
+    {
+      "name": "another invocation under the same state does not run",
+      "term": "native-planted-controls-unit.ts isInvocationRunning",
+      "operation": "is-invocation-running",
+      "input": {
+        "state": {
+          "state": "active",
+          "invocation": "inv-2"
+        },
+        "invocation": "inv-1"
+      },
+      "expected": false
+    },
+    {
+      "name": "inactive state does not run",
+      "term": "native-planted-controls-unit.ts isInvocationRunning",
+      "operation": "is-invocation-running",
+      "input": {
+        "state": {
+          "state": "inactive",
+          "invocation": "inv-1"
+        },
+        "invocation": "inv-1"
+      },
+      "expected": false
+    },
+    {
+      "name": "failed state does not run",
+      "term": "native-planted-controls-unit.ts isInvocationRunning",
+      "operation": "is-invocation-running",
+      "input": {
+        "state": {
+          "state": "failed",
+          "invocation": "inv-1"
+        },
+        "invocation": "inv-1"
+      },
+      "expected": false
+    },
+    {
+      "name": "unknown active state does not run",
+      "term": "native-planted-controls-unit.ts isInvocationRunning",
+      "operation": "is-invocation-running",
+      "input": {
+        "state": {
+          "state": "reloading",
+          "invocation": "inv-1"
+        },
+        "invocation": "inv-1"
+      },
+      "expected": false
+    },
+    {
+      "name": "empty state with matching invocation does not run",
+      "term": "native-planted-controls-unit.ts isInvocationRunning",
+      "operation": "is-invocation-running",
+      "input": {
+        "state": {
+          "state": "",
+          "invocation": "inv-1"
+        },
+        "invocation": "inv-1"
+      },
+      "expected": false
+    },
+    {
+      "name": "empty state and both empty texts do not run",
+      "term": "native-planted-controls-unit.ts isInvocationRunning",
+      "operation": "is-invocation-running",
+      "input": {
+        "state": {
+          "state": "",
+          "invocation": ""
+        },
+        "invocation": ""
+      },
+      "expected": false
+    },
+    {
+      "name": "state without invocation does not match a non-empty invocation",
+      "term": "native-planted-controls-unit.ts isInvocationRunning",
+      "operation": "is-invocation-running",
+      "input": {
+        "state": {
+          "state": "active",
+          "invocation": ""
+        },
+        "invocation": "inv-1"
+      },
+      "expected": false
+    },
+    {
+      "name": "invocation text compares exactly",
+      "term": "native-planted-controls-unit.ts isInvocationRunning",
+      "operation": "is-invocation-running",
+      "input": {
+        "state": {
+          "state": "active",
+          "invocation": "inv-1 "
+        },
+        "invocation": "inv-1"
+      },
+      "expected": false
+    }
+  ]
+}

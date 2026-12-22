@@ -1,0 +1,4324 @@
+{
+  "source": {
+    "commit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+    "node": "v26.15.1",
+    "files": [
+      "package/git-policy/cli/e2e/shutdown-unmount-guest.ts",
+      "package/git-policy/cli/e2e/shutdown-unmount-guest-scripts.ts"
+    ]
+  },
+  "normalization": "Temporary case and repository paths are replaced by <case> and <repo>; error stack frames and logger timestamps are excluded.",
+  "cases": [
+    {
+      "name": "create-unreadable-listing",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 1,
+            "stderr": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n"
+          }
+        },
+        "shared": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend ovh list failed and said:\nmvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\nRun the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name."
+        },
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "create-listed",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 0,
+            "stdout": "zh-r1   active\n"
+          }
+        },
+        "shared": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "a guest named zh-r1 is already listed; name another with --name"
+        },
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "create-not-listed",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 0,
+            "stdout": "zh-r2   active\n"
+          }
+        },
+        "shared": {}
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": null,
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "create-inherits-started-home",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 0,
+            "stdout": "zh-r2   active\n"
+          }
+        },
+        "shared": {}
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": null,
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "create-no-check-home-writes-started-store",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 0,
+            "stdout": "zh-r2   active\n"
+          },
+          "createStore": true
+        },
+        "shared": {}
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": null,
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": [
+          "zh-r1/",
+          "zh-r1/shared/"
+        ]
+      }
+    },
+    {
+      "name": "create-check-home",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": true,
+        "answers": {
+          "list": {
+            "status": 0,
+            "stdout": "zh-r2   active\n"
+          },
+          "createStore": true
+        },
+        "shared": {}
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": null,
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "env": {
+              "HOME": "<case>/check-home/home",
+              "TMPDIR": "<case>/check-home/tmp",
+              "TMP": "<case>/check-home/tmp",
+              "XDG_CACHE_HOME": "<case>/check-home/cache",
+              "XDG_CONFIG_HOME": "<case>/check-home/config",
+              "XDG_DATA_HOME": "<case>/check-home/data",
+              "XDG_RUNTIME_DIR": "<case>/check-home/runtime",
+              "XDG_STATE_HOME": "<case>/check-home/state",
+              "CHECK_HOME": "<case>/check-home",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [
+          "zh-r1/",
+          "zh-r1/shared/"
+        ],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "create-argv-backend-libvirt",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "libvirt",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": null,
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 0,
+            "stdout": ""
+          }
+        },
+        "shared": {}
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": null,
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "libvirt",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "create-missing-backend",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": null,
+        "checkHome": false,
+        "answers": {},
+        "shared": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "Error",
+          "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        },
+        "calls": [],
+        "logs": {
+          "exists": false,
+          "mode": null,
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "create-unknown-backend-env",
+      "input": {
+        "argv": [
+          "create",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "hetzner",
+        "checkHome": false,
+        "answers": {},
+        "shared": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "Error",
+          "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        },
+        "calls": [],
+        "logs": {
+          "exists": false,
+          "mode": null,
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "create-unknown-backend-flag",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "hetzner",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": null,
+        "checkHome": false,
+        "answers": {},
+        "shared": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "Error",
+          "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+        },
+        "calls": [],
+        "logs": {
+          "exists": false,
+          "mode": null,
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "unknown-step",
+      "input": {
+        "argv": [
+          "bogus",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {},
+        "shared": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "unknown step 'bogus'; use create, prepare, run, destroy, all"
+        },
+        "calls": [],
+        "logs": {
+          "exists": false,
+          "mode": null,
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "missing-step",
+      "input": {
+        "argv": [
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {},
+        "shared": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "unknown step '--name'; use create, prepare, run, destroy, all"
+        },
+        "calls": [],
+        "logs": {
+          "exists": false,
+          "mode": null,
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "prepare-recipe-fail",
+      "input": {
+        "argv": [
+          "prepare",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "recipeFailures": {
+            "prepare zh-r1": 9
+          }
+        },
+        "shared": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the guest recipe's prepare step exited 9"
+        },
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "destroy-recipe-fail",
+      "input": {
+        "argv": [
+          "destroy",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "recipeFailures": {
+            "destroy zh-r1": 11
+          }
+        },
+        "shared": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the guest recipe's destroy step exited 11"
+        },
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "run-pool-fail",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "guestScriptStatus": 7
+        },
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "mvm exec exited 7; see guest-pool.log"
+        },
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push.log": "",
+            "host-package.log": "",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "run-build-launcher-status-3",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "launchers": {
+            "shutdown-unmount-build.log": 3
+          }
+        },
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "mvm --backend ovh exec zh-r1 -- sh /mnt/shared/shutdown-unmount-build.log.launch.sh exited 3: the launcher returned, but /mnt/shared/shutdown-unmount-build.log.started never appeared, so 'zh-r1' started none of shutdown-unmount-build.log.step.sh and nothing will write shutdown-unmount-build.log"
+        },
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.step.sh",
+              "/mnt/shared/shutdown-unmount-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-build.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-shared-folder.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push-shutdown-unmount-build.log.log": "",
+            "guest-push.log": "",
+            "guest-shared-folder.log": "",
+            "host-package.log": "",
+            "shutdown-unmount-build.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-build.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-build.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-build.log.started\nsudo --non-interactive -- timeout 5340 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nrm --recursive --force /opt/shutdown-unmount-pass\nmkdir --parents /opt/shutdown-unmount-pass\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/shutdown-unmount-pass\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\ncargo build --release --test native_binary --locked --features test-only-switches --jobs 1' > /mnt/shared/shutdown-unmount-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-build.log\n",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "run-build-ended-124",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {},
+        "shared": {
+          "shutdown-unmount-build.log": "compile output\nDONE=124\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "shutdown-unmount-build.log: the guest script ended 124; see shutdown-unmount-build.log"
+        },
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.step.sh",
+              "/mnt/shared/shutdown-unmount-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-build.log",
+              "<case>/logs/shutdown-unmount-build.log"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-build.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-shared-folder.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-build.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push-shutdown-unmount-build.log.log": "",
+            "guest-push.log": "",
+            "guest-shared-folder.log": "",
+            "host-package.log": "",
+            "host-pull-shutdown-unmount-build.log": "",
+            "shutdown-unmount-build.log": "compile output\nDONE=124\n",
+            "shutdown-unmount-build.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-build.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-build.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-build.log.started\nsudo --non-interactive -- timeout 5340 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nrm --recursive --force /opt/shutdown-unmount-pass\nmkdir --parents /opt/shutdown-unmount-pass\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/shutdown-unmount-pass\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\ncargo build --release --test native_binary --locked --features test-only-switches --jobs 1' > /mnt/shared/shutdown-unmount-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-build.log\n",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "run-arm-skipped",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {},
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\nSKIPPED the arm did not run\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the pulled arm log holds a SKIPPED line, so the arm did not run"
+        },
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.step.sh",
+              "/mnt/shared/shutdown-unmount-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-build.log",
+              "<case>/logs/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-arm-shell.log.step.sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-arm-shell.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/shutdown-unmount-arm-shell.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-arm-shell.log",
+              "<case>/logs/shutdown-unmount-arm-shell.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-arm.log",
+              "<case>/logs/shutdown-unmount-arm.log"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-arm-shell.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-build.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-shared-folder.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-arm.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-shutdown-unmount-arm-shell.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-build.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push-shutdown-unmount-arm-shell.log.log": "",
+            "guest-push-shutdown-unmount-build.log.log": "",
+            "guest-push.log": "",
+            "guest-shared-folder.log": "",
+            "host-package.log": "",
+            "host-pull-arm.log": "",
+            "host-pull-shutdown-unmount-arm-shell.log": "",
+            "host-pull-shutdown-unmount-build.log": "",
+            "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+            "shutdown-unmount-arm-shell.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-arm-shell.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-arm-shell.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-arm-shell.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-arm-shell.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-arm-shell.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-arm-shell.log.started\nsudo --non-interactive -- timeout 1140 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=zh-r1\nexport CLI_GIT_ZFS_SWEEP_POOL=zfsshutdownunmount\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SWEEP_CHECKOUT=/var/lib/shutdown-unmount/checkout\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level fail --filterset \"test(the_shutdown_unmount_guest_arm)\" > /root/shutdown-unmount-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/shutdown-unmount-arm.log /mnt/shared/shutdown-unmount-arm.log || true\ntail --lines=120 /root/shutdown-unmount-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/shutdown-unmount-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi' > /mnt/shared/shutdown-unmount-arm-shell.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-arm-shell.log\n",
+            "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\nSKIPPED the arm did not run\n",
+            "shutdown-unmount-build.log": "built\nDONE=0\n",
+            "shutdown-unmount-build.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-build.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-build.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-build.log.started\nsudo --non-interactive -- timeout 5340 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nrm --recursive --force /opt/shutdown-unmount-pass\nmkdir --parents /opt/shutdown-unmount-pass\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/shutdown-unmount-pass\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\ncargo build --release --test native_binary --locked --features test-only-switches --jobs 1' > /mnt/shared/shutdown-unmount-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-build.log\n",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "run-arm-missing-marker",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {},
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT idle=unmounted\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the pulled arm log lacks SHUTDOWN-UNMOUNT readiness=published; the guest ran the arm without performing it"
+        },
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.step.sh",
+              "/mnt/shared/shutdown-unmount-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-build.log",
+              "<case>/logs/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-arm-shell.log.step.sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-arm-shell.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/shutdown-unmount-arm-shell.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-arm-shell.log",
+              "<case>/logs/shutdown-unmount-arm-shell.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-arm.log",
+              "<case>/logs/shutdown-unmount-arm.log"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-arm-shell.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-build.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-shared-folder.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-arm.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-shutdown-unmount-arm-shell.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-build.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push-shutdown-unmount-arm-shell.log.log": "",
+            "guest-push-shutdown-unmount-build.log.log": "",
+            "guest-push.log": "",
+            "guest-shared-folder.log": "",
+            "host-package.log": "",
+            "host-pull-arm.log": "",
+            "host-pull-shutdown-unmount-arm-shell.log": "",
+            "host-pull-shutdown-unmount-build.log": "",
+            "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+            "shutdown-unmount-arm-shell.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-arm-shell.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-arm-shell.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-arm-shell.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-arm-shell.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-arm-shell.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-arm-shell.log.started\nsudo --non-interactive -- timeout 1140 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=zh-r1\nexport CLI_GIT_ZFS_SWEEP_POOL=zfsshutdownunmount\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SWEEP_CHECKOUT=/var/lib/shutdown-unmount/checkout\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level fail --filterset \"test(the_shutdown_unmount_guest_arm)\" > /root/shutdown-unmount-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/shutdown-unmount-arm.log /mnt/shared/shutdown-unmount-arm.log || true\ntail --lines=120 /root/shutdown-unmount-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/shutdown-unmount-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi' > /mnt/shared/shutdown-unmount-arm-shell.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-arm-shell.log\n",
+            "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT idle=unmounted\n",
+            "shutdown-unmount-build.log": "built\nDONE=0\n",
+            "shutdown-unmount-build.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-build.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-build.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-build.log.started\nsudo --non-interactive -- timeout 5340 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nrm --recursive --force /opt/shutdown-unmount-pass\nmkdir --parents /opt/shutdown-unmount-pass\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/shutdown-unmount-pass\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\ncargo build --release --test native_binary --locked --features test-only-switches --jobs 1' > /mnt/shared/shutdown-unmount-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-build.log\n",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "run-arm-log-absent",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {},
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the pulled arm log lacks SHUTDOWN-UNMOUNT layout=two-mounts; the guest ran the arm without performing it"
+        },
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.step.sh",
+              "/mnt/shared/shutdown-unmount-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-build.log",
+              "<case>/logs/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-arm-shell.log.step.sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-arm-shell.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/shutdown-unmount-arm-shell.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-arm-shell.log",
+              "<case>/logs/shutdown-unmount-arm-shell.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-arm.log",
+              "<case>/logs/shutdown-unmount-arm.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "test",
+              "-e",
+              "/mnt/shared/shutdown-unmount-arm.log"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-arm-shell.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-build.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-shared-folder.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-arm.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-shutdown-unmount-arm-shell.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-build.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push-shutdown-unmount-arm-shell.log.log": "",
+            "guest-push-shutdown-unmount-build.log.log": "",
+            "guest-push.log": "",
+            "guest-shared-folder.log": "",
+            "host-package.log": "",
+            "host-pull-arm.log": "cat: no such file\n",
+            "host-pull-shutdown-unmount-arm-shell.log": "",
+            "host-pull-shutdown-unmount-build.log": "",
+            "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+            "shutdown-unmount-arm-shell.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-arm-shell.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-arm-shell.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-arm-shell.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-arm-shell.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-arm-shell.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-arm-shell.log.started\nsudo --non-interactive -- timeout 1140 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=zh-r1\nexport CLI_GIT_ZFS_SWEEP_POOL=zfsshutdownunmount\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SWEEP_CHECKOUT=/var/lib/shutdown-unmount/checkout\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level fail --filterset \"test(the_shutdown_unmount_guest_arm)\" > /root/shutdown-unmount-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/shutdown-unmount-arm.log /mnt/shared/shutdown-unmount-arm.log || true\ntail --lines=120 /root/shutdown-unmount-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/shutdown-unmount-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi' > /mnt/shared/shutdown-unmount-arm-shell.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-arm-shell.log\n",
+            "shutdown-unmount-build.log": "built\nDONE=0\n",
+            "shutdown-unmount-build.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-build.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-build.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-build.log.started\nsudo --non-interactive -- timeout 5340 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nrm --recursive --force /opt/shutdown-unmount-pass\nmkdir --parents /opt/shutdown-unmount-pass\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/shutdown-unmount-pass\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\ncargo build --release --test native_binary --locked --features test-only-switches --jobs 1' > /mnt/shared/shutdown-unmount-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-build.log\n",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "run-build-launcher-status-1",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "launchers": {
+            "shutdown-unmount-build.log": 1
+          }
+        },
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "mvm --backend ovh exec zh-r1 -- sh /mnt/shared/shutdown-unmount-build.log.launch.sh exited 1: the launcher was refused, so 'zh-r1' started none of shutdown-unmount-build.log.step.sh"
+        },
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.step.sh",
+              "/mnt/shared/shutdown-unmount-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-build.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-shared-folder.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push-shutdown-unmount-build.log.log": "",
+            "guest-push.log": "",
+            "guest-shared-folder.log": "",
+            "host-package.log": "",
+            "shutdown-unmount-build.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-build.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-build.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-build.log.started\nsudo --non-interactive -- timeout 5340 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nrm --recursive --force /opt/shutdown-unmount-pass\nmkdir --parents /opt/shutdown-unmount-pass\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/shutdown-unmount-pass\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\ncargo build --release --test native_binary --locked --features test-only-switches --jobs 1' > /mnt/shared/shutdown-unmount-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-build.log\n",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "run-push-fail",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "pushStatus": 1
+        },
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "mvm --backend ovh push zh-r1 <case>/logs/subject.tar.gz /mnt/shared/subject.tar.gz exited 1, and the last lines it wrote are:\nstand-in push refusal\nits whole output is kept in <case>/logs/guest-push.log.failed, which a later call cannot write over;\nguest-push.log holds this call's output alone, and the next call of this task opens it again"
+        },
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log.failed",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-push.log": "stand-in push refusal\n",
+            "guest-push.log.failed": "stand-in push refusal\n",
+            "host-package.log": "",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "run-tar-fail",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "tarStatus": 1
+        },
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "tar --create --gzip --file <case>/logs/subject.tar.gz --exclude=target --directory <case>/logs/snapshot . exited 1 and wrote nothing; what it wrote is kept in <case>/logs/host-package.log.failed"
+        },
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log.failed",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            }
+          ],
+          "files": {
+            "host-package.log": "",
+            "host-package.log.failed": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "run-pull-held-but-failed",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "pullStatus": 1
+        },
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "mvm --backend ovh pull zh-r1 /mnt/shared/shutdown-unmount-build.log <case>/logs/shutdown-unmount-build.log exited 1 although the guest holds /mnt/shared/shutdown-unmount-build.log, so the copy itself failed; see host-pull-shutdown-unmount-build.log"
+        },
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.step.sh",
+              "/mnt/shared/shutdown-unmount-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-build.log",
+              "<case>/logs/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "test",
+              "-e",
+              "/mnt/shared/shutdown-unmount-build.log"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-build.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-shared-folder.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push-shutdown-unmount-build.log.log": "",
+            "guest-push.log": "",
+            "guest-shared-folder.log": "",
+            "host-package.log": "",
+            "host-pull-shutdown-unmount-build.log": "stand-in pull refusal\n",
+            "shutdown-unmount-build.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-build.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-build.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-build.log.started\nsudo --non-interactive -- timeout 5340 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nrm --recursive --force /opt/shutdown-unmount-pass\nmkdir --parents /opt/shutdown-unmount-pass\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/shutdown-unmount-pass\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\ncargo build --release --test native_binary --locked --features test-only-switches --jobs 1' > /mnt/shared/shutdown-unmount-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-build.log\n",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "run-success",
+      "input": {
+        "argv": [
+          "run",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {},
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n"
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": null,
+        "calls": [
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.step.sh",
+              "/mnt/shared/shutdown-unmount-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-build.log",
+              "<case>/logs/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-arm-shell.log.step.sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-arm-shell.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/shutdown-unmount-arm-shell.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-arm-shell.log",
+              "<case>/logs/shutdown-unmount-arm-shell.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-arm.log",
+              "<case>/logs/shutdown-unmount-arm.log"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-arm-shell.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-build.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-shared-folder.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-arm.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-shutdown-unmount-arm-shell.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-build.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push-shutdown-unmount-arm-shell.log.log": "",
+            "guest-push-shutdown-unmount-build.log.log": "",
+            "guest-push.log": "",
+            "guest-shared-folder.log": "",
+            "host-package.log": "",
+            "host-pull-arm.log": "",
+            "host-pull-shutdown-unmount-arm-shell.log": "",
+            "host-pull-shutdown-unmount-build.log": "",
+            "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+            "shutdown-unmount-arm-shell.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-arm-shell.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-arm-shell.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-arm-shell.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-arm-shell.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-arm-shell.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-arm-shell.log.started\nsudo --non-interactive -- timeout 1140 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=zh-r1\nexport CLI_GIT_ZFS_SWEEP_POOL=zfsshutdownunmount\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SWEEP_CHECKOUT=/var/lib/shutdown-unmount/checkout\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level fail --filterset \"test(the_shutdown_unmount_guest_arm)\" > /root/shutdown-unmount-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/shutdown-unmount-arm.log /mnt/shared/shutdown-unmount-arm.log || true\ntail --lines=120 /root/shutdown-unmount-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/shutdown-unmount-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi' > /mnt/shared/shutdown-unmount-arm-shell.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-arm-shell.log\n",
+            "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n",
+            "shutdown-unmount-build.log": "built\nDONE=0\n",
+            "shutdown-unmount-build.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-build.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-build.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-build.log.started\nsudo --non-interactive -- timeout 5340 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nrm --recursive --force /opt/shutdown-unmount-pass\nmkdir --parents /opt/shutdown-unmount-pass\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/shutdown-unmount-pass\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\ncargo build --release --test native_binary --locked --features test-only-switches --jobs 1' > /mnt/shared/shutdown-unmount-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-build.log\n",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "all-create-fail",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 1,
+            "stderr": "mvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\n"
+          }
+        },
+        "shared": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "git-policy shutdown-unmount guest: no guest was destroyed, because this run did not create 'zh-r1'",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "could not read whether 'zh-r1' stands, so this call created nothing: mvm --backend ovh list failed and said:\nmvm: OVHcloud GET /v1/cloud/project/<project>/instance answered 500: Internal server error\nRun the same call again when that listing answers: it makes the machine only when the listing was read and names none of that name."
+        },
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "all-prepare-fail",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 0,
+            "stdout": ""
+          },
+          "recipeFailures": {
+            "prepare zh-r1": 5
+          }
+        },
+        "shared": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "the guest recipe's prepare step exited 5"
+        },
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [],
+          "files": {}
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "all-work-fail",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 0,
+            "stdout": ""
+          },
+          "guestScriptStatus": 7
+        },
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "mvm exec exited 7; see guest-pool.log"
+        },
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push.log": "",
+            "host-package.log": "",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "all-work-fail-destroy-fail",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 0,
+            "stdout": ""
+          },
+          "guestScriptStatus": 7,
+          "recipeFailures": {
+            "destroy zh-r1": 11
+          }
+        },
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "consoleStderr": "git-policy guest run: destroying 'zh-r1' also failed: GuestDriverError: the guest recipe's destroy step exited 11",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "mvm exec exited 7; see guest-pool.log"
+        },
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push.log": "",
+            "host-package.log": "",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "all-keep-guest-work-fail",
+      "input": {
+        "argv": [
+          "all",
+          "--keep-guest",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 0,
+            "stdout": ""
+          },
+          "guestScriptStatus": 7
+        },
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n"
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "git-policy shutdown-unmount guest: --keep-guest kept 'zh-r1' to inspect and destroy\n",
+        "consoleStderr": "",
+        "error": {
+          "name": "GuestDriverError",
+          "message": "mvm exec exited 7; see guest-pool.log"
+        },
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push.log": "",
+            "host-package.log": "",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    },
+    {
+      "name": "all-success",
+      "input": {
+        "argv": [
+          "all",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "backend": "ovh",
+        "checkHome": false,
+        "answers": {
+          "list": {
+            "status": 0,
+            "stdout": ""
+          }
+        },
+        "shared": {
+          "shutdown-unmount-build.log": "built\nDONE=0\n",
+          "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+          "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n"
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "",
+        "consoleStderr": "",
+        "error": null,
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "list"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          },
+          {
+            "program": "tar",
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "test \"$(hostname)\" = mvm-zh-r1 && sudo --non-interactive -- timeout 540 sh -ec 'set -eu\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi'"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.step.sh",
+              "/mnt/shared/shutdown-unmount-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-build.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-build.log",
+              "<case>/logs/shutdown-unmount-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-arm-shell.log.step.sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "zh-r1",
+              "<case>/logs/shutdown-unmount-arm-shell.log.launch.sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/shutdown-unmount-arm-shell.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "zh-r1",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/shutdown-unmount-arm-shell.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-arm-shell.log",
+              "<case>/logs/shutdown-unmount-arm-shell.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "zh-r1",
+              "/mnt/shared/shutdown-unmount-arm.log",
+              "<case>/logs/shutdown-unmount-arm.log"
+            ]
+          },
+          {
+            "program": "node",
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "zh-r1",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "env": {
+              "HOME": "<case>/started-home",
+              "TMPDIR": "<case>/started-tmp",
+              "TMP": "<case>/started-tmp",
+              "XDG_RUNTIME_DIR": "<case>/started-runtime",
+              "DBUS_SESSION_BUS_ADDRESS": null
+            }
+          }
+        ],
+        "logs": {
+          "exists": true,
+          "mode": "700",
+          "entries": [
+            {
+              "name": "guest-pool.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-arm-shell.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push-shutdown-unmount-build.log.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-push.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "guest-shared-folder.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-package.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-arm.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-shutdown-unmount-arm-shell.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "host-pull-shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm-shell.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-arm.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-build.log",
+              "kind": "file",
+              "mode": "644"
+            },
+            {
+              "name": "shutdown-unmount-build.log.launch.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "shutdown-unmount-build.log.step.sh",
+              "kind": "file",
+              "mode": "600"
+            },
+            {
+              "name": "snapshot",
+              "kind": "dir",
+              "mode": "700"
+            },
+            {
+              "name": "subject.tar.gz",
+              "kind": "file",
+              "mode": "644"
+            }
+          ],
+          "files": {
+            "guest-pool.log": "",
+            "guest-push-shutdown-unmount-arm-shell.log.log": "",
+            "guest-push-shutdown-unmount-build.log.log": "",
+            "guest-push.log": "",
+            "guest-shared-folder.log": "",
+            "host-package.log": "",
+            "host-pull-arm.log": "",
+            "host-pull-shutdown-unmount-arm-shell.log": "",
+            "host-pull-shutdown-unmount-build.log": "",
+            "shutdown-unmount-arm-shell.log": "arm shell\nDONE=0\n",
+            "shutdown-unmount-arm-shell.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-arm-shell.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-arm-shell.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-arm-shell.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-arm-shell.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-arm-shell.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-arm-shell.log.started\nsudo --non-interactive -- timeout 1140 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.cargo/bin:$PATH\nexport CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=zh-r1\nexport CLI_GIT_ZFS_SWEEP_POOL=zfsshutdownunmount\nexport CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_SWEEP_CHECKOUT=/var/lib/shutdown-unmount/checkout\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\nif cargo nextest run --release --locked --features test-only-switches --test native_binary --no-capture --status-level fail --filterset \"test(the_shutdown_unmount_guest_arm)\" > /root/shutdown-unmount-arm.log 2>&1; then status=0; else status=$?; fi\ncp /root/shutdown-unmount-arm.log /mnt/shared/shutdown-unmount-arm.log || true\ntail --lines=120 /root/shutdown-unmount-arm.log\ntest \"$status\" = 0\nif grep --quiet '\\''^SKIPPED'\\'' /root/shutdown-unmount-arm.log; then echo '\\''the arm returned without running'\\''; exit 1; fi' > /mnt/shared/shutdown-unmount-arm-shell.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-arm-shell.log\n",
+            "shutdown-unmount-arm.log": "SHUTDOWN-UNMOUNT layout=two-mounts\nSHUTDOWN-UNMOUNT readiness=published\nSHUTDOWN-UNMOUNT idle=unmounted\nSHUTDOWN-UNMOUNT busy=held\nSHUTDOWN-UNMOUNT holder=named\nSHUTDOWN-UNMOUNT readiness=withdrawn\nSHUTDOWN-UNMOUNT intent=unchanged\nSHUTDOWN-UNMOUNT second-pass=proves-nothing\nSHUTDOWN-UNMOUNT done\n",
+            "shutdown-unmount-build.log": "built\nDONE=0\n",
+            "shutdown-unmount-build.log.launch.sh": "rm --force /mnt/shared/shutdown-unmount-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/shutdown-unmount-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/shutdown-unmount-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/shutdown-unmount-build.log.started ] || exit 3\nexit 0\n",
+            "shutdown-unmount-build.log.step.sh": "echo \"$$\" > /mnt/shared/shutdown-unmount-build.log.started\nsudo --non-interactive -- timeout 5340 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nrm --recursive --force /opt/shutdown-unmount-pass\nmkdir --parents /opt/shutdown-unmount-pass\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/shutdown-unmount-pass\nmkdir --parents /var/lib/shutdown-unmount\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name zfsshutdownunmount > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/shutdown-unmount/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none zfsshutdownunmount /var/lib/shutdown-unmount/pool.img\nfi\ncd /opt/shutdown-unmount-pass/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\nexport CARGO_TARGET_DIR=/opt/shutdown-unmount-target\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\ncargo build --release --test native_binary --locked --features test-only-switches --jobs 1' > /mnt/shared/shutdown-unmount-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/shutdown-unmount-build.log\n",
+            "subject.tar.gz": ""
+          }
+        },
+        "checkHomeStore": [],
+        "startedHomeStore": []
+      }
+    }
+  ]
+}

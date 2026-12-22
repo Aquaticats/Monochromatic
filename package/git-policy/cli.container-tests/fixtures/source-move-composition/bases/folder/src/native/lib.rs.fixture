@@ -1,0 +1,9 @@
+//! The fixture's crate root.
+/// The fixture's source folder.
+pub mod source_folder;
+
+/// The standing folder that reads the moved one.
+pub mod standing_folder;
+
+/// The fixture's sharing folder.
+pub mod testing;

@@ -1,0 +1,440 @@
+{
+  "about": "Deferred-origin guest driver command line, defaults, validation and create/destroy recipe ordering",
+  "captureRevision": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+  "cases": [
+    {
+      "name": "create-ovh-recipe-argv",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "ovh",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "node": [
+              {}
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [],
+        "snapshot": {
+          "exists": false,
+          "hasWrapperCargoToml": false,
+          "hasDriverSource": false
+        }
+      }
+    },
+    {
+      "name": "prepare-backend-from-environment",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "prepare",
+          "--name",
+          "guest-b",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_BACKEND": "beam"
+        },
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "node": [
+              {}
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "prepare",
+              "--backend",
+              "beam",
+              "--name",
+              "guest-b",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [],
+        "snapshot": {
+          "exists": false,
+          "hasWrapperCargoToml": false,
+          "hasDriverSource": false
+        }
+      }
+    },
+    {
+      "name": "explicit-backend-wins-over-environment",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "destroy",
+          "--backend",
+          "libvirt",
+          "--name",
+          "guest-c",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {
+          "MVM_BACKEND": "ovh"
+        },
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "node": [
+              {}
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-c",
+              "--log-dir",
+              "<case>/logs"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [],
+        "snapshot": {
+          "exists": false,
+          "hasWrapperCargoToml": false,
+          "hasDriverSource": false
+        }
+      }
+    },
+    {
+      "name": "create-default-name-and-log-dir",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "ovh"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": true,
+        "standin": {
+          "answers": {
+            "node": [
+              {}
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "deferred-origin-check",
+              "--log-dir",
+              "<default-log-dir>",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<default-log-dir>",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [],
+        "snapshot": {
+          "exists": false,
+          "hasWrapperCargoToml": false,
+          "hasDriverSource": false
+        }
+      }
+    },
+    {
+      "name": "unknown-step-after-backend",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "bogus",
+          "--backend",
+          "ovh",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {}
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "Error: unknown step 'bogus'; use create, prepare, run, destroy or all",
+        "calls": [],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": false
+        },
+        "logFiles": [],
+        "snapshot": {
+          "exists": false,
+          "hasWrapperCargoToml": false,
+          "hasDriverSource": false
+        }
+      }
+    },
+    {
+      "name": "missing-backend-refuses-before-unknown-step",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "bogus",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {}
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "Error: no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those",
+        "calls": [],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": false
+        },
+        "logFiles": [],
+        "snapshot": {
+          "exists": false,
+          "hasWrapperCargoToml": false,
+          "hasDriverSource": false
+        }
+      }
+    },
+    {
+      "name": "unknown-backend-refuses",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "create",
+          "--backend",
+          "hetzner",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {}
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "Error: unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those",
+        "calls": [],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": false
+        },
+        "logFiles": [],
+        "snapshot": {
+          "exists": false,
+          "hasWrapperCargoToml": false,
+          "hasDriverSource": false
+        }
+      }
+    },
+    {
+      "name": "no-step-with-environment-backend",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [],
+        "env": {
+          "MVM_BACKEND": "ovh"
+        },
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {}
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "Error: unknown step ''; use create, prepare, run, destroy or all",
+        "calls": [],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": false
+        },
+        "logFiles": [],
+        "snapshot": {
+          "exists": false,
+          "hasWrapperCargoToml": false,
+          "hasDriverSource": false
+        }
+      }
+    },
+    {
+      "name": "all-create-refusal-destroys-nothing",
+      "operation": "deferred-origin-guest-driver",
+      "sourceCommit": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+      "input": {
+        "argv": [
+          "all",
+          "--backend",
+          "ovh",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {},
+        "preexisting": {},
+        "defaultLogDir": false,
+        "standin": {
+          "answers": {
+            "node": [
+              {
+                "status": 3
+              }
+            ]
+          }
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "stdout": "",
+        "stderr": "deferred origin check guest: no guest was destroyed, because this run did not create 'guest-a'\nGuestDriverError: the guest recipe's create step exited 3",
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<recipe-driver>",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ]
+          }
+        ],
+        "logDirectory": {
+          "path": "<case>/logs",
+          "exists": true,
+          "directory": true,
+          "mode": 448
+        },
+        "logFiles": [],
+        "snapshot": {
+          "exists": false,
+          "hasWrapperCargoToml": false,
+          "hasDriverSource": false
+        }
+      }
+    }
+  ]
+}

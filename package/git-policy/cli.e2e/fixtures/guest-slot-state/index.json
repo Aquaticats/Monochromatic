@@ -1,0 +1,111 @@
+{
+  "about": "Deterministic reference corpus captured from the live TypeScript before the Rust port",
+  "captureRevision": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/e2e/slot-state-and-move-refusal-guest.ts",
+      "sha256": "3ec7037f5dc6778cf63020d1bc64fbde68acc5d3965a667209a12ce41e4913c4"
+    },
+    {
+      "path": "package/git-policy/cli/e2e/slot-state-guest-build.ts",
+      "sha256": "731d5435f4f0d79e9601acf46a9be2f351ff518d813e4888c181b19401476608"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-backend.ts",
+      "sha256": "af973996c77444af495e4442b62598a42af3398b57de4eb5cb46907e683a524d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-bounds.ts",
+      "sha256": "5bbcba92ee0761bf2d01067f5e230584b69559b5756519e573f067b15cbb0e9a"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-command-line.ts",
+      "sha256": "013b8457114c2331f0c3f56283796c386ca8fdceee8cb321294e2eeb8469a620"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-detached-script.ts",
+      "sha256": "d5c5c8a95ab3dac6233f67d07ea8143dba5cbf7694e5ef93e0bd72d3ae01bc6a"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-detached-script-the-guest-log-files.ts",
+      "sha256": "68cef975658a911aa9307df9877c7d095d696e06aced4dfad7e283c232a9d0e3"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-error.ts",
+      "sha256": "5cb355e69485d208be4fcc28ec2eddc86e8d41e4d7469cc76f00d1d3a3ff2a6c"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-guest-facts.ts",
+      "sha256": "28e8d9a5daa487b37fec22b34299a71472135c25dc2a67776b47cfee9b1eeed5"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-host-command.ts",
+      "sha256": "642154ba30ef60c1377ef6e0c9bb65558ee9324c81fb7d3beff49cc4364ca1d1"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-options.ts",
+      "sha256": "ee1ca61729add793b807c059e6a6d86dd69bd53fdbccfbc30338f13e654f60f8"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-recipe-step.ts",
+      "sha256": "ca620a09bffdc1245113066462774a79f672c2af4f24fe77700a45b3f21a786d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-script.ts",
+      "sha256": "2048e6c0c859ef12fa70af0b052efca2d534593954b46b233a062fd2f0751210"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-shared-folder.ts",
+      "sha256": "256378b206f57b47b0f0c7590f661f887dbd4afb8080786fd63901d7433075e3"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-step-command.ts",
+      "sha256": "0639789e5689ca9d1d9998abd28ab66ea20d21140e4c3100b4764b65a05b753d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-step-command-the-step-ending.ts",
+      "sha256": "2c2e6ae75fa2d9ceb8113e026073d7a3322e4d279d65e713cf7dd9027f5d9f46"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-wrapper-snapshot.ts",
+      "sha256": "93dcf47177d141e1e9d794e1aefe6f5572042723cf71b80477f347dde32abbfc"
+    }
+  ],
+  "dependencyInputs": [
+    {
+      "path": "package/git-policy/cli/bin/native-gate-run.ts",
+      "role": "transitive input read while executing the driver; its own behavior is outside this corpus",
+      "sha256": "c3a899650539ed53ea2b55c21c38531983e9a807f7152ed2bc3f14522ffd034b"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-verification-process.ts",
+      "role": "transitive input read while executing the driver; its own behavior is outside this corpus",
+      "sha256": "9a7a3914142a66bc04c0a7b88499192c3afbd8c91a1f697cbf32a2703760d23d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/the-home-a-check-gives-its-children-for-tests.ts",
+      "role": "transitive input read while executing the driver; its own behavior is outside this corpus",
+      "sha256": "43cece31d476370afa18c0f14b5d7cee347d10cd1ec97319598b5a2d262b3bdb"
+    },
+    {
+      "path": "package/git-policy/cli/bin/fixture-git-environment-for-tests.ts",
+      "role": "transitive input read while executing the driver; its own behavior is outside this corpus",
+      "sha256": "bc216f157a3487360b8a99de16ece107d4a27e858beb124c5b70cb7cb5094a3d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/command-deadline.ts",
+      "role": "transitive input read while executing the driver; its own behavior is outside this corpus",
+      "sha256": "c5694274dc018058884a7e366bfe5da4acdb34cf65afc37a2060bfb30668ac0d"
+    },
+    {
+      "path": "package/git-policy/cli/bin/mvm-guest-live-steps.ts",
+      "role": "transitive input read while executing the driver; its own behavior is outside this corpus",
+      "sha256": "d730c2f86dfda1730266d68434448d4c11655c183286cd23fca7b839c1d2199c"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-release-host-control-requirements.ts",
+      "role": "transitive input read while executing the driver; its own behavior is outside this corpus",
+      "sha256": "e3bf0046bf7c7fb801e0a01dbcd06906ae5b3cffe96f55f67ad636b5e5bf4eaf"
+    }
+  ]
+}

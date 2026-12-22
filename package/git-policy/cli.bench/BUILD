@@ -131,3 +131,12 @@ run_shell_command(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
+
+# Forward the binary and fixture choices to the same program as the wrapper's native.perf task.
+run_shell_command(
+    name="measure",
+    command="exec cargo run --locked --offline --quiet --bin measure_git -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    tags=["manual"],
+)

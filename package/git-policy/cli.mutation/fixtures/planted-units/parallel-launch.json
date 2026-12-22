@@ -1,0 +1,3227 @@
+{
+  "about": "Starting, deferring, refusing and proving the planted controls of a parallel launch with inert stand-ins.",
+  "captureRevision": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "sources": [
+    "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+    "package/git-policy/cli/bin/native-planted-controls-units.ts",
+    "package/git-policy/cli/bin/native-planted-parallel.ts",
+    "package/git-policy/cli/bin/native-planted-parallel.unit.test.ts"
+  ],
+  "normalizedFields": [
+    "The disposable working root in paths and messages is replaced by <root>.",
+    "The generated 32 hex launch token of a default-token launch is replaced by <launch-token-1> and <launch-token-2>.",
+    "A filesystem error detail after its Node code is replaced by <runtime-error>."
+  ],
+  "controls": [
+    {
+      "name": "beta guard",
+      "file": "src/native/beta.rs",
+      "from": "if b {",
+      "to": "if false {",
+      "failing": "beta::tests::guards"
+    },
+    {
+      "name": "alpha guard",
+      "file": "src/native/alpha.rs",
+      "from": "if a {",
+      "to": "if false {",
+      "failing": "alpha::tests::guards"
+    }
+  ],
+  "harness": "harness-fixture-a",
+  "containerArguments": [
+    "--init",
+    "--network=none",
+    "--memory=2g",
+    "--cpus=2",
+    "--pids-limit=512",
+    "--blkio-weight=10",
+    "--cgroup-conf=io.weight=10"
+  ],
+  "cases": [
+    {
+      "name": "a record proves the image and no controls unit starts",
+      "term": "starts no controls unit when a record proves the image, and says which record",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs",
+            "b.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "cli-git-mutpar-w5-b",
+            "logBase": "/h/temp/agent/mutpar-w5-b.log",
+            "tag": "w51",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-b",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w51",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-b.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'b.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "w51": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {
+          "package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--network=none\",\"--memory=2g\",\"--cpus=2\",\"--pids-limit=512\",\"--blkio-weight=10\",\"--cgroup-conf=io.weight=10\"],\"controls\":[\"beta guard\",\"alpha guard\"],\"controlsSha256\":\"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\"harnessId\":\"harness-fixture-a\"}"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: proved by <root>/package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json; no controls unit started, and each campaign unit logs that record."
+          ],
+          "units": [],
+          "environment": []
+        },
+        "calls": {
+          "inspectImage": [
+            "w50",
+            "w51"
+          ],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "starts one controls unit beside the campaign units when no record proves the image",
+      "term": "starts one controls unit beside the campaign units when no record proves the image, and names it",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "--memory",
+            "3g",
+            "--cpus",
+            "4",
+            "w5",
+            "a.rs",
+            "b.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' '--memory' '3g' '--cpus' '4' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "cli-git-mutpar-w5-b",
+            "logBase": "/h/temp/agent/mutpar-w5-b.log",
+            "tag": "w51",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-b",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w51",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-b.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'b.rs' '--memory' '3g' '--cpus' '4' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "w51": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+          ],
+          "units": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ],
+          "environment": [
+            "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4\",\"log\":\"/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1\",\"invocation\":\"invocation-started\"}]"
+          ]
+        },
+        "calls": {
+          "inspectImage": [
+            "w50",
+            "w51"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' '--memory' '3g' '--cpus' '4' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ]
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "returns while the controls unit has only been started",
+      "term": "does not wait: the decision returns while the controls unit has only been started",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+          ],
+          "units": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ],
+          "environment": [
+            "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4\",\"log\":\"/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1\",\"invocation\":\"invocation-started\"}]"
+          ]
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ]
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "leaves campaign units without a skip when the controls unit does not start",
+      "term": "leaves the campaign units without a skip, and says so, when the controls unit does not start",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": false,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them and unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 did not start (cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4: Failed to start transient service unit); the campaign units plant the controls themselves."
+          ],
+          "units": [],
+          "environment": []
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "does not offer a controls unit that ended at once",
+      "term": "does not offer the campaign units a controls unit that ended at once, and says so with the log",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "",
+            "invocation": ""
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 started but is already gone, so the campaign units plant the controls themselves; see /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1."
+          ],
+          "units": [],
+          "environment": []
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ]
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "does not offer an active state with no invocation",
+      "term": "isInvocationRunning requires a non-empty invocation",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": ""
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 started but is already active, so the campaign units plant the controls themselves; see /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1."
+          ],
+          "units": [],
+          "environment": []
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ]
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "does not offer an inactive state with a matching invocation",
+      "term": "isInvocationRunning requires a running state",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "inactive",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 started but is already inactive, so the campaign units plant the controls themselves; see /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1."
+          ],
+          "units": [],
+          "environment": []
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ]
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "starts one controls unit per distinct image and names each image in the campaign environment",
+      "term": "starts one controls unit per distinct image and names each image in the campaign environment",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs",
+            "b.rs",
+            "c.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "cli-git-mutpar-w5-b",
+            "logBase": "/h/temp/agent/mutpar-w5-b.log",
+            "tag": "w51",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-b",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w51",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-b.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'b.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          },
+          {
+            "file": "c.rs",
+            "unit": "cli-git-mutpar-w5-c",
+            "logBase": "/h/temp/agent/mutpar-w5-c.log",
+            "tag": "w52",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-c",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w52",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-c.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'c.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "w51": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "w52": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {
+          "package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--network=none\",\"--memory=2g\",\"--cpus=2\",\"--pids-limit=512\",\"--blkio-weight=10\",\"--cgroup-conf=io.weight=10\"],\"controls\":[\"beta guard\",\"alpha guard\"],\"controlsSha256\":\"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\"harnessId\":\"harness-fixture-a\"}"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: proved by <root>/package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json; no controls unit started, and each campaign unit logs that record.",
+            "Planted controls for image bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb: no record proves them, so unit cli-git-mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4 (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+          ],
+          "units": [
+            "cli-git-mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4"
+          ],
+          "environment": [
+            "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"unit\":\"cli-git-mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4\",\"log\":\"/h/temp/agent/mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4.log.1\",\"invocation\":\"invocation-started\"}]"
+          ]
+        },
+        "calls": {
+          "inspectImage": [
+            "w50",
+            "w51",
+            "w52"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w51",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4"
+          ]
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "treats a record made at larger limits than the campaign as no proof",
+      "term": "treats a record made at larger limits than the campaign as no proof",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {
+          "package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--network=none\",\"--memory=4g\",\"--cpus=2\",\"--pids-limit=512\",\"--blkio-weight=10\",\"--cgroup-conf=io.weight=10\"],\"controls\":[\"beta guard\",\"alpha guard\"],\"controlsSha256\":\"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\"harnessId\":\"harness-fixture-a\"}"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+          ],
+          "units": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ],
+          "environment": [
+            "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4\",\"log\":\"/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1\",\"invocation\":\"invocation-started\"}]"
+          ]
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ]
+        },
+        "stdout": "Planted-controls record <root>/package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json passed on this image at --memory 4g --pids-limit 512, but this campaign runs at --memory 2g --pids-limit 512; with less than the controls had, a failure may be the limit and not the removed guard, so the controls run.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "accepts a record made at smaller limits than the campaign",
+      "term": "limitsAtLeast accepts a record with smaller bounds",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {
+          "package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--network=none\",\"--memory=1g\",\"--cpus=2\",\"--pids-limit=512\",\"--blkio-weight=10\",\"--cgroup-conf=io.weight=10\"],\"controls\":[\"beta guard\",\"alpha guard\"],\"controlsSha256\":\"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\"harnessId\":\"harness-fixture-a\"}"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: proved by <root>/package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json; no controls unit started, and each campaign unit logs that record."
+          ],
+          "units": [],
+          "environment": []
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "leaves a unit whose image did not resolve to plant the controls itself",
+      "term": "leaves a unit whose image did not resolve to plant the controls itself, and says which tag",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs",
+            "b.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "cli-git-mutpar-w5-b",
+            "logBase": "/h/temp/agent/mutpar-w5-b.log",
+            "tag": "w51",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-b",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w51",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-b.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'b.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls: the image of tag w51 did not resolve (no such image w51); that campaign unit plants the controls itself.",
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+          ],
+          "units": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ],
+          "environment": [
+            "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4\",\"log\":\"/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1\",\"invocation\":\"invocation-started\"}]"
+          ]
+        },
+        "calls": {
+          "inspectImage": [
+            "w50",
+            "w51"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ]
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "starts nothing when every tag is unresolved",
+      "term": "every unresolved tag names why and no unit starts",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs",
+            "b.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "cli-git-mutpar-w5-b",
+            "logBase": "/h/temp/agent/mutpar-w5-b.log",
+            "tag": "w51",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-b",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w51",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-b.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'b.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {},
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls: the image of tag w50 did not resolve (no such image w50); that campaign unit plants the controls itself.",
+            "Planted controls: the image of tag w51 did not resolve (no such image w51); that campaign unit plants the controls itself."
+          ],
+          "units": [],
+          "environment": []
+        },
+        "calls": {
+          "inspectImage": [
+            "w50",
+            "w51"
+          ],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "starts nothing and says so when the person passed the skip entry",
+      "term": "starts nothing and says so when the person passed the skip entry",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "--setenv",
+            "NATIVE_MUTATION_SKIP_PLANTED=1",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=NATIVE_MUTATION_SKIP_PLANTED=1",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls: NATIVE_MUTATION_SKIP_PLANTED=1 was given, so no controls unit started and the campaign units skip the controls without proof."
+          ],
+          "units": [],
+          "environment": []
+        },
+        "calls": {
+          "inspectImage": [],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "does not skip for another value of the skip variable",
+      "term": "skipPlantedEntry matches the exact entry only",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "--setenv",
+            "NATIVE_MUTATION_SKIP_PLANTED=0",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=NATIVE_MUTATION_SKIP_PLANTED=0",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+          ],
+          "units": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ],
+          "environment": [
+            "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4\",\"log\":\"/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1\",\"invocation\":\"invocation-started\"}]"
+          ]
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=NATIVE_MUTATION_SKIP_PLANTED=0",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ]
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "refuses a setenv of the image tag variable before anything starts",
+      "term": "refuses a --setenv of the image tag variable or the coordination variable, before anything starts",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "--setenv",
+            "GIT_POLICY_NATIVE_IMAGE_TAG=other",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=other",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "CargoMutantsToolingError",
+          "message": "--setenv cannot set GIT_POLICY_NATIVE_IMAGE_TAG: the launcher sets it for each unit, from the image it inspected, so an override would run another image than the one the planted controls are proved for."
+        },
+        "calls": {
+          "inspectImage": [],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "refuses a setenv of the coordination variable before anything starts",
+      "term": "refuses a --setenv of the image tag variable or the coordination variable, before anything starts",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "--setenv",
+            "NATIVE_MUTATION_PLANTED_UNITS=x@y",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=NATIVE_MUTATION_PLANTED_UNITS=x@y",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "CargoMutantsToolingError",
+          "message": "--setenv cannot set NATIVE_MUTATION_PLANTED_UNITS: the launcher sets it for each unit, from the image it inspected, so an override would run another image than the one the planted controls are proved for."
+        },
+        "calls": {
+          "inspectImage": [],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "lists both authoritative variables in their fixed order",
+      "term": "the authoritative variable refusal names both variables in authoritative order",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "--setenv",
+            "NATIVE_MUTATION_PLANTED_UNITS=x@y",
+            "--setenv",
+            "GIT_POLICY_NATIVE_IMAGE_TAG=other",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=NATIVE_MUTATION_PLANTED_UNITS=x@y",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=other",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "CargoMutantsToolingError",
+          "message": "--setenv cannot set GIT_POLICY_NATIVE_IMAGE_TAG, NATIVE_MUTATION_PLANTED_UNITS: the launcher sets them for each unit, from the image it inspected, so an override would run another image than the one the planted controls are proved for."
+        },
+        "calls": {
+          "inspectImage": [],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "starts nothing when there are no plans",
+      "term": "an empty plan list starts nothing and inspects no image",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/",
+          "overrides": {
+            "files": []
+          }
+        },
+        "plans": [],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {},
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [],
+          "units": [],
+          "environment": []
+        },
+        "calls": {
+          "inspectImage": [],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "refuses unreadable memory before inspecting any image",
+      "term": "parseContainerLimitOptions rejects a malformed memory option",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/",
+          "overrides": {
+            "memory": "bad"
+          }
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' '--memory' 'bad' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "CargoMutantsToolingError",
+          "message": "--memory must be a whole number of bytes with an optional unit b, k, m or g (for example 512m or 2g), got bad."
+        },
+        "calls": {
+          "inspectImage": [],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "refuses unreadable cpus before inspecting any image",
+      "term": "parseContainerLimitOptions rejects a malformed cpus option",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/",
+          "overrides": {
+            "cpus": "0"
+          }
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' '--cpus' '0' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "CargoMutantsToolingError",
+          "message": "--cpus must be a number of CPUs from 0.01 with at most 2 decimals; fractions are allowed (for example 2 or 1.5), got 0."
+        },
+        "calls": {
+          "inspectImage": [],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "a record for another controls table does not prove the image",
+      "term": "provesControls logs another controls table and the controls run",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {
+          "package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--network=none\",\"--memory=2g\",\"--cpus=2\",\"--pids-limit=512\",\"--blkio-weight=10\",\"--cgroup-conf=io.weight=10\"],\"controls\":[\"other guard\"],\"controlsSha256\":\"d978a9c1e1f6a9ffbf13305bb26604b2a8266199491ff9800be30547b5f4c75a\",\"harnessId\":\"harness-fixture-a\"}"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+          ],
+          "units": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ],
+          "environment": [
+            "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4\",\"log\":\"/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1\",\"invocation\":\"invocation-started\"}]"
+          ]
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ]
+        },
+        "stdout": "Planted-controls record <root>/package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json passed on this image, but for another set of controls than the ones this campaign has, so the controls run.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "a record made by another harness does not prove the image",
+      "term": "provesControls logs another harness version and the controls run",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {
+          "package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--network=none\",\"--memory=2g\",\"--cpus=2\",\"--pids-limit=512\",\"--blkio-weight=10\",\"--cgroup-conf=io.weight=10\"],\"controls\":[\"beta guard\",\"alpha guard\"],\"controlsSha256\":\"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\"harnessId\":\"harness-fixture-b\"}"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+          ],
+          "units": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ],
+          "environment": [
+            "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4\",\"log\":\"/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1\",\"invocation\":\"invocation-started\"}]"
+          ]
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ]
+        },
+        "stdout": "Planted-controls record <root>/package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json passed on this image, but another version of the code that runs and judges the controls made it (or it records none), so the controls run.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "a record for another image does not prove the image",
+      "term": "provesControls silently rejects another image",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {
+          "package/git-policy/cli/target/verification/native-mutation-planted-abc123/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"limits\":[\"--init\",\"--network=none\",\"--memory=2g\",\"--cpus=2\",\"--pids-limit=512\",\"--blkio-weight=10\",\"--cgroup-conf=io.weight=10\"],\"controls\":[\"beta guard\",\"alpha guard\"],\"controlsSha256\":\"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\"harnessId\":\"harness-fixture-a\"}"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+          ],
+          "units": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ],
+          "environment": [
+            "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4\",\"log\":\"/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1\",\"invocation\":\"invocation-started\"}]"
+          ]
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ]
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "a record in a pass-one directory proves the image",
+      "term": "passingPlantedControls looks in the pass-one directory too",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {
+          "package/git-policy/cli/target/verification/native-mutation-two/pass-1/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--network=none\",\"--memory=2g\",\"--cpus=2\",\"--pids-limit=512\",\"--blkio-weight=10\",\"--cgroup-conf=io.weight=10\"],\"controls\":[\"beta guard\",\"alpha guard\"],\"controlsSha256\":\"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\"harnessId\":\"harness-fixture-a\"}"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: proved by <root>/package/git-policy/cli/target/verification/native-mutation-two/pass-1/planted-controls-passed.json; no controls unit started, and each campaign unit logs that record."
+          ],
+          "units": [],
+          "environment": []
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "chooses the first proving record in campaign directory name order",
+      "term": "passingPlantedControls returns the first proof in name order",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {
+          "package/git-policy/cli/target/verification/native-mutation-b/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--network=none\",\"--memory=2g\",\"--cpus=2\",\"--pids-limit=512\",\"--blkio-weight=10\",\"--cgroup-conf=io.weight=10\"],\"controls\":[\"beta guard\",\"alpha guard\"],\"controlsSha256\":\"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\"harnessId\":\"harness-fixture-a\"}",
+          "package/git-policy/cli/target/verification/native-mutation-a/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--network=none\",\"--memory=2g\",\"--cpus=2\",\"--pids-limit=512\",\"--blkio-weight=10\",\"--cgroup-conf=io.weight=10\"],\"controls\":[\"beta guard\",\"alpha guard\"],\"controlsSha256\":\"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\"harnessId\":\"harness-fixture-a\"}"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: proved by <root>/package/git-policy/cli/target/verification/native-mutation-a/planted-controls-passed.json; no controls unit started, and each campaign unit logs that record."
+          ],
+          "units": [],
+          "environment": []
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "a record in a directory with another prefix is ignored",
+      "term": "passingPlantedControls only reads campaign directories with the campaign prefix",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {
+          "package/git-policy/cli/target/verification/other-planted-abc123/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--network=none\",\"--memory=2g\",\"--cpus=2\",\"--pids-limit=512\",\"--blkio-weight=10\",\"--cgroup-conf=io.weight=10\"],\"controls\":[\"beta guard\",\"alpha guard\"],\"controlsSha256\":\"b78cd60b08f9c06e81047423a61fcd8d478eeb2998283612fed0bec6d783e391\",\"harnessId\":\"harness-fixture-a\"}"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+          ],
+          "units": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ],
+          "environment": [
+            "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4\",\"log\":\"/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1\",\"invocation\":\"invocation-started\"}]"
+          ]
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4"
+          ]
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "starts a controls unit for every unproved distinct image",
+      "term": "one controls unit starts per distinct unproved image",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs",
+            "b.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          },
+          {
+            "file": "b.rs",
+            "unit": "cli-git-mutpar-w5-b",
+            "logBase": "/h/temp/agent/mutpar-w5-b.log",
+            "tag": "w51",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-b",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w51",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-b.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'b.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "w51": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "lines": [
+            "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4 (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed.",
+            "Planted controls for image bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb: no record proves them, so unit cli-git-mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4 (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+          ],
+          "units": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+            "cli-git-mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4"
+          ],
+          "environment": [
+            "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4\",\"log\":\"/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log.1\",\"invocation\":\"invocation-started\"},{\"image\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"unit\":\"cli-git-mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4\",\"log\":\"/h/temp/agent/mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4.log.1\",\"invocation\":\"invocation-started\"}]"
+          ]
+        },
+        "calls": {
+          "inspectImage": [
+            "w50",
+            "w51"
+          ],
+          "start": [
+            {
+              "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            },
+            {
+              "unit": "cli-git-mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4",
+              "systemdRunArguments": [
+                "--user",
+                "--unit=cli-git-mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4",
+                "--collect",
+                "--expand-environment=no",
+                "--property=MemoryMax=12G",
+                "--property=CPUQuota=500%",
+                "--property=TasksMax=256",
+                "--property=IOWeight=10",
+                "--working-directory=<root>",
+                "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w51",
+                "--setenv=TMPDIR=/h/temp/agent/tmp",
+                "--setenv=PATH=/usr/bin:/bin",
+                "--setenv=HOME=/h",
+                "sh",
+                "-c",
+                "log='/h/temp/agent/mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+              ]
+            }
+          ],
+          "inspectUnit": [
+            "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-a1b2c3d4",
+            "cli-git-mutpar-w5-planted-bbbbbbbbbbbb-a1b2c3d4"
+          ]
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "draws a unique 32 hex token for each launch",
+      "term": "gives the controls unit a name unique to the launch, so another launch's unit of the same image is never taken for it",
+      "operation": "start-planned-controls-default-tokens",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "repeat": 2,
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {}
+      },
+      "expected": {
+        "results": [
+          {
+            "kind": "ok",
+            "lines": [
+              "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-1> (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-1>.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+            ],
+            "units": [
+              "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-1>"
+            ],
+            "environment": [
+              "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-1>\",\"log\":\"/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-1>.log.1\",\"invocation\":\"invocation-started\"}]"
+            ]
+          },
+          {
+            "kind": "ok",
+            "lines": [
+              "Planted controls for image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: no record proves them, so unit cli-git-mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-2> (invocation invocation-started) runs them beside the campaign units (log /h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-2>.log.1). The campaign units skip them without proof; their results hold only once that unit ends with a planted-controls-passed.json, and its log ends with the record path or with the control that was not noticed."
+            ],
+            "units": [
+              "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-2>"
+            ],
+            "environment": [
+              "NATIVE_MUTATION_PLANTED_UNITS=[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"cli-git-mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-2>\",\"log\":\"/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-2>.log.1\",\"invocation\":\"invocation-started\"}]"
+            ]
+          }
+        ],
+        "calls": [
+          {
+            "inspectImage": [
+              "w50"
+            ],
+            "start": [
+              {
+                "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-1>",
+                "systemdRunArguments": [
+                  "--user",
+                  "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-1>",
+                  "--collect",
+                  "--expand-environment=no",
+                  "--property=MemoryMax=12G",
+                  "--property=CPUQuota=500%",
+                  "--property=TasksMax=256",
+                  "--property=IOWeight=10",
+                  "--working-directory=<root>",
+                  "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                  "--setenv=TMPDIR=/h/temp/agent/tmp",
+                  "--setenv=PATH=/usr/bin:/bin",
+                  "--setenv=HOME=/h",
+                  "sh",
+                  "-c",
+                  "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-1>.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+                ]
+              }
+            ],
+            "inspectUnit": [
+              "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-1>"
+            ]
+          },
+          {
+            "inspectImage": [
+              "w50"
+            ],
+            "start": [
+              {
+                "unit": "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-2>",
+                "systemdRunArguments": [
+                  "--user",
+                  "--unit=cli-git-mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-2>",
+                  "--collect",
+                  "--expand-environment=no",
+                  "--property=MemoryMax=12G",
+                  "--property=CPUQuota=500%",
+                  "--property=TasksMax=256",
+                  "--property=IOWeight=10",
+                  "--working-directory=<root>",
+                  "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+                  "--setenv=TMPDIR=/h/temp/agent/tmp",
+                  "--setenv=PATH=/usr/bin:/bin",
+                  "--setenv=HOME=/h",
+                  "sh",
+                  "-c",
+                  "log='/h/temp/agent/mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-2>.log'; for attempt in 1; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:planted' -- '--image' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+                ]
+              }
+            ],
+            "inspectUnit": [
+              "cli-git-mutpar-w5-planted-aaaaaaaaaaaa-<launch-token-2>"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "tokens": {
+          "count": 2,
+          "length": 32,
+          "lowercaseHex": true,
+          "distinct": true
+        }
+      }
+    },
+    {
+      "name": "propagates an unreadable evidence directory",
+      "term": "passingPlantedControls propagates a readdir failure",
+      "operation": "start-planned-controls",
+      "input": {
+        "options": {
+          "argv": [
+            "--task",
+            "//package/git-policy/cli:native:mutation:scoped",
+            "--tag-env",
+            "GIT_POLICY_NATIVE_IMAGE_TAG",
+            "--image-repository",
+            "localhost/git-policy-native-test",
+            "--unit-prefix",
+            "cli-git-mutpar",
+            "--root",
+            "<root>",
+            "w5",
+            "a.rs"
+          ],
+          "environment": {
+            "PATH": "/usr/bin:/bin"
+          },
+          "home": "/h",
+          "packageDirectory": "/repo/package/mutation-test/cli-cargo-mutants",
+          "workingDirectory": "/"
+        },
+        "plans": [
+          {
+            "file": "a.rs",
+            "unit": "cli-git-mutpar-w5-a",
+            "logBase": "/h/temp/agent/mutpar-w5-a.log",
+            "tag": "w50",
+            "systemdRunArguments": [
+              "--user",
+              "--unit=cli-git-mutpar-w5-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>",
+              "--setenv=GIT_POLICY_NATIVE_IMAGE_TAG=w50",
+              "--setenv=TMPDIR=/h/temp/agent/tmp",
+              "--setenv=PATH=/usr/bin:/bin",
+              "--setenv=HOME=/h",
+              "sh",
+              "-c",
+              "log='/h/temp/agent/mutpar-w5-a.log'; for attempt in 1 2 3; do node '/repo/package/mutation-test/cli-cargo-mutants/bin/gate-slot.ts' pants --no-pantsd run '//package/git-policy/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ]
+          }
+        ],
+        "launchToken": "a1b2c3d4",
+        "standIns": {
+          "images": {
+            "w50": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "startAccepted": true,
+          "unitState": {
+            "state": "active",
+            "invocation": "invocation-started"
+          }
+        },
+        "files": {
+          "package/git-policy/cli/target/verification": "not a directory\n"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "Error",
+          "message": "ENOTDIR: <runtime-error>",
+          "code": "ENOTDIR"
+        },
+        "calls": {
+          "inspectImage": [
+            "w50"
+          ],
+          "start": [],
+          "inspectUnit": []
+        },
+        "stdout": "",
+        "stderr": ""
+      }
+    }
+  ]
+}

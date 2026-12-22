@@ -25,6 +25,8 @@ pub enum GuestHostnameRule {
     /// A virtual provider record names a concrete provider;
     /// libvirt answers the name itself.
     FromProvider(String),
+    /// The guest name is known when the driver runs a step.
+    FromMachineRecord,
 }
 
 /// The resolved backend words and folders one guest script step uses.
@@ -88,11 +90,9 @@ impl GuestScriptBackendWords {
             GuestHostnameRule::TheNameItself => name.to_owned(),
             GuestHostnameRule::PrefixedWithMvm => format!("mvm-{name}"),
             GuestHostnameRule::FromProvider(provider) => {
-                if provider == "libvirt" {
-                    return name.to_owned();
-                }
-                return format!("mvm-{name}");
+                crate::guest_options_backend::virtual_guest_hostname_of(name, provider)
             }
+            GuestHostnameRule::FromMachineRecord => crate::guest_options_backend::hostname_from_machine_record(name),
         };
     }
 

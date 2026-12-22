@@ -1,0 +1,492 @@
+{
+  "about": "Reconcile output lines, campaign directory filtering and exit status for deferred planted controls.",
+  "captureRevision": "e33bbf2bff6febea2a49a0867d0d7f13f4990df0",
+  "captureNode": "v26.15.1",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-reconcile.ts",
+      "sha256": "edf68485a593f90c5a9dc71bdbd50e95df2837361447ca4a19f4f03baf565181",
+      "bytes": 1900
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-obligation.ts",
+      "sha256": "ea2edf3d8e48f00ab1917e41c3a19460cc9c099d19fb7bb62a64dae8b7cfcdb1",
+      "bytes": 13298
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-manifest.ts",
+      "sha256": "2fb391d905f0462422f3c314e92d192e359d874ce3e2d67b8de75e06f13683f4",
+      "bytes": 13388
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-proof.ts",
+      "sha256": "2344a83cfe14a2c502b6d3a53206b4294df0fb62f15364cb251131ae342b2067",
+      "bytes": 9223
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-record.ts",
+      "sha256": "8859eaea6c993c64954af7fa08bbc7e4ae9c8fcf42b01298293e78de56dd0798",
+      "bytes": 7710
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+      "sha256": "36fb528c50c11c8a24bd263f19e98fd27ec8884ca6ef06def2be4b58f9af1391",
+      "bytes": 2492
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-proof.ts",
+      "sha256": "c0a4d4203e5de844d6aab4f8a695e034646570bf2aa5547dbb48af619534b49f",
+      "bytes": 12307
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-key-parts.ts",
+      "sha256": "6027f3630b125b29cfd6822f616b3031a28017e5e0bb21d31d8f784f60ab167f",
+      "bytes": 1458
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-harness.ts",
+      "sha256": "050a4d77fefb0d52c8eee052b5f1c2050fd91a1934874d27abd0db3200549bd1",
+      "bytes": 3171
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls.ts",
+      "sha256": "9fa5b90b64493b371e4dea0a140b5bd54a0b35e5d055ca9be5693875ff060b9a",
+      "bytes": 9452
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-outcome.ts",
+      "sha256": "717041d58bf3feea5619f211754872ee4ad31881d21f3596d2a9882fac22da1d",
+      "bytes": 4035
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-ensure.ts",
+      "sha256": "3320e7277cf3245262caad370e749ef75c24472a4842ec3b1dbca26190d7e266",
+      "bytes": 8652
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-units.ts",
+      "sha256": "ffea1a9f0533fb9011834c224bc99246eee9df847e56bcfbfb4fa6934ce37033",
+      "bytes": 3540
+    }
+  ],
+  "normalizedFields": [
+    "The disposable case root path is replaced by <root> in stdout and stderr.",
+    "A non-empty JSON parse refusal inside a manifest invalid reason becomes <runtime-error>.",
+    "An uncaught filesystem rejection from the evidence root keeps its first error line with the detail after the Node code replaced by <runtime-error>; the stack frames and Node housekeeping lines are omitted.",
+    "Diagnostic stderr lines written directly by the reused gate record reader are omitted, as in the planted-evidence fixtures."
+  ],
+  "cases": [
+    {
+      "name": "accepted-empty-evidence-root",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification"
+        ],
+        "files": {},
+        "inspect": {}
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "No campaign under target/verification deferred its planted controls.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-absent-evidence-root",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [],
+        "files": {},
+        "inspect": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Error: ENOENT: <runtime-error>\n"
+      }
+    },
+    {
+      "name": "rejected-unreadable-evidence-root",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification"
+        ],
+        "files": {},
+        "inspect": {},
+        "unreadable": [
+          "target/verification"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "Error: EACCES: <runtime-error>\n"
+      }
+    },
+    {
+      "name": "accepted-ignores-unrelated-and-non-directory-prefix-names",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-a",
+          "target/verification/native-gate-x",
+          "target/verification/other",
+          "target/verification/native-mutation",
+          "target/verification/native-mutation-10"
+        ],
+        "files": {
+          "target/verification/native-mutation-a/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/native-mutation-a/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}",
+          "target/verification/native-gate-x/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"ignored-gate\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/other/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"ignored-other\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/native-mutation/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"ignored-short-prefix\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "inspect": {
+          "ignored-gate": {
+            "state": "active",
+            "invocation": "invocation-1"
+          },
+          "ignored-other": {
+            "state": "active",
+            "invocation": "invocation-1"
+          },
+          "ignored-short-prefix": {
+            "state": "active",
+            "invocation": "invocation-1"
+          }
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Planted controls of <root>/target/verification/native-mutation-a: validated by <root>/target/verification/native-mutation-a/planted-controls-passed.json.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-nothing-recognized-prints-the-empty-line",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-gate-a",
+          "target/verification/other"
+        ],
+        "files": {
+          "target/verification/native-gate-a/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"ignored-gate\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/other/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "inspect": {
+          "ignored-gate": {
+            "state": "active",
+            "invocation": "invocation-1"
+          }
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "No campaign under target/verification deferred its planted controls.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-order-of-campaigns-and-pass-one",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-10",
+          "target/verification/native-mutation-2",
+          "target/verification/native-mutation-Z",
+          "target/verification/native-mutation-a",
+          "target/verification/native-mutation-a/pass-1",
+          "target/verification/native-mutation-"
+        ],
+        "files": {
+          "target/verification/native-mutation-10/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-10\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/native-mutation-2/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-2\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/native-mutation-Z/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-Z\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/native-mutation-a/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-a\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/native-mutation-a/pass-1/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-a-pass\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "inspect": {
+          "unit-10": {
+            "state": "active",
+            "invocation": "invocation-1"
+          },
+          "unit-2": {
+            "state": "active",
+            "invocation": "invocation-1"
+          },
+          "unit-Z": {
+            "state": "active",
+            "invocation": "invocation-1"
+          },
+          "unit-a": {
+            "state": "active",
+            "invocation": "invocation-1"
+          },
+          "unit-a-pass": {
+            "state": "active",
+            "invocation": "invocation-1"
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted controls of <root>/target/verification/native-mutation-10: no record yet; unit unit-10 (invocation invocation-1), log /logs/unit-x.log.1 still runs, so the mutant results hold only once it leaves a record.\nPlanted controls of <root>/target/verification/native-mutation-2: no record yet; unit unit-2 (invocation invocation-1), log /logs/unit-x.log.1 still runs, so the mutant results hold only once it leaves a record.\nPlanted controls of <root>/target/verification/native-mutation-Z: no record yet; unit unit-Z (invocation invocation-1), log /logs/unit-x.log.1 still runs, so the mutant results hold only once it leaves a record.\nPlanted controls of <root>/target/verification/native-mutation-a: no record yet; unit unit-a (invocation invocation-1), log /logs/unit-x.log.1 still runs, so the mutant results hold only once it leaves a record.\nPlanted controls of <root>/target/verification/native-mutation-a/pass-1: no record yet; unit unit-a-pass (invocation invocation-1), log /logs/unit-x.log.1 still runs, so the mutant results hold only once it leaves a record.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-pending-without-record",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-pending"
+        ],
+        "files": {
+          "target/verification/native-mutation-pending/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "inspect": {
+          "unit-x": {
+            "state": "active",
+            "invocation": "invocation-1"
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted controls of <root>/target/verification/native-mutation-pending: no record yet; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 still runs, so the mutant results hold only once it leaves a record.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "accepted-validated-with-proof",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-validated"
+        ],
+        "files": {
+          "target/verification/native-mutation-validated/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/native-mutation-validated/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "inspect": {}
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Planted controls of <root>/target/verification/native-mutation-validated: validated by <root>/target/verification/native-mutation-validated/planted-controls-passed.json.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-unvalidated-after-unit-ended",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-unvalidated"
+        ],
+        "files": {
+          "target/verification/native-mutation-unvalidated/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "inspect": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted controls of <root>/target/verification/native-mutation-unvalidated: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-reused-unit-invocation-is-not-pending",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-reused"
+        ],
+        "files": {
+          "target/verification/native-mutation-reused/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "inspect": {
+          "unit-x": {
+            "state": "active",
+            "invocation": "invocation-2"
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted controls of <root>/target/verification/native-mutation-reused: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-invalid-torn-manifest",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-torn"
+        ],
+        "files": {
+          "target/verification/native-mutation-torn/manifest.json": "{\"baseImage\":\"x\""
+        },
+        "inspect": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted controls of <root>/target/verification/native-mutation-torn: invalid, <root>/target/verification/native-mutation-torn/manifest.json cannot be read as a JSON object (<runtime-error>).\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-invalid-missing-manifest-after-container-started",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-started"
+        ],
+        "files": {
+          "target/verification/native-mutation-started/container-started.json": "{}"
+        },
+        "inspect": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted controls of <root>/target/verification/native-mutation-started: invalid, <root>/target/verification/native-mutation-started holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-invalid-malformed-obligation",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-malformed"
+        ],
+        "files": {
+          "target/verification/native-mutation-malformed/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":0},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "inspect": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted controls of <root>/target/verification/native-mutation-malformed: invalid, <root>/target/verification/native-mutation-malformed/manifest.json holds a plantedControlsDeferred that is not a complete obligation (image, unit, log, invocation, limits, controls, harness).\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-corrupted-proof-torn-record",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-proof"
+        ],
+        "files": {
+          "target/verification/native-mutation-proof/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/native-mutation-proof/planted-controls-passed.json": "{torn"
+        },
+        "inspect": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted controls of <root>/target/verification/native-mutation-proof: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-corrupted-proof-wrong-controls",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-proof"
+        ],
+        "files": {
+          "target/verification/native-mutation-proof/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/native-mutation-proof/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "inspect": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted-controls record <root>/target/verification/native-mutation-proof/planted-controls-passed.json passed on this image, but for another set of controls than the ones this campaign has, so the controls run.\nPlanted-controls record <root>/target/verification/native-mutation-proof/planted-controls-passed.json passed on this image, but for another set of controls than the ones this campaign has, so the controls run.\nPlanted controls of <root>/target/verification/native-mutation-proof: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-corrupted-proof-larger-limits",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-proof"
+        ],
+        "files": {
+          "target/verification/native-mutation-proof/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/native-mutation-proof/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=4g\",\"--pids-limit=1024\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "inspect": {}
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted-controls record <root>/target/verification/native-mutation-proof/planted-controls-passed.json passed on this image at --memory 4g --pids-limit 1024, but this campaign runs at --memory 2g --pids-limit 512; with less than the controls had, a failure may be the limit and not the removed guard, so the controls run.\nPlanted-controls record <root>/target/verification/native-mutation-proof/planted-controls-passed.json passed on this image at --memory 4g --pids-limit 1024, but this campaign runs at --memory 2g --pids-limit 512; with less than the controls had, a failure may be the limit and not the removed guard, so the controls run.\nPlanted controls of <root>/target/verification/native-mutation-proof: unvalidated; unit unit-x (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "rejected-mixed-statuses-output-order-and-fail-status",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-1-invalid",
+          "target/verification/native-mutation-2-pending",
+          "target/verification/native-mutation-3-validated",
+          "target/verification/native-mutation-4-unvalidated",
+          "target/verification/native-mutation-5-invalid-missing"
+        ],
+        "files": {
+          "target/verification/native-mutation-1-invalid/manifest.json": "{\"baseImage\":\"x\"",
+          "target/verification/native-mutation-2-pending/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-pending\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-pending\"}}",
+          "target/verification/native-mutation-3-validated/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-validated\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-validated\"}}",
+          "target/verification/native-mutation-3-validated/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-validated\"}",
+          "target/verification/native-mutation-4-unvalidated/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-unvalidated\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-unvalidated\"}}",
+          "target/verification/native-mutation-5-invalid-missing/container-started.json": "{}"
+        },
+        "inspect": {
+          "unit-pending": {
+            "state": "active",
+            "invocation": "invocation-1"
+          },
+          "unit-unvalidated": {
+            "state": "",
+            "invocation": ""
+          }
+        }
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "Planted-controls record <root>/target/verification/native-mutation-3-validated/planted-controls-passed.json passed on this image, but another version of the code that runs and judges the controls made it (or it records none), so the controls run.\nPlanted-controls record <root>/target/verification/native-mutation-3-validated/planted-controls-passed.json passed on this image, but another version of the code that runs and judges the controls made it (or it records none), so the controls run.\nPlanted-controls record <root>/target/verification/native-mutation-3-validated/planted-controls-passed.json passed on this image, but another version of the code that runs and judges the controls made it (or it records none), so the controls run.\nPlanted controls of <root>/target/verification/native-mutation-1-invalid: invalid, <root>/target/verification/native-mutation-1-invalid/manifest.json cannot be read as a JSON object (<runtime-error>).\nPlanted controls of <root>/target/verification/native-mutation-2-pending: no record yet; unit unit-pending (invocation invocation-1), log /logs/unit-x.log.1 still runs, so the mutant results hold only once it leaves a record.\nPlanted controls of <root>/target/verification/native-mutation-3-validated: validated by <root>/target/verification/native-mutation-3-validated/planted-controls-passed.json.\nPlanted controls of <root>/target/verification/native-mutation-4-unvalidated: unvalidated; unit unit-unvalidated (invocation invocation-1), log /logs/unit-x.log.1 ended without a matching record.\nPlanted controls of <root>/target/verification/native-mutation-5-invalid-missing: invalid, <root>/target/verification/native-mutation-5-invalid-missing holds a campaign that started a container (container-started.json) or finished (exit.json) or scored mutants but no manifest, so what it deferred cannot be known.\n",
+        "stderr": ""
+      }
+    },
+    {
+      "name": "accepted-all-validated-exits-zero",
+      "operation": "reconcile-planted-controls",
+      "input": {
+        "directories": [
+          "target/verification/native-mutation-a",
+          "target/verification/native-mutation-b"
+        ],
+        "files": {
+          "target/verification/native-mutation-a/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-x\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}",
+          "target/verification/native-mutation-a/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}",
+          "target/verification/native-mutation-b/manifest.json": "{\"plantedControlsDeferred\":{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-b\",\"log\":\"/logs/unit-x.log.1\",\"invocation\":\"invocation-1\",\"limits\":{\"memory\":\"2g\",\"pidsLimit\":512},\"controls\":{\"sha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"names\":[\"first guard\",\"second guard\"]},\"harness\":\"harness-a\"}}"
+        },
+        "inspect": {}
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "Planted controls of <root>/target/verification/native-mutation-a: validated by <root>/target/verification/native-mutation-a/planted-controls-passed.json.\nPlanted controls of <root>/target/verification/native-mutation-b: validated by <root>/target/verification/native-mutation-a/planted-controls-passed.json.\n",
+        "stderr": ""
+      }
+    }
+  ]
+}

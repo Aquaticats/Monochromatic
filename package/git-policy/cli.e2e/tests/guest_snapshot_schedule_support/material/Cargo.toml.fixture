@@ -1,0 +1,5 @@
+# Sample manifest whose bytes a snapshot copy must keep unchanged.
+[package]
+name = "sample-snapshot-crate"
+version = "0.0.0"
+edition = "2024"

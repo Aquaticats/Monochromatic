@@ -96,10 +96,7 @@ use crate::measure_git_evidence::collect_evidence;
 /// ```ts
 /// import { enableSshSigning } from './native-perf-git.ts';
 /// ```
-use crate::measure_git_git::{
-    MonotonicClock,
-    enable_ssh_signing,
-};
+use crate::measure_git_git::MonotonicClock;
 /// What:
 ///  `measure`, `PrepareSample` and `ScenarioSetting` run one scenario's paired samples.
 /// Why:
@@ -180,10 +177,8 @@ use crate::measure_git_service::{
     PerfService,
     make_service,
 };
-use crate::measure_git_service_checks::{
-    assert_service_answers,
-    make_signing_key_with_program,
-};
+use crate::measure_git_service_checks::assert_service_answers;
+use crate::measure_git_signed_pair::prepare_signed_pair;
 /// What:
 ///  `make_fixture` makes default or shaped fixture repositories.
 /// Why:
@@ -323,8 +318,8 @@ struct MeasureContext<'a> {
     root: &'a Path,
     /// Wrapped repository of the unsigned commit scenario.
     wrapped_repository: &'a Path,
-    /// Wrapped repository of the signed commit scenario.
-    wrapped_signed_repository: &'a Path,
+    /// The signing program is needed only when the signed scenario is selected.
+    keygen_program: &'a str,
     /// Shared commit sample edits and preparation.
     edits: &'a Arc<crate::measure_git_sample_edits::SampleEdits>,
     /// Service handle serving wanted wrapped repositories.
@@ -355,7 +350,7 @@ async fn measure_all(
     let options: &ProgramOptions = context.options;
     let root: &Path = context.root;
     let wrapped_repository: &Path = context.wrapped_repository;
-    let wrapped_signed_repository: &Path = context.wrapped_signed_repository;
+    let wrapped_signed_repository = root.join("wrapped-signed-repo");
     let edits: &Arc<crate::measure_git_sample_edits::SampleEdits> = context.edits;
     let service: &mut PerfService = context.service;
     let clock: &dyn MonotonicClock = context.clock;
@@ -366,24 +361,41 @@ async fn measure_all(
     // ```ts
     // const served = [{ name: 'commit-service', directory: wrappedRepository }, { name: 'commit-signed-service', directory: wrappedSignedRepository }];
     // ```
+    let mut setup_errors = Vec::new();
+    let mut prepared = Vec::new();
+    let mut signing = None;
     let served: [(&str, &Path); 2] = [
         ("commit-service", wrapped_repository),
-        ("commit-signed-service", wrapped_signed_repository),
+        ("commit-signed-service", wrapped_signed_repository.as_path()),
     ];
     for (name, directory) in served {
         if !options.wanted(name) {
             continue;
         }
-        // What: Start the service of this wrapped repository and ask whether it answers.
-        // Why:  a service that cannot be reached fails once before any sample runs.
+        if name == "commit-signed-service" {
+            match prepare_signed_pair(options, root, context.keygen_program).await {
+                Ok(keys) => signing = Some(keys),
+                Err(error) => {
+                    setup_errors.push(format!("{name} could not prepare SSH signing ({error})"));
+                    continue;
+                }
+            }
+        }
+        // A failed service prevents measurements only in the repository it serves.
         //
         // In TS you'd write (pseudocode):
         // ```ts
         // await service.serve(join(directory, '.git')); await assertServiceAnswers({ root, runtime: service.runtime, directory });
         // ```
         let git_directory: PathBuf = directory.join(".git");
-        service.serve(git_directory.as_path()).await?;
-        assert_service_answers(root, service.runtime.as_path(), directory, clock).await?;
+        let start = async {
+            service.serve(git_directory.as_path()).await?;
+            return assert_service_answers(root, service.runtime.as_path(), directory, clock).await;
+        }.await;
+        match start {
+            Ok(()) => prepared.push(name),
+            Err(error) => setup_errors.push(format!("{name} could not start its commit service ({error})")),
+        }
     }
     // What: `recorder` keeps failures and reports in scenario order.
     // Why:  the document and verdict read the run's complete state.
@@ -449,7 +461,7 @@ async fn measure_all(
         ),
     ];
     for (name, direct, wrapped) in arms {
-        if !options.wanted(name) {
+        if !prepared.contains(&name) {
             continue;
         }
         // What: Share the edits record between the command builder and prepare callback.
@@ -512,7 +524,16 @@ async fn measure_all(
         ],
     )
     .await?;
+    drop(signing);
     let recorded_state = recorder.recorded();
+    if !setup_errors.is_empty() {
+        // A setup error is not a sample. Keep successful measurements visible without issuing a complete report.
+        setup_errors.extend(recorded_state.report.iter().map(report_line));
+        for failure in &recorded_state.failures {
+            setup_errors.push(format!("{} round {} failed ({})", failure.scenario, failure.sample, failure.stderr));
+        }
+        return Err(MeasureGitError::message(setup_errors.join("\n")));
+    }
     return Ok((recorded_state, evidence));
 }
 
@@ -551,134 +572,9 @@ pub async fn measure_program(
     // const root = await makeRoot({ scratchParent, binary: resolve(values.binary), tools: values.tool ?? [] });
     // ```
     let root: PathBuf = make_root(scratch_parent.as_path(), options.binary.as_path(), options.tools.as_slice())?;
-    // What: Create the forwarding fixture repositories.
-    // Why:  forwarded samples run in these two repositories.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const directRepository = await fixture('direct-repo'); const wrappedRepository = await fixture('wrapped-repo');
-    // ```
-    let shape: Option<&Path> = options.shape.as_deref();
-    let hooks_from: Option<&Path> = options.hooks_from.as_deref();
-    let direct_repository: PathBuf =
-        make_fixture(root.as_path(), "direct-repo", shape, hooks_from).await?;
-    let wrapped_repository: PathBuf =
-        make_fixture(root.as_path(), "wrapped-repo", shape, hooks_from).await?;
-    // What: Resolve the tracked files and preparation record for commit samples.
-    // Why:  the same names hold in both fixture repositories.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const edits = await sampleEditsOf({ ... });
-    // ```
-    let edits_record = sample_edits_of_with_random(
-        root.as_path(),
-        options.shape.is_some(),
-        direct_repository.as_path(),
-        options.files.as_deref(),
-        options.new_files.as_deref(),
-        options.change_rules,
-        random,
-    )
-    .await?;
-    let edits: Arc<crate::measure_git_sample_edits::SampleEdits> = Arc::new(edits_record);
-    // What: Make the throwaway signing key in the scratch root.
-    // Why:  signed fixtures never use the person's key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const signing = await makeSigningKey({ root });
-    // ```
-    let signing = make_signing_key_with_program(root.as_path(), keygen_program).await?;
-    // What: Create the signed fixture repositories.
-    // Why:  signed commit samples run in their own repositories.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const directSignedRepository = await fixture('direct-signed-repo'); const wrappedSignedRepository = await fixture('wrapped-signed-repo');
-    // ```
-    let direct_signed_repository: PathBuf =
-        make_fixture(root.as_path(), "direct-signed-repo", shape, hooks_from).await?;
-    let wrapped_signed_repository: PathBuf =
-        make_fixture(root.as_path(), "wrapped-signed-repo", shape, hooks_from).await?;
-    // What: Enable SSH signing in both signed repositories.
-    // Why:  their commits sign with the throwaway key.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // await Promise.all([directSignedRepository, wrappedSignedRepository].map((directory) => enableSshSigning({ root, directory, ...signing })));
-    // ```
-    enable_ssh_signing(
-        root.as_path(),
-        direct_signed_repository.as_path(),
-        signing.key.as_path(),
-        signing.allowed_signers.as_path(),
-    )
-    .await?;
-    enable_ssh_signing(
-        root.as_path(),
-        wrapped_signed_repository.as_path(),
-        signing.key.as_path(),
-        signing.allowed_signers.as_path(),
-    )
-    .await?;
-    // What: Make the service runtime directory and handle.
-    // Why:  commit scenarios start one service per wrapped repository inside it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const service = await makeService({ program: resolve(values.binary), root, scratchParent, traceDirectory });
-    // ```
-    let mut service: PerfService = make_service(
-        options.binary.as_path(),
-        root.as_path(),
-        scratch_parent.as_path(),
-        options.trace_directory.as_deref(),
-    )?;
-    // What: Run every wanted scenario and collect the evidence while holding the service.
-    // Why:  cleanup still runs when measurement fails.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // await using held = scratch; const evidence = await measureAll();
-    // ```
-    let measured = measure_all(&mut MeasureContext {
-        options: &options,
-        root: root.as_path(),
-        wrapped_repository: wrapped_repository.as_path(),
-        wrapped_signed_repository: wrapped_signed_repository.as_path(),
-        edits: &edits,
-        service: &mut service,
-        clock,
-    })
-    .await;
-    // What: Stop the services and remove the scratch tree on both success and failure.
-    // Why:
-    //  no service or detached process is left writing in a removed or kept tree.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // await service.stop(); await removeScratchRoot({ root });
-    // ```
-    let stopped = service.stop().await;
-    let removed = remove_scratch_root(root.as_path(), None).await;
-    // What: Return the measurement error first when one occurred.
-    // Why:  a failed run reports its own reason after cleaning up.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // disposal errors do not hide the measurement error
-    // ```
-    let (recorded_state, evidence) = match measured {
-        Err(error) => {
-            return Err(error);
-        }
-        Ok(result) => {
-            stopped?;
-            removed?;
-            result
-        }
-    };
+    let result = measure_in_root(&options, clock, random, &root, &scratch_parent, keygen_program).await;
+    let removal = remove_scratch_root(root.as_path(), None).await;
+    let (recorded_state, evidence) = after_cleanup(result, removal, "remove disposable repositories")?;
     // What: Judge the recorded reports through the shared requirement function.
     // Why:  every forwarded p95 and every commit round bound is checked.
     //
@@ -735,4 +631,93 @@ pub async fn measure_program(
         report_lines,
         verdict,
     });
+}
+
+/// Retain both the original diagnostic and the cleanup failure when they occur together.
+fn after_cleanup<T>(
+    outcome: Result<T, MeasureGitError>,
+    cleanup: Result<(), MeasureGitError>,
+    action: &str,
+) -> Result<T, MeasureGitError> {
+    return match (outcome, cleanup) {
+        (measured, Ok(())) => measured,
+        (Ok(_), Err(error)) => Err(error),
+        (Err(error), Err(cleanup_error)) => Err(MeasureGitError::message(
+            format!("{error}\nCould not {action} ({cleanup_error})"),
+        )),
+    };
+}
+
+/// Separate fixture setup from the caller that owns cleanup so every early return retires the workspace.
+async fn measure_in_root(
+    options: &ProgramOptions,
+    clock: &dyn MonotonicClock,
+    random: Arc<dyn RandomSource + Send + Sync>,
+    root: &Path,
+    scratch_parent: &Path,
+    keygen_program: &str,
+) -> Result<(crate::latency_recording::RecordedScenarios, crate::measure_git_evidence::Evidence), MeasureGitError> {
+    // What: Create the forwarding fixture repositories.
+    // Why:  forwarded samples run in these two repositories.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const directRepository = await fixture('direct-repo'); const wrappedRepository = await fixture('wrapped-repo');
+    // ```
+    let shape: Option<&Path> = options.shape.as_deref();
+    let hooks_from: Option<&Path> = options.hooks_from.as_deref();
+    let direct_repository: PathBuf =
+        make_fixture(root, "direct-repo", shape, hooks_from).await?;
+    let wrapped_repository: PathBuf =
+        make_fixture(root, "wrapped-repo", shape, hooks_from).await?;
+    // What: Resolve the tracked files and preparation record for commit samples.
+    // Why:  the same names hold in both fixture repositories.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const edits = await sampleEditsOf({ ... });
+    // ```
+    let edits_record = sample_edits_of_with_random(
+        root,
+        options.shape.is_some(),
+        direct_repository.as_path(),
+        options.files.as_deref(),
+        options.new_files.as_deref(),
+        options.change_rules,
+        random,
+    )
+    .await?;
+    let edits: Arc<crate::measure_git_sample_edits::SampleEdits> = Arc::new(edits_record);
+    // What: Make the service runtime directory and handle.
+    // Why:  commit scenarios start one service per wrapped repository inside it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const service = await makeService({ program: resolve(values.binary), root, scratchParent, traceDirectory });
+    // ```
+    let mut service: PerfService = make_service(
+        options.binary.as_path(),
+        root,
+        scratch_parent,
+        options.trace_directory.as_deref(),
+    )?;
+    // What: Run every wanted scenario and collect the evidence while holding the service.
+    // Why:  cleanup still runs when measurement fails.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // await using held = scratch; const evidence = await measureAll();
+    // ```
+    let measured = measure_all(&mut MeasureContext {
+        options,
+        root,
+        wrapped_repository: wrapped_repository.as_path(),
+        keygen_program,
+        edits: &edits,
+        service: &mut service,
+        clock,
+    })
+    .await;
+    let stopped = service.stop().await;
+    return after_cleanup(measured, stopped, "stop the benchmark services");
 }

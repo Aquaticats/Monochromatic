@@ -12111,7 +12111,7 @@ never below one.
 # Run from the repository top level.
 pants --no-pantsd run //package/git-policy/cli:native.test.container -- --memory 4g --cpus 4
 pants --no-pantsd run //package/git-policy/cli:native.mutation.scoped -- --memory 1g --cpus 1 --file src/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/first_step_of_a_command.rs
-pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --memory 1g --cpus 1
+pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -- --memory 1g --cpus 1
 pants --no-pantsd run //package/git-policy/cli:test.git-image -- --memory 4g
 ```
 
@@ -12124,8 +12124,9 @@ pants --no-pantsd run //package/git-policy/cli:test.git-image -- --memory 4g
   runs the gate and then the mutation step with their default options.
 - `test:e2e:concurrent:native` takes `--memory` and `--cpus` as task flags and applies them to the run.
   The image build it depends on uses the defaults,
-  and `test:e2e:concurrent:native:image` and `test:e2e:concurrent:image` take the same options after the `--`.
-  The e2e containers have no process cap either.
+  and the compiled command also accepts them after `image` or `base` through
+  `pants --no-pantsd run //package/git-policy/cli.e2e:suite -- image`.
+  The offline suite uses the shared container process limit and its own init process.
 - The mutation manifest records the limits it ran with,
   and the gate and image-build manifests record the container argument arrays.
 - `native:mutation:scoped` reuses the image of the last gate,

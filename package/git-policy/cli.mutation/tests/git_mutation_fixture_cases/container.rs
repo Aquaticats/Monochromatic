@@ -24,6 +24,7 @@ use crate::support::{
 use git_policy_cli_mutation::git_mutation_campaign_command::{
     GitMutationCampaignCommandBuilder,
     GitMutationCampaignCommandRequest,
+    campaign_command as shared_campaign_command,
 };
 /// Import the manifest header.
 use git_policy_cli_mutation::git_mutation_campaign_manifest::GitMutationCampaignManifestHeader;
@@ -36,7 +37,10 @@ use git_policy_cli_mutation::git_mutation_container_campaign::{
 /// Import the gate image input record.
 use git_policy_cli_mutation::git_mutation_gate_image_arguments::GitMutationGateImage;
 /// Import the pass-one selector integration point.
-use git_policy_cli_mutation::git_mutation_pass_one::GitMutationSelectTestsArguments;
+use git_policy_cli_mutation::git_mutation_pass_one::{
+    GitMutationSelectTestsArguments,
+    select_tests_arguments as shared_select_tests_arguments,
+};
 /// Import the shared mutation tooling error type.
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_error::CargoMutantsToolingError;
 /// Import the parsed JSON value type.
@@ -77,8 +81,13 @@ impl GitMutationCampaignCommandBuilder for CapturedCommandBuilder<'_> {
             self.expected_build_timeout_seconds
         );
         assert_eq!(request.tail, self.expected_tail);
+        let actual_command: Vec<String> = shared_campaign_command(request);
+        assert_eq!(
+            actual_command, self.command_result,
+            "the shared builder matches the captured command"
+        );
         *self.recorded.borrow_mut() = Some(request.clone());
-        return self.command_result.clone();
+        return actual_command;
     }
 }
 
@@ -117,7 +126,13 @@ impl GitMutationSelectTestsArguments for ExpectedSelector<'_> {
     ) -> Result<Vec<String>, CargoMutantsToolingError> {
         assert_eq!(command, self.expected_command);
         assert_eq!(filterset, self.expected_filterset);
-        return Ok(self.command_result.clone());
+        let selected_command: Vec<String> = shared_select_tests_arguments(command, filterset)
+            .expect("the shared selector accepts the captured filterset");
+        assert_eq!(
+            selected_command, self.command_result,
+            "the shared selector matches the captured pass-one command"
+        );
+        return Ok(selected_command);
     }
 }
 

@@ -1,0 +1,3 @@
+# The child waits of this crate's test sources that are given no bound yet.
+#
+# One line per site.  The guard reads this file with every other file of the folder.

@@ -577,6 +577,10 @@ pub mod rented_options_summary;
 #[path = "rented_options_tests.rs"]
 mod rented_options_tests;
 
+/// Clap parsing for the release host command's test filters and dropped
+/// separators.
+pub mod release_host_command_arguments;
+
 /// The two refusal classes and the stable TypeScript error names.
 pub mod release_smoke_error;
 
@@ -752,6 +756,14 @@ pub mod sidecar_locks_traversal;
 /// Sidecar problem discovery,
 /// repair task naming and diagnostic report lines.
 pub mod sidecar_locks_problems;
+
+/// Recorded manifest directories,
+/// cargo metadata arguments and the first cargo error line of the tool lock check.
+pub mod tool_lock_check_options;
+
+/// Command-line parsing,
+/// cargo metadata checks and report lines of the tool lock check.
+pub mod tool_lock_check_command;
 
 /// Shared package-directory option and working-directory default of the sidecar check commands.
 pub mod sidecar_command_arguments;
@@ -1545,6 +1557,9 @@ pub mod source_snapshot_command;
 /// Wrapper crate snapshot entries and recursive verbatim-symlink copying.
 pub mod source_snapshot_wrapper;
 
+/// Build and install the Rust catalog and Git helpers inside the isolated image.
+pub mod concurrent_image_programs;
+
 /// Gate source snapshot with the repository settings and placement files.
 pub mod source_snapshot_test_tree;
 
@@ -1753,6 +1768,50 @@ pub mod fuzz_controls_planted_run;
 /// // planted-controls.ts top-level observations over a disposable copy
 /// ```
 pub mod fuzz_controls_planted_workflow;
+
+/// What:
+///  Source repository and working directory resolution for the fuzz controls executable.
+/// Why:
+///  The executable mirrors the TypeScript script location and process working directory rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // resolve(import.meta.dirname, '../../../..'); process.cwd();
+/// ```
+pub mod fuzz_controls_executable_location;
+
+/// What:
+///  The typed refusals of the fuzz controls executable.
+/// Why:
+///  The binary prints each refused stage with its TypeScript error class name and sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // catch (error) { console.error(`${error.name}: ${error.message}`); }
+/// ```
+pub mod fuzz_controls_executable_error;
+
+/// What:
+///  Clap-backed command word collection for the fuzz controls executable.
+/// Why:
+///  The TypeScript script ignores extra command words and the Rust entry accepts them through clap.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.argv.slice(2);
+/// ```
+pub mod fuzz_controls_executable_arguments;
+
+/// What:
+///  The runnable fuzz controls executable workflow binding and output.
+/// Why:
+///  It connects the tested planted workflow and supervised controls runner to an injectable output sink.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // planted-controls.ts top-level output and refusals
+/// ```
+pub mod fuzz_controls_executable_run;
 
 /// The typed refusal of the fuzz container command and its captured class names.
 pub mod fuzz_command_error;
@@ -2386,8 +2445,20 @@ pub mod remote_verdict_production_process;
 /// Production machine operations of the rented gate command.
 pub mod remote_verdict_production_machine;
 
+/// Whole-second conversion and refusal mappings of the production machine binding.
+pub mod remote_verification_machine_binding_helpers;
+
+/// Production interrupt watch of the rented gate command.
+pub mod remote_verification_machine_interrupt_watch;
+
 /// Production gate program operations.
 pub mod remote_verdict_production_program;
+
+/// Shell-free host command execution for the gate program.
+pub mod remote_verification_program_command;
+
+/// Production layer adapters behind the gate program operations.
+pub mod remote_verification_program_layers;
 
 /// The live steps one guest driver holds and the watch a signal ends.
 pub mod guest_execution_live_steps;
@@ -2653,6 +2724,12 @@ pub mod remote_machine_peak_memory;
 /// One complete rented machine call and its integration hooks.
 pub mod remote_machine_main;
 
+/// Snapshot host commands over the injected rented machine runner.
+pub mod remote_machine_hooks_snapshot_hosts;
+
+/// Production preparation and worktree snapshot hooks of a rented machine call.
+pub mod remote_machine_hooks_production;
+
 /// The verification refusal type shared by the ported gate checks modules.
 pub mod gate_checks_error;
 
@@ -2702,6 +2779,53 @@ pub mod gate_checks_wrapper;
 /// Live execution layers for the test base,
 /// pass one test selection and gate commands.
 pub mod gate_live_base;
+
+/// What:
+///  The live implementation of the wrapper's layer record.
+/// Why:
+///  The standalone check_wrapper binary binds these layers for its operations.
+pub mod gate_live_wrapper;
+
+/// What:
+///  The paths,
+///  environment and programs one live gate run uses.
+/// Why:
+///  The binary derives them from its working directory while controls choose a disposable repository.
+pub mod gate_live_wrapper_configuration;
+
+/// What:
+///  The typed refusals of the assembled live gate entry point.
+/// Why:
+///  Each refusal carries the TypeScript error class name and exact sentence.
+pub mod gate_live_wrapper_error;
+
+/// What:
+///  Gate task options,
+///  limits and test filter parsed as the TypeScript entry point reads them.
+/// Why:
+///  The assembled pair starts only after the options are validated.
+mod gate_live_wrapper_arguments;
+
+/// What:
+///  The evidence directory and shared container bounds of one live gate run.
+/// Why:
+///  The run manifest,
+///  containers and cleanup all name the same evidence path.
+mod gate_live_wrapper_evidence;
+
+/// What:
+///  The gate test image context,
+///  build,
+///  inspection and replaced image cleanup.
+/// Why:
+///  The live run keeps the TypeScript image step order over the shared base layer.
+mod gate_live_wrapper_image;
+
+/// What:
+///  The full assembled live gate run from startup through passed evidence.
+/// Why:
+///  The wrapper pair operation drives one complete test-native-container flow.
+mod gate_live_wrapper_run_pair;
 
 /// Shared readers and scratch folders for the gate checks fixture tests.
 #[cfg(test)]
@@ -3301,6 +3425,9 @@ pub mod concurrent_image_layers;
 ///  The Rust equivalent of the host runner starts its suite consumer through a typed choice.
 pub mod concurrent_image_actions;
 
+/// Share the image build, command environment and process exit path between consumers.
+pub mod concurrent_image_host;
+
 /// What:
 ///  The typed refusals of the program dependency lines and round thirteen
 ///  readers.
@@ -3508,3 +3635,319 @@ pub mod split_file_and_library_readings_round_eleven;
 /// Why:
 ///  Follow-up bindings import every round and record from one path.
 pub mod split_file_and_library_readings;
+
+/// What:
+///  The conversions between the shared reader records and the records
+///  the crate-split round readers take.
+/// Why:
+///  The command reads the crate's sources once and hands the same walk to all
+///  thirteen rounds.
+pub mod split_remaining_command_reading_types;
+
+/// What:
+///  The whole reading of the crate split's thirteen rounds from one tree.
+/// Why:
+///  The command and its summaries count against the plan's own order.
+pub mod split_remaining_command_reading;
+
+/// What:
+///  The printed line of one round reading and the summary of a run.
+/// Why:
+///  A reading of nothing is never printed as done.
+pub mod split_remaining_command_line;
+
+/// What:
+///  The command line of the split remaining-rounds command.
+/// Why:
+///  Options parse with clap and keep the captured refusal sentences.
+pub mod split_remaining_command_arguments;
+
+/// What:
+///  Running the split remaining-rounds command over one repository root.
+/// Why:
+///  The binary and fixture tests share one tested command core.
+pub mod split_remaining_command_run;
+
+/// The public facade of the split remaining-rounds command group.
+/// Why:
+///  Follow-up bindings import the command,
+///  its reading and its records from one path.
+pub mod split_remaining_command;
+
+/// What:
+///  The typed failures of the btrfs host command wrapper.
+/// Why:
+///  Usage,
+///  failed child start and stream errors print the same sentences as
+///  `native-test-host-btrfs.ts`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw new Error('usage: native-test-host-btrfs.ts <program> [words...]');
+/// ```
+pub mod btrfs_host_command_error;
+
+/// What:
+///  The real-time `CONTROL NOT RUN` line filter for one child stream.
+/// Why:
+///  Split chunks and unfinished lines keep the same marker lines as the
+///  TypeScript pending buffer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const buffer = { pending: '' };
+/// ```
+pub mod btrfs_host_command_not_run_filter;
+
+/// What:
+///  The supervised child start,
+///  live tee,
+///  wait,
+///  cleanup and not-run summary.
+/// Why:
+///  Program control comes from `starting-and-watching-programs` while output
+///  is forwarded as each chunk arrives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const child = spawn(program, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+/// ```
+pub mod btrfs_host_command_supervised_tee;
+
+/// What:
+///  The clap word grammar and main catch of the btrfs host test wrapper.
+/// Why:
+///  The runnable binary and fixture tests share one command-line entry.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const [program, ...args] = process.argv.slice(2);
+/// ```
+pub mod btrfs_host_command_cli;
+
+/// Scope caps and cap refusals for the bounded check command group.
+/// Why:
+///  Every check starts under one validated cap record.
+pub mod bounded_check_command_scope_caps;
+
+/// Scope names,
+/// run tokens and `systemd-run` argument arrays.
+/// Why:
+///  Two runs in one second need distinct unit names and exact arguments.
+pub mod bounded_check_command_scope_names;
+
+/// Ending one check scope by its unit name through systemctl.
+/// Why:
+///  A scope holds its processes after the client is killed.
+pub mod bounded_check_command_scope_end;
+
+/// Running one command in its capped scope with accounting and leftovers.
+/// Why:
+///  This is the bounded execution core of the verification checks command.
+pub mod bounded_check_command_scope_run;
+
+/// Failure lines,
+/// result lines and pass verdicts of one checked task.
+/// Why:
+///  Bounds and leftovers are printed beside a check's own status.
+pub mod bounded_check_command_results;
+
+/// The verification-checks command line,
+/// caps,
+/// tasks and answer writers.
+/// Why:
+///  Existing option readers and answer writers keep the CLI contract.
+pub mod bounded_check_command_cli_arguments;
+
+/// The bounded Git query behind the verification-checks commit line.
+/// Why:
+///  The deployed CLI prints Node's start-problem words for a missing Git.
+pub mod bounded_check_command_commit_query;
+
+/// The verification-checks command body and its concurrent checks.
+/// Why:
+///  This is the Rust equivalent of the native-ts-checks entry point.
+pub mod bounded_check_command_cli_run;
+
+/// What:
+///  Maps every sibling source-move error family into the sweep boundary failure.
+/// Why:
+///  The composition layer joins readers,
+///  planners and appliers whose errors differ.
+pub mod source_move_composition_errors;
+
+/// What:
+///  Converts records between sibling move families.
+/// Why:
+///  Placement,
+///  path,
+///  visibility,
+///  allow-list,
+///  index and model records differ in shape.
+pub mod source_move_composition_conversions;
+
+/// What:
+///  Concrete implementations of the sibling traits the move components call.
+/// Why:
+///  Path planning,
+///  rewriting,
+///  placement reading and application each declare a seam.
+pub mod source_move_composition_boundaries;
+
+/// What:
+///  Concrete text collaborators,
+///  link targets and spelling disagreements.
+/// Why:
+///  The new-text pass and plan application call these typed sibling seams.
+pub mod source_move_composition_text;
+
+/// What:
+///  The concrete source layout reader and the sweep layout callback.
+/// Why:
+///  The move model takes a layout seam while the source layout reader owns the file rules.
+pub mod source_move_composition_layout;
+
+/// What:
+///  The path,
+///  text and link stage of one composition plan.
+/// Why:
+///  The list and index stage reads its owned records without rereading the tree.
+pub mod source_move_composition_plan_paths;
+
+/// What:
+///  Report fields both folder and file moves derive from a plan.
+/// Why:
+///  Both moves convert item lists and widening answers into the same records.
+pub mod source_move_composition_report_parts;
+
+/// What:
+///  Report-view implementations for the shared source-move report records.
+/// Why:
+///  The sweep and runner printers read reports through small view traits.
+pub mod source_move_composition_report;
+
+/// What:
+///  The reusable planMove composition.
+/// Why:
+///  One call works out every path,
+///  rewrite,
+///  list and index before disk changes.
+pub mod source_move_composition_plan;
+
+/// What:
+///  Convert a composition plan into the apply family's plan.
+/// Why:
+///  The apply family keeps its own narrow plan and ordered text records.
+pub mod source_move_composition_apply_plan;
+
+/// What:
+///  The reusable makeTheMove composition.
+/// Why:
+///  One call applies,
+///  formats,
+///  checks,
+///  commits and rolls back on a stop.
+pub mod source_move_composition_apply;
+
+/// What:
+///  The reusable moveSourceFolder composition.
+/// Why:
+///  One folder's dry run or real move reports and commits through one path.
+pub mod source_move_composition_folder;
+
+/// What:
+///  The reusable moveSourceFiles composition.
+/// Why:
+///  A file-keyed move leaves its folder standing and follows each file's sidecars.
+pub mod source_move_composition_files;
+
+/// What:
+///  Concrete functions for every unconnected callback of the three sweep binaries.
+/// Why:
+///  The binaries parse options and connect typed callbacks.
+pub mod source_move_composition_callbacks;
+
+/// The typed refusals of the gate test-container workflow.
+/// Why:
+///  Callers report each stage's own TypeScript class name and sentence.
+pub mod test_container_workflow_error;
+
+/// The argument and test-filter decisions of the gate test-container workflow.
+/// Why:
+///  Options are parsed and refused before any sidecar or image work begins.
+pub mod test_container_workflow_arguments;
+
+/// The explicit-environment base image layer of the gate test-container workflow.
+/// Why:
+///  Every base image command receives the workflow's local child environment.
+pub mod test_container_workflow_base_layers;
+
+/// Building context fill,
+/// image build,
+/// manifest and check stages of the workflow.
+/// Why:
+///  Each stage stays a flat module while the main workflow keeps one step order.
+pub mod test_container_workflow_context;
+
+/// Test image build,
+/// inspect and replaced-image cleanup.
+/// Why:
+///  The built image ID and cleanup lines feed the manifest and stdout order.
+pub mod test_container_workflow_image;
+
+/// Evidence directory,
+/// manifest and passed record writes.
+/// Why:
+///  Manifest writes carry container IDs as they arrive and passed.json only on success.
+pub mod test_container_workflow_evidence;
+
+/// The gate checks pair bound to the workflow's bounds,
+/// run and manifest.
+/// Why:
+///  One bounds computation serves both the manifest and the two containers.
+pub mod test_container_workflow_checks;
+
+/// The complete gate test-container workflow and its public input and outcome.
+/// Why:
+///  This is the callable Rust equivalent of test-native-container.ts.
+pub mod test_container_workflow;
+
+/// The production binding of the workflow to a checkout and process environment.
+/// Why:
+///  The runnable binary and callers share one tested entry body.
+pub mod test_container_workflow_driver;
+
+/// Shared logging,
+/// state and answer helpers of the inert workflow stand-in.
+/// Why:
+///  The stand-in roles share one call log,
+/// scenario reader and wait bound.
+pub mod test_container_workflow_standin_common;
+
+/// The inert Podman stand-in role of the workflow controls.
+/// Why:
+///  Image,
+/// container and manifest sequencing replay without a container engine.
+pub mod test_container_workflow_standin_podman;
+
+/// The Cargo,
+/// rustup,
+/// Node resolver and dispatch roles of the workflow stand-in.
+/// Why:
+///  Sidecar locks,
+/// vendoring,
+/// resolver and toolchain answers stay offline.
+pub mod test_container_workflow_standin_other_roles;
+
+/// What:
+///  The command adapters for the four Git source-move CLI entry points.
+/// Why:
+///  Each binary connects the existing composition,
+///  layout and sweep modules to one walkable command boundary.
+pub mod apply_source_move_commands;
+
+/// What:
+///  The native stand-in Git program the apply-source-move command tests put on `PATH`.
+/// Why:
+///  Fixture command runs exercise the Git boundary without running real Git.
+pub mod apply_source_move_git_stand_in_program;

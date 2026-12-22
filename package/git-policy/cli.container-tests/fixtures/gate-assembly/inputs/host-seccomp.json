@@ -1,0 +1,33 @@
+{
+	"defaultAction": "SCMP_ACT_ERRNO",
+	"defaultErrnoRet": 38,
+	"syscalls": [
+		{
+			"names": [
+				"mknodat",
+				"listmount",
+					"mount",
+				"mount_setattr",
+				"move_mount",
+				"mprotect"
+			],
+			"action": "SCMP_ACT_ALLOW",
+			"args": [],
+			"includes": {},
+			"excludes": {}
+		},
+		{
+			"names": [
+				"perf_event_open"
+			],
+			"action": "SCMP_ACT_ALLOW",
+			"args": [],
+			"includes": {
+				"caps": [
+					"CAP_PERFMON"
+				]
+			},
+			"excludes": {}
+		}
+	]
+}

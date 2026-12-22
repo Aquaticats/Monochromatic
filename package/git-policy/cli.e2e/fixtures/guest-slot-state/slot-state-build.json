@@ -1,0 +1,444 @@
+{
+  "about": "Slot-state guest build: constants, crate build script and detached build",
+  "captureRevision": "6e6ed82e785153f75c33eebc1f583f51b9fa46b2",
+  "cases": [
+    {
+      "name": "build-info",
+      "operation": "build-info",
+      "input": {
+        "mode": "build-info"
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": {
+            "CRATE_DIR": "/opt/git-policy-cli-slot-state",
+            "POOL": "git-policy-cli-slot-state",
+            "CHECKOUT": "/root/slot-state-checkout",
+            "SBIN": "/opt/openzfs-2.4.4/sbin",
+            "buildScript": "set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-slot-state\nmkdir --parents /opt/git-policy-cli-slot-state\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-slot-state\nmkdir --parents /var/lib/git-policy-cli-slot-state-fixture\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name git-policy-cli-slot-state > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/git-policy-cli-slot-state-fixture/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none git-policy-cli-slot-state /var/lib/git-policy-cli-slot-state-fixture/pool.img\nfi\nmkdir --parents /root/slot-state-checkout\ncd /opt/git-policy-cli-slot-state/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo build --release --test native_binary --locked --features test-only-switches -j 2 > /root/slot-state-build.log 2>&1\ntail --lines=3 /root/slot-state-build.log"
+          }
+        },
+        "stdout": "",
+        "stderr": "",
+        "calls": [],
+        "logs": {
+          "directory": {
+            "path": "<case>/logs",
+            "exists": false
+          },
+          "entries": [],
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "build-detached-success",
+      "operation": "build-detached",
+      "input": {
+        "mode": "build-detached",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "env": {
+          "MVM_BACKEND": "libvirt"
+        },
+        "precreateLogs": true,
+        "answers": {
+          "mvm": [
+            {},
+            {},
+            {},
+            {
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "build log line\nDONE=0\n"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "outcome": {
+          "ok": true,
+          "value": "build log line\nDONE=0\n"
+        },
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/slot-state-crate-build.log.step.sh",
+              "/shared/slot-state-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/slot-state-crate-build.log.launch.sh",
+              "/shared/slot-state-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/slot-state-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/slot-state-crate-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/slot-state-crate-build.log",
+              "<case>/logs/slot-state-crate-build.log"
+            ]
+          }
+        ],
+        "logs": {
+          "directory": {
+            "path": "<case>/logs",
+            "exists": true,
+            "directory": true
+          },
+          "entries": [
+            {
+              "path": "<case>/logs/guest-push-slot-state-crate-build.log.log",
+              "mode": 384,
+              "content": ""
+            },
+            {
+              "path": "<case>/logs/host-pull-slot-state-crate-build.log",
+              "mode": 384,
+              "content": ""
+            },
+            {
+              "path": "<case>/logs/slot-state-crate-build.log",
+              "mode": 384,
+              "content": "build log line\nDONE=0\n"
+            },
+            {
+              "path": "<case>/logs/slot-state-crate-build.log.launch.sh",
+              "mode": 384,
+              "content": "test \"$(hostname)\" = guest-a || exit 1\nrm --force /mnt/shared/slot-state-crate-build.log.started\nsetsid nohup sh /mnt/shared/slot-state-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/slot-state-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/slot-state-crate-build.log.started ] || exit 3\nexit 0\n"
+            },
+            {
+              "path": "<case>/logs/slot-state-crate-build.log.step.sh",
+              "mode": 384,
+              "content": "echo \"$$\" > /mnt/shared/slot-state-crate-build.log.started\ntimeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-slot-state\nmkdir --parents /opt/git-policy-cli-slot-state\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-slot-state\nmkdir --parents /var/lib/git-policy-cli-slot-state-fixture\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name git-policy-cli-slot-state > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/git-policy-cli-slot-state-fixture/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none git-policy-cli-slot-state /var/lib/git-policy-cli-slot-state-fixture/pool.img\nfi\nmkdir --parents /root/slot-state-checkout\ncd /opt/git-policy-cli-slot-state/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo build --release --test native_binary --locked --features test-only-switches -j 2 > /root/slot-state-build.log 2>&1\ntail --lines=3 /root/slot-state-build.log' > /mnt/shared/slot-state-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/slot-state-crate-build.log\n"
+            }
+          ],
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "build-detached-launcher-never-recorded",
+      "operation": "build-detached",
+      "input": {
+        "mode": "build-detached",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "env": {
+          "MVM_BACKEND": "libvirt"
+        },
+        "precreateLogs": true,
+        "answers": {
+          "mvm": [
+            {},
+            {},
+            {
+              "status": 3
+            }
+          ]
+        }
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "mvm --backend libvirt exec guest-a -- sh /mnt/shared/slot-state-crate-build.log.launch.sh exited 3: the launcher returned, but /mnt/shared/slot-state-crate-build.log.started never appeared, so 'guest-a' started none of slot-state-crate-build.log.step.sh and nothing will write slot-state-crate-build.log"
+          }
+        },
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/slot-state-crate-build.log.step.sh",
+              "/shared/slot-state-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/slot-state-crate-build.log.launch.sh",
+              "/shared/slot-state-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/slot-state-crate-build.log.launch.sh"
+            ]
+          }
+        ],
+        "logs": {
+          "directory": {
+            "path": "<case>/logs",
+            "exists": true,
+            "directory": true
+          },
+          "entries": [
+            {
+              "path": "<case>/logs/guest-push-slot-state-crate-build.log.log",
+              "mode": 384,
+              "content": ""
+            },
+            {
+              "path": "<case>/logs/slot-state-crate-build.log.launch.sh",
+              "mode": 384,
+              "content": "test \"$(hostname)\" = guest-a || exit 1\nrm --force /mnt/shared/slot-state-crate-build.log.started\nsetsid nohup sh /mnt/shared/slot-state-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/slot-state-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/slot-state-crate-build.log.started ] || exit 3\nexit 0\n"
+            },
+            {
+              "path": "<case>/logs/slot-state-crate-build.log.step.sh",
+              "mode": 384,
+              "content": "echo \"$$\" > /mnt/shared/slot-state-crate-build.log.started\ntimeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-slot-state\nmkdir --parents /opt/git-policy-cli-slot-state\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-slot-state\nmkdir --parents /var/lib/git-policy-cli-slot-state-fixture\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name git-policy-cli-slot-state > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/git-policy-cli-slot-state-fixture/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none git-policy-cli-slot-state /var/lib/git-policy-cli-slot-state-fixture/pool.img\nfi\nmkdir --parents /root/slot-state-checkout\ncd /opt/git-policy-cli-slot-state/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo build --release --test native_binary --locked --features test-only-switches -j 2 > /root/slot-state-build.log 2>&1\ntail --lines=3 /root/slot-state-build.log' > /mnt/shared/slot-state-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/slot-state-crate-build.log\n"
+            }
+          ],
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "build-detached-pull-absent",
+      "operation": "build-detached",
+      "input": {
+        "mode": "build-detached",
+        "chosen": {
+          "name": "guest-a",
+          "logDir": "<case>/logs"
+        },
+        "env": {
+          "MVM_BACKEND": "libvirt"
+        },
+        "precreateLogs": true,
+        "answers": {
+          "mvm": [
+            {},
+            {},
+            {},
+            {
+              "stdout": "DONE=0\n"
+            },
+            {
+              "status": 1
+            },
+            {
+              "status": 1
+            }
+          ]
+        }
+      },
+      "expected": {
+        "outcome": {
+          "ok": false,
+          "error": {
+            "name": "GuestDriverError",
+            "message": "the pulled log slot-state-crate-build.log holds no text at all; the guest wrote nothing to it, so no step of this run has anything to report and a slow step is not the explanation"
+          }
+        },
+        "stdout": "",
+        "stderr": "",
+        "calls": [
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/slot-state-crate-build.log.step.sh",
+              "/shared/slot-state-crate-build.log.step.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/slot-state-crate-build.log.launch.sh",
+              "/shared/slot-state-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/slot-state-crate-build.log.launch.sh"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/slot-state-crate-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/slot-state-crate-build.log",
+              "<case>/logs/slot-state-crate-build.log"
+            ]
+          },
+          {
+            "program": "mvm",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test",
+              "-e",
+              "/mnt/shared/slot-state-crate-build.log"
+            ]
+          }
+        ],
+        "logs": {
+          "directory": {
+            "path": "<case>/logs",
+            "exists": true,
+            "directory": true
+          },
+          "entries": [
+            {
+              "path": "<case>/logs/guest-push-slot-state-crate-build.log.log",
+              "mode": 384,
+              "content": ""
+            },
+            {
+              "path": "<case>/logs/host-pull-slot-state-crate-build.log",
+              "mode": 384,
+              "content": ""
+            },
+            {
+              "path": "<case>/logs/slot-state-crate-build.log.launch.sh",
+              "mode": 384,
+              "content": "test \"$(hostname)\" = guest-a || exit 1\nrm --force /mnt/shared/slot-state-crate-build.log.started\nsetsid nohup sh /mnt/shared/slot-state-crate-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/slot-state-crate-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/slot-state-crate-build.log.started ] || exit 3\nexit 0\n"
+            },
+            {
+              "path": "<case>/logs/slot-state-crate-build.log.step.sh",
+              "mode": 384,
+              "content": "echo \"$$\" > /mnt/shared/slot-state-crate-build.log.started\ntimeout 2340 sh -ec 'set -eu\nif test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/subject.tar.gz; fi\nrm --recursive --force /opt/git-policy-cli-slot-state\nmkdir --parents /opt/git-policy-cli-slot-state\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-slot-state\nmkdir --parents /var/lib/git-policy-cli-slot-state-fixture\nif ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name git-policy-cli-slot-state > /dev/null 2>&1; then\n  truncate --size 1G /var/lib/git-policy-cli-slot-state-fixture/pool.img\n  /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none git-policy-cli-slot-state /var/lib/git-policy-cli-slot-state-fixture/pool.img\nfi\nmkdir --parents /root/slot-state-checkout\ncd /opt/git-policy-cli-slot-state/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ncargo build --release --test native_binary --locked --features test-only-switches -j 2 > /root/slot-state-build.log 2>&1\ntail --lines=3 /root/slot-state-build.log' > /mnt/shared/slot-state-crate-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/slot-state-crate-build.log\n"
+            }
+          ],
+          "snapshotMarkers": [
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/Cargo.toml",
+              "exists": false
+            },
+            {
+              "path": "<case>/logs/snapshot/package/git-policy/cli/src/lib.rs",
+              "exists": false
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

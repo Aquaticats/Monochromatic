@@ -98,7 +98,8 @@ pub fn make_root(
     // ```ts
     // const root = ...;
     // ```
-    let root: PathBuf = temporary.keep();
+    // Leave cleanup to the directory guard until every link and copy has succeeded.
+    let root = temporary.path();
     // What: Create the three root directories.
     // Why:  bin holds the wrapper copy, home isolates samples and tools holds hook executables.
     //
@@ -170,5 +171,5 @@ pub fn make_root(
         wrapper_binary.as_path(),
         root.join("bin").join("git"),
     )?;
-    return Ok(root);
+    return Ok(temporary.keep());
 }

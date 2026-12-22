@@ -1,0 +1,15 @@
+//! What:
+//!  The fixture's folder that loses a file.
+//! Why:
+//!  A moved tree whose one row changed after the folder was moved.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `leaver.rs`:
+//!   the file the changed row sends to the target folder.
+//! - `keeper.rs`:
+//!   the file that stays where it stands.
+pub mod keeper;
+pub mod leaver;
+pub use leaver::Leaver;

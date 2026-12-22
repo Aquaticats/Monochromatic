@@ -178,7 +178,7 @@ const DEFAULT_REPOSITORY_FOLDER: &str = env!("CARGO_MANIFEST_DIR");
 /// type Cli = { repository?: string; revision: string; limit: string; output?: string };
 /// ```
 #[derive(Debug, Parser)]
-#[command(name = "mine-commit-shapes", about = "Mine anonymized commit shapes from Git history")]
+#[command(name = "mine-commit-shapes", about = "Mine anonymized commit shapes from Git history", args_override_self = true)]
 struct Cli {
     /// The repository whose history is read;
     ///  defaults to the repository containing this package.

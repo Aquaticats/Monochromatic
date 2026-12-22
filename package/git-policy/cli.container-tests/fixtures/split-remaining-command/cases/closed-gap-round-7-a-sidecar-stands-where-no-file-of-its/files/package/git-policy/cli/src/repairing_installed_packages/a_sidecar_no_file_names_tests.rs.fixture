@@ -1,0 +1,4 @@
+//! A sidecar no subject of its folder names.
+
+/// One control.
+pub fn it_names_no_subject() {}

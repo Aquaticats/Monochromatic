@@ -53,39 +53,10 @@ use crate::split_program_dependencies_types::{
     ProgramFile,
     TwoSides,
 };
-/// Import ordered maps for source texts.
-use std::collections::BTreeMap;
+/// Convert the same source walk used by the other placement readers.
+use crate::split_sidecar_positions_tree_sources::tree_sources_of_input;
 /// Import the owned path type for the source root and absolute paths.
 use std::path::PathBuf;
-
-// Convert the shared program source walk into the placement tree's source record.
-fn tree_sources_of(sources: &CrateSources) -> TreeSources {
-    // Every file path as text for the tree record.
-    let files: Vec<String> = sources
-        .files
-        .iter()
-        .map(|path| return path.to_string_lossy().into_owned())
-        .collect();
-    // Every Rust source path as text.
-    let source_paths: Vec<String> = sources
-        .sources
-        .iter()
-        .map(|path| return path.to_string_lossy().into_owned())
-        .collect();
-    // Each source's text keyed by its absolute path text.
-    let mut texts: BTreeMap<String, String> = BTreeMap::new();
-    for (path, text) in &sources.texts {
-        let _ = texts.insert(
-            path.to_string_lossy().into_owned(),
-            text.clone(),
-        );
-    }
-    return TreeSources {
-        files,
-        sources: source_paths,
-        texts,
-    };
-}
 
 /// What:
 ///  The files the placing gives the program and every lifted package's files,
@@ -113,14 +84,13 @@ pub fn files_of_the_two_sides(
     // The plan's data and its own tree facts.
     let data: PlacementDataWithTheFacts = placement_data_of(context)?;
     // The tree facts built from the caller's source walk.
-    let tree_sources: TreeSources = tree_sources_of(sources);
+    let tree_sources: TreeSources = tree_sources_of_input(sources);
     let tree: PlacementTree =
         placement_tree_of(&tree_sources, source_root.as_path());
     // Every file's placing over that data and tree.
     let placements: Placements<'_> = placements_in(PlacementsInput {
         data: &data,
         tree: Some(&tree),
-        files: None,
     })?;
     // The program files found so far.
     let mut program: Vec<ProgramFile> = Vec::new();

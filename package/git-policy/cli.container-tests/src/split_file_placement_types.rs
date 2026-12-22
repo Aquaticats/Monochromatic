@@ -4,25 +4,19 @@
 //!  the placement refusal and the prepared folder file record.
 //! Why:
 //!  A caller of one file's placement reads where the file goes through a
-//!  typed record and a named refusal,
-//!  and the folder file input is a public integration point for the pending
-//!  per-folder file reader.
+//!  typed record and a named refusal.
+//!  The placement reader collects the files for the same tree it places.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // package/git-policy/cli/bin/the-crate-split-rounds-left-placements.ts
 //! ```
 
-/// Import the shared placement row and source file records.
+/// Import the placement row and data error.
 use crate::crate_loop_reading_steps::PlacementRow;
-use crate::source_placement::{
-    PlacementDataError,
-    SourceFile,
-};
+use crate::source_placement::PlacementDataError;
 /// Import the row rule the destination module owns.
 use crate::split_placement_destinations::RowRule;
-/// Import ordered maps for the folder file lists.
-use std::collections::BTreeMap;
 /// Import formatting for the error and rule sentences.
 use std::fmt;
 
@@ -221,18 +215,5 @@ impl From<PlacementDataError> for PlacementError {
     }
 }
 
-/// Each source folder's files as the pending per-folder reader answers them.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { own: ReadonlyMap<string, readonly SourceFile[]>; below: ReadonlyMap<string, readonly SourceFile[]> };
-/// ```
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct PlacementFolderFiles {
-    /// Each folder's own files,
-    /// keyed by its path under `src`.
-    pub own: BTreeMap<String, Vec<SourceFile>>,
-    /// Each folder's own files and every file below it,
-    /// keyed by its path under `src`.
-    pub below: BTreeMap<String, Vec<SourceFile>>,
-}
+/// The mover and the reporting commands use the same per-folder file lists.
+pub use crate::split_placement_tree::FilesOfEachFolder as PlacementFolderFiles;

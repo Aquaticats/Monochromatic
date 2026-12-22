@@ -403,6 +403,7 @@ pub async fn run_concurrent_suite_with_git_version<R: ConcurrentCatalogSuiteRunn
             .unwrap_or(""),
     );
     let catalog = scenario_catalog();
+    crate::concurrent_catalog_scenario_catalog::verify_complete_catalog(&catalog)?;
     let scenarios = select_scenarios(catalog.as_slice(), scenario_filter.as_slice())?;
     let versions: Vec<String> = if version_filter.is_empty()
         || version_filter
@@ -427,7 +428,7 @@ pub async fn run_concurrent_suite_with_git_version<R: ConcurrentCatalogSuiteRunn
     write_line(
         output,
         format!(
-            "replay: pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --seed {seed_word}"
+            "replay: pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -- --seed {seed_word}"
         )
         .as_str(),
     )?;

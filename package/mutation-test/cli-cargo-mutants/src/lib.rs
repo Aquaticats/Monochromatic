@@ -1385,3 +1385,132 @@ pub mod mutation_units_podman;
 /// import { runLauncherMain } from './launcher-main.ts';
 /// ```
 pub mod mutation_units_launcher_main;
+
+/// What:
+///  The typed failure record of the parallel launcher flow.
+/// Why:
+///  Option refusals,
+///  unit failures and directory errors keep their distinct error class names and messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // CargoMutantsToolingError | TypeError | Error
+/// ```
+pub mod mutation_launcher_error;
+
+/// What:
+///  Creating the launcher's log and temporary directories with Node-compatible errors.
+/// Why:
+///  The launcher makes both directories recursively before starting any unit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await mkdir(path, { recursive: true });
+/// ```
+pub mod mutation_launcher_directory;
+
+/// What:
+///  The parallel mutation launcher flow from parsed options through unit starts.
+/// Why:
+///  The executable reads process state while this one async function orders every effect.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // bin/mutation-parallel.ts: main()
+/// ```
+pub mod mutation_launcher_run;
+
+/// What:
+///  The failure value shared by the campaign runtime modules.
+/// Why:
+///  Tooling,
+///  program and filesystem failures keep their TypeScript names and codes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CargoMutantsToolingError } from './error.ts';
+/// ```
+pub mod campaign_runtime_error;
+
+/// What:
+///  Typed adapters for program execution,
+///  termination signals,
+///  tool location and diagnostics.
+/// Why:
+///  Production and tests share one runtime shape through injected traits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runPodman } from './podman.ts';
+/// ```
+pub mod campaign_runtime_environment;
+
+/// What:
+///  The installed cargo-mutants executable path.
+/// Why:
+///  Production reads the environment while fixtures pin the exact path rule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { installedToolPath } from './campaign-container.ts';
+/// ```
+pub mod campaign_runtime_tool_path;
+
+/// What:
+///  The production termination signal adapter with atomic flags.
+/// Why:
+///  A stopped campaign must stop its container instead of dying silently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.once('SIGTERM', handler);
+/// ```
+pub mod campaign_runtime_process_signals;
+
+/// What:
+///  Starting a created campaign container attached and stopping it on signals.
+/// Why:
+///  The attached start stays active while a stop call runs concurrently.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startAttached } from './campaign-signals.ts';
+/// ```
+pub mod campaign_runtime_signals;
+
+/// What:
+///  Building the campaign image and preparing its container.
+/// Why:
+///  Image ID,
+///  command,
+///  manifest and start marker checks share one container preparation path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { executePass } from './campaign-container.ts';
+/// ```
+pub mod campaign_runtime_container_image;
+
+/// What:
+///  Running one campaign pass container over a prepared attempt.
+/// Why:
+///  One executor serves one-pass and both two-pass campaign passes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { executePass } from './campaign-container.ts';
+/// ```
+pub mod campaign_runtime_container;
+
+/// What:
+///  Running one campaign over an immutable tested image.
+/// Why:
+///  The runner resolves the image,
+///  chooses the baseline decision,
+///  runs passes and records the exit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCampaign } from './campaign-runner.ts';
+/// ```
+pub mod campaign_runtime_runner;

@@ -83,7 +83,7 @@ fn suite_prints_expected_lines_for_pass_and_skip() {
         wrapper_line,
         String::from("seed=42"),
         String::from(
-            "replay: pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --seed 42",
+            "replay: pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -- --seed 42",
         ),
     ];
     expected_lines.extend(format_result(&outcome.results[0]));

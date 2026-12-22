@@ -1,4 +1,4 @@
-//! Match the input that changes at a daily Rust update.
+//! Check captured inputs before using the current Rust toolchain or concurrent test recipe.
 //!
 //! The command and library read the repository lock. The captured Podman arguments
 //! and Containerfile must produce the original tag before we vary the toolchain.
@@ -53,14 +53,34 @@ fn recorded_suffix(inputs: &Path, records: &Value) -> String {
     return suffix.to_owned();
 }
 
-/// Change only the two values derived from the live Rust lock row in an expected transcript.
+/// Recover the end-to-end tag from the recording independently of the command under test.
+/// This build passes no extra arguments to the hash.
+/// A new recipe may change the suffix alone.
+fn concurrent_tags(inputs: &Path, records: &Value) -> (String, String) {
+    let case = records["cases"].as_array().expect("base image cases").iter()
+        .find(|case| return case["name"] == "ensure-end-to-end-base-builds-absent-derived-image")
+        .expect("the captured end-to-end build");
+    let tag = case["result"]["value"]["tag"].as_str().expect("recorded build tag");
+    let (prefix, suffix) = tag.rsplit_once('-').expect("recipe digest follows the image ID");
+    let recipe = "concurrent-commits.Containerfile";
+    let recorded = std::fs::read(inputs.join(recipe)).expect("captured concurrent recipe");
+    assert!(!suffix.is_empty() && sha256_hex(&recorded).starts_with(suffix), "the original recipe must reproduce {tag}");
+    let live = std::fs::read(repository_root().join("package/git-policy/cli/e2e").join(recipe))
+        .expect("current concurrent recipe");
+    let digest = sha256_hex(&live);
+    let replacement = digest.get(..suffix.len()).expect("a digest of the same length");
+    return (tag.to_owned(), format!("{prefix}-{replacement}"));
+}
+
+/// Change only values derived from the live Rust lock row or the live concurrent test recipe.
 /// Podman arguments, return values, all other tags and both streams remain compared.
 pub fn using_current_toolchain(mut fixture: Value, root: &Path, records: &Value) -> Value {
     let inputs = root.join("inputs");
     let captured = version(&inputs.join(LOCK_FILE_NAME));
     let live = version(&repository_root().join(LOCK_FILE_NAME));
     let suffix = recorded_suffix(&inputs, records);
-    if live == captured {
+    let (old_tag, live_tag) = concurrent_tags(&inputs, records);
+    if live == captured && old_tag == live_tag {
         return fixture;
     }
     let digest = gate_digest(&inputs, &live);
@@ -74,6 +94,7 @@ pub fn using_current_toolchain(mut fixture: Value, root: &Path, records: &Value)
         match field {
             Value::Array(items) => fields.extend(items.iter_mut()),
             Value::Object(row) => fields.extend(row.values_mut()),
+            Value::String(text) if *text == old_tag => text.clone_from(&live_tag),
             Value::String(text) if *text == old_argument => text.clone_from(&new_argument),
             Value::String(text) if text.contains(&old_hash) => {
                 *text = text.replace(&old_hash, &new_hash);

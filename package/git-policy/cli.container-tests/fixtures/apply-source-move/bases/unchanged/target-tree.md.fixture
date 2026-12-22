@@ -1,0 +1,15 @@
+# Target tree of the fixture
+
+```text
+package/fixture/src/
+  source_folder/
+    mod.rs  (index: top doc lists the files below in this order, then one `mod` line each)
+    (new folder of this round: The source folder's job sentence.)
+    keeper.rs  <- src/native/source_folder/keeper.rs
+      The file that stays.
+  target_folder/
+    mod.rs  (index: top doc lists the files below in this order, then one `mod` line each)
+    (new folder of this round: The target folder's job sentence.)
+    gamma.rs  <- src/native/target_folder/gamma.rs
+      The target folder's own file.
+```

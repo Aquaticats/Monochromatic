@@ -1,0 +1,366 @@
+{
+  "sourceCommit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "typescriptFilesCommit": "db4f20a3f8911c6689e1e0a974721e3115a9655c",
+  "constants": {
+    "checkScopeNamePrefix": "gpc-check",
+    "systemctlProgram": "systemctl",
+    "checkFailedExitCode": 2,
+    "defaultCheckScopeCaps": {
+      "unitCpuQuota": "800%",
+      "unitMemoryMax": "5G",
+      "unitTasksMax": 1024,
+      "unitIoWeight": 1
+    }
+  },
+  "checkScopeNameCases": [
+    {
+      "input": {
+        "label": "git-policy-cli-test-unit",
+        "stamp": "20261111T133700-0500",
+        "runToken": "a1b2c3d4"
+      },
+      "output": "gpc-check-git-policy-cli-test-unit-20261111T133700-0500-a1b2c3d4"
+    },
+    {
+      "input": {
+        "label": "git-policy-cli-test-unit",
+        "stamp": "20261111T133700-0500",
+        "runToken": "e5f60718"
+      },
+      "output": "gpc-check-git-policy-cli-test-unit-20261111T133700-0500-e5f60718"
+    },
+    {
+      "input": {
+        "label": "lint-types",
+        "stamp": "20261127T152200-0500",
+        "runToken": "0123456789abcdef0123456789abcdef"
+      },
+      "output": "gpc-check-lint-types-20261127T152200-0500-0123456789abcdef0123456789abcdef"
+    }
+  ],
+  "scopeArgumentsCases": [
+    {
+      "input": {
+        "name": "gpc-check-git-policy-cli-test-unit-20261111T133700-0500-a1b2c3d4",
+        "caps": {
+          "unitCpuQuota": "250%",
+          "unitMemoryMax": "2G",
+          "unitTasksMax": 128,
+          "unitIoWeight": 4
+        },
+        "program": "mise",
+        "args": [
+          "run",
+          "a:b"
+        ]
+      },
+      "output": [
+        "--user",
+        "--scope",
+        "--quiet",
+        "--expand-environment=no",
+        "--slice=app.slice",
+        "--unit=gpc-check-git-policy-cli-test-unit-20261111T133700-0500-a1b2c3d4",
+        "--property=CPUQuota=250%",
+        "--property=MemoryMax=2G",
+        "--property=TasksMax=128",
+        "--property=IOWeight=4",
+        "--",
+        "mise",
+        "run",
+        "a:b"
+      ]
+    },
+    {
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        },
+        "program": "/bin/printf",
+        "args": [
+          "${NAME}",
+          "$NAME",
+          "$$"
+        ]
+      },
+      "output": [
+        "--user",
+        "--scope",
+        "--quiet",
+        "--expand-environment=no",
+        "--slice=app.slice",
+        "--unit=gpc-check-unit-test-20261111T133700-0500",
+        "--property=CPUQuota=800%",
+        "--property=MemoryMax=5G",
+        "--property=TasksMax=1024",
+        "--property=IOWeight=1",
+        "--",
+        "/bin/printf",
+        "${NAME}",
+        "$NAME",
+        "$$"
+      ]
+    },
+    {
+      "input": {
+        "name": "gpc-check-empty-20261111T133700-0500",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        },
+        "program": "true",
+        "args": []
+      },
+      "output": [
+        "--user",
+        "--scope",
+        "--quiet",
+        "--expand-environment=no",
+        "--slice=app.slice",
+        "--unit=gpc-check-empty-20261111T133700-0500",
+        "--property=CPUQuota=800%",
+        "--property=MemoryMax=5G",
+        "--property=TasksMax=1024",
+        "--property=IOWeight=1",
+        "--",
+        "true"
+      ]
+    }
+  ],
+  "scopeCapsCases": [
+    {
+      "name": "default caps",
+      "caps": {
+        "unitCpuQuota": "800%",
+        "unitMemoryMax": "5G",
+        "unitTasksMax": 1024,
+        "unitIoWeight": 1
+      },
+      "problems": [],
+      "checked": {
+        "kind": "ok",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        }
+      }
+    },
+    {
+      "name": "empty cpu quota",
+      "caps": {
+        "unitCpuQuota": "",
+        "unitMemoryMax": "4G",
+        "unitTasksMax": 400,
+        "unitIoWeight": 1
+      },
+      "problems": [
+        "--unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%."
+      ],
+      "checked": {
+        "kind": "refused",
+        "message": "the check scope's caps cannot be used: --unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%.",
+        "errorName": "NativeGateError"
+      }
+    },
+    {
+      "name": "bad cpu quota character",
+      "caps": {
+        "unitCpuQuota": "800%!",
+        "unitMemoryMax": "4G",
+        "unitTasksMax": 400,
+        "unitIoWeight": 1
+      },
+      "problems": [
+        "--unit-cpu-quota \"800%!\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      ],
+      "checked": {
+        "kind": "refused",
+        "message": "the check scope's caps cannot be used: --unit-cpu-quota \"800%!\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%.",
+        "errorName": "NativeGateError"
+      }
+    },
+    {
+      "name": "empty memory max",
+      "caps": {
+        "unitCpuQuota": "200%",
+        "unitMemoryMax": "",
+        "unitTasksMax": 400,
+        "unitIoWeight": 1
+      },
+      "problems": [
+        "--unit-memory-max is empty, and systemd reads a cap from a value such as 20G or 1000%."
+      ],
+      "checked": {
+        "kind": "refused",
+        "message": "the check scope's caps cannot be used: --unit-memory-max is empty, and systemd reads a cap from a value such as 20G or 1000%.",
+        "errorName": "NativeGateError"
+      }
+    },
+    {
+      "name": "bad memory max character",
+      "caps": {
+        "unitCpuQuota": "200%",
+        "unitMemoryMax": "4 G",
+        "unitTasksMax": 400,
+        "unitIoWeight": 1
+      },
+      "problems": [
+        "--unit-memory-max \"4 G\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%."
+      ],
+      "checked": {
+        "kind": "refused",
+        "message": "the check scope's caps cannot be used: --unit-memory-max \"4 G\" holds a character systemd does not read in a cap value; use letters, digits, \".\" and \"%\" as in 20G or 1000%.",
+        "errorName": "NativeGateError"
+      }
+    },
+    {
+      "name": "tasks zero",
+      "caps": {
+        "unitCpuQuota": "200%",
+        "unitMemoryMax": "4G",
+        "unitTasksMax": 0,
+        "unitIoWeight": 1
+      },
+      "problems": [
+        "--unit-tasks-max 0 is not a whole number from one."
+      ],
+      "checked": {
+        "kind": "refused",
+        "message": "the check scope's caps cannot be used: --unit-tasks-max 0 is not a whole number from one.",
+        "errorName": "NativeGateError"
+      }
+    },
+    {
+      "name": "tasks fractional",
+      "caps": {
+        "unitCpuQuota": "200%",
+        "unitMemoryMax": "4G",
+        "unitTasksMax": 1.5,
+        "unitIoWeight": 1
+      },
+      "problems": [
+        "--unit-tasks-max 1.5 is not a whole number from one."
+      ],
+      "checked": {
+        "kind": "refused",
+        "message": "the check scope's caps cannot be used: --unit-tasks-max 1.5 is not a whole number from one.",
+        "errorName": "NativeGateError"
+      }
+    },
+    {
+      "name": "io weight above ten",
+      "caps": {
+        "unitCpuQuota": "200%",
+        "unitMemoryMax": "4G",
+        "unitTasksMax": 400,
+        "unitIoWeight": 11
+      },
+      "problems": [
+        "--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+      ],
+      "checked": {
+        "kind": "refused",
+        "message": "the check scope's caps cannot be used: --unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI).",
+        "errorName": "NativeGateError"
+      }
+    },
+    {
+      "name": "io weight fractional above ten",
+      "caps": {
+        "unitCpuQuota": "200%",
+        "unitMemoryMax": "4G",
+        "unitTasksMax": 400,
+        "unitIoWeight": 10.5
+      },
+      "problems": [
+        "--unit-io-weight 10.5 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+      ],
+      "checked": {
+        "kind": "refused",
+        "message": "the check scope's caps cannot be used: --unit-io-weight 10.5 is above 10, the highest disk weight a per-command control group may carry (rule RXI).",
+        "errorName": "NativeGateError"
+      }
+    },
+    {
+      "name": "io weight zero",
+      "caps": {
+        "unitCpuQuota": "200%",
+        "unitMemoryMax": "4G",
+        "unitTasksMax": 400,
+        "unitIoWeight": 0
+      },
+      "problems": [
+        "--unit-io-weight 0 is not a whole number from one."
+      ],
+      "checked": {
+        "kind": "refused",
+        "message": "the check scope's caps cannot be used: --unit-io-weight 0 is not a whole number from one.",
+        "errorName": "NativeGateError"
+      }
+    },
+    {
+      "name": "io weight fractional",
+      "caps": {
+        "unitCpuQuota": "200%",
+        "unitMemoryMax": "4G",
+        "unitTasksMax": 400,
+        "unitIoWeight": 1.5
+      },
+      "problems": [
+        "--unit-io-weight 1.5 is not a whole number from one."
+      ],
+      "checked": {
+        "kind": "refused",
+        "message": "the check scope's caps cannot be used: --unit-io-weight 1.5 is not a whole number from one.",
+        "errorName": "NativeGateError"
+      }
+    },
+    {
+      "name": "io weight ten",
+      "caps": {
+        "unitCpuQuota": "200%",
+        "unitMemoryMax": "4G",
+        "unitTasksMax": 400,
+        "unitIoWeight": 10
+      },
+      "problems": [],
+      "checked": {
+        "kind": "ok",
+        "caps": {
+          "unitCpuQuota": "200%",
+          "unitMemoryMax": "4G",
+          "unitTasksMax": 400,
+          "unitIoWeight": 10
+        }
+      }
+    },
+    {
+      "name": "all broken",
+      "caps": {
+        "unitCpuQuota": "",
+        "unitMemoryMax": "",
+        "unitTasksMax": 0,
+        "unitIoWeight": 11
+      },
+      "problems": [
+        "--unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%.",
+        "--unit-memory-max is empty, and systemd reads a cap from a value such as 20G or 1000%.",
+        "--unit-tasks-max 0 is not a whole number from one.",
+        "--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI)."
+      ],
+      "checked": {
+        "kind": "refused",
+        "message": "the check scope's caps cannot be used: --unit-cpu-quota is empty, and systemd reads a cap from a value such as 20G or 1000%.\n--unit-memory-max is empty, and systemd reads a cap from a value such as 20G or 1000%.\n--unit-tasks-max 0 is not a whole number from one.\n--unit-io-weight 11 is above 10, the highest disk weight a per-command control group may carry (rule RXI).",
+        "errorName": "NativeGateError"
+      }
+    }
+  ]
+}

@@ -138,6 +138,7 @@ impl ConcurrentImageLayers for ScriptedConcurrentImageLayers {
         &self,
         context: &std::path::Path,
         _working_directory: &std::path::Path,
+        _extra_manifest: Option<&str>,
     ) -> Result<(), SourceSnapshotError> {
         self.vendor_contexts.borrow_mut().push(context.to_path_buf());
         return Ok(());

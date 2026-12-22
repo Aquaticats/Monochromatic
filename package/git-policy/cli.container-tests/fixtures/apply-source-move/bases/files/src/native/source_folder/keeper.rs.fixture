@@ -1,0 +1,7 @@
+//! The file that stays where it stands.
+use super::leaver::Leaver;
+
+/// The keeper function, which names the sibling that leaves.
+pub fn keeper() {
+    let _ = Leaver;
+}

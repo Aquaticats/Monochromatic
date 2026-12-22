@@ -192,7 +192,7 @@ use crate::source_snapshot_error::SourceSnapshotError;
 /// ```
 use crate::source_snapshot_vendor::{
     VendorOptions,
-    vendor_locked_dependencies_with_program,
+    vendor_locked_dependencies_for_manifests,
 };
 
 /// The type whose instances the runner calls for external effects.
@@ -215,6 +215,7 @@ pub trait ConcurrentImageLayers: TestBaseLayers {
         &self,
         context: &Path,
         working_directory: &Path,
+        extra_manifest: Option<&str>,
     ) -> Result<(), SourceSnapshotError>;
 }
 
@@ -382,13 +383,16 @@ impl ConcurrentImageLayers for ProductionConcurrentImageLayers {
         &self,
         context: &Path,
         working_directory: &Path,
+        extra_manifest: Option<&str>,
     ) -> Result<(), SourceSnapshotError> {
         let options: VendorOptions = VendorOptions::default();
-        return vendor_locked_dependencies_with_program(
+        return vendor_locked_dependencies_for_manifests(
             context,
             &options,
             working_directory,
             Path::new("cargo"),
+            extra_manifest,
+            None,
         );
     }
 }

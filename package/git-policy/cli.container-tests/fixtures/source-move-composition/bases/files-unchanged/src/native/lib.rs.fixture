@@ -1,0 +1,9 @@
+//! The fixture's crate root.
+/// The fixture's folder that loses a file.
+pub mod source_folder;
+
+/// The folder that gains a file.
+pub mod target_folder;
+
+/// The fixture's sharing folder.
+pub mod testing;

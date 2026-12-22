@@ -228,7 +228,7 @@ async function runSuite(): Promise<void> {
     bin: WRAPPER_BIN,
   },),);
   console.log(`seed=${String(seed,)}${generated ? ' (generated)' : ''}`,);
-  console.log(`replay: pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --seed ${String(seed,)}`,);
+  console.log(`replay: pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -- --seed ${String(seed,)}`,);
   /**
    Committed trace.
    */

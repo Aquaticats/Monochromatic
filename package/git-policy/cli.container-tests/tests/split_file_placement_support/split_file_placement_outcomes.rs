@@ -87,11 +87,20 @@ fn stands_value(stands: &WhereEachTargetFolderStands) -> Value {
 fn placements_outcome(input: &Value) -> Value {
     let data = data_of(data_field(input, "data"));
     let tree = tree_option_of(input);
-    let files = files_option_of(input);
+    // Compare the folder lists to the capture separately. Production callers pass the tree alone.
+    if let Some(expected) = files_option_of(input) {
+        let facts = tree.as_ref().or(data.tree.as_ref()).expect("folder lists need tree facts");
+        let targets = data.test_targets.clone().unwrap_or_default();
+        let actual = git_policy_cli_container_tests::split_placement_tree::files_of_each_folder_of(
+            facts,
+            &targets,
+        );
+        assert_eq!(actual.own, expected.own, "files in each source folder");
+        assert_eq!(actual.below, expected.below, "files in the subtree of each folder");
+    }
     let placements = match placements_in(PlacementsInput {
         data: &data,
         tree: tree.as_ref(),
-        files: files.as_ref(),
     }) {
         Ok(found) => found,
         Err(error) => {

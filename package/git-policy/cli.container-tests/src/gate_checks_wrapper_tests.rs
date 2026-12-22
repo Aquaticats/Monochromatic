@@ -19,6 +19,7 @@ fn clap_parses_every_subcommand() {
         CheckWrapperCommand::Pair {
             deadline_milliseconds: 3_600_000,
             stop_grace_milliseconds: 180_000,
+            ..
         }
     ));
     let start = parse(&[

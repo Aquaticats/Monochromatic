@@ -1,0 +1,459 @@
+{
+  "sourceCommit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "typescriptFilesCommit": "db4f20a3f8911c6689e1e0a974721e3115a9655c",
+  "normalization": {
+    "scopeToken": "gpc-check-<label>-<stamp>-<token>",
+    "nodeProgram": "<node>",
+    "workingDirectory": "<workdir>",
+    "elapsed": "only lower-bound assertions, not exact milliseconds"
+  },
+  "runCases": [
+    {
+      "name": "runs the command in its own scope and answers with its status and both streams",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        },
+        "behavior": "write-and-exit-3",
+        "deadlineMilliseconds": 60000
+      },
+      "expected": {
+        "status": 3,
+        "timedOut": false,
+        "stdout": "the check ran\n",
+        "stderr": "and said why\n",
+        "accounting": {
+          "kind": "not-read"
+        },
+        "leftoverPrograms": [],
+        "startPrefixes": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-unit-test-20261111T133700-0500",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--"
+          ]
+        ],
+        "starts": 1,
+        "stops": [],
+        "elapsedAtLeastMilliseconds": 0
+      }
+    },
+    {
+      "name": "ends a command that outlasts its deadline by the name of its scope, and says the deadline did it",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        },
+        "behavior": "sleep-4000",
+        "deadlineMilliseconds": 1000
+      },
+      "expected": {
+        "status": -1,
+        "timedOut": true,
+        "stdout": "",
+        "stderr": "",
+        "accounting": {
+          "kind": "not-read"
+        },
+        "leftoverPrograms": [],
+        "startPrefixes": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-unit-test-20261111T133700-0500",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--"
+          ]
+        ],
+        "starts": 1,
+        "stops": [
+          [
+            "--user",
+            "kill",
+            "--signal=SIGKILL",
+            "--kill-whom=all",
+            "gpc-check-unit-test-20261111T133700-0500.scope"
+          ]
+        ],
+        "elapsedAtLeastMilliseconds": 1000
+      }
+    },
+    {
+      "name": "refuses a check whose scope the manager would not end, instead of calling the check stopped",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        },
+        "behavior": "sleep-4000",
+        "deadlineMilliseconds": 1000,
+        "stopFailure": true
+      },
+      "expected": {
+        "refusal": {
+          "name": "NativeGateError",
+          "message": "the check gpc-check-unit-test-20261111T133700-0500 ran past its deadline and its scope could not be ended, so what it started may still run: Failed to stop unit: the stand-in was asked to refuse this stop"
+        },
+        "startPrefixes": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-unit-test-20261111T133700-0500",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--"
+          ]
+        ],
+        "starts": 1,
+        "stops": [
+          [
+            "--user",
+            "kill",
+            "--signal=SIGKILL",
+            "--kill-whom=all",
+            "gpc-check-unit-test-20261111T133700-0500.scope"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "keeps what a scope counted while it ran, so a bound is known after the scope is gone",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        },
+        "behavior": "write-cgroup-remove",
+        "deadlineMilliseconds": 60000,
+        "scopeRoot": true,
+        "pollMilliseconds": 20,
+        "fixtureScopeMilliseconds": 400
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "",
+        "stderr": "",
+        "accounting": {
+          "kind": "sample",
+          "pidsPeak": 434,
+          "pidsMax": 400,
+          "pidsEvents": {
+            "max": 6
+          },
+          "memoryPeakBytes": 1953531904,
+          "memoryMaxBytes": null,
+          "memoryEvents": {
+            "oom_kill": 2
+          },
+          "cpuQuotaMicroseconds": 200000,
+          "cpuPeriodMicroseconds": 100000,
+          "cpuStat": {
+            "nr_periods": 557,
+            "nr_throttled": 314,
+            "usage_usec": 74283909
+          }
+        },
+        "leftoverPrograms": [],
+        "startPrefixes": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-unit-test-20261111T133700-0500",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--"
+          ]
+        ],
+        "starts": 1,
+        "stops": [],
+        "elapsedAtLeastMilliseconds": 400
+      }
+    },
+    {
+      "name": "answers the last whole reading when the control group lost part of itself before the runner looked again",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        },
+        "behavior": "write-cgroup-lose-parts",
+        "deadlineMilliseconds": 60000,
+        "scopeRoot": true,
+        "pollMilliseconds": 20,
+        "fixtureScopeMilliseconds": 400
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "",
+        "stderr": "",
+        "accounting": {
+          "kind": "sample",
+          "pidsPeak": 434,
+          "pidsMax": 400,
+          "pidsEvents": {
+            "max": 6
+          },
+          "memoryPeakBytes": 1953531904,
+          "memoryMaxBytes": null,
+          "memoryEvents": {
+            "oom_kill": 2
+          },
+          "cpuQuotaMicroseconds": 200000,
+          "cpuPeriodMicroseconds": 100000,
+          "cpuStat": {
+            "nr_periods": 557,
+            "nr_throttled": 314,
+            "usage_usec": 74283909
+          }
+        },
+        "leftoverPrograms": [],
+        "startPrefixes": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-unit-test-20261111T133700-0500",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--"
+          ]
+        ],
+        "starts": 1,
+        "stops": [],
+        "elapsedAtLeastMilliseconds": 400
+      }
+    },
+    {
+      "name": "runs the command in the directory it was given",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        },
+        "behavior": "print-cwd",
+        "deadlineMilliseconds": 60000,
+        "workingDirectoryIsStandInDirectory": true
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "<workdir>",
+        "stderr": "",
+        "accounting": {
+          "kind": "not-read"
+        },
+        "leftoverPrograms": [],
+        "startPrefixes": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-unit-test-20261111T133700-0500",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--"
+          ]
+        ],
+        "starts": 1,
+        "stops": [],
+        "elapsedAtLeastMilliseconds": 0
+      }
+    },
+    {
+      "name": "ends a child the check left that ignores a terminate signal, names its program, keeps the verdict and ends nothing outside the scope",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        },
+        "behavior": "leave-child-ignoring-term",
+        "deadlineMilliseconds": 60000,
+        "scopeRootIsCgroupRoot": true
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "the check ended, leaving its child\n",
+        "stderr": "",
+        "accounting": {
+          "kind": "not-read"
+        },
+        "leftoverPrograms": [
+          "node -e"
+        ],
+        "leftoverCount": 1,
+        "leftoverPidMatchesFile": true,
+        "childAliveAfter": false,
+        "outsideAliveAfter": true,
+        "startPrefixes": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-unit-test-20261111T133700-0500",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--"
+          ]
+        ],
+        "starts": 1,
+        "stops": [
+          [
+            "--user",
+            "kill",
+            "--signal=SIGKILL",
+            "--kill-whom=all",
+            "gpc-check-unit-test-20261111T133700-0500.scope"
+          ]
+        ],
+        "elapsedAtLeastMilliseconds": 0
+      }
+    },
+    {
+      "name": "reports a scope program that cannot start",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "caps": {
+          "unitCpuQuota": "800%",
+          "unitMemoryMax": "5G",
+          "unitTasksMax": 1024,
+          "unitIoWeight": 1
+        },
+        "behavior": "true",
+        "deadlineMilliseconds": 5000,
+        "scopeProgramMissing": true
+      },
+      "expected": {
+        "status": -1,
+        "timedOut": false,
+        "stdout": "",
+        "stderr": "",
+        "accounting": {
+          "kind": "not-read"
+        },
+        "leftoverPrograms": [],
+        "starts": 0,
+        "stops": [],
+        "elapsedAtLeastMilliseconds": 0
+      }
+    }
+  ],
+  "endCases": [
+    {
+      "name": "treats a scope the manager does not know as already over",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "mode": "stand-in-success"
+      },
+      "expected": {
+        "ended": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "end with systemctl-status5",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "mode": "systemctl-status5"
+      },
+      "expected": {
+        "ended": true,
+        "detail": "Unit gpc-check.scope not loaded."
+      }
+    },
+    {
+      "name": "end with systemctl-status1",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "mode": "systemctl-status1"
+      },
+      "expected": {
+        "ended": false,
+        "detail": "err line\n\nout line"
+      }
+    },
+    {
+      "name": "end with systemctl-trim",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "mode": "systemctl-trim"
+      },
+      "expected": {
+        "ended": true,
+        "detail": ""
+      }
+    },
+    {
+      "name": "end with missing program",
+      "input": {
+        "name": "gpc-check-unit-test-20261111T133700-0500",
+        "mode": "systemctl-missing"
+      },
+      "expected": {
+        "ended": false,
+        "detail": ""
+      }
+    }
+  ]
+}

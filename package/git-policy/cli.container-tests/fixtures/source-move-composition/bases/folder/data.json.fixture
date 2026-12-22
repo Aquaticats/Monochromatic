@@ -1,0 +1,38 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "first_module": [
+        "cli",
+        "target_folder",
+        "first_module"
+      ],
+      "second_module": [
+        "cli",
+        "target_folder",
+        "second_module"
+      ],
+      "standing_module": [
+        "cli",
+        "standing_folder",
+        "standing_module"
+      ],
+      "test_support": [
+        "cli",
+        "testing",
+        "test_support"
+      ]
+    },
+    "folder_placement": {
+      "native/source_folder": [
+        {
+          "target": "cli/target_folder",
+          "files": 2
+        }
+      ]
+    },
+    "new_target_folders": {
+      "cli/target_folder": "The target folder's job sentence."
+    },
+    "rows_whose_file_is_gone": []
+  }
+}

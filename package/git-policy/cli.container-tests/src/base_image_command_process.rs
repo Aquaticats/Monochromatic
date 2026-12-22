@@ -69,6 +69,24 @@ use std::time::Duration;
 /// import { NativeVerificationError, CommandStoppedAtItsDeadlineError } from './native-verification-process.ts';
 /// ```
 use crate::base_image_command_error::BaseImageCommandError;
+/// Import the bounded captured runner with an optional deadline.
+///
+/// What:
+///     `BoundedProgramOptions` carries the child command and byte limit,
+///     `GateChildBoundedError` names its refusal branches,
+///     and `run_bounded_program_options` stops the process group at the limit.
+/// Why:
+///     captured base-image commands share the gate's capped read and group stop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // runCommand capture path: readCapturedStream kills on overflow, waitForStop releases at the bound
+/// ```
+use crate::gate_child_bounded_process::{
+    BoundedProgramOptions,
+    GateChildBoundedError,
+    run_bounded_program_options,
+};
 /// Import the retried start that rides out a process shortage.
 ///
 /// What:
@@ -438,6 +456,75 @@ fn deadline_refusal(
     ));
 }
 
+/// Run one captured command through the capped bounded runner.
+///
+/// What:
+///  converts the request's optional deadline and environment,
+///  reads both streams with the production capture limit,
+///  and maps the bounded runner's failures to the base-image refusal names.
+/// Why:
+///  the TypeScript capture limit stops a writer while it still runs,
+///  and the shared base-image outcome shape must stay unchanged.
+///
+async fn run_captured_command(
+    request: &CommandRequest<'_>,
+    step: &str,
+) -> Result<CommandOutcome, BaseImageCommandError> {
+    let deadline_milliseconds: Option<u64> = request
+        .deadline
+        .map(|deadline| return u64::try_from(deadline.as_millis()).unwrap_or(u64::MAX));
+    let options = BoundedProgramOptions {
+        program: request.program.to_string(),
+        args: request.args.to_vec(),
+        environment: request.environment.cloned(),
+        working_directory: None,
+        capture: true,
+        capture_limit_bytes: CAPTURE_LIMIT_BYTES,
+        deadline_milliseconds,
+    };
+    let result: Result<CommandOutcome, BaseImageCommandError> =
+        match run_bounded_program_options(options).await {
+            Ok(outcome) => {
+                let converted = CommandOutcome {
+                    status: outcome.status,
+                    signal: outcome.signal.map(signal_name),
+                    stdout: outcome.stdout,
+                    stderr: outcome.stderr,
+                };
+                if !request.allow_failure && converted.status != Some(0) {
+                    Err(BaseImageCommandError::native_verification(format!(
+                        "{step} failed (status {}, signal {}). {}",
+                        converted.status_text(),
+                        converted.signal_text(),
+                        converted.stderr
+                    )))
+                } else {
+                    Ok(converted)
+                }
+            }
+            Err(GateChildBoundedError::TimedOut {
+                ..
+            }) => match request.deadline {
+                Some(deadline) => Err(deadline_refusal(step, deadline)),
+                None => Err(BaseImageCommandError::native_verification(format!(
+                    "{step} could not start or its output could not be read."
+                ))),
+            },
+            Err(GateChildBoundedError::Overflow {
+                limit_bytes,
+                ..
+            }) => Err(BaseImageCommandError::native_verification(format!(
+                "{step} produced more than {limit_bytes} bytes on one output stream."
+            ))),
+            Err(GateChildBoundedError::Refused {
+                ..
+            }) => Err(BaseImageCommandError::native_verification(format!(
+                "{step} could not start or its output could not be read."
+            ))),
+        };
+    return result;
+}
+
 /// What:
 ///  Runs one command to its end or its deadline and returns its outcome.
 /// Why:
@@ -460,6 +547,9 @@ async fn run_command_awaiting(
     // const step = args[0] === undefined ? command : `${command} ${args[0]}`;
     // ```
     let step: String = step_name_of(request.program, request.args);
+    if request.capture {
+        return run_captured_command(request, step.as_str()).await;
+    }
     // What: `command` builds the child without a shell.
     // Why:  Each argument reaches the program whole.
     //

@@ -1,0 +1,89 @@
+{
+  "about": "Guest driver child environment captured from the live TypeScript",
+  "cases": [
+    {
+      "expected": {
+        "answer": {
+          "kind": "this-run-named-none"
+        },
+        "checkHome": {
+          "entries": [],
+          "exists": false
+        }
+      },
+      "input": {
+        "env": {}
+      },
+      "name": "check-home-unset"
+    },
+    {
+      "expected": {
+        "answer": {
+          "kind": "this-run-named-a-home",
+          "variables": {
+            "CHECK_HOME": "<case>/check-home",
+            "FIXTURE_EXTRA": "kept",
+            "HOME": "<case>/check-home/home",
+            "PATH": "/usr/bin:/bin",
+            "TMP": "<case>/check-home/tmp",
+            "TMPDIR": "<case>/check-home/tmp",
+            "XDG_CACHE_HOME": "<case>/check-home/cache",
+            "XDG_CONFIG_HOME": "<case>/check-home/config",
+            "XDG_DATA_HOME": "<case>/check-home/data",
+            "XDG_RUNTIME_DIR": "<case>/check-home/runtime",
+            "XDG_STATE_HOME": "<case>/check-home/state"
+          }
+        },
+        "checkHome": {
+          "entries": [
+            {
+              "mode": 493,
+              "path": "cache",
+              "type": "dir"
+            },
+            {
+              "mode": 493,
+              "path": "config",
+              "type": "dir"
+            },
+            {
+              "mode": 493,
+              "path": "data",
+              "type": "dir"
+            },
+            {
+              "mode": 493,
+              "path": "home",
+              "type": "dir"
+            },
+            {
+              "mode": 448,
+              "path": "runtime",
+              "type": "dir"
+            },
+            {
+              "mode": 493,
+              "path": "state",
+              "type": "dir"
+            },
+            {
+              "mode": 493,
+              "path": "tmp",
+              "type": "dir"
+            }
+          ],
+          "exists": true
+        }
+      },
+      "input": {
+        "env": {
+          "CHECK_HOME": "<case>/check-home",
+          "DBUS_SESSION_BUS_ADDRESS": "unix:path=/fixture/bus",
+          "FIXTURE_EXTRA": "kept",
+          "XDG_RUNTIME_DIR": "/fixture/runtime"
+        }
+      },
+      "name": "check-home-set"
+    }
+  ]
+}

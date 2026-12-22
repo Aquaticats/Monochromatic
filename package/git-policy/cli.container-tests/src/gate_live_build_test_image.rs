@@ -54,7 +54,7 @@ use crate::gate_scope_image_retention::ImageName;
 use crate::rented_options_javascript_text::trim_javascript_whitespace;
 
 /// Build the exact `podman build` argument array of the gate test image.
-fn podman_build_arguments(
+pub fn podman_build_arguments(
     test_image: &str,
     build_limits: &ContainerLimits,
     context_path: &Path,
@@ -73,7 +73,7 @@ fn podman_build_arguments(
 }
 
 /// Build the exact `podman image inspect` argument array of the gate test image.
-fn podman_inspect_arguments(test_image: &str) -> Vec<String> {
+pub fn podman_inspect_arguments(test_image: &str) -> Vec<String> {
     return vec![
         String::from("image"),
         String::from("inspect"),

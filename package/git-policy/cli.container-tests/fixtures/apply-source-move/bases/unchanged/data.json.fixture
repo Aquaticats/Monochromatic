@@ -1,0 +1,29 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "leaver": [
+        "cli",
+        "source_folder",
+        "leaver"
+      ],
+      "leaver_tests": [
+        "cli",
+        "source_folder",
+        "leaver_tests"
+      ],
+      "keeper": [
+        "cli",
+        "source_folder",
+        "keeper"
+      ],
+      "gamma": [
+        "cli",
+        "target_folder",
+        "gamma"
+      ]
+    },
+    "folder_placement": {},
+    "new_target_folders": {},
+    "rows_whose_file_is_gone": []
+  }
+}

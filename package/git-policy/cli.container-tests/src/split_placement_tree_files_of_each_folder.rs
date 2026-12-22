@@ -45,7 +45,7 @@ use std::collections::{
 ///   below: ReadonlyMap<string, readonly SourceFile[]>;
 /// };
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct FilesOfEachFolder {
     /// The files each folder holds itself,
     /// keyed by its path under `src`.

@@ -131,3 +131,21 @@ run_shell_command(
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
+
+# Run in a workspace so Podman sees the actual files compiled by Cargo.
+run_shell_command(
+    name="suite",
+    command="exec target/debug/run_commit_suite \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", ":build"],
+    workdir=".",
+    tags=["manual"],
+)
+
+# Keep the destination in the wrapper package so both consumers read the committed trace.
+run_shell_command(
+    name="mine",
+    command="exec target/debug/mine_commit_shapes --repository ../../.. --output ../cli/e2e/commit-shape-trace.json \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", ":build"],
+    workdir=".",
+    tags=["manual"],
+)

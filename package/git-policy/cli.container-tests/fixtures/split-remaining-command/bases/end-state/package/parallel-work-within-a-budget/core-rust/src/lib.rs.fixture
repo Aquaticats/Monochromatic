@@ -1,0 +1,4 @@
+//! The crate root of the parallel-work-within-a-budget library, which the plan lifts out of the program.
+
+/// One number this library's own files reach.
+pub const LIFTED: u8 = 1;

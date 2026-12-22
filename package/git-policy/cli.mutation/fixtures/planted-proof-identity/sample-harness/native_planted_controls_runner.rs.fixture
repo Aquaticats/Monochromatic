@@ -1,0 +1,6 @@
+//! Sample Rust harness runner source used only to fix the identity calculation.
+
+/// Run one planted control.
+pub fn run_control(name: &str) -> bool {
+    return name.is_empty() == false;
+}

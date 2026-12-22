@@ -1,0 +1,9 @@
+[
+  {
+    "name": "rust",
+    "files": ["**/*.rs"],
+    "rules": {
+      "rust/max-lines": { "severity": "error", "max": 300 }
+    }
+  }
+]

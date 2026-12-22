@@ -1,0 +1,4276 @@
+{
+  "about": "Driver step outcomes captured from the live TypeScript before the Rust port",
+  "cases": [
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "gcloud",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "program": "node"
+          }
+        ],
+        "error": null,
+        "exitCode": 0,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "node": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "create",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "gcloud"
+        ],
+        "env": {}
+      },
+      "name": "create-gcloud-success"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "beam",
+              "--name",
+              "zfs-r13-step-21-arms",
+              "--log-dir",
+              "<repo>/package/git-policy/cli/target/step-21-guest-logs"
+            ],
+            "program": "node"
+          }
+        ],
+        "error": null,
+        "exitCode": 0,
+        "logDirectory": "<repo>/package/git-policy/cli/target/step-21-guest-logs",
+        "logs": {
+          "entries": [],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "node": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "prepare"
+        ],
+        "env": {
+          "MVM_BACKEND": "beam"
+        }
+      },
+      "name": "prepare-defaults-from-environment"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "libvirt",
+              "--name",
+              "guest-b",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "program": "node"
+          }
+        ],
+        "error": null,
+        "exitCode": 0,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "node": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "destroy",
+          "--name",
+          "guest-b",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "destroy-libvirt-success"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "program": "node"
+          }
+        ],
+        "error": {
+          "message": "the guest recipe's prepare step exited 7",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "node": [
+            {
+              "status": 7
+            }
+          ]
+        },
+        "argv": [
+          "prepare",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "ovh"
+        ],
+        "env": {}
+      },
+      "name": "recipe-step-failure"
+    },
+    {
+      "expected": {
+        "calls": [],
+        "error": {
+          "message": "unknown step 'nope'; use create, prepare, tools, build, run, destroy or all",
+          "name": "Error"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [],
+          "exists": false
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {},
+        "argv": [
+          "nope",
+          "--backend",
+          "libvirt",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {}
+      },
+      "name": "unknown-step"
+    },
+    {
+      "expected": {
+        "calls": [],
+        "error": {
+          "message": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those",
+          "name": "Error"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [],
+          "exists": false
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {},
+        "argv": [
+          "create",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs"
+        ],
+        "env": {}
+      },
+      "name": "missing-backend"
+    },
+    {
+      "expected": {
+        "calls": [],
+        "error": {
+          "message": "unknown backend 'hetzner': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those",
+          "name": "Error"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [],
+          "exists": false
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {},
+        "argv": [
+          "create",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "hetzner"
+        ],
+        "env": {}
+      },
+      "name": "unknown-backend"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.step.sh",
+              "/mnt/shared/step-21-tools.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.launch.sh",
+              "/mnt/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-tools.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-tools.log",
+              "<case>/logs/step-21-tools.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": null,
+        "exitCode": 0,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-tools.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-shared-folder.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "content": "tools log line\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-tools.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/step-21-tools.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-tools.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-tools.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-tools.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-tools.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-tools.log; exit 1; }\nsudo --non-interactive -- timeout 840 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\ntimeout 600 sh -c '\\''while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done'\\''\nif test ! -x /usr/bin/node; then apt-get --option Acquire::Retries=2 update > /root/step21-tools.log 2>&1; apt-get --option Acquire::Retries=2 --yes install nodejs npm >> /root/step21-tools.log 2>&1; fi\nif test ! -x /usr/local/bin/pnpm; then npm install --global pnpm >> /root/step21-tools.log 2>&1; fi\n/usr/bin/node --version\n/usr/local/bin/pnpm --version\ntail --lines=5 /root/step21-tools.log' > /mnt/shared/step-21-tools.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-tools.log\n",
+              "mode": 384,
+              "path": "step-21-tools.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "tools log line\nDONE=0\n",
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "tools",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "ovh"
+        ],
+        "env": {}
+      },
+      "name": "tools-ovh-success"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.step.sh",
+              "/shared/step-21-tools.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.launch.sh",
+              "/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "mvm --backend libvirt exec guest-a -- sh /mnt/shared/step-21-tools.log.launch.sh exited 3: the launcher returned, but /mnt/shared/step-21-tools.log.started never appeared, so 'guest-a' started none of step-21-tools.log.step.sh and nothing will write step-21-tools.log",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-tools.log.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-tools.log.started\nsetsid nohup sh /mnt/shared/step-21-tools.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-tools.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-tools.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-tools.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-tools.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-tools.log; exit 1; }\ntimeout 840 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\ntimeout 600 sh -c '\\''while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done'\\''\nif test ! -x /usr/bin/node; then apt-get --option Acquire::Retries=2 update > /root/step21-tools.log 2>&1; apt-get --option Acquire::Retries=2 --yes install nodejs npm >> /root/step21-tools.log 2>&1; fi\nif test ! -x /usr/local/bin/pnpm; then npm install --global pnpm >> /root/step21-tools.log 2>&1; fi\n/usr/bin/node --version\n/usr/local/bin/pnpm --version\ntail --lines=5 /root/step21-tools.log' > /mnt/shared/step-21-tools.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-tools.log\n",
+              "mode": 384,
+              "path": "step-21-tools.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 3
+            }
+          ]
+        },
+        "argv": [
+          "tools",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "tools-launcher-start-record-missing"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.step.sh",
+              "/shared/step-21-tools.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.launch.sh",
+              "/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-tools.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-tools.log",
+              "<case>/logs/step-21-tools.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "the pulled log step-21-tools.log holds no text at all; the guest wrote nothing to it, so no step of this run has anything to report and a slow step is not the explanation",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-tools.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 420,
+              "path": "step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-tools.log.started\nsetsid nohup sh /mnt/shared/step-21-tools.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-tools.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-tools.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-tools.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-tools.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-tools.log; exit 1; }\ntimeout 840 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\ntimeout 600 sh -c '\\''while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done'\\''\nif test ! -x /usr/bin/node; then apt-get --option Acquire::Retries=2 update > /root/step21-tools.log 2>&1; apt-get --option Acquire::Retries=2 --yes install nodejs npm >> /root/step21-tools.log 2>&1; fi\nif test ! -x /usr/local/bin/pnpm; then npm install --global pnpm >> /root/step21-tools.log 2>&1; fi\n/usr/bin/node --version\n/usr/local/bin/pnpm --version\ntail --lines=5 /root/step21-tools.log' > /mnt/shared/step-21-tools.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-tools.log\n",
+              "mode": 384,
+              "path": "step-21-tools.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "",
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "tools",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "tools-empty-pulled-log"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.step.sh",
+              "/shared/step-21-tools.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.launch.sh",
+              "/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-tools.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-tools.log",
+              "<case>/logs/step-21-tools.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "step-21-tools.log: the guest script ended 7; see step-21-tools.log",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-tools.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "content": "tools log\nDONE=7\n",
+              "mode": 420,
+              "path": "step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-tools.log.started\nsetsid nohup sh /mnt/shared/step-21-tools.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-tools.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-tools.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-tools.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-tools.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-tools.log; exit 1; }\ntimeout 840 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\ntimeout 600 sh -c '\\''while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done'\\''\nif test ! -x /usr/bin/node; then apt-get --option Acquire::Retries=2 update > /root/step21-tools.log 2>&1; apt-get --option Acquire::Retries=2 --yes install nodejs npm >> /root/step21-tools.log 2>&1; fi\nif test ! -x /usr/local/bin/pnpm; then npm install --global pnpm >> /root/step21-tools.log 2>&1; fi\n/usr/bin/node --version\n/usr/local/bin/pnpm --version\ntail --lines=5 /root/step21-tools.log' > /mnt/shared/step-21-tools.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-tools.log\n",
+              "mode": 384,
+              "path": "step-21-tools.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "tools log\nDONE=7\n",
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "tools",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "tools-log-nonzero-status"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.step.sh",
+              "/shared/step-21-tools.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.launch.sh",
+              "/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-tools.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-tools.log",
+              "<case>/logs/step-21-tools.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "step-21-tools.log: the guest script ended without a status; see step-21-tools.log",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-tools.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "content": "tools log with no status line\n",
+              "mode": 420,
+              "path": "step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-tools.log.started\nsetsid nohup sh /mnt/shared/step-21-tools.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-tools.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-tools.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-tools.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-tools.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-tools.log; exit 1; }\ntimeout 840 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\ntimeout 600 sh -c '\\''while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done'\\''\nif test ! -x /usr/bin/node; then apt-get --option Acquire::Retries=2 update > /root/step21-tools.log 2>&1; apt-get --option Acquire::Retries=2 --yes install nodejs npm >> /root/step21-tools.log 2>&1; fi\nif test ! -x /usr/local/bin/pnpm; then npm install --global pnpm >> /root/step21-tools.log 2>&1; fi\n/usr/bin/node --version\n/usr/local/bin/pnpm --version\ntail --lines=5 /root/step21-tools.log' > /mnt/shared/step-21-tools.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-tools.log\n",
+              "mode": 384,
+              "path": "step-21-tools.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "tools log with no status line\n",
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "tools",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "tools-log-without-status"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.step.sh",
+              "/shared/step-21-tools.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.launch.sh",
+              "/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-tools.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-tools.log",
+              "<case>/logs/step-21-tools.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test",
+              "-e",
+              "/mnt/shared/step-21-tools.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "mvm --backend libvirt pull guest-a /mnt/shared/step-21-tools.log <case>/logs/step-21-tools.log exited 1 although the guest holds /mnt/shared/step-21-tools.log, so the copy itself failed; see host-pull-step-21-tools.log",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-tools.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-tools.log.started\nsetsid nohup sh /mnt/shared/step-21-tools.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-tools.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-tools.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-tools.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-tools.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-tools.log; exit 1; }\ntimeout 840 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\ntimeout 600 sh -c '\\''while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done'\\''\nif test ! -x /usr/bin/node; then apt-get --option Acquire::Retries=2 update > /root/step21-tools.log 2>&1; apt-get --option Acquire::Retries=2 --yes install nodejs npm >> /root/step21-tools.log 2>&1; fi\nif test ! -x /usr/local/bin/pnpm; then npm install --global pnpm >> /root/step21-tools.log 2>&1; fi\n/usr/bin/node --version\n/usr/local/bin/pnpm --version\ntail --lines=5 /root/step21-tools.log' > /mnt/shared/step-21-tools.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-tools.log\n",
+              "mode": 384,
+              "path": "step-21-tools.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "status": 1
+            },
+            {
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "tools",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "tools-pull-failed-guest-holds-file"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.step.sh",
+              "/shared/step-21-tools.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.launch.sh",
+              "/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-tools.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-tools.log",
+              "<case>/logs/step-21-tools.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test",
+              "-e",
+              "/mnt/shared/step-21-tools.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "the pulled log step-21-tools.log holds no text at all; the guest wrote nothing to it, so no step of this run has anything to report and a slow step is not the explanation",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-tools.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-tools.log.started\nsetsid nohup sh /mnt/shared/step-21-tools.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-tools.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-tools.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-tools.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-tools.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-tools.log; exit 1; }\ntimeout 840 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\ntimeout 600 sh -c '\\''while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done'\\''\nif test ! -x /usr/bin/node; then apt-get --option Acquire::Retries=2 update > /root/step21-tools.log 2>&1; apt-get --option Acquire::Retries=2 --yes install nodejs npm >> /root/step21-tools.log 2>&1; fi\nif test ! -x /usr/local/bin/pnpm; then npm install --global pnpm >> /root/step21-tools.log 2>&1; fi\n/usr/bin/node --version\n/usr/local/bin/pnpm --version\ntail --lines=5 /root/step21-tools.log' > /mnt/shared/step-21-tools.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-tools.log\n",
+              "mode": 384,
+              "path": "step-21-tools.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "status": 1
+            },
+            {
+              "status": 1
+            }
+          ]
+        },
+        "argv": [
+          "tools",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "tools-pull-failed-guest-absent"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.step.sh",
+              "/shared/step-21-tools.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.launch.sh",
+              "/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-tools.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-tools.log",
+              "<case>/logs/step-21-tools.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "test",
+              "-e",
+              "/mnt/shared/step-21-tools.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "mvm --backend libvirt pull guest-a /mnt/shared/step-21-tools.log <case>/logs/step-21-tools.log exited 1 and the guest could not be asked whether it holds /mnt/shared/step-21-tools.log; see host-pull-step-21-tools.log",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-tools.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-tools.log.started\nsetsid nohup sh /mnt/shared/step-21-tools.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-tools.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-tools.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-tools.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-tools.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-tools.log; exit 1; }\ntimeout 840 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\ntimeout 600 sh -c '\\''while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done'\\''\nif test ! -x /usr/bin/node; then apt-get --option Acquire::Retries=2 update > /root/step21-tools.log 2>&1; apt-get --option Acquire::Retries=2 --yes install nodejs npm >> /root/step21-tools.log 2>&1; fi\nif test ! -x /usr/local/bin/pnpm; then npm install --global pnpm >> /root/step21-tools.log 2>&1; fi\n/usr/bin/node --version\n/usr/local/bin/pnpm --version\ntail --lines=5 /root/step21-tools.log' > /mnt/shared/step-21-tools.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-tools.log\n",
+              "mode": 384,
+              "path": "step-21-tools.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "status": 1
+            },
+            {
+              "status": 2
+            }
+          ]
+        },
+        "argv": [
+          "tools",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "tools-pull-failed-guest-unknown"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ],
+            "program": "tar"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-archive.sha256",
+              "/mnt/shared/step-21-archive.sha256"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-build.log.step.sh",
+              "/mnt/shared/step-21-build.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-build.log.launch.sh",
+              "/mnt/shared/step-21-build.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-build.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-build.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-build.log",
+              "<case>/logs/step-21-build.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": null,
+        "exitCode": 0,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-archive-stamp.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-build.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-shared-folder.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-package.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-build.log",
+              "type": "file"
+            },
+            {
+              "mode": 448,
+              "path": "snapshot",
+              "type": "dir"
+            },
+            {
+              "content": "05739ac24c7566c5aefcd29c169304581a28687bce71e2851facd30e0712e844  subject.tar.gz\n",
+              "mode": 384,
+              "path": "step-21-archive.sha256",
+              "type": "file"
+            },
+            {
+              "content": "build log line\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-build.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/step-21-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-build.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-build.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-build.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-build.log; exit 1; }\nsudo --non-interactive -- timeout 10740 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ntries=0; until grep --quiet '\\''05739ac24c7566c5aefcd29c169304581a28687bce71e2851facd30e0712e844'\\'' /mnt/shared/step-21-archive.sha256 2>/dev/null; do tries=$((tries+1)); test \"$tries\" -lt 600 || { echo '\\''the pushed archive never reached the guest'\\''; exit 3; }; sleep 1; done\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nprintf '\\''%s  %s\n'\\'' '\\''05739ac24c7566c5aefcd29c169304581a28687bce71e2851facd30e0712e844'\\'' /root/subject.tar.gz | sha256sum --check --strict -\nmkdir --parents /opt/step21-arms\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step21-arms\ncd /opt/step21-arms/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step21-build.log 2>&1\ntail --lines=3 /root/step21-build.log' > /mnt/shared/step-21-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-build.log\n",
+              "mode": 384,
+              "path": "step-21-build.log.step.sh",
+              "type": "file"
+            },
+            {
+              "content": "captured-archive\n",
+              "mode": 420,
+              "path": "subject.tar.gz",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "build log line\nDONE=0\n",
+              "status": 0
+            }
+          ],
+          "tar": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "build",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "ovh"
+        ],
+        "env": {},
+        "precreate": [
+          {
+            "content": "captured-archive\n",
+            "path": "<case>/logs/subject.tar.gz"
+          }
+        ]
+      },
+      "name": "build-ovh-success"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ],
+            "program": "tar"
+          }
+        ],
+        "error": {
+          "message": "tar --create --gzip --file <case>/logs/subject.tar.gz --exclude=target --directory <case>/logs/snapshot . exited 1, and the last lines it wrote are:\ntar refused the archive\nits whole output is kept in <case>/logs/host-package.log.failed, which a later call cannot write over;\nhost-package.log holds this call's output alone, and the next call of this task opens it again",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "tar refused the archive\n",
+              "mode": 384,
+              "path": "host-package.log",
+              "type": "file"
+            },
+            {
+              "content": "tar refused the archive\n",
+              "mode": 384,
+              "path": "host-package.log.failed",
+              "type": "file"
+            },
+            {
+              "mode": 448,
+              "path": "snapshot",
+              "type": "dir"
+            },
+            {
+              "content": "captured-archive\n",
+              "mode": 420,
+              "path": "subject.tar.gz",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [],
+          "tar": [
+            {
+              "status": 1,
+              "stderr": "tar refused the archive\n"
+            }
+          ]
+        },
+        "argv": [
+          "build",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "ovh"
+        ],
+        "env": {},
+        "precreate": [
+          {
+            "content": "captured-archive\n",
+            "path": "<case>/logs/subject.tar.gz"
+          }
+        ]
+      },
+      "name": "build-tar-failure"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ],
+            "program": "tar"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "mvm --backend ovh push guest-a <case>/logs/subject.tar.gz /mnt/shared/subject.tar.gz exited 2, and the last lines it wrote are:\npush refused the archive\nits whole output is kept in <case>/logs/guest-push.log.failed, which a later call cannot write over;\nguest-push.log holds this call's output alone, and the next call of this task opens it again",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "push refused the archive\n",
+              "mode": 384,
+              "path": "guest-push.log",
+              "type": "file"
+            },
+            {
+              "content": "push refused the archive\n",
+              "mode": 384,
+              "path": "guest-push.log.failed",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-package.log",
+              "type": "file"
+            },
+            {
+              "mode": 448,
+              "path": "snapshot",
+              "type": "dir"
+            },
+            {
+              "content": "captured-archive\n",
+              "mode": 420,
+              "path": "subject.tar.gz",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 2,
+              "stderr": "push refused the archive\n"
+            }
+          ],
+          "tar": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "build",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "ovh"
+        ],
+        "env": {},
+        "precreate": [
+          {
+            "content": "captured-archive\n",
+            "path": "<case>/logs/subject.tar.gz"
+          }
+        ]
+      },
+      "name": "build-archive-push-failure"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.step.sh",
+              "/mnt/shared/step-21-pool.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.launch.sh",
+              "/mnt/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-pool.log",
+              "<case>/logs/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-arms-step.log.step.sh",
+              "/mnt/shared/step-21-arms-step.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-arms-step.log.launch.sh",
+              "/mnt/shared/step-21-arms-step.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-arms-step.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-arms-step.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-arms-step.log",
+              "<case>/logs/step-21-arms-step.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-arms.log",
+              "<case>/logs/step-21-arms.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": null,
+        "exitCode": 0,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-arms-step.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-pool.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-shared-folder.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-arms-step.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-arms.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "arms step log\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-arms-step.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-arms-step.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/step-21-arms-step.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-arms-step.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-arms-step.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-arms-step.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-arms-step.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-arms-step.log; exit 1; }\nsudo --non-interactive -- timeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP21_GUEST=mvm-guest-a\nexport CLI_GIT_ZFS_STEP21_POOL=zfsstep21\nexport CLI_GIT_ZFS_STEP21_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP21_ROOT=/root/step21-checkout\ncd /opt/step21-arms/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_21_guest_arms)\" > /root/step-21-arms.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-21-arms.log /mnt/shared/step-21-arms.log || true\ntail --lines=200 /root/step-21-arms.log\ntest \"$status\" = 0' > /mnt/shared/step-21-arms-step.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-arms-step.log\n",
+              "mode": 384,
+              "path": "step-21-arms-step.log.step.sh",
+              "type": "file"
+            },
+            {
+              "content": "STEP21 fixture checkout=ok\nSTEP21 pnpm control round=0\nSTEP21 pnpm arm round=0\nSTEP21 pnpm ratio per-round=1\nSTEP21 cargo lock-probe metadata-locked-bytes=1\nSTEP21 cargo control round=0\nSTEP21 cargo arm round=0\nSTEP21 cargo ratio per-round=1\nSTEP21 launcher control round=0\nSTEP21 launcher arm round=0\nSTEP21 launcher ratio per-round=1\nSTEP21 watch before-mount=StillTheSameTree before-line=false after-mount=Blind\nSTEP21 watch covered-watch-saw=false fresh-watch-saw=true\nSTEP21 watch names=slot,editor,fsmonitor\nSTEP21 service listening socket-bytes=1\nSTEP21 queued drained-ms=1\nSTEP21 queued round=0\nSTEP21 inline round=0\nSTEP21 queued-vs-inline ratio per-round=1\nSTEP21 done\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-arms.log",
+              "type": "file"
+            },
+            {
+              "content": "pool log\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-pool.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/step-21-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-pool.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-pool.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-pool.log; exit 1; }\nsudo --non-interactive -- timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step21-fixture\nmkdir --parents /root/step21-checkout\nif ! zpool list -H -o name zfsstep21 > /dev/null 2>&1; then truncate --size 4G /var/lib/step21-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep21 /var/lib/step21-fixture/pool.img; fi\nzpool list -H -o name,size zfsstep21' > /mnt/shared/step-21-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-pool.log\n",
+              "mode": 384,
+              "path": "step-21-pool.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "pool log\nDONE=0\n",
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "arms step log\nDONE=0\n",
+              "status": 0
+            },
+            {
+              "copy_to_last": "STEP21 fixture checkout=ok\nSTEP21 pnpm control round=0\nSTEP21 pnpm arm round=0\nSTEP21 pnpm ratio per-round=1\nSTEP21 cargo lock-probe metadata-locked-bytes=1\nSTEP21 cargo control round=0\nSTEP21 cargo arm round=0\nSTEP21 cargo ratio per-round=1\nSTEP21 launcher control round=0\nSTEP21 launcher arm round=0\nSTEP21 launcher ratio per-round=1\nSTEP21 watch before-mount=StillTheSameTree before-line=false after-mount=Blind\nSTEP21 watch covered-watch-saw=false fresh-watch-saw=true\nSTEP21 watch names=slot,editor,fsmonitor\nSTEP21 service listening socket-bytes=1\nSTEP21 queued drained-ms=1\nSTEP21 queued round=0\nSTEP21 inline round=0\nSTEP21 queued-vs-inline ratio per-round=1\nSTEP21 done\nDONE=0\n",
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "ovh"
+        ],
+        "env": {}
+      },
+      "name": "run-ovh-success"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.step.sh",
+              "/shared/step-21-pool.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.launch.sh",
+              "/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-pool.log",
+              "<case>/logs/step-21-pool.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "step-21-pool.log: the guest script ended 3; see step-21-pool.log",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-pool.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "pool log\nDONE=3\n",
+              "mode": 420,
+              "path": "step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-pool.log.started\nsetsid nohup sh /mnt/shared/step-21-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-pool.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-pool.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-pool.log; exit 1; }\ntimeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step21-fixture\nmkdir --parents /root/step21-checkout\nif ! zpool list -H -o name zfsstep21 > /dev/null 2>&1; then truncate --size 4G /var/lib/step21-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep21 /var/lib/step21-fixture/pool.img; fi\nzpool list -H -o name,size zfsstep21' > /mnt/shared/step-21-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-pool.log\n",
+              "mode": 384,
+              "path": "step-21-pool.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "pool log\nDONE=3\n",
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "run-pool-log-nonzero"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.step.sh",
+              "/shared/step-21-pool.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.launch.sh",
+              "/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-pool.log",
+              "<case>/logs/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-arms-step.log.step.sh",
+              "/shared/step-21-arms-step.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-arms-step.log.launch.sh",
+              "/shared/step-21-arms-step.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-arms-step.log.launch.sh"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "mvm --backend libvirt exec guest-a -- sh /mnt/shared/step-21-arms-step.log.launch.sh exited 1: the launcher was refused, so 'guest-a' started none of step-21-arms-step.log.step.sh",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-arms-step.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-pool.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-arms-step.log.started\nsetsid nohup sh /mnt/shared/step-21-arms-step.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-arms-step.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-arms-step.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-arms-step.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-arms-step.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-arms-step.log; exit 1; }\ntimeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP21_GUEST=guest-a\nexport CLI_GIT_ZFS_STEP21_POOL=zfsstep21\nexport CLI_GIT_ZFS_STEP21_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP21_ROOT=/root/step21-checkout\ncd /opt/step21-arms/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_21_guest_arms)\" > /root/step-21-arms.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-21-arms.log /mnt/shared/step-21-arms.log || true\ntail --lines=200 /root/step-21-arms.log\ntest \"$status\" = 0' > /mnt/shared/step-21-arms-step.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-arms-step.log\n",
+              "mode": 384,
+              "path": "step-21-arms-step.log.step.sh",
+              "type": "file"
+            },
+            {
+              "content": "pool log\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-pool.log.started\nsetsid nohup sh /mnt/shared/step-21-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-pool.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-pool.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-pool.log; exit 1; }\ntimeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step21-fixture\nmkdir --parents /root/step21-checkout\nif ! zpool list -H -o name zfsstep21 > /dev/null 2>&1; then truncate --size 4G /var/lib/step21-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep21 /var/lib/step21-fixture/pool.img; fi\nzpool list -H -o name,size zfsstep21' > /mnt/shared/step-21-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-pool.log\n",
+              "mode": 384,
+              "path": "step-21-pool.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "pool log\nDONE=0\n",
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 1
+            }
+          ]
+        },
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "run-arms-launcher-refused"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "program": "node"
+          },
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "program": "node"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.step.sh",
+              "/mnt/shared/step-21-tools.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-tools.log.launch.sh",
+              "/mnt/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-tools.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-tools.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-tools.log",
+              "<case>/logs/step-21-tools.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--create",
+              "--gzip",
+              "--file",
+              "<case>/logs/subject.tar.gz",
+              "--exclude=target",
+              "--directory",
+              "<case>/logs/snapshot",
+              "."
+            ],
+            "program": "tar"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/subject.tar.gz",
+              "/mnt/shared/subject.tar.gz"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-archive.sha256",
+              "/mnt/shared/step-21-archive.sha256"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-build.log.step.sh",
+              "/mnt/shared/step-21-build.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-build.log.launch.sh",
+              "/mnt/shared/step-21-build.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-build.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-build.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-build.log",
+              "<case>/logs/step-21-build.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.step.sh",
+              "/mnt/shared/step-21-pool.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.launch.sh",
+              "/mnt/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-pool.log",
+              "<case>/logs/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-arms-step.log.step.sh",
+              "/mnt/shared/step-21-arms-step.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-arms-step.log.launch.sh",
+              "/mnt/shared/step-21-arms-step.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-arms-step.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-arms-step.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-arms-step.log",
+              "<case>/logs/step-21-arms-step.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-arms.log",
+              "<case>/logs/step-21-arms.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "program": "node"
+          }
+        ],
+        "error": null,
+        "exitCode": 0,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-archive-stamp.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-arms-step.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-build.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-pool.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-tools.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-shared-folder.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-package.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-arms-step.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-arms.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-build.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "mode": 448,
+              "path": "snapshot",
+              "type": "dir"
+            },
+            {
+              "content": "05739ac24c7566c5aefcd29c169304581a28687bce71e2851facd30e0712e844  subject.tar.gz\n",
+              "mode": 384,
+              "path": "step-21-archive.sha256",
+              "type": "file"
+            },
+            {
+              "content": "arms step log\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-arms-step.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-arms-step.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/step-21-arms-step.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-arms-step.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-arms-step.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-arms-step.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-arms-step.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-arms-step.log; exit 1; }\nsudo --non-interactive -- timeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP21_GUEST=mvm-guest-a\nexport CLI_GIT_ZFS_STEP21_POOL=zfsstep21\nexport CLI_GIT_ZFS_STEP21_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP21_ROOT=/root/step21-checkout\ncd /opt/step21-arms/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_21_guest_arms)\" > /root/step-21-arms.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-21-arms.log /mnt/shared/step-21-arms.log || true\ntail --lines=200 /root/step-21-arms.log\ntest \"$status\" = 0' > /mnt/shared/step-21-arms-step.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-arms-step.log\n",
+              "mode": 384,
+              "path": "step-21-arms-step.log.step.sh",
+              "type": "file"
+            },
+            {
+              "content": "STEP21 fixture checkout=ok\nSTEP21 pnpm control round=0\nSTEP21 pnpm arm round=0\nSTEP21 pnpm ratio per-round=1\nSTEP21 cargo lock-probe metadata-locked-bytes=1\nSTEP21 cargo control round=0\nSTEP21 cargo arm round=0\nSTEP21 cargo ratio per-round=1\nSTEP21 launcher control round=0\nSTEP21 launcher arm round=0\nSTEP21 launcher ratio per-round=1\nSTEP21 watch before-mount=StillTheSameTree before-line=false after-mount=Blind\nSTEP21 watch covered-watch-saw=false fresh-watch-saw=true\nSTEP21 watch names=slot,editor,fsmonitor\nSTEP21 service listening socket-bytes=1\nSTEP21 queued drained-ms=1\nSTEP21 queued round=0\nSTEP21 inline round=0\nSTEP21 queued-vs-inline ratio per-round=1\nSTEP21 done\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-arms.log",
+              "type": "file"
+            },
+            {
+              "content": "build log line\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-build.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-build.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/step-21-build.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-build.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-build.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-build.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-build.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-build.log; exit 1; }\nsudo --non-interactive -- timeout 10740 sh -ec 'set -eu\ntest -f /mnt/shared/subject.tar.gz\ntries=0; until grep --quiet '\\''05739ac24c7566c5aefcd29c169304581a28687bce71e2851facd30e0712e844'\\'' /mnt/shared/step-21-archive.sha256 2>/dev/null; do tries=$((tries+1)); test \"$tries\" -lt 600 || { echo '\\''the pushed archive never reached the guest'\\''; exit 3; }; sleep 1; done\ncp /mnt/shared/subject.tar.gz /root/subject.tar.gz\nprintf '\\''%s  %s\n'\\'' '\\''05739ac24c7566c5aefcd29c169304581a28687bce71e2851facd30e0712e844'\\'' /root/subject.tar.gz | sha256sum --check --strict -\nmkdir --parents /opt/step21-arms\ntar --extract --gzip --file /root/subject.tar.gz --directory /opt/step21-arms\ncd /opt/step21-arms/package/git-policy/cli\nexport PATH=/root/.cargo/bin:$PATH\ndf --human-readable / /mnt/shared\nfree\nif ! swapon --show | grep --quiet /swapfile; then fallocate --length 6G /swapfile; chmod 600 /swapfile; mkswap /swapfile; swapon /swapfile; fi\nfree\nCARGO_BUILD_JOBS=1 cargo build --release --test native_binary --locked > /root/step21-build.log 2>&1\ntail --lines=3 /root/step21-build.log' > /mnt/shared/step-21-build.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-build.log\n",
+              "mode": 384,
+              "path": "step-21-build.log.step.sh",
+              "type": "file"
+            },
+            {
+              "content": "pool log\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-pool.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/step-21-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-pool.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-pool.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-pool.log; exit 1; }\nsudo --non-interactive -- timeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step21-fixture\nmkdir --parents /root/step21-checkout\nif ! zpool list -H -o name zfsstep21 > /dev/null 2>&1; then truncate --size 4G /var/lib/step21-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep21 /var/lib/step21-fixture/pool.img; fi\nzpool list -H -o name,size zfsstep21' > /mnt/shared/step-21-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-pool.log\n",
+              "mode": 384,
+              "path": "step-21-pool.log.step.sh",
+              "type": "file"
+            },
+            {
+              "content": "tools log line\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-tools.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-tools.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/step-21-tools.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-tools.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-tools.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-tools.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-tools.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-tools.log; exit 1; }\nsudo --non-interactive -- timeout 840 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\ntimeout 600 sh -c '\\''while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done'\\''\nif test ! -x /usr/bin/node; then apt-get --option Acquire::Retries=2 update > /root/step21-tools.log 2>&1; apt-get --option Acquire::Retries=2 --yes install nodejs npm >> /root/step21-tools.log 2>&1; fi\nif test ! -x /usr/local/bin/pnpm; then npm install --global pnpm >> /root/step21-tools.log 2>&1; fi\n/usr/bin/node --version\n/usr/local/bin/pnpm --version\ntail --lines=5 /root/step21-tools.log' > /mnt/shared/step-21-tools.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-tools.log\n",
+              "mode": 384,
+              "path": "step-21-tools.log.step.sh",
+              "type": "file"
+            },
+            {
+              "content": "captured-archive\n",
+              "mode": 420,
+              "path": "subject.tar.gz",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "tools log line\nDONE=0\n",
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "build log line\nDONE=0\n",
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "pool log\nDONE=0\n",
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "arms step log\nDONE=0\n",
+              "status": 0
+            },
+            {
+              "copy_to_last": "STEP21 fixture checkout=ok\nSTEP21 pnpm control round=0\nSTEP21 pnpm arm round=0\nSTEP21 pnpm ratio per-round=1\nSTEP21 cargo lock-probe metadata-locked-bytes=1\nSTEP21 cargo control round=0\nSTEP21 cargo arm round=0\nSTEP21 cargo ratio per-round=1\nSTEP21 launcher control round=0\nSTEP21 launcher arm round=0\nSTEP21 launcher ratio per-round=1\nSTEP21 watch before-mount=StillTheSameTree before-line=false after-mount=Blind\nSTEP21 watch covered-watch-saw=false fresh-watch-saw=true\nSTEP21 watch names=slot,editor,fsmonitor\nSTEP21 service listening socket-bytes=1\nSTEP21 queued drained-ms=1\nSTEP21 queued round=0\nSTEP21 inline round=0\nSTEP21 queued-vs-inline ratio per-round=1\nSTEP21 done\nDONE=0\n",
+              "status": 0
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            }
+          ],
+          "tar": [
+            {
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "all",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "ovh"
+        ],
+        "env": {},
+        "precreate": [
+          {
+            "content": "captured-archive\n",
+            "path": "<case>/logs/subject.tar.gz"
+          }
+        ]
+      },
+      "name": "all-ovh-success"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.step.sh",
+              "/shared/step-21-pool.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.launch.sh",
+              "/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-pool.log",
+              "<case>/logs/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-arms-step.log.step.sh",
+              "/shared/step-21-arms-step.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-arms-step.log.launch.sh",
+              "/shared/step-21-arms-step.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-arms-step.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-arms-step.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-arms-step.log",
+              "<case>/logs/step-21-arms-step.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-arms.log",
+              "<case>/logs/step-21-arms.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "step-21-arms-step.log: the guest script ended 2; see step-21-arms-step.log; the arm log ends with:\narm line 7\narm line 8\narm line 9\narm line 10\narm line 11\narm line 12\narm line 13\narm line 14\narm line 15\narm line 16\narm line 17\narm line 18\narm line 19\narm line 20\narm line 21\narm line 22\narm line 23\narm line 24\narm line 25\n",
+          "name": "Error"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-arms-step.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-pool.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-arms-step.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-arms.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "arms step log\nDONE=2\n",
+              "mode": 420,
+              "path": "step-21-arms-step.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-arms-step.log.started\nsetsid nohup sh /mnt/shared/step-21-arms-step.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-arms-step.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-arms-step.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-arms-step.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-arms-step.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-arms-step.log; exit 1; }\ntimeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP21_GUEST=guest-a\nexport CLI_GIT_ZFS_STEP21_POOL=zfsstep21\nexport CLI_GIT_ZFS_STEP21_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP21_ROOT=/root/step21-checkout\ncd /opt/step21-arms/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_21_guest_arms)\" > /root/step-21-arms.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-21-arms.log /mnt/shared/step-21-arms.log || true\ntail --lines=200 /root/step-21-arms.log\ntest \"$status\" = 0' > /mnt/shared/step-21-arms-step.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-arms-step.log\n",
+              "mode": 384,
+              "path": "step-21-arms-step.log.step.sh",
+              "type": "file"
+            },
+            {
+              "content": "arm line 1\narm line 2\narm line 3\narm line 4\narm line 5\narm line 6\narm line 7\narm line 8\narm line 9\narm line 10\narm line 11\narm line 12\narm line 13\narm line 14\narm line 15\narm line 16\narm line 17\narm line 18\narm line 19\narm line 20\narm line 21\narm line 22\narm line 23\narm line 24\narm line 25\n",
+              "mode": 420,
+              "path": "step-21-arms.log",
+              "type": "file"
+            },
+            {
+              "content": "pool log\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-pool.log.started\nsetsid nohup sh /mnt/shared/step-21-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-pool.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-pool.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-pool.log; exit 1; }\ntimeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step21-fixture\nmkdir --parents /root/step21-checkout\nif ! zpool list -H -o name zfsstep21 > /dev/null 2>&1; then truncate --size 4G /var/lib/step21-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep21 /var/lib/step21-fixture/pool.img; fi\nzpool list -H -o name,size zfsstep21' > /mnt/shared/step-21-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-pool.log\n",
+              "mode": 384,
+              "path": "step-21-pool.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "pool log\nDONE=0\n",
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "arms step log\nDONE=2\n",
+              "status": 0
+            },
+            {
+              "copy_to_last": "arm line 1\narm line 2\narm line 3\narm line 4\narm line 5\narm line 6\narm line 7\narm line 8\narm line 9\narm line 10\narm line 11\narm line 12\narm line 13\narm line 14\narm line 15\narm line 16\narm line 17\narm line 18\narm line 19\narm line 20\narm line 21\narm line 22\narm line 23\narm line 24\narm line 25\n",
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "run-arms-step-failure-with-tail"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.step.sh",
+              "/shared/step-21-pool.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.launch.sh",
+              "/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-pool.log",
+              "<case>/logs/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-arms-step.log.step.sh",
+              "/shared/step-21-arms-step.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-arms-step.log.launch.sh",
+              "/shared/step-21-arms-step.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-arms-step.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-arms-step.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-arms-step.log",
+              "<case>/logs/step-21-arms-step.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-arms.log",
+              "<case>/logs/step-21-arms.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "the pulled arm log lacks STEP21 pnpm control round=0; the guest ran the arms without performing them",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-arms-step.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-pool.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-arms-step.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-arms.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "arms step log\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-arms-step.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-arms-step.log.started\nsetsid nohup sh /mnt/shared/step-21-arms-step.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-arms-step.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-arms-step.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-arms-step.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-arms-step.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-arms-step.log; exit 1; }\ntimeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP21_GUEST=guest-a\nexport CLI_GIT_ZFS_STEP21_POOL=zfsstep21\nexport CLI_GIT_ZFS_STEP21_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP21_ROOT=/root/step21-checkout\ncd /opt/step21-arms/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_21_guest_arms)\" > /root/step-21-arms.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-21-arms.log /mnt/shared/step-21-arms.log || true\ntail --lines=200 /root/step-21-arms.log\ntest \"$status\" = 0' > /mnt/shared/step-21-arms-step.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-arms-step.log\n",
+              "mode": 384,
+              "path": "step-21-arms-step.log.step.sh",
+              "type": "file"
+            },
+            {
+              "content": "STEP21 fixture checkout=ok\nSTEP21 done\n",
+              "mode": 420,
+              "path": "step-21-arms.log",
+              "type": "file"
+            },
+            {
+              "content": "pool log\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-pool.log.started\nsetsid nohup sh /mnt/shared/step-21-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-pool.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-pool.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-pool.log; exit 1; }\ntimeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step21-fixture\nmkdir --parents /root/step21-checkout\nif ! zpool list -H -o name zfsstep21 > /dev/null 2>&1; then truncate --size 4G /var/lib/step21-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep21 /var/lib/step21-fixture/pool.img; fi\nzpool list -H -o name,size zfsstep21' > /mnt/shared/step-21-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-pool.log\n",
+              "mode": 384,
+              "path": "step-21-pool.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "pool log\nDONE=0\n",
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "arms step log\nDONE=0\n",
+              "status": 0
+            },
+            {
+              "copy_to_last": "STEP21 fixture checkout=ok\nSTEP21 done\n",
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "run-marker-missing"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.step.sh",
+              "/shared/step-21-pool.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-pool.log.launch.sh",
+              "/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-pool.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-pool.log",
+              "<case>/logs/step-21-pool.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-arms-step.log.step.sh",
+              "/shared/step-21-arms-step.log.step.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "guest-a",
+              "<case>/logs/step-21-arms-step.log.launch.sh",
+              "/shared/step-21-arms-step.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "sh",
+              "/mnt/shared/step-21-arms-step.log.launch.sh"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "guest-a",
+              "--",
+              "tail",
+              "--lines=1",
+              "/mnt/shared/step-21-arms-step.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-arms-step.log",
+              "<case>/logs/step-21-arms-step.log"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "guest-a",
+              "/mnt/shared/step-21-arms.log",
+              "<case>/logs/step-21-arms.log"
+            ],
+            "program": "mvm"
+          }
+        ],
+        "error": {
+          "message": "the pulled arm log holds a SKIP line, so the arms did not run",
+          "name": "Error"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-arms-step.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "guest-push-step-21-pool.log.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-arms-step.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-arms.log",
+              "type": "file"
+            },
+            {
+              "content": "",
+              "mode": 384,
+              "path": "host-pull-step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "arms step log\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-arms-step.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-arms-step.log.started\nsetsid nohup sh /mnt/shared/step-21-arms-step.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-arms-step.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-arms-step.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-arms-step.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-arms-step.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-arms-step.log; exit 1; }\ntimeout 3540 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nexport CLI_GIT_ZFS_STEP21_GUEST=guest-a\nexport CLI_GIT_ZFS_STEP21_POOL=zfsstep21\nexport CLI_GIT_ZFS_STEP21_SBIN=/opt/openzfs-2.4.4/sbin\nexport CLI_GIT_ZFS_STEP21_ROOT=/root/step21-checkout\ncd /opt/step21-arms/package/git-policy/cli\nif cargo nextest run --release --locked --test native_binary --no-capture --status-level all --filterset \"test(the_step_21_guest_arms)\" > /root/step-21-arms.log 2>&1; then status=0; else status=$?; fi\ncp /root/step-21-arms.log /mnt/shared/step-21-arms.log || true\ntail --lines=200 /root/step-21-arms.log\ntest \"$status\" = 0' > /mnt/shared/step-21-arms-step.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-arms-step.log\n",
+              "mode": 384,
+              "path": "step-21-arms-step.log.step.sh",
+              "type": "file"
+            },
+            {
+              "content": "STEP21 fixture checkout=ok\nSTEP21 pnpm control round=0\nSTEP21 pnpm arm round=0\nSTEP21 pnpm ratio per-round=1\nSTEP21 cargo lock-probe metadata-locked-bytes=1\nSTEP21 cargo control round=0\nSTEP21 cargo arm round=0\nSTEP21 cargo ratio per-round=1\nSTEP21 launcher control round=0\nSTEP21 launcher arm round=0\nSTEP21 launcher ratio per-round=1\nSTEP21 watch before-mount=StillTheSameTree before-line=false after-mount=Blind\nSTEP21 watch covered-watch-saw=false fresh-watch-saw=true\nSTEP21 watch names=slot,editor,fsmonitor\nSTEP21 service listening socket-bytes=1\nSTEP21 queued drained-ms=1\nSTEP21 queued round=0\nSTEP21 inline round=0\nSTEP21 queued-vs-inline ratio per-round=1\nSTEP21 done\nSKIP the arm did not run\n",
+              "mode": 420,
+              "path": "step-21-arms.log",
+              "type": "file"
+            },
+            {
+              "content": "pool log\nDONE=0\n",
+              "mode": 420,
+              "path": "step-21-pool.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-pool.log.started\nsetsid nohup sh /mnt/shared/step-21-pool.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-pool.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-pool.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-pool.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-pool.log.started\ntest \"$(hostname)\" = guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-pool.log; exit 1; }\ntimeout 240 sh -ec 'set -eu\nexport PATH=/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/root/.cargo/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin\nmkdir --parents /var/lib/step21-fixture\nmkdir --parents /root/step21-checkout\nif ! zpool list -H -o name zfsstep21 > /dev/null 2>&1; then truncate --size 4G /var/lib/step21-fixture/pool.img; zpool create -f -O mountpoint=none zfsstep21 /var/lib/step21-fixture/pool.img; fi\nzpool list -H -o name,size zfsstep21' > /mnt/shared/step-21-pool.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-pool.log\n",
+              "mode": 384,
+              "path": "step-21-pool.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "pool log\nDONE=0\n",
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0,
+              "stdout": "DONE=0\n"
+            },
+            {
+              "copy_to_last": "arms step log\nDONE=0\n",
+              "status": 0
+            },
+            {
+              "copy_to_last": "STEP21 fixture checkout=ok\nSTEP21 pnpm control round=0\nSTEP21 pnpm arm round=0\nSTEP21 pnpm ratio per-round=1\nSTEP21 cargo lock-probe metadata-locked-bytes=1\nSTEP21 cargo control round=0\nSTEP21 cargo arm round=0\nSTEP21 cargo ratio per-round=1\nSTEP21 launcher control round=0\nSTEP21 launcher arm round=0\nSTEP21 launcher ratio per-round=1\nSTEP21 watch before-mount=StillTheSameTree before-line=false after-mount=Blind\nSTEP21 watch covered-watch-saw=false fresh-watch-saw=true\nSTEP21 watch names=slot,editor,fsmonitor\nSTEP21 service listening socket-bytes=1\nSTEP21 queued drained-ms=1\nSTEP21 queued round=0\nSTEP21 inline round=0\nSTEP21 queued-vs-inline ratio per-round=1\nSTEP21 done\nSKIP the arm did not run\n",
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "run",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "libvirt"
+        ],
+        "env": {}
+      },
+      "name": "run-skip-line"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "program": "node"
+          }
+        ],
+        "error": {
+          "message": "the guest recipe's create step exited 1",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [],
+          "exists": true
+        },
+        "stderr": "git-policy step 21 guest: no guest was destroyed, because this run did not create 'guest-a'\n",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "node": [
+            {
+              "status": 1
+            }
+          ]
+        },
+        "argv": [
+          "all",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "ovh"
+        ],
+        "env": {}
+      },
+      "name": "all-create-failure"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "program": "node"
+          },
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "program": "node"
+          },
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "program": "node"
+          }
+        ],
+        "error": {
+          "message": "the guest recipe's prepare step exited 2",
+          "name": "GuestDriverError"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [],
+          "exists": true
+        },
+        "stderr": "git-policy guest run: destroying 'guest-a' also failed: GuestDriverError: the guest recipe's destroy step exited 5\n",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "node": [
+            {
+              "status": 0
+            },
+            {
+              "status": 2
+            },
+            {
+              "status": 5
+            }
+          ]
+        },
+        "argv": [
+          "all",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "ovh"
+        ],
+        "env": {}
+      },
+      "name": "all-prepare-and-destroy-failure"
+    },
+    {
+      "expected": {
+        "calls": [
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "create",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs",
+              "--needs-vm",
+              "kernel-modules"
+            ],
+            "program": "node"
+          },
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "prepare",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "program": "node"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "exec",
+              "guest-a",
+              "--",
+              "sudo",
+              "--non-interactive",
+              "--",
+              "install",
+              "--directory",
+              "--owner",
+              "ubuntu",
+              "--group",
+              "ubuntu",
+              "--mode",
+              "0755",
+              "/mnt/shared"
+            ],
+            "program": "mvm"
+          },
+          {
+            "args": [
+              "<repo>/package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts",
+              "destroy",
+              "--backend",
+              "ovh",
+              "--name",
+              "guest-a",
+              "--log-dir",
+              "<case>/logs"
+            ],
+            "program": "node"
+          }
+        ],
+        "error": {
+          "message": "mvm --backend ovh exec guest-a -- sudo --non-interactive -- install --directory --owner ubuntu --group ubuntu --mode 0755 /mnt/shared exited 1: the machine did not make /mnt/shared, so no pushed file could reach it; mvm said: install failed; 'guest-a' stands, so running the same command again is what a read the provider did not answer asks for",
+          "name": "Error"
+        },
+        "exitCode": 1,
+        "logDirectory": "<case>/logs",
+        "logs": {
+          "entries": [
+            {
+              "content": "install failed\n",
+              "mode": 384,
+              "path": "guest-shared-folder.log",
+              "type": "file"
+            },
+            {
+              "content": "rm --force /mnt/shared/step-21-tools.log.started\nsetsid nohup sudo --non-interactive -- sh /mnt/shared/step-21-tools.log.step.sh < /dev/null > /dev/null 2>&1 &\nlooks=0\nwhile [ ! -e /mnt/shared/step-21-tools.log.started ] && [ \"$looks\" -lt 60 ]; do\nsleep 1\nlooks=$((looks+1))\ndone\n[ -e /mnt/shared/step-21-tools.log.started ] || exit 3\nexit 0\n",
+              "mode": 384,
+              "path": "step-21-tools.log.launch.sh",
+              "type": "file"
+            },
+            {
+              "content": "echo \"$$\" > /mnt/shared/step-21-tools.log.started\ntest \"$(hostname)\" = mvm-guest-a || { echo \"DONE=1\" >> /mnt/shared/step-21-tools.log; exit 1; }\nsudo --non-interactive -- timeout 840 sh -ec 'set -eu\nexport DEBIAN_FRONTEND=noninteractive\ntimeout 600 sh -c '\\''while fuser /var/lib/dpkg/lock-frontend > /dev/null 2>&1; do sleep 2; done'\\''\nif test ! -x /usr/bin/node; then apt-get --option Acquire::Retries=2 update > /root/step21-tools.log 2>&1; apt-get --option Acquire::Retries=2 --yes install nodejs npm >> /root/step21-tools.log 2>&1; fi\nif test ! -x /usr/local/bin/pnpm; then npm install --global pnpm >> /root/step21-tools.log 2>&1; fi\n/usr/bin/node --version\n/usr/local/bin/pnpm --version\ntail --lines=5 /root/step21-tools.log' > /mnt/shared/step-21-tools.log 2>&1\nstatus=$?\necho \"DONE=$status\" >> /mnt/shared/step-21-tools.log\n",
+              "mode": 384,
+              "path": "step-21-tools.log.step.sh",
+              "type": "file"
+            }
+          ],
+          "exists": true
+        },
+        "stderr": "",
+        "stdout": ""
+      },
+      "input": {
+        "answers": {
+          "mvm": [
+            {
+              "status": 1,
+              "stdout": "install failed\n"
+            }
+          ],
+          "node": [
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            },
+            {
+              "status": 0
+            }
+          ]
+        },
+        "argv": [
+          "all",
+          "--name",
+          "guest-a",
+          "--log-dir",
+          "<case>/logs",
+          "--backend",
+          "ovh"
+        ],
+        "env": {}
+      },
+      "name": "all-work-shared-folder-failure"
+    }
+  ]
+}

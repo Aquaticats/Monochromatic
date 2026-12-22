@@ -32,6 +32,12 @@ use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_options::p
 use std::fmt;
 /// Import the write trait for stdout and stderr sinks.
 use std::io::Write;
+/// Import the shared planned unit record the concrete launcher binds.
+use monochromatic_mutation_test_cli_cargo_mutants::mutation_units_unit_plan::UnitPlan;
+/// Re-export the concrete launcher type that binds the shared mutation adapters.
+pub use crate::run_parallel_git_commands_shared_launcher::SharedGitMutationParallelLauncher;
+/// Import the compatibility conversion from detailed failures to tooling failures.
+use crate::run_parallel_git_commands_launch_errors::launcher_error_to_tooling;
 
 /// Exit status of a launch that a tooling error stopped.
 const TOOLING_ERROR_EXIT_CODE: i32 = 1;
@@ -117,6 +123,43 @@ pub enum GitMutationLauncherError {
         /// The failure text.
         message: String,
     },
+    /// A host failure whose JavaScript error class is not plain `Error`.
+    UnexpectedNamed {
+        /// The JavaScript error class name.
+        name: String,
+        /// The failure text.
+        message: String,
+    },
+}
+
+/// What:
+///  Render one launcher failure for the executable boundary.
+/// Why:
+///  Tooling refusals print only their sentence,
+///  plain unexpected failures print `Error:`,
+///  and named unexpected failures print their class name.
+impl GitMutationLauncherError {
+    /// What:
+    ///  Return the complete line the executable writes for this failure.
+    /// Why:
+    ///  The binary uses one rendering without reclassifying the failure.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// error instanceof CargoMutantsToolingError ? error.message : `${error.name}: ${error.message}`
+    /// ```
+    pub fn process_report(&self) -> String {
+        return match self {
+            GitMutationLauncherError::Tooling(error) => String::from(error.message()),
+            GitMutationLauncherError::Unexpected {
+                message,
+            } => format!("Error: {message}"),
+            GitMutationLauncherError::UnexpectedNamed {
+                name,
+                message,
+            } => format!("{name}: {message}"),
+        };
+    }
 }
 
 /// Render the launcher error as its sentence.
@@ -131,6 +174,10 @@ impl fmt::Display for GitMutationLauncherError {
             GitMutationLauncherError::Unexpected {
                 message,
             } => formatter.write_str(message.as_str()),
+            GitMutationLauncherError::UnexpectedNamed {
+                name,
+                message,
+            } => write!(formatter, "{name}: {message}"),
         };
     }
 }
@@ -189,6 +236,26 @@ pub trait GitMutationParallelLauncher {
         plans: &Self::UnitPlans,
     ) -> Result<GitMutationPlantedLaunch, CargoMutantsToolingError>;
 
+    /// Start one controls unit per unproved image with the launcher runtime directory.
+    ///
+    /// What:
+    ///  A default wrapper over `start_planted_controls` so existing stand-ins keep their implementation.
+    /// Why:
+    ///  The concrete adapter needs the runtime directory that image inspection must see.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// startPlantedControls({ options, plans, inspectImage })
+    /// ```
+    fn start_planted_controls_with_runtime(
+        &self,
+        options: &LauncherOptions,
+        plans: &Self::UnitPlans,
+        _runtime_directory: Option<&str>,
+    ) -> Result<GitMutationPlantedLaunch, CargoMutantsToolingError> {
+        return self.start_planted_controls(options, plans);
+    }
+
     /// Start the planned campaign units.
     fn launch_units(
         &self,
@@ -198,7 +265,7 @@ pub trait GitMutationParallelLauncher {
 }
 
 /// Write each line to a sink with one newline.
-fn print_lines(
+pub(crate) fn print_lines(
     sink: &mut dyn Write,
     lines: &[String],
 ) {
@@ -277,7 +344,7 @@ pub fn run_parallel_launch_with<Launcher: GitMutationParallelLauncher>(
         };
     })?;
     let planted: GitMutationPlantedLaunch = launcher
-        .start_planted_controls(&options, &plans)
+        .start_planted_controls_with_runtime(&options, &plans, runtime_directory)
         .map_err(GitMutationLauncherError::Tooling)?;
     print_lines(stdout, &planted.lines);
     let mut updated_options: LauncherOptions = options.clone();
@@ -336,4 +403,119 @@ pub fn main_with<Launcher: GitMutationParallelLauncher>(
     let result: Result<i32, GitMutationLauncherError> =
         run_parallel_launch_with(launcher, input, stdout);
     return launcher_exit_with(result, stderr);
+}
+
+/// What:
+///  The concrete launcher as the existing synchronous integration point.
+/// Why:
+///  Existing fixture stand-ins and callers use this trait while the executable uses the detailed route.
+impl GitMutationParallelLauncher for SharedGitMutationParallelLauncher {
+    /// Planned campaign units owned by the shared planner record.
+    type UnitPlans = Vec<UnitPlan>;
+
+    /// Plan one unit per file through the shared planner.
+    fn plan_units(
+        &self,
+        options: &LauncherOptions,
+    ) -> Result<Vec<UnitPlan>, CargoMutantsToolingError> {
+        return SharedGitMutationParallelLauncher::plan_units(self, options);
+    }
+
+    /// Make or check every unit image tag through the shared adapter.
+    fn ensure_unit_images(
+        &self,
+        options: &LauncherOptions,
+        plans: &Vec<UnitPlan>,
+        runtime_directory: Option<&str>,
+    ) -> Result<Vec<String>, CargoMutantsToolingError> {
+        return SharedGitMutationParallelLauncher::ensure_unit_images(
+            self,
+            options,
+            plans.as_slice(),
+            runtime_directory,
+        )
+        .map_err(launcher_error_to_tooling);
+    }
+
+    /// Create both launcher directories through the shared directory creator.
+    fn make_directories(
+        &self,
+        options: &LauncherOptions,
+    ) -> Result<(), String> {
+        return SharedGitMutationParallelLauncher::make_directories(self, options);
+    }
+
+    /// Decide and start planted controls without a runtime directory argument.
+    fn start_planted_controls(
+        &self,
+        options: &LauncherOptions,
+        plans: &Vec<UnitPlan>,
+    ) -> Result<GitMutationPlantedLaunch, CargoMutantsToolingError> {
+        return planted_launch_capturing_diagnostics(self, options, plans.as_slice(), None);
+    }
+
+    /// Decide and start planted controls with the launcher runtime directory.
+    fn start_planted_controls_with_runtime(
+        &self,
+        options: &LauncherOptions,
+        plans: &Vec<UnitPlan>,
+        runtime_directory: Option<&str>,
+    ) -> Result<GitMutationPlantedLaunch, CargoMutantsToolingError> {
+        return planted_launch_capturing_diagnostics(
+            self,
+            options,
+            plans.as_slice(),
+            runtime_directory,
+        );
+    }
+
+    /// Start every planned unit through the shared concurrent adapter.
+    fn launch_units(
+        &self,
+        plans: &Vec<UnitPlan>,
+        also_wait_for: &[String],
+    ) -> Result<GitMutationLaunchOutcome, CargoMutantsToolingError> {
+        return SharedGitMutationParallelLauncher::launch_units(
+            self,
+            plans.as_slice(),
+            also_wait_for,
+        )
+        .map_err(launcher_error_to_tooling);
+    }
+}
+
+/// What:
+///  Run the concrete planted decision and prepend its proof diagnostics to the printed lines.
+/// Why:
+///  The synchronous integration point has no diagnostic sink,
+///  so captured diagnostics must print before the decision lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(diagnostic); // passingPlantedControls writes before returning decision lines
+/// ```
+fn planted_launch_capturing_diagnostics(
+    launcher: &SharedGitMutationParallelLauncher,
+    options: &LauncherOptions,
+    plans: &[UnitPlan],
+    runtime_directory: Option<&str>,
+) -> Result<GitMutationPlantedLaunch, CargoMutantsToolingError> {
+    let mut diagnostics: Vec<u8> = Vec::new();
+    let mut planted: GitMutationPlantedLaunch =
+        SharedGitMutationParallelLauncher::start_planted_controls(
+            launcher,
+            options,
+            plans,
+            runtime_directory,
+            &mut diagnostics,
+        )
+        .map_err(launcher_error_to_tooling)?;
+    let diagnostic_text: String = String::from_utf8_lossy(diagnostics.as_slice()).into_owned();
+    let mut combined_lines: Vec<String> = Vec::new();
+    for line in diagnostic_text.lines() {
+        combined_lines.push(String::from(line));
+    }
+    combined_lines.extend(planted.lines);
+    planted.lines = combined_lines;
+    return Ok(planted);
 }

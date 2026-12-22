@@ -14,7 +14,6 @@ use git_policy_cli_container_tests::split_sidecar_positions::{
     CrateSources as InputSources,
     LeftoversInput,
     LeftoversReading,
-    PlacementFolderFiles,
     PlacementsInput,
     ReadingContext,
     TreeSources,
@@ -32,7 +31,6 @@ use git_policy_cli_container_tests::split_sidecar_positions::{
 use git_policy_cli_container_tests::split_placement_inputs::source_root_of;
 /// Import the placement tree and data readers.
 use git_policy_cli_container_tests::split_placement_tree::{
-    files_of_each_folder_of,
     placement_data_of,
     placement_tree_of,
 };
@@ -94,19 +92,9 @@ fn leftovers_of_tree(
     } else {
         None
     };
-    let facts_for_files = tree_argument.or(data.tree.as_ref());
-    let test_targets: BTreeSet<String> = data.test_targets.clone().unwrap_or_default();
-    let folder_files: Option<PlacementFolderFiles> = facts_for_files.map(|facts| {
-        let files = files_of_each_folder_of(facts, &test_targets);
-        return PlacementFolderFiles {
-            own: files.own,
-            below: files.below,
-        };
-    });
     let placements = placements_in(PlacementsInput {
         data: &data,
         tree: tree_argument,
-        files: folder_files.as_ref(),
     })
     .map_err(|error| return error.message())?;
     let stands: &WhereEachTargetFolderStands = placements

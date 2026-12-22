@@ -31,8 +31,10 @@ use crate::source_snapshot_error::SourceSnapshotError;
 /// ```
 use crate::source_snapshot_command::{
     CommandOutput,
-    run_command,
+    run_command_in_environment,
 };
+/// Import ordered maps for an explicit child environment.
+use std::collections::BTreeMap;
 /// What:
 ///  `path_text` spells paths with forward slashes for JSON and message text.
 /// Why:
@@ -122,24 +124,73 @@ pub fn vendor_locked_dependencies_with_program(
     working_directory: &Path,
     cargo_program: &Path,
 ) -> Result<(), SourceSnapshotError> {
+    return vendor_locked_dependencies_with_program_and_environment(
+        context,
+        options,
+        working_directory,
+        cargo_program,
+        None,
+    );
+}
+
+/// Run `cargo vendor` in an explicit child environment.
+///
+/// What:
+///  passes the given environment to the Cargo vendor command and writes the
+///  rewritten offline configuration through the same checks as the inherited face.
+/// Why:
+///  the workflow's vendor stand-in must be found through its local closed PATH.
+///
+pub fn vendor_locked_dependencies_with_program_and_environment(
+    context: &Path,
+    options: &VendorOptions,
+    working_directory: &Path,
+    cargo_program: &Path,
+    environment: Option<&BTreeMap<String, String>>,
+) -> Result<(), SourceSnapshotError> {
+    return vendor_locked_dependencies_for_manifests(
+        context,
+        options,
+        working_directory,
+        cargo_program,
+        None,
+        environment,
+    );
+}
+
+/// Cargo must collect both locked workspaces for the offline build.
+/// The extra manifest resolves inside the isolated snapshot.
+pub(crate) fn vendor_locked_dependencies_for_manifests(
+    context: &Path,
+    options: &VendorOptions,
+    working_directory: &Path,
+    cargo_program: &Path,
+    extra_manifest: Option<&str>,
+    environment: Option<&BTreeMap<String, String>>,
+) -> Result<(), SourceSnapshotError> {
     // Join the context with the vendor folder name.
     let vendor: PathBuf = context.join(&options.vendor_name);
     // Build the complete argument array, with the manifest and vendor path spelled as text.
-    let arguments: Vec<String> = vec![
+    let mut arguments: Vec<String> = vec![
         String::from("vendor"),
         String::from("--manifest-path"),
         path_text(&context.join(&options.manifest)),
         String::from("--offline"),
         String::from("--locked"),
         String::from("--versioned-dirs"),
-        path_text(&vendor),
     ];
+    if let Some(extra) = extra_manifest {
+        arguments.push(String::from("--sync"));
+        arguments.push(path_text(&context.join(extra)));
+    }
+    arguments.push(path_text(&vendor));
     // Run Cargo and keep its captured standard output.
-    let vendored: CommandOutput = run_command(
+    let vendored: CommandOutput = run_command_in_environment(
         cargo_program,
         "cargo",
         arguments.as_slice(),
         working_directory,
+        environment,
     )?;
     // Rewrite every JSON spelling of the host vendor path to the image vendor path.
     let host_json: String = json_path_string(&vendor);

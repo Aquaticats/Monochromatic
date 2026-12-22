@@ -79,7 +79,6 @@ fn read_tree_request(
     let placements = placements_in(PlacementsInput {
         data: &data,
         tree: Some(&tree),
-        files: None,
     })?;
     let environment = build_path_environment(
         root,
@@ -102,7 +101,6 @@ fn placements_of(
     let placements = placements_in(PlacementsInput {
         data: &reading.data,
         tree: Some(&reading.tree),
-        files: None,
     })?;
     return Ok(placements);
 }

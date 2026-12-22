@@ -27,13 +27,11 @@ use crate::split_placement_inputs::{
 use crate::split_placement_tree::{
     PlacementDataWithTheFacts,
     PlacementTree,
-    files_of_each_folder_of,
     placement_data_of,
     placement_tree_of,
 };
 /// Import one file's placement reading.
 use crate::split_file_placement::{
-    PlacementFolderFiles,
     PlacementRow,
     Placements,
     PlacementsInput,
@@ -114,29 +112,12 @@ pub fn round_seven(
     // The tree the caller handed, built from the passed source walk.
     let passed_tree: PlacementTree =
         placement_tree_of(&tree_sources, source_root.as_path());
-    // The placement tree argument and the facts the folder files are built from.
-    let (tree_argument, facts_for_files): (Option<&PlacementTree>, Option<&PlacementTree>) =
-        if standing_twice.is_empty() {
-            (Some(&passed_tree), Some(&passed_tree))
-        } else {
-            (None, data.tree.as_ref())
-        };
-    // The manifest test target roots.
-    let test_targets: BTreeSet<String> =
-        data.test_targets.clone().unwrap_or_default();
-    // Each source folder's own files and its files below it.
-    let folder_files: Option<PlacementFolderFiles> = facts_for_files.map(|facts| {
-        let files = files_of_each_folder_of(facts, &test_targets);
-        return PlacementFolderFiles {
-            own: files.own,
-            below: files.below,
-        };
-    });
+    // If the same file stands at both levels, use the fallback facts of the placement data.
+    let tree_argument = standing_twice.is_empty().then_some(&passed_tree);
     // The placing of one file in the placement guide's order.
     let placements: Placements<'_> = placements_in(PlacementsInput {
         data: &data,
         tree: tree_argument,
-        files: folder_files.as_ref(),
     })?;
     // The crate names the plan folds into the program.
     let folded: BTreeSet<String> = data.folded.iter().cloned().collect();

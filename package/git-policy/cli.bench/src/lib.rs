@@ -258,6 +258,9 @@ pub mod measure_git_document;
 /// ```
 pub mod measure_git_options;
 
+/// The two signed repositories share one temporary key pair.
+mod measure_git_signed_pair;
+
 /// What:
 ///  The latency program's orchestration with injected clocks and random sources.
 /// Why:

@@ -1,0 +1,370 @@
+{
+  "about": "Writing and reading the planted controls unit coordination variable.",
+  "captureRevision": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "sources": [
+    "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+    "package/git-policy/cli/bin/native-planted-controls-units.ts",
+    "package/git-policy/cli/bin/native-planted-parallel.ts",
+    "package/git-policy/cli/bin/native-planted-parallel.unit.test.ts"
+  ],
+  "normalizedFields": [
+    "The JSON parser runtime detail after \"is not JSON, so no controls unit is used: \" is replaced by <runtime-error>."
+  ],
+  "constants": {
+    "plantedUnitsEnvironmentVariable": "NATIVE_MUTATION_PLANTED_UNITS"
+  },
+  "cases": [
+    {
+      "name": "empty entries become an empty JSON list",
+      "term": "plantedUnitsText",
+      "operation": "planted-units-text",
+      "input": {
+        "entries": []
+      },
+      "expected": "[]"
+    },
+    {
+      "name": "one entry writes all four fields in order",
+      "term": "plantedUnitsText",
+      "operation": "planted-units-text",
+      "input": {
+        "entries": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-a",
+            "log": "/l/a.log.1",
+            "invocation": "i-a"
+          }
+        ]
+      },
+      "expected": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-a\",\"log\":\"/l/a.log.1\",\"invocation\":\"i-a\"}]"
+    },
+    {
+      "name": "two entries keep input order",
+      "term": "plantedUnitsText",
+      "operation": "planted-units-text",
+      "input": {
+        "entries": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-a",
+            "log": "/l/a.log.1",
+            "invocation": "i-a"
+          },
+          {
+            "image": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "unit": "unit-b",
+            "log": "/l/b.log.1",
+            "invocation": "i-b"
+          }
+        ]
+      },
+      "expected": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-a\",\"log\":\"/l/a.log.1\",\"invocation\":\"i-a\"},{\"image\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"unit\":\"unit-b\",\"log\":\"/l/b.log.1\",\"invocation\":\"i-b\"}]"
+    },
+    {
+      "name": "quotes, backslashes, newlines, controls and unicode are JSON escaped",
+      "term": "plantedUnitsText",
+      "operation": "planted-units-text",
+      "input": {
+        "entries": [
+          {
+            "image": "img\"\n\t\\",
+            "unit": "u\u0001é",
+            "log": "/l/\"quoted\"/\\next\nline",
+            "invocation": "inv\r\b\f"
+          }
+        ]
+      },
+      "expected": "[{\"image\":\"img\\\"\\n\\t\\\\\",\"unit\":\"u\\u0001é\",\"log\":\"/l/\\\"quoted\\\"/\\\\next\\nline\",\"invocation\":\"inv\\r\\b\\f\"}]"
+    },
+    {
+      "name": "reads back the first matching unit",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-a\",\"log\":\"/l/a.log.1\",\"invocation\":\"i-a\"},{\"image\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"unit\":\"unit-b\",\"log\":\"/l/b.log.1\",\"invocation\":\"i-b\"}]"
+      },
+      "expected": {
+        "units": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-a",
+            "log": "/l/a.log.1",
+            "invocation": "i-a"
+          }
+        ],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "reads back the second image unit",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "text": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-a\",\"log\":\"/l/a.log.1\",\"invocation\":\"i-a\"},{\"image\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"unit\":\"unit-b\",\"log\":\"/l/b.log.1\",\"invocation\":\"i-b\"}]"
+      },
+      "expected": {
+        "units": [
+          {
+            "image": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "unit": "unit-b",
+            "log": "/l/b.log.1",
+            "invocation": "i-b"
+          }
+        ],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "no entry for another image",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "text": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-a\",\"log\":\"/l/a.log.1\",\"invocation\":\"i-a\"},{\"image\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"unit\":\"unit-b\",\"log\":\"/l/b.log.1\",\"invocation\":\"i-b\"}]"
+      },
+      "expected": {
+        "units": [],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "empty text has no entry",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": ""
+      },
+      "expected": {
+        "units": [],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "torn JSON logs a refusal line and has no entry",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "{torn"
+      },
+      "expected": {
+        "units": [],
+        "stderr": "NATIVE_MUTATION_PLANTED_UNITS is not JSON, so no controls unit is used: <runtime-error>"
+      }
+    },
+    {
+      "name": "a JSON object is not a list",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "{\"image\":\"x\"}"
+      },
+      "expected": {
+        "units": [],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "an array entry missing invocation is set aside",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"u\",\"log\":\"l\"}]"
+      },
+      "expected": {
+        "units": [],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "an array entry with empty image is set aside",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "[{\"image\":\"\",\"unit\":\"u\",\"log\":\"l\",\"invocation\":\"i\"},{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"ok\",\"log\":\"l\",\"invocation\":\"i\"}]"
+      },
+      "expected": {
+        "units": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "ok",
+            "log": "l",
+            "invocation": "i"
+          }
+        ],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "an array entry with empty unit is set aside",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"\",\"log\":\"l\",\"invocation\":\"i\"}]"
+      },
+      "expected": {
+        "units": [],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "an array entry with empty log is set aside",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"u\",\"log\":\"\",\"invocation\":\"i\"}]"
+      },
+      "expected": {
+        "units": [],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "an array entry with empty invocation is set aside",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"u\",\"log\":\"l\",\"invocation\":\"\"}]"
+      },
+      "expected": {
+        "units": [],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "an array entry with non-text fields is set aside",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":1,\"log\":\"l\",\"invocation\":\"i\"}]"
+      },
+      "expected": {
+        "units": [],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "invalid and valid entries keep only the valid matching one",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "[null,\"text\",{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"u\",\"log\":\"l\"},{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-ok\",\"log\":\"/l/ok.log.1\",\"invocation\":\"i-ok\"}]"
+      },
+      "expected": {
+        "units": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-ok",
+            "log": "/l/ok.log.1",
+            "invocation": "i-ok"
+          }
+        ],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "duplicate matching entries return only the first",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "[{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"first\",\"log\":\"l1\",\"invocation\":\"i1\"},{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"second\",\"log\":\"l2\",\"invocation\":\"i2\"}]"
+      },
+      "expected": {
+        "units": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "first",
+            "log": "l1",
+            "invocation": "i1"
+          }
+        ],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "a JSON null is not a list",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "null"
+      },
+      "expected": {
+        "units": [],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "a JSON string is not a list",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "\"text\""
+      },
+      "expected": {
+        "units": [],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "a JSON number is not a list",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "42"
+      },
+      "expected": {
+        "units": [],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "a JSON boolean is not a list",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "true"
+      },
+      "expected": {
+        "units": [],
+        "stderr": ""
+      }
+    },
+    {
+      "name": "surrounding whitespace around a list is accepted",
+      "term": "plantedUnitFor",
+      "operation": "planted-unit-for",
+      "input": {
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "text": "\n  [{\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"unit\":\"unit-a\",\"log\":\"/l/a.log.1\",\"invocation\":\"i-a\"},{\"image\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"unit\":\"unit-b\",\"log\":\"/l/b.log.1\",\"invocation\":\"i-b\"}]  \n"
+      },
+      "expected": {
+        "units": [
+          {
+            "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "unit": "unit-a",
+            "log": "/l/a.log.1",
+            "invocation": "i-a"
+          }
+        ],
+        "stderr": ""
+      }
+    }
+  ]
+}

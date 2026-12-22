@@ -1,0 +1,94 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "main": [
+        "cli",
+        "",
+        "main"
+      ],
+      "one_module": [
+        "cli",
+        "reading_the_command",
+        "one_module"
+      ],
+      "the_shapes_of_a_command": [
+        "cli",
+        "reading_the_command",
+        "the_shapes_of_a_command"
+      ],
+      "the_bytes_of_a_line": [
+        "cli",
+        "reading_the_bytes",
+        "the_bytes_of_a_line"
+      ],
+      "another_module": [
+        "cli",
+        "guarding_the_tree",
+        "another_module"
+      ],
+      "every_test_wait_is_bounded": [
+        "cli",
+        "guarding_the_tree",
+        "every_test_wait_is_bounded"
+      ],
+      "fix_a_package": [
+        "cli",
+        "repairing_installed_packages",
+        "fix_a_package"
+      ],
+      "shared": [
+        "parallel-work-within-a-budget",
+        "running_jobs_side_by_side",
+        "shared"
+      ],
+      "version_of_a_dependency": [
+        "dependent-version-bump-check",
+        "reading_a_version",
+        "version_of_a_dependency"
+      ],
+      "starting_a_program": [
+        "starting-and-watching-programs",
+        "starting_a_program",
+        "starting_a_program"
+      ],
+      "relinking_a_package": [
+        "fix-packages-after-copying-a-folder",
+        "relinking_a_package",
+        "relinking_a_package"
+      ],
+      "test_support": [
+        "disposable-test-folders",
+        "folders_child_processes_and_sinks_a_test_throws_away",
+        "test_support"
+      ],
+      "saving_a_file": [
+        "safe-file-saving",
+        "saving_a_file",
+        "saving_a_file"
+      ],
+      "free_space_on_a_disk": [
+        "linux-file-and-disk-calls",
+        "reading_a_disk",
+        "free_space_on_a_disk"
+      ],
+      "text_of_a_line": [
+        "text-time-and-log-line-formats",
+        "formatting_a_line",
+        "text_of_a_line"
+      ],
+      "asking_the_manager": [
+        "talking-to-the-systemd-user-manager",
+        "asking_the_manager",
+        "asking_the_manager"
+      ]
+    },
+    "folder_placement": {
+      "native/already_moved": [
+        {
+          "target": "cli/later",
+          "files": 1
+        }
+      ]
+    }
+  }
+}

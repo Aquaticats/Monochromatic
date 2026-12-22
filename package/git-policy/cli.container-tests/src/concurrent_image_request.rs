@@ -261,8 +261,9 @@ pub fn native_image_containerfile(
     compile_base_id: &str,
     end_to_end_base_id: &str,
     jobs: u64,
+    compiled_catalog: bool,
 ) -> String {
-    let lines: [String; 14] = [
+    let mut lines = vec![
         format!("FROM {compile_base_id} AS compile"),
         String::from("COPY package /work/package"),
         String::from("COPY vendor /work/vendor"),
@@ -272,6 +273,11 @@ pub fn native_image_containerfile(
         String::from(
             "RUN [\"cargo\", \"build\", \"--offline\", \"--locked\", \"--release\", \"--features\", \"test-only-switches\", \"--bin\", \"monochromatic-git-policy-cli\"]",
         ),
+    ];
+    if compiled_catalog {
+        crate::concurrent_image_programs::compile_suite(&mut lines);
+    }
+    lines.extend([
         String::new(),
         format!("FROM {end_to_end_base_id}"),
         String::from("RUN [\"mkdir\", \"--parents\", \"/opt/native/bin\"]"),
@@ -284,7 +290,10 @@ pub fn native_image_containerfile(
         String::from(
             "RUN [\"sh\", \"-c\", \"! ldd /opt/native/monochromatic-git-policy-cli 2>&1 | grep --quiet 'not found'\"]",
         ),
-        String::new(),
-    ];
+    ]);
+    if compiled_catalog {
+        crate::concurrent_image_programs::install_suite(&mut lines);
+    }
+    lines.push(String::new());
     return lines.join("\n");
 }

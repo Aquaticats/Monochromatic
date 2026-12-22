@@ -1,0 +1,2 @@
+/// A test support helper the moved folder uses.
+pub fn fixture() {}

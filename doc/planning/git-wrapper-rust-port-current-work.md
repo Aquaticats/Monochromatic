@@ -35,7 +35,8 @@ No duration or success rate is inferred for the current suite.
 The [chosen inputs][scope] retain seed 1 and exercise the lower and upper accepted values.
 This checks boundary inputs as well as the historical example with three full suite runs per comparison arm.
 A larger set including additional interior seeds exercises more scheduling choices at the cost of more complete runs.
-The approved set is `0`, `1` and `4294967295`.
+The approved set is `0`,
+`1` and `4294967295`.
 No scenario will be deleted on the strength of an unverified comparison.
 
 ## Import order at 2026-12-21T21:51:36-05:00
@@ -48,7 +49,8 @@ Keep each cycle together unless a change has broken that cycle.
 
 The input was `git ls-files` for TypeScript,
 including `.mts` and `.cts`,
-in the wrapper, fuzz and shared mutation packages.
+in the wrapper,
+fuzz and shared mutation packages.
 `parseSync` from `rolldown/utils` found the static imports,
 re-exports and literal dynamic imports.
 The shared engine's `./ts` and `./ts/*` exports resolve to `src/index.ts` and `src/*`.
@@ -74,7 +76,8 @@ not a speed comparison.
 The wrapper's lock check and file enforcement passed after the workspace pins were registered.
 Pi supplied the reference inputs and the seeded and latency implementations in `fc6ef8e18fd` and `f87292823fb`.
 The seeded control detected changed hash arithmetic and a lost step position.
-The latency controls detected a changed pair key, a bound error and a changed verdict order.
+The latency controls detected a changed pair key,
+a bound error and a changed verdict order.
 These checks cover pure calculations.
 The full scenario and benchmark runners are separate work.
 
@@ -92,7 +95,8 @@ These results record implementation work and cite no new owner acceptance.
 The last state with the TypeScript release test was `bf20eb7acf5`.
 Codex checked the incoming references,
 committed the test mapping and removed `bin/native-release-bins.unit.test.ts` in `2c38ce7c745`.
-The package type check, file enforcement and the four Rust comparisons passed after removal.
+The package type check,
+file enforcement and the four Rust comparisons passed after removal.
 One original file is retired.
 A new TypeScript test for the active push observer is also in scope until ported.
 
@@ -122,7 +126,9 @@ These findings still require a complete run after repairs.
 
 ## Combining sidecar behavior at 2026-12-21T22:49:50-05:00
 
-Pi supplied Rust ports of the base image functions, trace miner, gate proof and gate verdict readers.
+Pi supplied Rust ports of the base image functions,
+trace miner,
+gate proof and gate verdict readers.
 Codex replaced the extra hash code with the wrapper's digest and lowercase encoder.
 The integrated trace and gate runs at `c379c678752` each passed 43 tests.
 Their executable callers still need the complete failure and cleanup checks.
@@ -130,14 +136,16 @@ Their executable callers still need the complete failure and cleanup checks.
 Pi supplied the concurrent invariant checks and shared container arguments.
 The combined concurrent sidecar passed 60 tests after integration.
 The shared container code passed 63 mutation engine tests and all 43 Git container checks.
-Codex removed the disconnected copy and checked the generated locks, sidecar builds and file enforcement.
+Codex removed the disconnected copy and checked the generated locks,
+sidecar builds and file enforcement.
 No mutation campaign ran.
 No owner acceptance of the implementation is recorded.
 
 ## Repaired concurrent reference and integrated readers at 2026-12-21T23:54:34-05:00
 
 Codex kept [the original failures][seed-results] and [the corrected reports][current-results].
-The TypeScript source at `18ac538f812` produced the same catalog for seeds `0`, `1` and `4294967295`.
+The TypeScript source at `18ac538f812` produced the same catalog for seeds `0`,
+`1` and `4294967295`.
 Each report has 37 passes and two skips for an older Git.
 The repaired probes now observe the branch identity,
 the live push claim and each killed client's abandoned scratch.
@@ -146,8 +154,12 @@ Pi is checking the retained commit against the branch history separately from a 
 and against the identity observed when recovery finishes.
 These checks precede the Rust comparison of each scenario.
 
-Pi supplied the workload and trace readers, observations, hook and editor executables,
-container arguments, guest commands, placement and lock readers and shared mutation code.
+Pi supplied the workload and trace readers,
+observations,
+hook and editor executables,
+container arguments,
+guest commands,
+placement and lock readers and shared mutation code.
 Codex combined them in `392d0f685a7`.
 The integrated nextest checks passed 388 container tests,
 106 concurrent tool tests and 262 shared mutation tests with zero skips.
@@ -269,8 +281,7 @@ The split checks in `d2cc40ed300` passed 202 selected cases.
 The file and library readers combined with round five in `a09f9fe7e59` passed 169 more.
 These are selections and some overlap.
 
-The inner Rust consumer at `a8a7c0ad959` ran in the [reference image][seed-results]
-with Git `2.56.1`,
+The inner Rust consumer at `a8a7c0ad959` ran in the [reference image][seed-results] with Git `2.56.1`,
 two CPUs,
 2 GiB of memory and no network.
 For each selected seed all 39 scenario names appeared in order.
@@ -307,3 +318,224 @@ No owner acceptance or full parity is recorded here.
 
 [prune]: https://github.com/Aquaticats/Monochromatic/issues/7193
 [foreign]: https://github.com/Aquaticats/Monochromatic/issues/7194
+
+## Comparing both checkers on live observations at 2026-12-22T06:21:24-05:00
+
+Codex rebuilt the wrapper image with the bounded cleanup change at `e60152a4df1`.
+The TypeScript and Rust consumers ran separately in that same local image with Git `2.56.1`.
+Podman supplied an init process,
+two CPUs,
+2 GiB of memory,
+a limit of 512 processes and no network.
+Each consumer ran the complete catalog at seeds 0,
+1 and 4294967295.
+Each run reported 37 passes and the same two skips for Git before 2.40.
+The scenario names,
+order,
+workload fingerprints,
+planted failures and reasons for skipping matched.
+No retained index or unanswered write recurred in this comparison.
+It cannot establish that every service timeout had the same cause.
+
+At seed 0 in `concurrent-trace-replay`,
+the TypeScript workers `t13` and `t14` exited 1 and 0 respectively.
+The Rust pair exited 0 and 1.
+The check in `scenario-expectation-fixture.ts` accepts a reported conflict,
+a commit already present or a changing branch.
+At seed 4294967295 in `sigkill-offset` the TypeScript client returned 0 and the Rust client was killed.
+The kill point in `scenario-sigkill-fixture-the-kill-points.ts` allows either outcome.
+Neither comparison requires the operating system to choose the same winner.
+
+A separate capture run for each consumer at each seed recorded the inputs at the checker boundary.
+The Rust checks in `f83484f615f` replayed all 111 [TypeScript records][observations].
+The TypeScript checker read all 111 Rust records in a disposable copy of the reference consumer.
+Each direction covered 130,
+129 and 128 attempts at the respective seeds.
+The ordered findings matched for every record,
+including the five deliberately planted faults per seed.
+Adding one extra retained tree to every Rust observation changed the TypeScript result every time.
+The consumer also checks the full list against an independent catalog before applying any scenario filter.
+The omission,
+duplicate,
+unknown name and order controls passed.
+
+The new host command and container build at `89ab3feae7c` passed the selected 19 checks and both package lints.
+The standalone image must still run the compiled programs without a checkout.
+Keep the TypeScript entry until the task graph and the remaining controls have been checked.
+This record cites no additional owner acceptance.
+
+[observations]: ../../package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/observations/README.md
+
+## The self-contained catalog and the trace command at 2026-12-22T07:56:49-05:00
+
+Codex ran the public Pants task on the integrated implementation at `ca4a4ef6232`.
+The final image held the Rust programs and trace.
+It ran without a mounted checkout,
+Node or installed Node packages.
+The repaired task prints the argument separator its replay needs.
+Codex also checked refusal of the first seed outside the unsigned range,
+an unknown scenario and an unavailable Git version.
+
+For Git 2.56.1 at seeds 0,
+1 and 4294967295 each invocation reported 37 passes and two skips.
+The scenario order,
+workload fingerprints,
+planted findings and version exclusions agreed with the TypeScript captures.
+In the best-effort baseline the client finished before the kill arrived in this image.
+The exact `sigkill-after-landing` scenario froze the service and killed the client on every seed.
+The command then completed its follow-up commit.
+The image is a test of the published `0.6.1-alpha.134` implementation.
+The workspace moved to the next release separately.
+
+Codex used an isolated worktree for the following controls.
+The tests made no change to the separate campaign hold.
+
+- Omitting the shadow branch base broke the same four cases in both languages.
+  They were index commit,
+  lint-staged,
+  SSH signing and editor trailer.
+  The explicit commit and amend alone had missed that change.
+  Restoring the reference restored the seven selected results.
+- Without the service restart,
+  all six interrupted workers returned one and the follow-up returned zero.
+  Both consumers reported `agents-succeed-after-restart`.
+- A released hook succeeded.
+  Leaving its barrier closed made both consumers stop with an error after 120 seconds.
+
+The trace miner in `373cb4ec577` went through both public commands.
+The output on 4,000 commits of the same disposable history was byte-identical at 2,742,006 bytes.
+Codex compared rejected log inputs and verified an empty history failed.
+The repeated option control caught a mismatch in argument handling.
+The previous source is retained in the parent of `6e6ed82e785`.
+No additional owner acceptance of this implementation is recorded here.
+
+## Verifying the dependency commands at 2026-12-22T08:58:12-05:00
+
+Pi implemented the dependency graph and remaining work readers.
+Codex wired both commands at `49f92497a8f`.
+Both pairs of reports gave the same status but the remaining work report counted different sets.
+The TypeScript reader classified 4,805 files in the program.
+The Rust reader classified 4,136.
+The difference was 469 test files following their subjects,
+179 module indexes with one target and 21 indexes in folders already moved.
+The test was supplying a list that production callers could omit.
+
+At `77a993b16fb` Codex withheld those extra inputs,
+compared their contents separately and saw nine of 46 checks fail.
+In `c706b967877` the placement reader derives the lists from the same tree it places.
+The host selection passed 389 tests,
+including an independent check of every classified filename.
+The complete command reports then matched byte for byte.
+Both `split.left` reports named 11 finished and two unfinished rounds and exited one.
+Both `split.loops` reports exited zero,
+including the same warning about the 30 unplaced files.
+The command lints passed.
+
+The loop command fixtures passed all 26 tests.
+Pi reversed the component boundary comparison and removed the repeated-flag check independently.
+The graph control failed three named tests.
+The argument control failed two.
+Both passed after restoration.
+Codex repeated both changes in a private copy of the TypeScript inputs.
+The first copy omitted the program the tests launch by filename and failed its own baseline.
+Adding the program to the imported inputs made all ten original titles pass.
+Changing the component boundary failed the loop cases.
+Removing the flag check changed the duplicate argument refusal into a lookup at the second path.
+
+Codex checked Pi's coverage comparison against the parsed calls and named nextest output.
+The TypeScript inputs through `29e79c9631e` are the final reference before removing the independent loop group.
+Keep the source character,
+literal and use-declaration readers while the other commands still import them.
+The graph captured on December 21 is a historical index.
+Recompute imports and check callers that refer to scripts by filename before each removal.
+This record cites no new owner approval.
+
+## Measuring the release and handling failed setup at 2026-12-22T08:41:23-05:00
+
+Codex compared both implementations in the same local container with the same installed
+`0.6.1-alpha.134` executable and disposable,
+remote-free 30-file repository.
+Each implementation measured 30 pairs per scenario in each of three alternating runs.
+Codex independently checked the scenario sequence,
+round numbers,
+raw pairs,
+sign of the delta,
+milliseconds,
+median,
+median absolute deviation,
+95th percentile,
+maximum paired deltas and verdicts for all 1,080 pairs.
+All six reports passed the bound checks.
+The largest paired deltas for unsigned commits ranged from 116.7 to 192.7 ms in TypeScript and
+97.8 to 632.5 ms in Rust.
+For signed commits the ranges were 47.1 to 154.3 ms and 46.1 to 162.4 ms respectively.
+These timings do not establish that either measurement program runs the wrapper faster.
+
+The host signing program initially refused a key inside a scratch folder.
+In a private mount namespace Git could not start the signing program.
+Both implementations recorded 60 failed samples per affected run.
+Those reports served only as failure evidence.
+No host profile changed.
+The shared runner now keeps disposable keys in Cargo's build area when available.
+Without Cargo it uses the private measurement directory.
+
+The initial unsigned selection still tried to start the missing signer.
+That failure and a missing wrapper also left partially prepared directories.
+All three cases failed at `4c7ff70b08e`.
+The repair in `d51b22056de` scopes service and signer failures to the affected measurements.
+A mixed run shows the independent measurements alongside the setup error,
+exits with failure and issues no complete report.
+Fifty selected cases and the package lint passed after the correction.
+At `634fc1d546b` both the configurable runner and the normal `native.perf` task used Rust.
+The normal task built `0.6.1-alpha.135` and passed.
+The configurable command ran all six scenarios with the installed release,
+including the signed commits.
+Its maximum signed delta was 343.5 ms.
+
+## Cases omitted by the first guest and command adapters at 2026-12-22T09:09:09-05:00
+
+Pi ported the guest calls,
+including the adoption,
+shutdown,
+forced removal and measurement programs.
+Codex compared the results and combined the branches.
+The check used stand-ins for guests and explicit captured program arguments.
+It did not start a rental or run guest scripts on the host.
+The combined selection reported 157 passes and the package lint passed.
+
+Codex checked the TypeScript lookup with empty,
+local,
+remote,
+unknown and damaged provider records.
+The first Rust test returned `mvm-machine` after the provider chose libvirt,
+which answers `machine`.
+At `29e79c9631e` both command builders consult the current record,
+unless the caller explicitly supplied the provider.
+A missing record stays quiet.
+Other read and parse errors identify the path without printing the input.
+The combined selection passed 119 tests.
+The test now encodes records without an implicit unwrap and passed the lint.
+
+Pi checked command startup,
+stream routing,
+the distinction between a missing worker and a failed status command,
+and commands with a capped output or a live descendant.
+Codex combined the shared implementation and the Git adapters.
+The mutation tooling selection passed 30 tests with stand-ins.
+The campaign remains on hold.
+The container selection passed 85 of 86 tests.
+Its single failure expected the tag for the recipe that still installed Node.
+Codex checked the TypeScript producer and the SHA256 digest of each recipe separately.
+The expected comparison now verifies the captured input reproduces the captured tag,
+then computes the current suffix without using the code under test.
+The recorded tag prefix,
+other arguments,
+exit status and streams remain checked.
+All 13 cases in the affected binary passed at `5dd24ebb166`.
+
+Codex parsed the live TypeScript sources at `29e79c9631e` and checked references by filename.
+The dependency loop group in `85c3b7f754c` removed 20 files with 6,229 lines.
+That commit records each original test title and its named Rust checks.
+Type checking and lint passed on the 792 files remaining in the wrapper.
+Keep testing each remaining caller before switching it.
+No acceptance of the implementation is recorded here.

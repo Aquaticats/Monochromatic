@@ -9,6 +9,9 @@
 //! // helpers shared by the direct controls
 //! ```
 
+/// The runtime uses the same process ceiling as the other bounded containers.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_constants::DEFAULT_PIDS_LIMIT;
+
 /// Import path types for mirror locations and volume arguments.
 use std::path::{
     Path,
@@ -81,6 +84,11 @@ pub fn expected_run_arguments(
         String::from("run"),
         String::from("--memory=1g"),
         String::from("--cpus=2.5"),
+    ];
+    if rust_consumer {
+        arguments.push(format!("--pids-limit={DEFAULT_PIDS_LIMIT}"));
+    }
+    arguments.extend([
         String::from("--rm"),
         String::from("--network=none"),
         String::from("--env"),
@@ -91,12 +99,18 @@ pub fn expected_run_arguments(
         String::from("E2E_SCENARIOS=concurrent-paths,merge-conflict"),
         String::from("--env"),
         String::from("E2E_GIT_VERSIONS=2.45.0"),
-        String::from("--volume"),
-        format!("{}:/fixture/e2e:ro,z", e2e.to_string_lossy()),
-        String::from("--volume"),
-        format!("{}:/fixture/caught-value:ro,z", caught.to_string_lossy()),
-        String::from("localhost/cli-git-concurrent-e2e-native:custom"),
-    ];
+    ]);
+    if rust_consumer {
+        arguments.push(String::from("--init"));
+    } else {
+        arguments.extend([
+            String::from("--volume"),
+            format!("{}:/fixture/e2e:ro,z", e2e.to_string_lossy()),
+            String::from("--volume"),
+            format!("{}:/fixture/caught-value:ro,z", caught.to_string_lossy()),
+        ]);
+    }
+    arguments.push(String::from("localhost/cli-git-concurrent-e2e-native:custom"));
     if rust_consumer {
         arguments.push(String::from("/opt/native/bin/concurrent-suite-consumer"));
         arguments.push(String::from("--seed"));

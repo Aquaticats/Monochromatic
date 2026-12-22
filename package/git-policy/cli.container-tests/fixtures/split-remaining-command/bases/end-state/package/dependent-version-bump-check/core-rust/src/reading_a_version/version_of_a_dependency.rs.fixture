@@ -1,0 +1,10 @@
+//! The module the version-bump library's package holds.
+
+use monochromatic_parallel_work_within_a_budget::running_jobs_side_by_side::shared::total_memory;
+
+use crate::LIFTED;
+
+/// One version this module reads.
+pub fn version_of_a_dependency() -> u8 {
+    return LIFTED;
+}

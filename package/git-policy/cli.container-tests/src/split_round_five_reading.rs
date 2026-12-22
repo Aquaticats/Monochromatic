@@ -17,7 +17,6 @@
 
 /// Import the placement data and tree readers.
 use crate::split_placement_tree::{
-    files_of_each_folder_of,
     placement_data_of,
     placement_tree_of,
 };
@@ -32,7 +31,6 @@ use crate::split_placement_inputs::{
 };
 /// Import the one-file placement reading.
 use crate::split_file_placement::{
-    PlacementFolderFiles,
     PlacementsInput,
     placements_in,
 };
@@ -102,22 +100,6 @@ fn placement_data_for(
     };
 }
 
-// Every source folder's files, as the placement reading consumes them.
-fn folder_files_of(
-    tree: &PlacementTree,
-    data: &PlacementDataWithTheFacts,
-) -> PlacementFolderFiles {
-    // The manifest test target roots,
-    // empty when the tree names none.
-    let test_targets = data.test_targets.clone().unwrap_or_default();
-    // Each folder's own files and its files below it.
-    let files = files_of_each_folder_of(tree, &test_targets);
-    return PlacementFolderFiles {
-        own: files.own,
-        below: files.below,
-    };
-}
-
 /// What:
 ///  Round five,
 ///  `refactor/git-policy-cli-split-libraries-stand-alone`:
@@ -149,13 +131,10 @@ pub fn round_five(
     let tree_sources = tree_sources_of_input(sources);
     // The tree facts read from the supplied walk.
     let tree: PlacementTree = placement_tree_of(&tree_sources, source_root.as_path());
-    // Each source folder's files for the mover's sidecar rule.
-    let folder_files: PlacementFolderFiles = folder_files_of(&tree, &data);
     // The placing of every file of the crate.
     let placements = placements_in(PlacementsInput {
         data: &data,
         tree: Some(&tree),
-        files: Some(&folder_files),
     })?;
     // The order the crates stand in for one crate's use of another.
     let order: Vec<String> = order_of(data.lifted.as_slice(), data.folded.as_slice());

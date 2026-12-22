@@ -6,4 +6,18 @@ It adds no executable to the wrapper's release archive.
 
 Use `pants --no-pantsd export-codegen //package/git-policy/cli.e2e:lint` to check all Cargo targets.
 Use `pants --no-pantsd export-codegen //package/git-policy/cli.e2e:test` for nextest.
-The existing commands remain active until the comparisons are complete.
+Use `pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -- --seed 1`
+to run the [offline catalog](../cli/e2e/README.md).
+The container includes the compiled consumer and the programs called by Git.
+
+## Regenerate the trace
+
+`pants --no-pantsd run //package/git-policy/cli:e2e.concurrent.trace`
+and `pants --no-pantsd run //package/git-policy/cli.e2e:mine`
+run the same Rust miner.
+They read the current checkout and write [the trace](../cli/e2e/commit-shape-trace.json).
+Pass `--repository`,
+`--revision`,
+`--limit` or `--output` after the Pants separator `--`.
+Check the output path before regenerating the committed sample.
+Only shapes and anonymous path identifiers enter the trace.

@@ -1,0 +1,178 @@
+{
+  "name": "planted-round-12-a-wait-is-given-no-bound-again",
+  "tsCases": [
+    "round 12 does not read done when a wait is given no bound again"
+  ],
+  "request": {
+    "base": "end-state",
+    "remove": [],
+    "linter": {
+      "program": "default",
+      "response": {
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  },
+  "expected": {
+    "readings": [
+      {
+        "number": 1,
+        "round": "split-single-item-moves",
+        "done": true,
+        "read": {
+          "count": 16,
+          "noun": "source files"
+        },
+        "reason": "every one of the 5 named changes of step 2 is declared in the code, and the copy-file change returns io::Error; it reads a declaration of each name and not where a moved item stands"
+      },
+      {
+        "number": 2,
+        "round": "split-oversized-files",
+        "done": true,
+        "read": {
+          "count": 26,
+          "noun": "source files"
+        },
+        "reason": "monochromatic-lint reports no file over the budget in package/git-policy/cli/src, package/disposable-test-folders/core-rust, package/parallel-work-within-a-budget/core-rust, package/dependent-version-bump-check/core-rust, package/starting-and-watching-programs/core-rust, package/fix-packages-after-copying-a-folder/core-rust, and it exited 0 with 0 findings of every rule"
+      },
+      {
+        "number": 3,
+        "round": "split-loop-breaks",
+        "done": true,
+        "read": {
+          "count": 6,
+          "noun": "file"
+        },
+        "reason": "package/git-policy/cli/layout-allow-list/file-rule.txt was read and holds 0 entries, none of them a file loop; the file-loop allow lists of 5 lifted packages were read too: package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt, package/parallel-work-within-a-budget/core-rust/layout-allow-list/file-rule.txt, package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt, package/starting-and-watching-programs/core-rust/layout-allow-list/file-rule.txt, package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/file-rule.txt, holding 0 entries, none of them a file loop; it does not read the index-item entries of the same lists, which no step of the plan names"
+      },
+      {
+        "number": 4,
+        "round": "split-call-changes",
+        "done": true,
+        "read": {
+          "count": 16,
+          "noun": "source files"
+        },
+        "reason": "5 call shapes are declared; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop"
+      },
+      {
+        "number": 5,
+        "round": "split-libraries-stand-alone",
+        "done": true,
+        "read": {
+          "count": 10,
+          "noun": "library files"
+        },
+        "reason": "6 paths in library files (crate::5, super::0, self::0, a crate name::1), of which 0 are entries of a brace list: 0 name the program (crate::0, super::0, self::0, a crate name::0), 0 name a library the order puts below their own (crate::0, super::0, self::0, a crate name::0), and 0 cannot be placed (crate::0, super::0, self::0, a crate name::0); 1 name a library the order puts above their own, which the plan lets a library use (crate::0, super::0, self::0, a crate name::1), and 5 name the file's own crate, which is not counted (crate::5, super::0, self::0, a crate name::0); the reading looked in package/git-policy/cli/src or in a lifted library's package under package/<job>/core-rust/src; it does not read whether a lifted package builds without the program"
+      },
+      {
+        "number": 6,
+        "round": "split-flat-re-exports",
+        "done": true,
+        "read": {
+          "count": 26,
+          "noun": "source files"
+        },
+        "reason": "no re-export stands outside a mod.rs, in 16 files of the crate and 10 files of the lifted packages; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+      },
+      {
+        "number": 7,
+        "round": "split-group-into-folders",
+        "done": true,
+        "read": {
+          "count": 11,
+          "noun": "files"
+        },
+        "reason": "every one of the 11 release files stands at the whole path its placement names; 4 sidecars were read: 0 name no subject a file of their folder names, 0 follow a subject whose own place the reading cannot follow, 0 stand at another folder than the one their placement names, and 1 have no row that places them and stand where the program manifest names them; 1 old index files were read, and none stands in a folder the move has emptied; every target folder a row names has its shelf in package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, which holds 13 of them; no release file stands under the level native/ the plan's data spells its paths with"
+      },
+      {
+        "number": 8,
+        "round": "split-byte-tests",
+        "done": true,
+        "read": {
+          "count": 16,
+          "noun": "source files"
+        },
+        "reason": "4 byte tests stand in one shared file, package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/reading_the_bytes/the_bytes_of_a_line.rs; 1 published name keeps one line that calls it: package/git-policy/cli/src/understanding_the_git_command_you_typed/reading_the_command/one_module.rs is_slash; no declaration stands in a file the placement gives a library the split lifts"
+      },
+      {
+        "number": 9,
+        "round": "split-folder-lists-and-links",
+        "done": true,
+        "read": {
+          "count": 6,
+          "noun": "file"
+        },
+        "reason": "no line is left in package/git-policy/cli/layout-allow-list/folder-rule.txt; the folder-rule allow lists of 5 lifted packages were read too: package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt, package/parallel-work-within-a-budget/core-rust/layout-allow-list/folder-rule.txt, package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt, package/starting-and-watching-programs/core-rust/layout-allow-list/folder-rule.txt, package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/folder-rule.txt, holding 0 findings; it reads the allow lists and not the folders' file lists, the uses/ links and the group summaries themselves, which the folder rule reports"
+      },
+      {
+        "number": 10,
+        "round": "split-test-folders-library",
+        "done": true,
+        "read": {
+          "count": 1,
+          "noun": "entry"
+        },
+        "reason": "disposable-test-folders reads lifted: its manifest stands at package/disposable-test-folders/core-rust/Cargo.toml with a README.md and a BUILD beside it, its package holds 2 Rust sources of its own that name no crate of the program and owe their own library crates a path dependency pinned to one version, and none of the files the placing gives it stands in package/git-policy/cli/src; files the placing gives it: disposable-test-folders: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+      },
+      {
+        "number": 11,
+        "round": "split-lift-<library>",
+        "done": true,
+        "read": {
+          "count": 5,
+          "noun": "entries"
+        },
+        "reason": "every one of the 5 libraries reads lifted: each holds a manifest under package/<job>/core-rust with a README.md and a BUILD beside it, source of its own that names no crate of the program and holds a path dependency pinned to one version for each library crate its files name, none of the files the placing gives them stands in package/git-policy/cli/src, and package/git-policy/cli/Cargo.toml names every library a file of the program names; files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; dependent-version-bump-check: places 1, standing 0; starting-and-watching-programs: places 1, standing 0; fix-packages-after-copying-a-folder: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+      },
+      {
+        "number": 12,
+        "round": "split-test-waits-<folder>",
+        "done": false,
+        "read": {
+          "count": 20,
+          "noun": "files"
+        },
+        "reason": "1 waits are given no bound in package/git-policy/cli/src/running_every_check_in_order/guarding_the_tree/test_waits_not_yet_bounded: one_folder.txt 1; it does not read whether the guard's scan reaches the lifted packages' sources"
+      },
+      {
+        "number": 13,
+        "round": "split-program-leftovers",
+        "done": true,
+        "read": {
+          "count": 6,
+          "noun": "entries"
+        },
+        "reason": "package/git-policy/cli/Cargo.toml keeps its binary, its test target, the binstall metadata and its release profile, holds a line for every library one of the 15 files the placing gives the program names, and holds no line for a crate one of the 10 files the lifted packages hold names; it does not read that the test target it finds is the one the built program's tests run in, nor what the sections it finds hold"
+      }
+    ],
+    "notDone": [
+      12
+    ],
+    "lines": [
+      "round 1 split-single-item-moves: done (read 16 source files; every one of the 5 named changes of step 2 is declared in the code, and the copy-file change returns io::Error; it reads a declaration of each name and not where a moved item stands)",
+      "round 2 split-oversized-files: done (read 26 source files; monochromatic-lint reports no file over the budget in package/git-policy/cli/src, package/disposable-test-folders/core-rust, package/parallel-work-within-a-budget/core-rust, package/dependent-version-bump-check/core-rust, package/starting-and-watching-programs/core-rust, package/fix-packages-after-copying-a-folder/core-rust, and it exited 0 with 0 findings of every rule)",
+      "round 3 split-loop-breaks: done (read 6 file; package/git-policy/cli/layout-allow-list/file-rule.txt was read and holds 0 entries, none of them a file loop; the file-loop allow lists of 5 lifted packages were read too: package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt, package/parallel-work-within-a-budget/core-rust/layout-allow-list/file-rule.txt, package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt, package/starting-and-watching-programs/core-rust/layout-allow-list/file-rule.txt, package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/file-rule.txt, holding 0 entries, none of them a file loop; it does not read the index-item entries of the same lists, which no step of the plan names)",
+      "round 4 split-call-changes: done (read 16 source files; 5 call shapes are declared; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop)",
+      "round 5 split-libraries-stand-alone: done (read 10 library files; 6 paths in library files (crate::5, super::0, self::0, a crate name::1), of which 0 are entries of a brace list: 0 name the program (crate::0, super::0, self::0, a crate name::0), 0 name a library the order puts below their own (crate::0, super::0, self::0, a crate name::0), and 0 cannot be placed (crate::0, super::0, self::0, a crate name::0); 1 name a library the order puts above their own, which the plan lets a library use (crate::0, super::0, self::0, a crate name::1), and 5 name the file's own crate, which is not counted (crate::5, super::0, self::0, a crate name::0); the reading looked in package/git-policy/cli/src or in a lifted library's package under package/<job>/core-rust/src; it does not read whether a lifted package builds without the program)",
+      "round 6 split-flat-re-exports: done (read 26 source files; no re-export stands outside a mod.rs, in 16 files of the crate and 10 files of the lifted packages; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs)",
+      "round 7 split-group-into-folders: done (read 11 files; every one of the 11 release files stands at the whole path its placement names; 4 sidecars were read: 0 name no subject a file of their folder names, 0 follow a subject whose own place the reading cannot follow, 0 stand at another folder than the one their placement names, and 1 have no row that places them and stand where the program manifest names them; 1 old index files were read, and none stands in a folder the move has emptied; every target folder a row names has its shelf in package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, which holds 13 of them; no release file stands under the level native/ the plan's data spells its paths with)",
+      "round 8 split-byte-tests: done (read 16 source files; 4 byte tests stand in one shared file, package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/reading_the_bytes/the_bytes_of_a_line.rs; 1 published name keeps one line that calls it: package/git-policy/cli/src/understanding_the_git_command_you_typed/reading_the_command/one_module.rs is_slash; no declaration stands in a file the placement gives a library the split lifts)",
+      "round 9 split-folder-lists-and-links: done (read 6 file; no line is left in package/git-policy/cli/layout-allow-list/folder-rule.txt; the folder-rule allow lists of 5 lifted packages were read too: package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt, package/parallel-work-within-a-budget/core-rust/layout-allow-list/folder-rule.txt, package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt, package/starting-and-watching-programs/core-rust/layout-allow-list/folder-rule.txt, package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/folder-rule.txt, holding 0 findings; it reads the allow lists and not the folders' file lists, the uses/ links and the group summaries themselves, which the folder rule reports)",
+      "round 10 split-test-folders-library: done (read 1 entry; disposable-test-folders reads lifted: its manifest stands at package/disposable-test-folders/core-rust/Cargo.toml with a README.md and a BUILD beside it, its package holds 2 Rust sources of its own that name no crate of the program and owe their own library crates a path dependency pinned to one version, and none of the files the placing gives it stands in package/git-policy/cli/src; files the placing gives it: disposable-test-folders: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper)",
+      "round 11 split-lift-<library>: done (read 5 entries; every one of the 5 libraries reads lifted: each holds a manifest under package/<job>/core-rust with a README.md and a BUILD beside it, source of its own that names no crate of the program and holds a path dependency pinned to one version for each library crate its files name, none of the files the placing gives them stands in package/git-policy/cli/src, and package/git-policy/cli/Cargo.toml names every library a file of the program names; files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; dependent-version-bump-check: places 1, standing 0; starting-and-watching-programs: places 1, standing 0; fix-packages-after-copying-a-folder: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper)",
+      "round 12 split-test-waits-<folder>: not done (read 20 files; 1 waits are given no bound in package/git-policy/cli/src/running_every_check_in_order/guarding_the_tree/test_waits_not_yet_bounded: one_folder.txt 1; it does not read whether the guard's scan reaches the lifted packages' sources)",
+      "round 13 split-program-leftovers: done (read 6 entries; package/git-policy/cli/Cargo.toml keeps its binary, its test target, the binstall metadata and its release profile, holds a line for every library one of the 15 files the placing gives the program names, and holds no line for a crate one of the 10 files the lifted packages hold names; it does not read that the test target it finds is the one the built program's tests run in, nor what the sections it finds hold)",
+      "thirteen rounds: 12 read done, 1 not done"
+    ],
+    "summary": "thirteen rounds: 12 read done, 1 not done",
+    "status": 1,
+    "cli": {
+      "stdout": "round 1 split-single-item-moves: done (read 16 source files; every one of the 5 named changes of step 2 is declared in the code, and the copy-file change returns io::Error; it reads a declaration of each name and not where a moved item stands)\nround 2 split-oversized-files: done (read 26 source files; monochromatic-lint reports no file over the budget in package/git-policy/cli/src, package/disposable-test-folders/core-rust, package/parallel-work-within-a-budget/core-rust, package/dependent-version-bump-check/core-rust, package/starting-and-watching-programs/core-rust, package/fix-packages-after-copying-a-folder/core-rust, and it exited 0 with 0 findings of every rule)\nround 3 split-loop-breaks: done (read 6 file; package/git-policy/cli/layout-allow-list/file-rule.txt was read and holds 0 entries, none of them a file loop; the file-loop allow lists of 5 lifted packages were read too: package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt, package/parallel-work-within-a-budget/core-rust/layout-allow-list/file-rule.txt, package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt, package/starting-and-watching-programs/core-rust/layout-allow-list/file-rule.txt, package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/file-rule.txt, holding 0 entries, none of them a file loop; it does not read the index-item entries of the same lists, which no step of the plan names)\nround 4 split-call-changes: done (read 16 source files; 5 call shapes are declared; it reads the after-stop action as either the trait or the parameter, and does not read that the watcher's signature lost its lock ledger or that its caller sweeps after the stop)\nround 5 split-libraries-stand-alone: done (read 10 library files; 6 paths in library files (crate::5, super::0, self::0, a crate name::1), of which 0 are entries of a brace list: 0 name the program (crate::0, super::0, self::0, a crate name::0), 0 name a library the order puts below their own (crate::0, super::0, self::0, a crate name::0), and 0 cannot be placed (crate::0, super::0, self::0, a crate name::0); 1 name a library the order puts above their own, which the plan lets a library use (crate::0, super::0, self::0, a crate name::1), and 5 name the file's own crate, which is not counted (crate::5, super::0, self::0, a crate name::0); the reading looked in package/git-policy/cli/src or in a lifted library's package under package/<job>/core-rust/src; it does not read whether a lifted package builds without the program)\nround 6 split-flat-re-exports: done (read 26 source files; no re-export stands outside a mod.rs, in 16 files of the crate and 10 files of the lifted packages; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs)\nround 7 split-group-into-folders: done (read 11 files; every one of the 11 release files stands at the whole path its placement names; 4 sidecars were read: 0 name no subject a file of their folder names, 0 follow a subject whose own place the reading cannot follow, 0 stand at another folder than the one their placement names, and 1 have no row that places them and stand where the program manifest names them; 1 old index files were read, and none stands in a folder the move has emptied; every target folder a row names has its shelf in package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json, which holds 13 of them; no release file stands under the level native/ the plan's data spells its paths with)\nround 8 split-byte-tests: done (read 16 source files; 4 byte tests stand in one shared file, package/git-policy/cli/src/waits_logs_names_and_checksums_used_everywhere/reading_the_bytes/the_bytes_of_a_line.rs; 1 published name keeps one line that calls it: package/git-policy/cli/src/understanding_the_git_command_you_typed/reading_the_command/one_module.rs is_slash; no declaration stands in a file the placement gives a library the split lifts)\nround 9 split-folder-lists-and-links: done (read 6 file; no line is left in package/git-policy/cli/layout-allow-list/folder-rule.txt; the folder-rule allow lists of 5 lifted packages were read too: package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt, package/parallel-work-within-a-budget/core-rust/layout-allow-list/folder-rule.txt, package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt, package/starting-and-watching-programs/core-rust/layout-allow-list/folder-rule.txt, package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/folder-rule.txt, holding 0 findings; it reads the allow lists and not the folders' file lists, the uses/ links and the group summaries themselves, which the folder rule reports)\nround 10 split-test-folders-library: done (read 1 entry; disposable-test-folders reads lifted: its manifest stands at package/disposable-test-folders/core-rust/Cargo.toml with a README.md and a BUILD beside it, its package holds 2 Rust sources of its own that name no crate of the program and owe their own library crates a path dependency pinned to one version, and none of the files the placing gives it stands in package/git-policy/cli/src; files the placing gives it: disposable-test-folders: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper)\nround 11 split-lift-<library>: done (read 5 entries; every one of the 5 libraries reads lifted: each holds a manifest under package/<job>/core-rust with a README.md and a BUILD beside it, source of its own that names no crate of the program and holds a path dependency pinned to one version for each library crate its files name, none of the files the placing gives them stands in package/git-policy/cli/src, and package/git-policy/cli/Cargo.toml names every library a file of the program names; files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; dependent-version-bump-check: places 1, standing 0; starting-and-watching-programs: places 1, standing 0; fix-packages-after-copying-a-folder: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper)\nround 12 split-test-waits-<folder>: not done (read 20 files; 1 waits are given no bound in package/git-policy/cli/src/running_every_check_in_order/guarding_the_tree/test_waits_not_yet_bounded: one_folder.txt 1; it does not read whether the guard's scan reaches the lifted packages' sources)\nround 13 split-program-leftovers: done (read 6 entries; package/git-policy/cli/Cargo.toml keeps its binary, its test target, the binstall metadata and its release profile, holds a line for every library one of the 15 files the placing gives the program names, and holds no line for a crate one of the 10 files the lifted packages hold names; it does not read that the test target it finds is the one the built program's tests run in, nor what the sections it finds hold)\nthirteen rounds: 12 read done, 1 not done\n",
+      "stderr": "",
+      "status": 1
+    }
+  }
+}

@@ -13,6 +13,8 @@
 //! // import { passOneFor, slowTestTargets } from './native-pass-one.ts';
 //! ```
 
+/// Import the shared test-command selection helper.
+use monochromatic_mutation_test_cli_cargo_mutants::campaign_files_build::select_tests_arguments as shared_select_tests_arguments;
 /// Import the shared tooling error returned by the argument parsers.
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_error::CargoMutantsToolingError;
 /// Import the shared module scanner's tooling error,
@@ -117,9 +119,8 @@ pub struct GitMutationPassOne {
 /// What:
 ///  Typed integration point for the shared `selectTestsArguments` helper.
 /// Why:
-///  The shared TypeScript engine owns how a command receives a filterset,
-///  and its Rust port does not exist yet in this checkout.
-///  Pass one calls this trait with the original command and the computed filterset.
+///  The shared Rust engine owns how a command receives a filterset,
+///  and pass one calls this trait so callers can inject selection while the shared implementation is available below.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,6 +133,60 @@ pub trait GitMutationSelectTestsArguments {
         command: &[String],
         filterset: &str,
     ) -> Result<Vec<String>, CargoMutantsToolingError>;
+}
+
+/// What:
+///  Add the filterset and `--no-tests=pass` to a campaign command through the shared Rust helper.
+/// Why:
+///  The shared `campaign_files_build` helper owns insertion before the first bare `--`
+///  and the empty-filterset refusal,
+///  while callers keep the shared tooling error shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// selectTestsArguments({ command, filterset });
+/// ```
+pub fn select_tests_arguments(
+    command: &[String],
+    filterset: &str,
+) -> Result<Vec<String>, CargoMutantsToolingError> {
+    // What: Call the shared helper and translate its refusal into the argument tooling error.
+    // Why:  The shared campaign files error renders the same name and message,
+    //       while the pass-one error channel expects the argument tooling error.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return selectTestsArguments({ command, filterset });
+    // ```
+    return match shared_select_tests_arguments(command, filterset) {
+        Ok(selected_command) => Ok(selected_command),
+        Err(error) => Err(CargoMutantsToolingError::new(error.to_string())),
+    };
+}
+
+/// What:
+///  The shared-engine selector for pass-one test selection.
+/// Why:
+///  Existing callers keep their trait objects,
+///  and this type reaches the shared Rust helper without a custom stand-in.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const selector = ({ command, filterset }) => selectTestsArguments({ command, filterset });
+/// ```
+#[derive(Debug, Clone, Copy, Default)]
+pub struct GitMutationSharedSelectTestsArguments;
+
+/// Implement the selector integration point through the shared Rust helper.
+impl GitMutationSelectTestsArguments for GitMutationSharedSelectTestsArguments {
+    /// Select tests through the shared helper.
+    fn select_tests_arguments(
+        &self,
+        command: &[String],
+        filterset: &str,
+    ) -> Result<Vec<String>, CargoMutantsToolingError> {
+        return crate::git_mutation_pass_one::select_tests_arguments(command, filterset);
+    }
 }
 
 /// What:
@@ -225,4 +280,33 @@ pub fn pass_one_for(
         scope: found_scope,
         filterset,
     });
+}
+
+/// What:
+///  Work out pass 1 with the real shared test-selection binding.
+/// Why:
+///  Callers that do not inject a selector get the shared Rust helper's result directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await passOneFor({ crateDirectory, scopes, command });
+/// ```
+pub fn pass_one_for_with_shared_selection(
+    crate_directory: &str,
+    scopes: &[String],
+    command: &[String],
+) -> Result<GitMutationPassOne, GitMutationPassOneError> {
+    // What: Run pass one with the shared selector implementation.
+    // Why:  The selection adds the computed filterset through the shared Rust helper.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return passOneFor({ crateDirectory, scopes, command });
+    // ```
+    return pass_one_for(
+        crate_directory,
+        scopes,
+        command,
+        &GitMutationSharedSelectTestsArguments,
+    );
 }

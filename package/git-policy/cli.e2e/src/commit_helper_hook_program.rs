@@ -38,19 +38,19 @@ pub const EXECUTABLE_MODE: u32 = 0o755;
 ///  Installed file name of the hook program executable.
 /// Why:
 ///  The copied executable keeps the name of the Rust helper binary it comes from.
-pub const HOOK_PROGRAM_FILE_NAME: &str = "commit_helper_hook_that_records_and_can_hold";
+pub use git_policy_cli_container_tests::concurrent_image_programs::HOOK_PROGRAM_FILE_NAME;
 
 /// What:
 ///  Installed file name of the holding editor executable.
 /// Why:
 ///  The copied executable keeps the name of the Rust helper binary it comes from.
-pub const HOLDING_EDITOR_FILE_NAME: &str = "commit_helper_editor_that_holds_until_released";
+pub use git_policy_cli_container_tests::concurrent_image_programs::HOLDING_EDITOR_FILE_NAME;
 
 /// What:
 ///  Installed file name of the scripted editor executable.
 /// Why:
 ///  The copied executable keeps the name of the Rust helper binary it comes from.
-pub const SCRIPTED_EDITOR_FILE_NAME: &str = "commit_helper_editor_that_marks_two_points";
+pub use git_policy_cli_container_tests::concurrent_image_programs::SCRIPTED_EDITOR_FILE_NAME;
 
 /// What:
 ///  Hook events the suite can install.
