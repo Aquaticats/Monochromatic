@@ -753,6 +753,14 @@ pub mod sidecar_locks_traversal;
 /// repair task naming and diagnostic report lines.
 pub mod sidecar_locks_problems;
 
+/// Recorded manifest directories,
+/// cargo metadata arguments and the first cargo error line of the tool lock check.
+pub mod tool_lock_check_options;
+
+/// Command-line parsing,
+/// cargo metadata checks and report lines of the tool lock check.
+pub mod tool_lock_check_command;
+
 /// Shared package-directory option and working-directory default of the sidecar check commands.
 pub mod sidecar_command_arguments;
 
