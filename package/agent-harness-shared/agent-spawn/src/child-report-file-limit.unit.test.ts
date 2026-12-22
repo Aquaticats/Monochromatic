@@ -5,6 +5,7 @@
 
 import { execFile, } from 'node:child_process';
 import {
+  mkdir,
   mkdtempDisposable,
   readdir,
   writeFile,
@@ -66,7 +67,8 @@ else if (process.platform === 'linux') {
         name: 'reads every result before moving each stopped child to reported exactly once',
         fn: async () => {
           await using fixture = await mkdtempDisposable(join(scratchRoot(), 'bounded-child-reports-',),);
-          const directory = fixture.path;
+          const directory = join(fixture.path, 'records',);
+          await mkdir(directory,);
           const records = Array.from({ length: CHILDREN, }, function makeRecord(
             _value,
             index,
@@ -94,7 +96,7 @@ else if (process.platform === 'linux') {
             ],
             {
               cwd: directory,
-              env: { HOME: directory, TMPDIR: directory, XDG_RUNTIME_DIR: directory, },
+              env: { HOME: fixture.path, TMPDIR: fixture.path, XDG_RUNTIME_DIR: fixture.path, },
             },
           );
           expect(stderr,).toBe('',);
