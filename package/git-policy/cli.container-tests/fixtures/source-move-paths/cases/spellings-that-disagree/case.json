@@ -16,6 +16,14 @@
       ],
       [
         "'bin/a_second_pass_of_a_tree.ts' writes the folder 'shared_name' two ways: this move rewrote its path and left crate::parent::shared_name:: standing, where the folder's files stand at src/other_shelf/a_renamed_purpose/ after this move; a file that names one folder as two paths is refused, so nothing of this move is written."
+      ],
+      [],
+      [],
+      [
+        "'bin/two_spellings_of_a_deeper_path.ts' writes the folder 'source_folder' two ways: this move rewrote its path and left a run's 'source_folder' standing, where the folder's files stand at src/native/target_folder/ after this move; a file that names one folder as two paths is refused, so nothing of this move is written."
+      ],
+      [
+        "'bin/a_reader_of_the_relay.ts' writes the folder 'invocation' two ways: this move rewrote its path and left crate::invocation:: standing, where the folder's files stand at src/reading_a_typed_command_and_deciding_what_runs/ after this move; a file that names one folder as two paths is refused, so nothing of this move is written."
       ]
     ]
   },
@@ -234,6 +242,106 @@
           {
             "from": "src/parent/shared_name/second_pass.rs",
             "to": "src/other_shelf/a_renamed_purpose/second_pass.rs"
+          }
+        ],
+        "sourceRoot": ""
+      },
+      {
+        "after": "export const ONE_LITERAL = 'src/working_out_what_a_typed_push_would_send/push_start.rs';\nexport const ARGUMENTS = &[\n  \"-C\",\n  \"/nonexistent/repository\",\n  \"--no-pager\",\n  \"push\",\n  \"origin\",\n  \"main\",\n];\n",
+        "before": "export const ONE_LITERAL = 'src/push/push_start.rs';\nexport const ARGUMENTS = &[\n  \"-C\",\n  \"/nonexistent/repository\",\n  \"--no-pager\",\n  \"push\",\n  \"origin\",\n  \"main\",\n];\n",
+        "carried": [
+          {
+            "from": "push",
+            "pathUnderSrc": "push",
+            "to": [
+              "src/working_out_what_a_typed_push_would_send/"
+            ],
+            "under": [
+              "src/push"
+            ]
+          }
+        ],
+        "childFolders": [],
+        "path": "bin/a_git_stand_in.ts",
+        "rewrites": [
+          {
+            "from": "src/push/push_start.rs",
+            "to": "src/working_out_what_a_typed_push_would_send/push_start.rs"
+          }
+        ],
+        "sourceRoot": ""
+      },
+      {
+        "after": "export const ONE_LITERAL = 'src/working_out_what_a_typed_push_would_send/push_start.rs';\nexport const ARGUMENTS = &[\"-C\", \"/nonexistent/repository\", \"push\", \"origin\", \"main\"];\n",
+        "before": "export const ONE_LITERAL = 'src/push/push_start.rs';\nexport const ARGUMENTS = &[\"-C\", \"/nonexistent/repository\", \"push\", \"origin\", \"main\"];\n",
+        "carried": [
+          {
+            "from": "push",
+            "pathUnderSrc": "push",
+            "to": [
+              "src/working_out_what_a_typed_push_would_send/"
+            ],
+            "under": [
+              "src/push"
+            ]
+          }
+        ],
+        "childFolders": [],
+        "path": "bin/a_git_stand_in.ts",
+        "rewrites": [
+          {
+            "from": "src/push/push_start.rs",
+            "to": "src/working_out_what_a_typed_push_would_send/push_start.rs"
+          }
+        ],
+        "sourceRoot": ""
+      },
+      {
+        "after": "export const ONE_LITERAL = 'src/native/target_folder/first_module.rs';\nexport const ONE_RUN = join(root, 'source_folder', 'nested', 'first_module.rs');\n",
+        "before": "export const ONE_LITERAL = 'src/native/source_folder/first_module.rs';\nexport const ONE_RUN = join(root, 'source_folder', 'nested', 'first_module.rs');\n",
+        "carried": [
+          {
+            "from": "source_folder",
+            "pathUnderSrc": "native/source_folder",
+            "to": [
+              "src/native/target_folder/"
+            ],
+            "under": [
+              "src/native/source_folder"
+            ]
+          }
+        ],
+        "childFolders": [],
+        "path": "bin/two_spellings_of_a_deeper_path.ts",
+        "rewrites": [
+          {
+            "from": "src/native/source_folder/first_module.rs",
+            "to": "src/native/target_folder/first_module.rs"
+          }
+        ],
+        "sourceRoot": "native"
+      },
+      {
+        "after": "/// The relay the entry starts stands in src/reading_a_typed_command_and_deciding_what_runs/a_module.rs.\nuse crate::reading_a_typed_command_and_deciding_what_runs::a_module::run;\nuse crate::invocation::typed_network_command_relay::Relay;\n",
+        "before": "/// The relay the entry starts stands in src/invocation/a_module.rs.\nuse crate::invocation::a_module::run;\nuse crate::invocation::typed_network_command_relay::Relay;\n",
+        "carried": [
+          {
+            "from": "invocation",
+            "pathUnderSrc": "invocation",
+            "to": [
+              "src/reading_a_typed_command_and_deciding_what_runs/"
+            ],
+            "under": [
+              "src/invocation"
+            ]
+          }
+        ],
+        "childFolders": [],
+        "path": "bin/a_reader_of_the_relay.ts",
+        "rewrites": [
+          {
+            "from": "src/invocation/a_module.rs",
+            "to": "src/reading_a_typed_command_and_deciding_what_runs/a_module.rs"
           }
         ],
         "sourceRoot": ""

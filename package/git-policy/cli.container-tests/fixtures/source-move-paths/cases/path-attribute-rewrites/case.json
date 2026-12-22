@@ -55,6 +55,16 @@
           "from": "#[path = \"same.rs\"]",
           "to": "#[path = \"../../groups/owner_target/same.rs\"]"
         }
+      ],
+      [
+        {
+          "from": "#[path = \"../landing/held_push_holder_and_verdict_tests.rs\"]",
+          "to": "#[path = \"held_push_holder_and_verdict_tests.rs\"]"
+        },
+        {
+          "from": "#[path = \"transaction_owner.rs\"]",
+          "to": "#[path = \"owner_record_of_a_folder.rs\"]"
+        }
       ]
     ]
   },
@@ -362,6 +372,33 @@
         "sourceRoot": "native",
         "text": "#[path = \"../elsewhere/duplicate_a.rs\"]\n",
         "withCrateRoot": true
+      },
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "transaction_owner",
+            "modulePath": "waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder",
+            "rule": "the planning data's row for this module",
+            "shelf": "waits_logs_names_and_checksums_used_everywhere",
+            "source": "transaction/transaction_owner.rs",
+            "target": "waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/owner_record_of_a_folder.rs",
+            "targetFolder": "who_owns_a_transaction_folder",
+            "targetModule": "owner_record_of_a_folder"
+          },
+          {
+            "crate": "cli",
+            "module": "held_push_holder_and_verdict_tests",
+            "modulePath": "waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder",
+            "rule": "the sidecar rule, which follows transaction_owner",
+            "shelf": "waits_logs_names_and_checksums_used_everywhere",
+            "source": "landing/held_push_holder_and_verdict_tests.rs",
+            "target": "waits_logs_names_and_checksums_used_everywhere/who_owns_a_transaction_folder/held_push_holder_and_verdict_tests.rs",
+            "targetFolder": "who_owns_a_transaction_folder",
+            "targetModule": "held_push_holder_and_verdict_tests"
+          }
+        ],
+        "source": "src/transaction/transaction_owner.rs"
       }
     ],
     "operation": "path-attribute-rewrites"
