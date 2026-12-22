@@ -1,0 +1,73 @@
+{
+  "expected": {
+    "calls": [],
+    "filesAfterFormat": {
+      "dirs": [
+        "src"
+      ],
+      "files": {
+        "src/notes.md": "md\n"
+      },
+      "links": {}
+    },
+    "filesAfterUndo": {
+      "dirs": [
+        "src"
+      ],
+      "files": {
+        "src/notes.md": "md\n"
+      },
+      "links": {}
+    },
+    "format": {
+      "ok": true,
+      "value": []
+    },
+    "undo": {
+      "ok": true,
+      "value": {
+        "index": {
+          "kind": "no-answer"
+        },
+        "paths": []
+      }
+    }
+  },
+  "input": {
+    "edition": "2024",
+    "formatterAnswer": {
+      "status": 0
+    },
+    "plan": {
+      "carried": [],
+      "childFolders": [],
+      "folderPaths": {},
+      "levelTake": false,
+      "linksMade": [],
+      "moved": [
+        {
+          "from": "src/old/a.md",
+          "to": "src/new/a.md"
+        }
+      ],
+      "removed": [],
+      "removedLinks": [],
+      "rewrites": [],
+      "rewritten": [],
+      "sourceRoot": "native",
+      "texts": [
+        {
+          "path": "src/notes.md",
+          "text": "md\n"
+        }
+      ]
+    },
+    "tree": {
+      "files": {
+        "src/notes.md": "md\n"
+      }
+    }
+  },
+  "name": "format-rewritten-rust-no-rust-files",
+  "operation": "formatRewrittenRust"
+}

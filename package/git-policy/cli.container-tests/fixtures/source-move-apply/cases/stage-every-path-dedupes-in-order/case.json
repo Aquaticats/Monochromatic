@@ -1,0 +1,81 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "add",
+          "--",
+          "package/git-policy/cli/src/new/a.rs",
+          "package/git-policy/cli/src/old/a.rs",
+          "package/git-policy/cli/src/lib.rs",
+          "package/git-policy/cli/src/old/gone.rs",
+          "package/git-policy/cli/src/new/uses/dep",
+          "package/git-policy/cli/src/old/uses/gone",
+          "package/git-policy/cli/layout-allow-list/folder-rule.txt",
+          "package/git-policy/cli/layout-placement/item-list.txt"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "ok": true
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "add"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": ""
+      }
+    ],
+    "plan": {
+      "allowList": {
+        "path": "layout-allow-list/folder-rule.txt",
+        "text": "a"
+      },
+      "carried": [],
+      "childFolders": [],
+      "folderPaths": {},
+      "itemList": {
+        "path": "layout-placement/item-list.txt",
+        "text": "b"
+      },
+      "levelTake": false,
+      "linksMade": [
+        {
+          "path": "src/new/uses/dep",
+          "to": "dep"
+        }
+      ],
+      "moved": [
+        {
+          "from": "src/old/a.rs",
+          "to": "src/new/a.rs"
+        }
+      ],
+      "removed": [
+        "src/old/gone.rs"
+      ],
+      "removedLinks": [
+        "src/old/uses/gone"
+      ],
+      "rewrites": [],
+      "rewritten": [],
+      "sourceRoot": "native",
+      "texts": [
+        {
+          "path": "src/new/a.rs",
+          "text": "x"
+        },
+        {
+          "path": "src/lib.rs",
+          "text": "y"
+        }
+      ]
+    }
+  },
+  "name": "stage-every-path-dedupes-in-order",
+  "operation": "stageEveryPath"
+}

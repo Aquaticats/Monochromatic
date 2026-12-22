@@ -1,0 +1,73 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "ls-tree",
+          "--name-only",
+          "-r",
+          "abc123",
+          "--",
+          "a.txt"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "filesAfterReplay": {
+      "dirs": [],
+      "files": {
+        "a.txt": "changed\n"
+      },
+      "links": {}
+    },
+    "filesAfterUndo": {
+      "dirs": [],
+      "files": {
+        "a.txt": "original\n"
+      },
+      "links": {}
+    },
+    "undo": {
+      "ok": true,
+      "value": {
+        "index": {
+          "kind": "answer",
+          "text": "git ls-tree --name-only -r abc123 -- a.txt exited 128: fatal: bad object abc123"
+        },
+        "paths": [
+          "a.txt"
+        ]
+      }
+    }
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "ls-tree"
+        ],
+        "status": 128,
+        "stderr": "fatal: bad object abc123",
+        "stdout": ""
+      }
+    ],
+    "startCommit": "abc123",
+    "steps": [
+      {
+        "before": "original\n",
+        "kind": "write",
+        "path": "a.txt"
+      }
+    ],
+    "tree": {
+      "files": {
+        "a.txt": "changed\n"
+      }
+    },
+    "written": [
+      "a.txt"
+    ]
+  },
+  "name": "undo-log-reports-git-index-error",
+  "operation": "undoLog"
+}

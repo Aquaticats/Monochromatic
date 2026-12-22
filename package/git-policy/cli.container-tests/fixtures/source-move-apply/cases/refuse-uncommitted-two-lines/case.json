@@ -1,0 +1,41 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "package/git-policy/cli/src/a.rs",
+          "package/git-policy/cli/src/b.rs"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "error": {
+      "message": "the move writes 2 paths, and 2 of them hold an uncommitted change against abc123, so the move is refused before its first write:\nM package/git-policy/cli/src/a.rs\n?? package/git-policy/cli/src/b.rs",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "status"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": " M package/git-policy/cli/src/a.rs\n?? package/git-policy/cli/src/b.rs\n"
+      }
+    ],
+    "paths": [
+      "src/a.rs",
+      "src/b.rs"
+    ],
+    "startCommit": "abc123"
+  },
+  "name": "refuse-uncommitted-two-lines",
+  "operation": "refuseUncommittedPaths"
+}

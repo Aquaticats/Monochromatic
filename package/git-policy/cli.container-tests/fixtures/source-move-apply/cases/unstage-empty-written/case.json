@@ -1,0 +1,16 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": {
+      "kind": "no-answer"
+    }
+  },
+  "input": {
+    "gitAnswers": [],
+    "startCommit": "abc123",
+    "written": []
+  },
+  "name": "unstage-empty-written",
+  "operation": "unstagePaths"
+}
