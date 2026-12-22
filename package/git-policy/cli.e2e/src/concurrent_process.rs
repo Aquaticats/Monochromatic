@@ -53,7 +53,9 @@ pub use crate::concurrent_process_active_groups::kill_active_groups;
 
 /// Export the running handle and start function.
 /// What:
-///     `RunningProcess` exposes `pid`, `is_settled`, `kill_group` and async `outcome`,
+///     `RunningProcess` exposes `pid`,
+/// `is_settled`,
+/// `kill_group` and async `outcome`,
 ///     and `start_process` starts one group.
 /// Why:
 ///     Fault injection needs the group handle before waiting for the outcome.
@@ -70,7 +72,8 @@ pub use crate::concurrent_process_start::{
 
 /// Export the three run helpers.
 /// What:
-///     `run_process`, `run_checked` and `run_bytes` run one command to settlement.
+///     `run_process`,
+/// `run_checked` and `run_bytes` run one command to settlement.
 /// Why:
 ///     Setup and observation commands share these boundaries.
 ///
@@ -86,7 +89,9 @@ pub use crate::concurrent_process_commands::{
 
 /// Export the marker wait result and helpers.
 /// What:
-///     `MarkerWait`, `path_exists`, `wait_for_marker` and `read_optional_text` observe marker files.
+///     `MarkerWait`,
+/// `path_exists`,
+/// `wait_for_marker` and `read_optional_text` observe marker files.
 /// Why:
 ///     Hook barriers and log reads use these helpers.
 ///

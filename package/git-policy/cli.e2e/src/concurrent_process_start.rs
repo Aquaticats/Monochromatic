@@ -46,9 +46,12 @@ use crate::concurrent_process_active_groups::{
     remove_active_group,
 };
 
-/// Import the captured result, settlement state and signal naming helper.
+/// Import the captured result,
+/// settlement state and signal naming helper.
 /// What:
-///     `CapturedProcess`, `new_settlement`, `signal_name` and `SettlementState` hold the one result.
+///     `CapturedProcess`,
+/// `new_settlement`,
+/// `signal_name` and `SettlementState` hold the one result.
 /// Why:
 ///     Settling happens in a background task while callers poll and await the state.
 ///

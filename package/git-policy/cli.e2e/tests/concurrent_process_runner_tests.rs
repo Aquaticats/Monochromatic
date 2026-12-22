@@ -28,7 +28,11 @@ mod concurrent_process_runner_support;
 
 /// Import the public runner boundary under test.
 /// What:
-///     `kill_active_groups`, `run_bytes`, `run_checked`, `run_process`, `start_process` and the types.
+///     `kill_active_groups`,
+/// `run_bytes`,
+/// `run_checked`,
+/// `run_process`,
+/// `start_process` and the types.
 /// Why:
 ///     The tests exercise the exact API the scenario modules will call.
 ///

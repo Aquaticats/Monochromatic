@@ -68,7 +68,8 @@ use rustix::process::{
 
 /// Import the errno value that says the group is already gone.
 /// What:
-///     `Errno::SRCH` is `ESRCH`, which the TypeScript kill ignores.
+///     `Errno::SRCH` is `ESRCH`,
+/// which the TypeScript kill ignores.
 /// Why:
 ///     Ending a group that already exited is the state killing aims for.
 ///
@@ -90,7 +91,8 @@ use rustix::io::Errno;
 pub(crate) struct ActiveGroup {
     /// Unique registry identity used to remove this entry when it settles.
     pub(crate) id: u64,
-    /// Group leader process number, which is also the process group number.
+    /// Group leader process number,
+    /// which is also the process group number.
     pub(crate) pid: i32,
 }
 

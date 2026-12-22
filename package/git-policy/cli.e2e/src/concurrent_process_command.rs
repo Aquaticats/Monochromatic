@@ -152,7 +152,8 @@ impl FixtureCommandError {
 ///  Write only the stored message,
 ///  as `Error` display does.
 /// Why:
-///  The boundary error type is `String`, so conversion through `to_string()` yields the captured text.
+///  The boundary error type is `String`,
+/// so conversion through `to_string()` yields the captured text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

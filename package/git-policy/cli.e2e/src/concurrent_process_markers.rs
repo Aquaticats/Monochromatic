@@ -49,7 +49,9 @@ use std::time::Duration;
 
 /// Import the errno names used to spell the captured filesystem refusals.
 /// What:
-///     `Errno::NOENT`, `ACCESS`, `NOTDIR` and `ISDIR` name the four refusals the TypeScript errors spell.
+///     `Errno::NOENT`,
+/// `ACCESS`,
+/// `NOTDIR` and `ISDIR` name the four refusals the TypeScript errors spell.
 /// Why:
 ///     The captured rejection messages use words rather than raw numbers.
 ///

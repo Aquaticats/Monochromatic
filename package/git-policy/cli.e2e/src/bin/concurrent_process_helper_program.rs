@@ -174,7 +174,8 @@ fn required_argument<'a>(
 /// What:
 ///  Sleep for the fixed helper lifetime before an unkilled holder exits.
 /// Why:
-///  The test always kills the process group; the fixed lifetime keeps a broken test from hanging forever.
+///  The test always kills the process group;
+///  the fixed lifetime keeps a broken test from hanging forever.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

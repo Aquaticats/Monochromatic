@@ -80,8 +80,16 @@ The capture driver was a scratch Node TypeScript script and is not committed.
 
 1. Write a disposable executable child program that covers the modes named by
    the fixture arguments,
-   among them `emit`, `fail`, `stdin-echo`, `binary`, `env-probe`, `cwd-probe`,
-   `self-term`, `sleep`, `spawn-holder`, `holder` and `touch-after`.
+   among them `emit`,
+   `fail`,
+   `stdin-echo`,
+   `binary`,
+   `env-probe`,
+   `cwd-probe`,
+   `self-term`,
+   `sleep`,
+   `spawn-holder`,
+   `holder` and `touch-after`.
    The holder descendant must check that its parent PID is gone before writing
    the leader-gone marker and must inherit the leader's stdout and stderr.
 2. Import `package/git-policy/cli/e2e/process-fixture.ts` directly with Node's

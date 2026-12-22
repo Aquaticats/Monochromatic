@@ -27,7 +27,10 @@ mod concurrent_process_marker_support;
 
 /// Import the public marker helpers under test.
 /// What:
-///     `MarkerWait`, `path_exists`, `read_optional_text`, `wait_for_marker` and `start_process`.
+///     `MarkerWait`,
+/// `path_exists`,
+/// `read_optional_text`,
+/// `wait_for_marker` and `start_process`.
 /// Why:
 ///     The captured rows call exactly these boundaries.
 ///

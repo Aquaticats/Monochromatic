@@ -9,9 +9,11 @@
 //! import cases from '../fixtures/concurrent-process/runner_cases.json' with { type: 'json' };
 //! ```
 
-/// Import the public command, error and outcome types under test.
+/// Import the public command,
+/// error and outcome types under test.
 /// What:
-///     `CommandSpec`, `FixtureCommandError` and `ProcessOutcome` are the boundary records.
+///     `CommandSpec`,
+/// `FixtureCommandError` and `ProcessOutcome` are the boundary records.
 /// Why:
 ///     The runner controls build requests and compare the shared outcome shape.
 ///
