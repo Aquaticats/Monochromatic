@@ -36,8 +36,8 @@ use crate::world::{
     make_world,
     path_of,
     run_shadow,
-    run_shadow_with_a_path_of_bytes,
     run_shadow_limited,
+    run_shadow_with_a_path_of_bytes,
     run_shadow_with_home,
     run_shadow_with_no_path,
     run_through_a_forged_guard,
@@ -109,7 +109,10 @@ fn an_unreadable_gitignore_is_a_note_and_independent_commands_still_run_pnpm() {
     let path = path_of(&[&world.shadow_directory, &world.fake_directory]);
     let cases: [(&[&str], &str); 2] = [
         (&["pkg", "get", "name"], "pkg get name"),
-        (&["install", "--frozen-lockfile"], "install --frozen-lockfile"),
+        (
+            &["install", "--frozen-lockfile"],
+            "install --frozen-lockfile",
+        ),
     ];
 
     for (arguments, rendered) in cases {

@@ -12,13 +12,18 @@ use crate::scan::{
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
 
-/// Imports the permission helper for the unreadable-file test.
-use std::os::unix::fs::PermissionsExt;
+/// Imports the permission helper for the unreadable-file test and the link helper for the symlink test.
+use std::os::unix::fs::{
+    PermissionsExt,
+    symlink,
+};
 /// Imports the path types.
 use std::path::{
     Path,
     PathBuf,
 };
+/// Imports the child-process builder for the named-pipe fixture.
+use std::process::Command;
 
 /// A manifest the rule accepts.
 const CLEAN: &str =
@@ -182,6 +187,171 @@ fn an_unreadable_package_json_becomes_a_note_and_not_a_failure() {
     assert_eq!(report.manifests_checked, 0);
     assert_eq!(report.notes.len(), 1);
     assert!(report.notes[0].contains("locked/package.json"));
+}
+
+/// What:
+/// `fn write_named_pipe(path: &Path)` makes a named pipe at `path` with the system's `mkfifo`.
+/// Why:
+/// The fixture needs a special file whose open for reading waits for a writer,
+/// and no standard-library call creates one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const writeNamedPipe = (path: string): void => { spawnSync('mkfifo', [path]); };
+/// ```
+fn write_named_pipe(path: &Path) {
+    // What: `Command::new("mkfifo")` starts the pipe-making tool with one path argument and waits for its status.
+    // Why: The test needs a real named pipe, and `mkfifo` is the installed tool that makes one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const status = spawnSync('mkfifo', [path]).status;
+    // ```
+    let status: std::process::ExitStatus = Command::new("mkfifo")
+        .arg(path)
+        .status()
+        .expect("run mkfifo");
+    assert!(status.success(), "mkfifo refused the path");
+}
+
+/// The nested `.gitignore` files keep their own anchored rules and a later negation re-includes a directory.
+#[test]
+fn nested_and_negated_gitignore_rules_still_choose_manifests() {
+    let workspace = scratch();
+    write(
+        workspace.path(),
+        ".gitignore",
+        "generated/\n!generated/\nskip-dir/\n",
+    );
+    write(workspace.path(), "package.json", CLEAN);
+    write(workspace.path(), "generated/package.json", LITERAL);
+    write(workspace.path(), "skip-dir/package.json", LITERAL);
+    write(workspace.path(), "sub/.gitignore", "/package.json\n");
+    write(workspace.path(), "sub/package.json", LITERAL);
+    write(workspace.path(), "sub/child/package.json", LITERAL);
+
+    let paths: Vec<String> = finding_paths(workspace.path());
+
+    assert_eq!(
+        paths,
+        vec![
+            "generated/package.json".to_string(),
+            "sub/child/package.json".to_string(),
+        ]
+    );
+}
+
+/// A symlinked directory and a symlinked manifest are not followed, while the real files still are.
+#[test]
+fn symbolic_links_are_not_followed_in_the_walk() {
+    let workspace = scratch();
+    write(workspace.path(), "real/package.json", LITERAL);
+    symlink(
+        workspace.path().join("real"),
+        workspace.path().join("linked"),
+    )
+    .expect("link the real directory");
+    std::fs::create_dir_all(workspace.path().join("other")).expect("make the other folder");
+    symlink(
+        workspace.path().join("real/package.json"),
+        workspace.path().join("other/package.json"),
+    )
+    .expect("link the manifest name");
+
+    let paths: Vec<String> = finding_paths(workspace.path());
+
+    assert_eq!(paths, vec!["real/package.json".to_string()]);
+}
+
+/// A named pipe at a nested `.gitignore` becomes a note and the rest of the tree is still scanned.
+#[test]
+fn a_named_pipe_at_a_nested_gitignore_is_a_note_and_not_a_stop() {
+    let workspace = scratch();
+    write(workspace.path(), ".gitignore", "skip-dir/\n");
+    write(workspace.path(), "package.json", CLEAN);
+    write(workspace.path(), "skip-dir/package.json", LITERAL);
+    write(workspace.path(), "keep/package.json", LITERAL);
+    write_named_pipe(&workspace.path().join("keep/.gitignore"));
+
+    let report = scan_workspace(workspace.path());
+
+    let paths: Vec<String> = report
+        .findings
+        .iter()
+        .map(|finding| return finding.path.clone())
+        .collect();
+    assert_eq!(paths, vec!["keep/package.json".to_string()]);
+    assert_eq!(report.notes.len(), 1);
+    assert!(
+        report.notes[0].contains("keep/.gitignore"),
+        "{:?}",
+        report.notes
+    );
+}
+
+/// A named pipe at `.ignore` or `.git/info/exclude` is refused with a note, never read as a rule file.
+#[test]
+fn named_pipes_at_the_other_ignore_files_are_notes_and_never_read() {
+    let workspace = scratch();
+    write(workspace.path(), "package.json", CLEAN);
+    write_named_pipe(&workspace.path().join(".ignore"));
+    std::fs::create_dir_all(workspace.path().join(".git/info")).expect("make the git info folder");
+    write_named_pipe(&workspace.path().join(".git/info/exclude"));
+
+    let report = scan_workspace(workspace.path());
+
+    assert!(report.findings.is_empty());
+    assert_eq!(report.notes.len(), 2, "{:?}", report.notes);
+    assert!(report.notes[0] < report.notes[1], "{:?}", report.notes);
+    assert!(
+        report
+            .notes
+            .iter()
+            .any(|note| return note.contains(".ignore"))
+    );
+    assert!(
+        report
+            .notes
+            .iter()
+            .any(|note| return note.contains(".git/info/exclude"))
+    );
+}
+
+/// A named pipe at a manifest name is not read as a manifest, and its regular sibling is still checked.
+#[test]
+fn a_named_pipe_at_a_manifest_is_not_read_and_its_sibling_is_still_checked() {
+    let workspace = scratch();
+    write(workspace.path(), "package.json", CLEAN);
+    write(workspace.path(), "normal/package.json", LITERAL);
+    std::fs::create_dir_all(workspace.path().join("pipe")).expect("make the pipe folder");
+    write_named_pipe(&workspace.path().join("pipe/package.json"));
+
+    let report = scan_workspace(workspace.path());
+
+    let paths: Vec<String> = report
+        .findings
+        .iter()
+        .map(|finding| return finding.path.clone())
+        .collect();
+    assert_eq!(paths, vec!["normal/package.json".to_string()]);
+    assert_eq!(report.manifests_checked, 2);
+    assert!(report.notes.is_empty(), "{:?}", report.notes);
+}
+
+/// A workspace reached through a symlink still finds its root and checks its manifests.
+#[test]
+fn a_symlinked_workspace_directory_still_scans_its_manifests() {
+    let holder = scratch();
+    let real: PathBuf = holder.path().join("real");
+    std::fs::create_dir_all(&real).expect("make the real workspace");
+    write(&real, WORKSPACE_MARKER, "packages: []\n");
+    write(&real, "package.json", LITERAL);
+    let linked: PathBuf = holder.path().join("link");
+    symlink(&real, &linked).expect("link the workspace folder");
+
+    let found: Option<PathBuf> = find_workspace_root(&linked);
+    assert_eq!(found, Some(linked.clone()));
+    assert_eq!(finding_paths(&linked), vec!["package.json".to_string()]);
 }
 
 /// The workspace `storeDir` scalar is read from the top-level key in its plain,
