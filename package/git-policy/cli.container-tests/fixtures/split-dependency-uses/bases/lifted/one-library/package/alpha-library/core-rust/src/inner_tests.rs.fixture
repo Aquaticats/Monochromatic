@@ -1,0 +1,7 @@
+//! Controls for inner.
+
+#[test]
+fn an_inner_control_reads_the_value() {
+    let value: u8 = 1;
+    let _ = value;
+}

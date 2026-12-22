@@ -1,0 +1,3 @@
+//! An old folder index left behind.
+
+pub mod gone;

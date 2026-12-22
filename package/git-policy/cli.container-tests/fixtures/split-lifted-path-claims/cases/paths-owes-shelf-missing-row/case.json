@@ -1,0 +1,21 @@
+{
+  "request": {
+    "operation": "pathsThePlacingGivesALibrary",
+    "library": "dependent-version-bump-check",
+    "base": "reading-left",
+    "hasOverlay": true
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "expected": {
+        "paths": [],
+        "count": 0,
+        "missingShelves": [
+          "dependent-version-bump-check/reading_a_version"
+        ]
+      },
+      "pathsNoFileStandsAt": []
+    }
+  }
+}

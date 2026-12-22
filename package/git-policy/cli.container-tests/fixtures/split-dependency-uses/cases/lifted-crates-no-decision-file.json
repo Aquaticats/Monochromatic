@@ -1,0 +1,17 @@
+{
+  "name": "lifted-crates-no-decision-file",
+  "operation": "liftedCratesOf",
+  "request": {
+    "base": "lifted/no-decision",
+    "programRoots": [
+      "program_root"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "chainsOfFiles": [],
+      "crates": []
+    }
+  }
+}

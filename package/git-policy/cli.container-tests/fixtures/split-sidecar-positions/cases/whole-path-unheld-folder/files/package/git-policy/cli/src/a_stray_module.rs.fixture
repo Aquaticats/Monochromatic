@@ -1,0 +1,3 @@
+//! The fixture's stray module.
+
+pub const NAMED: u8 = 1;

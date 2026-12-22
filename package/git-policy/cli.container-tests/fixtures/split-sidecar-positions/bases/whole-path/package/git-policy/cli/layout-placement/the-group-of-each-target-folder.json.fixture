@@ -1,0 +1,85 @@
+{
+  "target_folders": {
+    "cli/reading_a_command": {
+      "crate": "cli",
+      "folder": "reading_a_command",
+      "stands_under": "reading_the_words_you_typed",
+      "why": "The fixture puts reading_a_command under this shelf.",
+      "what_it_holds": "The fixture's own files of reading a command."
+    },
+    "cli/starting_a_program": {
+      "crate": "cli",
+      "folder": "starting_a_program",
+      "stands_under": "running_the_git_program",
+      "why": "The fixture puts starting_a_program under this shelf.",
+      "what_it_holds": "The fixture's own files of starting a program."
+    },
+    "cli/saving_a_file": {
+      "crate": "cli",
+      "folder": "saving_a_file",
+      "stands_under": "saving_a_file",
+      "why": "The fixture puts saving_a_file under this shelf.",
+      "what_it_holds": "The fixture's own files of saving a file."
+    },
+    "cli/the_controls_of_a_test_target": {
+      "crate": "cli",
+      "folder": "the_controls_of_a_test_target",
+      "stands_under": "reading_the_words_you_typed",
+      "why": "The fixture puts the_controls_of_a_test_target under this shelf.",
+      "what_it_holds": "The fixture's own files of the controls of a test target."
+    },
+    "a-lifted-library/running_jobs_side_by_side": {
+      "crate": "a-lifted-library",
+      "folder": "running_jobs_side_by_side",
+      "stands_under": "a_lifted_library",
+      "why": "The fixture puts running_jobs_side_by_side under this shelf.",
+      "what_it_holds": "The fixture's own files of running jobs side by side."
+    },
+    "a-folded-library/saving_files_so_a_crash_leaves_no_half_file": {
+      "crate": "a-folded-library",
+      "folder": "saving_files_so_a_crash_leaves_no_half_file",
+      "stands_under": "running_the_git_program",
+      "why": "The fixture puts saving_files_so_a_crash_leaves_no_half_file under this shelf.",
+      "what_it_holds": "The fixture's own files of saving files so a crash leaves no half file."
+    }
+  },
+  "libraries": {
+    "a-lifted-library": {
+      "spelled_as": "a_lifted_library",
+      "stands": "lifted",
+      "holds_target_folders": true,
+      "why": "The fixture lifts this library, so its files stand under its spelled folder until the lift."
+    },
+    "a-folded-library": {
+      "spelled_as": "a_folded_library",
+      "stands": "folded into the program",
+      "holds_target_folders": true,
+      "why": "The fixture folds this library into the program, so no folder is named for it."
+    }
+  },
+  "shelves": {
+    "reading_the_words_you_typed": {
+      "kind": "group",
+      "purpose": "The fixture's first group of program folders.",
+      "children": [
+        "reading_a_command",
+        "the_controls_of_a_test_target"
+      ]
+    },
+    "running_the_git_program": {
+      "kind": "group",
+      "purpose": "The fixture's second group of program folders.",
+      "children": [
+        "starting_a_program",
+        "saving_files_so_a_crash_leaves_no_half_file"
+      ]
+    },
+    "saving_a_file": {
+      "kind": "entry",
+      "purpose": "The fixture's one folder that stands under its own name.",
+      "children": [
+        "saving_a_file"
+      ]
+    }
+  }
+}

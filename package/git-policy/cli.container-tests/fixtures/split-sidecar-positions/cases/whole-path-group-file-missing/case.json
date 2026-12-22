@@ -1,0 +1,25 @@
+{
+  "name": "whole-path-group-file-missing",
+  "base": "whole-path",
+  "operations": [
+    "roundSeven"
+  ],
+  "remove": [
+    "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json"
+  ],
+  "expected": {
+    "roundSeven": {
+      "ok": true,
+      "value": {
+        "done": false,
+        "number": 7,
+        "read": {
+          "count": 5,
+          "noun": "files"
+        },
+        "reason": "no target folder's shelf could be read, so no file's whole path after the move is known: no file names the shelf of each target folder at package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+        "round": "split-group-into-folders"
+      }
+    }
+  }
+}

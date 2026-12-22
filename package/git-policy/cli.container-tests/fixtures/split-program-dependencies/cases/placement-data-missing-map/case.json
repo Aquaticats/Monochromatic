@@ -1,0 +1,12 @@
+{
+  "name": "placement-data-missing-map",
+  "tsName": "round 13 rejects when placement data holds no placements map",
+  "operation": "roundThirteen",
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "doc/planning/cli-git-source-layout-groups.json holds no placements map"
+    }
+  }
+}

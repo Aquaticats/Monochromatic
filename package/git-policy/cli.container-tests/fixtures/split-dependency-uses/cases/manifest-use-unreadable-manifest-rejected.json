@@ -1,0 +1,27 @@
+{
+  "name": "manifest-use-unreadable-manifest-rejected",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/own-name",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "cli"
+    ],
+    "unreadable": [
+      "package/first-library/core-rust/Cargo.toml"
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "code": "EACCES",
+      "path": "<root>/package/first-library/core-rust/Cargo.toml",
+      "message": "<os-error>"
+    }
+  }
+}

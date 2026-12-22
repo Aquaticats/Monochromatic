@@ -1,0 +1,19 @@
+{
+  "name": "missing-program-manifest",
+  "tsName": "round 13 rejects when the program manifest is missing",
+  "operation": "roundThirteen",
+  "request": {
+    "remove": [
+      "package/git-policy/cli/Cargo.toml"
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "ENOENT",
+      "path": "<root>/package/git-policy/cli/Cargo.toml"
+    }
+  }
+}

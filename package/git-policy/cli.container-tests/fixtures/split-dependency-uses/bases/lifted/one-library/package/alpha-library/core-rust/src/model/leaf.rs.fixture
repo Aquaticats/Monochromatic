@@ -1,0 +1,5 @@
+//! A leaf module.
+
+pub enum LeafChoice {
+    One,
+}

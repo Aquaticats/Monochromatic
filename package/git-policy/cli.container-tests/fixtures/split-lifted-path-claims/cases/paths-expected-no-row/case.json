@@ -1,0 +1,15 @@
+{
+  "request": {
+    "operation": "expectedFilesOf",
+    "library": "a-library-the-plan-gives-no-file",
+    "base": "no-row-fixture"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "paths": [],
+      "count": 0,
+      "missingShelves": []
+    }
+  }
+}

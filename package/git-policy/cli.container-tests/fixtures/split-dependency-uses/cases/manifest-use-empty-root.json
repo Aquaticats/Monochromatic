@@ -1,0 +1,19 @@
+{
+  "name": "manifest-use-empty-root",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/empty",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": []
+  }
+}

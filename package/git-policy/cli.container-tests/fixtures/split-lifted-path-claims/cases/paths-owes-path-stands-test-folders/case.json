@@ -1,0 +1,21 @@
+{
+  "request": {
+    "operation": "pathsThePlacingGivesALibrary",
+    "library": "disposable-test-folders",
+    "base": "path-fixture"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "expected": {
+        "paths": [
+          "<root>/package/disposable-test-folders/core-rust/src/running_a_child/a_test_folders_module.rs",
+          "<root>/package/disposable-test-folders/core-rust/src/running_a_child/a_test_folders_module_tests.rs"
+        ],
+        "count": 2,
+        "missingShelves": []
+      },
+      "pathsNoFileStandsAt": []
+    }
+  }
+}

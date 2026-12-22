@@ -10,15 +10,14 @@
 //! const process = { start: startProcess, readBytes: runBytes, checkedOutput: runChecked };
 //! ```
 
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
-use crate::concurrent_report_ledger_model::ProcessOutcome;
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
+/// The scenario owns every running worker group, including those awaiting a hook or an editor.
+use crate::concurrent_process::{
+    CommandSpec,
+    ProcessOutcome,
+    RunningProcess,
+    start_process,
+};
+/// The worker interface also allows recorded attempts in deterministic tests.
 use crate::concurrent_worker_process::{
     ConcurrentWorkerProcess,
     DEFAULT_QUERY_CEILING,
@@ -26,101 +25,19 @@ use crate::concurrent_worker_process::{
     RunningWorkerProcess,
     WorkerFuture,
 };
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
-use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::{
-    Capture,
-    STEP_OUTPUT_LIMIT,
-};
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
-use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::spawn_retrying_without_blocking;
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
-use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_awaited_through_a_pidfd::adopt;
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
-use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::how_a_child_program_ended::{
-    ChildOutcome,
-    outcome_of,
-};
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
-use monochromatic_starting_and_watching_programs::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets::process_tree::{
-    descendants_of,
-    member_of,
-};
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
+/// Short queries still use the shared supervisor with a progress deadline.
 use monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_output_watched_on_the_runtime::output_watched_within_for_a_stop_awaiting;
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
-use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::member_signalled_through_its_pidfd::kill_members;
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::wait_notice_clock::Cadence;
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::WatchTerms;
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_step_limits_and_errors::StepBound;
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
+/// Only a bounded query constructs a command here.
 use std::process::{
     Command,
-    ExitStatus,
     Output,
     Stdio,
 };
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
-use std::sync::Arc;
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
-use std::sync::atomic::{
-    AtomicBool,
-    Ordering,
-};
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
-use std::time::{
-    Duration,
-    Instant,
-};
-/// What:
-///  The imported names used below.
-/// Why:
-///  This module uses them through the shared workspace.
-use tokio::sync::watch;
+/// The worker provides a time bound for each repository query.
+use std::time::Duration;
 
 /// What:
 ///  The production process boundary built on the shared supervisor.
@@ -201,94 +118,6 @@ fn command_of(spec: &ProcessSpec) -> Command {
     return command;
 }
 
-/// What:
-///  Convert a finished child status and its capture into the ledger outcome.
-/// Why:
-///  The ledger stores exit code,
-///  optional signal name,
-///  both streams and the rounded duration.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { exitCode: child.exitCode ?? -1, ...(signal ? { signal } : {}), stdout, stderr, durationMs: Math.round(now - start) };
-/// ```
-fn process_outcome(
-    status: ExitStatus,
-    capture: &Capture,
-    started_at: Instant,
-) -> ProcessOutcome {
-    let captured = capture.snapshot(STEP_OUTPUT_LIMIT);
-    let (exit_code, signal): (f64, Option<String>) = match outcome_of(status) {
-        ChildOutcome::Exited(code) => (f64::from(code), None),
-        ChildOutcome::Signaled(number) => (-1.0, Some(signal_name(number))),
-    };
-    let duration_ms: f64 = (started_at.elapsed().as_secs_f64() * 1000.0).round();
-    return ProcessOutcome {
-        exit_code,
-        signal,
-        stdout: String::from_utf8_lossy(&captured.stdout).into_owned(),
-        stderr: String::from_utf8_lossy(&captured.stderr).into_owned(),
-        duration_ms,
-    };
-}
-
-/// What:
-///  Name one terminating signal as Node names it.
-/// Why:
-///  Captured outcomes and ledger checks compare the signal text,
-///  while the kernel reports a number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// signalCode // 'SIGKILL', 'SIGTERM', ...
-/// ```
-fn signal_name(signal: i32) -> String {
-    let known: [(i32, &str); 22] = [
-        (rustix::process::Signal::HUP.as_raw(), "SIGHUP"),
-        (rustix::process::Signal::INT.as_raw(), "SIGINT"),
-        (rustix::process::Signal::QUIT.as_raw(), "SIGQUIT"),
-        (rustix::process::Signal::ILL.as_raw(), "SIGILL"),
-        (rustix::process::Signal::TRAP.as_raw(), "SIGTRAP"),
-        (rustix::process::Signal::ABORT.as_raw(), "SIGABRT"),
-        (rustix::process::Signal::BUS.as_raw(), "SIGBUS"),
-        (rustix::process::Signal::FPE.as_raw(), "SIGFPE"),
-        (rustix::process::Signal::KILL.as_raw(), "SIGKILL"),
-        (rustix::process::Signal::USR1.as_raw(), "SIGUSR1"),
-        (rustix::process::Signal::SEGV.as_raw(), "SIGSEGV"),
-        (rustix::process::Signal::USR2.as_raw(), "SIGUSR2"),
-        (rustix::process::Signal::PIPE.as_raw(), "SIGPIPE"),
-        (rustix::process::Signal::ALARM.as_raw(), "SIGALRM"),
-        (rustix::process::Signal::TERM.as_raw(), "SIGTERM"),
-        (rustix::process::Signal::CHILD.as_raw(), "SIGCHLD"),
-        (rustix::process::Signal::CONT.as_raw(), "SIGCONT"),
-        (rustix::process::Signal::STOP.as_raw(), "SIGSTOP"),
-        (rustix::process::Signal::TSTP.as_raw(), "SIGTSTP"),
-        (rustix::process::Signal::TTIN.as_raw(), "SIGTTIN"),
-        (rustix::process::Signal::TTOU.as_raw(), "SIGTTOU"),
-        (rustix::process::Signal::URG.as_raw(), "SIGURG"),
-    ];
-    for (number, name) in known {
-        if signal == number {
-            return String::from(name);
-        }
-    }
-    return format!("SIG{signal}");
-}
-
-/// What:
-///  One running process started by the shared supervisor.
-/// Why:
-///  Its output files keep all streams readable after exit,
-///  and its pid lets a kill reach the process tree through the shared library.
-struct SupervisedRunningProcess {
-    /// Process number of the started child.
-    pid: u32,
-    /// Whether the wait task has stored an outcome.
-    settled: Arc<AtomicBool>,
-    /// Broadcasts the settled outcome to waiters.
-    sender: watch::Sender<Option<Result<ProcessOutcome, String>>>,
-}
-
 /// Run a one-shot query through the shared watched supervisor with a ceiling.
 async fn run_query(
     command: &mut Command,
@@ -326,46 +155,19 @@ async fn run_query(
 /// Why:
 ///  The methods answer the trait contract.
 impl ConcurrentWorkerProcess for SupervisedWorkerProcess {
-    /// Start a command with output captured in anonymous files and wait on the runtime.
+    /// Register the group with the scenario before handing back the worker handle.
     fn start<'a>(
         &'a self,
         spec: &'a ProcessSpec,
     ) -> WorkerFuture<'a, Box<dyn RunningWorkerProcess>> {
         return Box::pin(async move {
-            let capture: Capture = match Capture::new() {
-                Ok(files) => files,
-                Err(_) => return Err(format!("could not start {}", spec.command.display())),
-            };
-            let (standard_output, standard_error) = match capture.stdio() {
-                Ok(streams) => streams,
-                Err(_) => return Err(format!("could not start {}", spec.command.display())),
-            };
-            let mut command: Command = command_of(spec);
-            command.stdout(standard_output).stderr(standard_error);
-            let started_at: Instant = Instant::now();
-            let child = match spawn_retrying_without_blocking(&mut command).await {
-                Ok(started) => started,
-                Err(_) => return Err(format!("could not start {}", spec.command.display())),
-            };
-            let pid: u32 = child.id();
-            let mut owned = adopt(child);
-            let (sender, _receiver) = watch::channel::<Option<Result<ProcessOutcome, String>>>(None);
-            let settled: Arc<AtomicBool> = Arc::new(AtomicBool::new(false));
-            let task_sender = sender.clone();
-            let task_settled = Arc::clone(&settled);
-            tokio::spawn(async move {
-                let outcome: Result<ProcessOutcome, String> = match owned.wait().await {
-                    Ok(status) => Ok(process_outcome(status, &capture, started_at)),
-                    Err(error) => Err(format!("could not wait for child {pid}: {error}")),
-                };
-                task_settled.store(true, Ordering::SeqCst);
-                let _previous = task_sender.send_replace(Some(outcome));
-            });
-            let running = SupervisedRunningProcess {
-                pid,
-                settled,
-                sender,
-            };
+            let running = start_process(CommandSpec {
+                command: spec.command.clone(),
+                args: spec.args.clone(),
+                cwd: spec.cwd.clone(),
+                env: spec.env.clone(),
+                input: None,
+            })?;
             return Ok(Box::new(running) as Box<dyn RunningWorkerProcess>);
         });
     }
@@ -421,48 +223,37 @@ impl ConcurrentWorkerProcess for SupervisedWorkerProcess {
 }
 
 /// What:
-///  Implementation of the trait for this type.
+///  Let a commit attempt borrow the same process that scenario cancellation knows about.
 /// Why:
-///  The methods answer the trait contract.
-impl RunningWorkerProcess for SupervisedRunningProcess {
-    /// Report whether the wait task has stored an outcome.
+///  Otherwise a timeout can leave a worker waiting for a service or editor after its scenario ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const worker = { pid, isSettled, settle: () => outcome, kill: killGroup };
+/// ```
+impl RunningWorkerProcess for RunningProcess {
+    /// The connection probe reads this client's sockets while it is still running.
+    fn process_id(&self) -> Option<u32> {
+        return Some(self.pid());
+    }
+
+    /// The outcome can be observed by multiple callers.
     fn is_settled(&self) -> bool {
-        return self.settled.load(Ordering::SeqCst);
+        return RunningProcess::is_settled(self);
     }
 
-    /// Wait for the stored outcome or for the channel to close.
+    /// A signalled worker returns its recorded exit and signal just like any other command.
     fn settle(&self) -> WorkerFuture<'_, ProcessOutcome> {
-        return Box::pin(async move {
-            let mut receiver = self.sender.subscribe();
-            loop {
-                let current = receiver.borrow_and_update().clone();
-                if let Some(result) = current {
-                    return result;
-                }
-                if receiver.changed().await.is_err() {
-                    return Err(String::from("the process outcome channel closed"));
-                }
-            }
-        });
+        return Box::pin(async move { return Ok(self.outcome().await); });
     }
 
-    /// Send SIGKILL to the child and every process below it through the shared library.
+    /// A late cancellation never signals a group whose worker has already settled.
     fn kill(&self) -> WorkerFuture<'_, ()> {
-        let pid: u32 = self.pid;
         return Box::pin(async move {
-            if self.settled.load(Ordering::SeqCst) {
+            if self.is_settled() {
                 return Ok(());
             }
-            let Ok(raw_pid) = i32::try_from(pid) else {
-                return Ok(());
-            };
-            let mut members = Vec::new();
-            if let Some(root) = member_of(raw_pid) {
-                members.push(root);
-            }
-            members.extend(descendants_of(raw_pid));
-            let _delivered = kill_members(&members);
-            return Ok(());
+            return self.kill_group();
         });
     }
 }

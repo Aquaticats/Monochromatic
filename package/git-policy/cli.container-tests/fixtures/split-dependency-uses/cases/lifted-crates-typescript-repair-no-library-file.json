@@ -1,0 +1,18 @@
+{
+  "name": "lifted-crates-typescript-repair-no-library-file",
+  "operation": "liftedCratesOf",
+  "request": {
+    "base": "lifted/empty",
+    "programRoots": [
+      "foundation"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "chainsOfFiles": [],
+      "crates": []
+    }
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-repair-librarys-test-files-name-no-program-file.unit.test.ts::reads no library test file in a tree that holds none, which the first case refuses"
+}

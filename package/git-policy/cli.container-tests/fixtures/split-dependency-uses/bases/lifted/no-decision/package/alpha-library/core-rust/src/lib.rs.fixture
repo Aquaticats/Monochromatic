@@ -1,0 +1,3 @@
+//! A package no layout decision lists yet.
+
+pub const ALPHA: u8 = 1;

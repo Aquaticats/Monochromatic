@@ -1,0 +1,5 @@
+//! A second program module of the fixture tree.
+
+pub fn second() -> u8 {
+    return monochromatic_parallel_work_within_a_budget::HELD;
+}

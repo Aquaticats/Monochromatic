@@ -1,0 +1,93 @@
+{
+  "request": {
+    "operation": "liftedLibraryReadingsOf",
+    "libraries": [
+      "disposable-test-folders",
+      "parallel-work-within-a-budget",
+      "a-library-whose-planning-row-names-no-file",
+      "a-library-whose-decided-row-names-no-file"
+    ],
+    "base": "path-fixture"
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "library": "disposable-test-folders",
+        "manifest": "package/disposable-test-folders/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 3,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 2,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": true,
+        "why": []
+      },
+      {
+        "library": "parallel-work-within-a-budget",
+        "manifest": "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 4,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 2,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": true,
+        "why": []
+      },
+      {
+        "library": "a-library-whose-planning-row-names-no-file",
+        "manifest": "package/a-library-whose-planning-row-names-no-file/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 2,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 1,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": true,
+        "why": []
+      },
+      {
+        "library": "a-library-whose-decided-row-names-no-file",
+        "manifest": "package/a-library-whose-decided-row-names-no-file/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 2,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 1,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": true,
+        "why": []
+      }
+    ]
+  }
+}

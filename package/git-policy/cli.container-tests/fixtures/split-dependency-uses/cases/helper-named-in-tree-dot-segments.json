@@ -1,0 +1,12 @@
+{
+  "name": "helper-named-in-tree-dot-segments",
+  "operation": "namedInTree",
+  "request": {
+    "root": "/repo/./a/..",
+    "path": "/repo/package/./x/../y.rs"
+  },
+  "expected": {
+    "ok": true,
+    "value": "package/y.rs"
+  }
+}

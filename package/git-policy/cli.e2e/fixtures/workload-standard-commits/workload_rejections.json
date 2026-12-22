@@ -1,0 +1,1247 @@
+{
+  "rows": [
+    {
+      "name": "baseline-explicit-commit",
+      "seed": 1,
+      "label": "baseline-explicit-commit@2.56.1",
+      "rootSeed": 2681706064,
+      "repositoryForkSeed": 110759949,
+      "workloadForkSeed": 3150721300,
+      "error": {
+        "name": "Error",
+        "message": "EISDIR: illegal operation on a directory, read",
+        "code": "EISDIR",
+        "errno": -21
+      },
+      "workload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ledger": {
+        "worktree": [],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      },
+      "files": [
+        {
+          "path": "gone.txt",
+          "byteLength": 657,
+          "content": {
+            "state": "present",
+            "digest": "1365fa1951b4c6cdea1bb6bdeb3a7c88828918f242f377ac71c9e8d912a9d1e2"
+          }
+        }
+      ],
+      "invocations": []
+    },
+    {
+      "name": "baseline-explicit-commit",
+      "seed": 1,
+      "label": "baseline-explicit-commit@2.56.1",
+      "rootSeed": 2681706064,
+      "repositoryForkSeed": 110759949,
+      "workloadForkSeed": 3150721300,
+      "error": {
+        "name": "Error",
+        "message": "EISDIR: illegal operation on a directory, open '<root>/repo/added.txt'",
+        "code": "EISDIR",
+        "errno": -21
+      },
+      "workload": "b26c98d250967270e182010ddf2d9af0417a8bf88554476575ffdcdacddcdb9f",
+      "ledger": {
+        "worktree": [
+          {
+            "path": "modified.txt",
+            "content": {
+              "state": "present",
+              "digest": "5f31f35eb0c15c1f00b8ff6a1c36faa9e3977734b2c113fd003b999dd8ac9d3b"
+            }
+          }
+        ],
+        "staged": [],
+        "attempts": [
+          {
+            "label": "modify",
+            "token": "E2E-TOKEN-modify",
+            "mode": "explicit",
+            "selectedPaths": [
+              "modified.txt"
+            ],
+            "captured": [
+              {
+                "path": "modified.txt",
+                "content": {
+                  "state": "present",
+                  "digest": "5f31f35eb0c15c1f00b8ff6a1c36faa9e3977734b2c113fd003b999dd8ac9d3b"
+                }
+              }
+            ],
+            "startedAt": 0,
+            "headBefore": "0123456789abcdef0123456789abcdef01234567",
+            "expectedBranch": "main",
+            "outcome": {
+              "exitCode": 0,
+              "stdout": "",
+              "stderr": "",
+              "durationMs": 0
+            },
+            "killed": false,
+            "requiresRemote": true
+          }
+        ],
+        "auxiliaries": []
+      },
+      "files": [
+        {
+          "path": "gone.txt",
+          "byteLength": 657,
+          "content": {
+            "state": "present",
+            "digest": "1365fa1951b4c6cdea1bb6bdeb3a7c88828918f242f377ac71c9e8d912a9d1e2"
+          }
+        },
+        {
+          "path": "modified.txt",
+          "byteLength": 761,
+          "content": {
+            "state": "present",
+            "digest": "5f31f35eb0c15c1f00b8ff6a1c36faa9e3977734b2c113fd003b999dd8ac9d3b"
+          }
+        }
+      ],
+      "invocations": [
+        {
+          "args": [
+            "rev-parse",
+            "HEAD"
+          ],
+          "cwd": "<root>/repo",
+          "env": {
+            "CAPTURE_LOG": "<root>/invocations.jsonl",
+            "CAPTURE_STATE": "<root>/state",
+            "E2E_LOG_DIR": "<root>/logs",
+            "E2E_MARKER_DIR": "<root>/markers",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "HOME": "<root>/home",
+            "LANG": "C",
+            "LC_ALL": "C",
+            "PATH": "<root>/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config",
+            "XDG_RUNTIME_DIR": "<root>/runtime"
+          }
+        },
+        {
+          "args": [
+            "commit",
+            "--quiet",
+            "--message",
+            "e2e modify [E2E-TOKEN-modify]",
+            "--",
+            "modified.txt"
+          ],
+          "cwd": "<root>/repo",
+          "env": {
+            "CAPTURE_LOG": "<root>/invocations.jsonl",
+            "CAPTURE_STATE": "<root>/state",
+            "E2E_LOG_DIR": "<root>/logs",
+            "E2E_MARKER_DIR": "<root>/markers",
+            "E2E_TOKEN": "E2E-TOKEN-modify",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "HOME": "<root>/home",
+            "LANG": "C",
+            "LC_ALL": "C",
+            "PATH": "<root>/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config",
+            "XDG_RUNTIME_DIR": "<root>/runtime"
+          }
+        }
+      ]
+    },
+    {
+      "name": "baseline-explicit-commit",
+      "seed": 1,
+      "label": "baseline-explicit-commit@2.56.1",
+      "rootSeed": 2681706064,
+      "repositoryForkSeed": 110759949,
+      "workloadForkSeed": 3150721300,
+      "error": {
+        "name": "FixtureCommandError",
+        "message": "could not start git"
+      },
+      "workload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ledger": {
+        "worktree": [
+          {
+            "path": "modified.txt",
+            "content": {
+              "state": "present",
+              "digest": "5f31f35eb0c15c1f00b8ff6a1c36faa9e3977734b2c113fd003b999dd8ac9d3b"
+            }
+          }
+        ],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      },
+      "files": [
+        {
+          "path": "gone.txt",
+          "byteLength": 657,
+          "content": {
+            "state": "present",
+            "digest": "1365fa1951b4c6cdea1bb6bdeb3a7c88828918f242f377ac71c9e8d912a9d1e2"
+          }
+        },
+        {
+          "path": "modified.txt",
+          "byteLength": 761,
+          "content": {
+            "state": "present",
+            "digest": "5f31f35eb0c15c1f00b8ff6a1c36faa9e3977734b2c113fd003b999dd8ac9d3b"
+          }
+        }
+      ],
+      "invocations": [
+        {
+          "args": [
+            "rev-parse",
+            "HEAD"
+          ],
+          "cwd": "<root>/repo",
+          "env": {
+            "CAPTURE_LOG": "<root>/invocations.jsonl",
+            "CAPTURE_STATE": "<root>/state",
+            "E2E_LOG_DIR": "<root>/logs",
+            "E2E_MARKER_DIR": "<root>/markers",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "HOME": "<root>/home",
+            "LANG": "C",
+            "LC_ALL": "C",
+            "PATH": "<root>/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config",
+            "XDG_RUNTIME_DIR": "<root>/runtime"
+          }
+        }
+      ]
+    },
+    {
+      "name": "baseline-index-commit",
+      "seed": 1,
+      "label": "baseline-index-commit@2.56.1",
+      "rootSeed": 1572035696,
+      "repositoryForkSeed": 718637107,
+      "workloadForkSeed": 2031272146,
+      "error": {
+        "name": "Error",
+        "message": "EISDIR: illegal operation on a directory, open '<root>/repo/one.txt'",
+        "code": "EISDIR",
+        "errno": -21
+      },
+      "workload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ledger": {
+        "worktree": [],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      },
+      "files": [],
+      "invocations": []
+    },
+    {
+      "name": "baseline-trace-sequential",
+      "seed": 0,
+      "label": "baseline-trace-sequential@2.56.1",
+      "rootSeed": 3768152406,
+      "repositoryForkSeed": 1712948099,
+      "workloadForkSeed": 1721725154,
+      "error": {
+        "name": "FixtureCommandError",
+        "message": "<root>/bin/git -c hook.e2e-pre-commit.enabled=false -c hook.e2e-prepare-commit-msg.enabled=false -c hook.e2e-commit-msg.enabled=false -c hook.e2e-post-commit.enabled=false commit --quiet --no-verify --message e2e trace seed exited 128\nplanted realGit failure\n"
+      },
+      "workload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ledger": {
+        "worktree": [
+          {
+            "path": "trace/p1316",
+            "content": {
+              "state": "present",
+              "digest": "c9ee297d7179606e6c48f1f5fc46da7bd8440060605432163950b0f2d2b9d958"
+            }
+          },
+          {
+            "path": "trace/p2675",
+            "content": {
+              "state": "present",
+              "digest": "d875cb6871db168be60024c310a5c909faeeb08231a840289ff867b94ac9ca40"
+            }
+          },
+          {
+            "path": "trace/p2677",
+            "content": {
+              "state": "present",
+              "digest": "f1d10174c53bfa089832136ea0804fa231ea26819fc3285cb3c1d910973d273a"
+            }
+          },
+          {
+            "path": "trace/p2690",
+            "content": {
+              "state": "present",
+              "digest": "178fd4542fbe4cbd985a761b53e3e30658ec8d48b199ef59d21507147419203e"
+            }
+          },
+          {
+            "path": "trace/p2696",
+            "content": {
+              "state": "present",
+              "digest": "63815a5c44c834e694b3b15e1675771aabfcf5f0e12f394e19c5a90588c05451"
+            }
+          },
+          {
+            "path": "trace/p2701",
+            "content": {
+              "state": "present",
+              "digest": "53257ca1ee9813d66ed1fcfc30e220b96a6781ef38ec36eb2cc6a592f6eff9a4"
+            }
+          },
+          {
+            "path": "trace/p2703",
+            "content": {
+              "state": "present",
+              "digest": "b3ef068fe70900a50db58c798f74c7ca1584230db536a26ce12f67204e9e90a0"
+            }
+          },
+          {
+            "path": "trace/p286",
+            "content": {
+              "state": "present",
+              "digest": "5bdac37b319f4bc7bc957c32af15adec5a973aafd955fd22f924067d58a75770"
+            }
+          },
+          {
+            "path": "trace/p288",
+            "content": {
+              "state": "present",
+              "digest": "8f6f8755f4e4ac377848fb321825b34793caf010207d25bf04d9910e6b61afb7"
+            }
+          },
+          {
+            "path": "trace/p289",
+            "content": {
+              "state": "present",
+              "digest": "d5065e1a10c01c14a08d404deb32227f2dbe9c7ec8c63c3cb8074ef50bd56cc3"
+            }
+          },
+          {
+            "path": "trace/p4584",
+            "content": {
+              "state": "present",
+              "digest": "48c659bc3833fcba1ef2a953b3db8b3bd64d6f9729da804a3f684a09cb45c0dc"
+            }
+          },
+          {
+            "path": "trace/p4615",
+            "content": {
+              "state": "present",
+              "digest": "fab4ccc209ca8d40a930b8ea27a38c2bbe5353b0ad370abbfd9ae35a45d978a6"
+            }
+          },
+          {
+            "path": "trace/p4628",
+            "content": {
+              "state": "present",
+              "digest": "8f6e6f7a8f3740a09a0e05528f527974b8a719d5c173ad07975c9f2d79e06ca2"
+            }
+          },
+          {
+            "path": "trace/p4629",
+            "content": {
+              "state": "present",
+              "digest": "0619bebf21bcc23fd4db0b5043f653458176a4dd29e4ebeed073f7f6b7ffcb74"
+            }
+          },
+          {
+            "path": "trace/p4632",
+            "content": {
+              "state": "present",
+              "digest": "941109fd2c33ffc310f007b21943dfd2a1b2bc8b7246bb163e288e13b661f16f"
+            }
+          },
+          {
+            "path": "trace/p4634",
+            "content": {
+              "state": "present",
+              "digest": "925076fc49816ebfa00ff6400a1926e789d5667466a13cdf6ab84b4583e55510"
+            }
+          },
+          {
+            "path": "trace/p4635",
+            "content": {
+              "state": "present",
+              "digest": "b18b8bb3279f088b0ebac88fa8575b3f12bc96b0a0deed5ab1b57cb3a73f25cc"
+            }
+          },
+          {
+            "path": "trace/p4636",
+            "content": {
+              "state": "present",
+              "digest": "7ef4935cd42e5d4bf889c68c09e7dc3e941479e00449b062258a4ea71662ef79"
+            }
+          },
+          {
+            "path": "trace/p4637",
+            "content": {
+              "state": "present",
+              "digest": "a77840c2231a15599263090f4fda4a500b80dc27d3c51d2cd308ba0494c6c160"
+            }
+          },
+          {
+            "path": "trace/p4649",
+            "content": {
+              "state": "present",
+              "digest": "df8c27e562ddc21f1da398fa413fecf8b8f62943d706fc2de7497f4c884e1190"
+            }
+          },
+          {
+            "path": "trace/p827",
+            "content": {
+              "state": "present",
+              "digest": "1f74f2d3910ba0209e202ef1256d71e4e75072abd9662d5619f340cba531f969"
+            }
+          }
+        ],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      },
+      "files": [
+        {
+          "path": "README.txt",
+          "byteLength": 698,
+          "content": {
+            "state": "present",
+            "digest": "c1b36ee0023511b16df4eddf19ba6086fb0b19cd01a8ea8fefee0002bcf38513"
+          }
+        },
+        {
+          "path": "trace/p1316",
+          "byteLength": 3702,
+          "content": {
+            "state": "present",
+            "digest": "c9ee297d7179606e6c48f1f5fc46da7bd8440060605432163950b0f2d2b9d958"
+          }
+        },
+        {
+          "path": "trace/p2675",
+          "byteLength": 3628,
+          "content": {
+            "state": "present",
+            "digest": "d875cb6871db168be60024c310a5c909faeeb08231a840289ff867b94ac9ca40"
+          }
+        },
+        {
+          "path": "trace/p2677",
+          "byteLength": 5091,
+          "content": {
+            "state": "present",
+            "digest": "f1d10174c53bfa089832136ea0804fa231ea26819fc3285cb3c1d910973d273a"
+          }
+        },
+        {
+          "path": "trace/p2690",
+          "byteLength": 3460,
+          "content": {
+            "state": "present",
+            "digest": "178fd4542fbe4cbd985a761b53e3e30658ec8d48b199ef59d21507147419203e"
+          }
+        },
+        {
+          "path": "trace/p2696",
+          "byteLength": 2340,
+          "content": {
+            "state": "present",
+            "digest": "63815a5c44c834e694b3b15e1675771aabfcf5f0e12f394e19c5a90588c05451"
+          }
+        },
+        {
+          "path": "trace/p2701",
+          "byteLength": 5839,
+          "content": {
+            "state": "present",
+            "digest": "53257ca1ee9813d66ed1fcfc30e220b96a6781ef38ec36eb2cc6a592f6eff9a4"
+          }
+        },
+        {
+          "path": "trace/p2703",
+          "byteLength": 4957,
+          "content": {
+            "state": "present",
+            "digest": "b3ef068fe70900a50db58c798f74c7ca1584230db536a26ce12f67204e9e90a0"
+          }
+        },
+        {
+          "path": "trace/p286",
+          "byteLength": 19891,
+          "content": {
+            "state": "present",
+            "digest": "5bdac37b319f4bc7bc957c32af15adec5a973aafd955fd22f924067d58a75770"
+          }
+        },
+        {
+          "path": "trace/p288",
+          "byteLength": 8164,
+          "content": {
+            "state": "present",
+            "digest": "8f6f8755f4e4ac377848fb321825b34793caf010207d25bf04d9910e6b61afb7"
+          }
+        },
+        {
+          "path": "trace/p289",
+          "byteLength": 5550,
+          "content": {
+            "state": "present",
+            "digest": "d5065e1a10c01c14a08d404deb32227f2dbe9c7ec8c63c3cb8074ef50bd56cc3"
+          }
+        },
+        {
+          "path": "trace/p4584",
+          "byteLength": 7849,
+          "content": {
+            "state": "present",
+            "digest": "48c659bc3833fcba1ef2a953b3db8b3bd64d6f9729da804a3f684a09cb45c0dc"
+          }
+        },
+        {
+          "path": "trace/p4615",
+          "byteLength": 7683,
+          "content": {
+            "state": "present",
+            "digest": "fab4ccc209ca8d40a930b8ea27a38c2bbe5353b0ad370abbfd9ae35a45d978a6"
+          }
+        },
+        {
+          "path": "trace/p4628",
+          "byteLength": 8571,
+          "content": {
+            "state": "present",
+            "digest": "8f6e6f7a8f3740a09a0e05528f527974b8a719d5c173ad07975c9f2d79e06ca2"
+          }
+        },
+        {
+          "path": "trace/p4629",
+          "byteLength": 4772,
+          "content": {
+            "state": "present",
+            "digest": "0619bebf21bcc23fd4db0b5043f653458176a4dd29e4ebeed073f7f6b7ffcb74"
+          }
+        },
+        {
+          "path": "trace/p4632",
+          "byteLength": 4844,
+          "content": {
+            "state": "present",
+            "digest": "941109fd2c33ffc310f007b21943dfd2a1b2bc8b7246bb163e288e13b661f16f"
+          }
+        },
+        {
+          "path": "trace/p4634",
+          "byteLength": 9824,
+          "content": {
+            "state": "present",
+            "digest": "925076fc49816ebfa00ff6400a1926e789d5667466a13cdf6ab84b4583e55510"
+          }
+        },
+        {
+          "path": "trace/p4635",
+          "byteLength": 5469,
+          "content": {
+            "state": "present",
+            "digest": "b18b8bb3279f088b0ebac88fa8575b3f12bc96b0a0deed5ab1b57cb3a73f25cc"
+          }
+        },
+        {
+          "path": "trace/p4636",
+          "byteLength": 5087,
+          "content": {
+            "state": "present",
+            "digest": "7ef4935cd42e5d4bf889c68c09e7dc3e941479e00449b062258a4ea71662ef79"
+          }
+        },
+        {
+          "path": "trace/p4637",
+          "byteLength": 5299,
+          "content": {
+            "state": "present",
+            "digest": "a77840c2231a15599263090f4fda4a500b80dc27d3c51d2cd308ba0494c6c160"
+          }
+        },
+        {
+          "path": "trace/p4649",
+          "byteLength": 7865,
+          "content": {
+            "state": "present",
+            "digest": "df8c27e562ddc21f1da398fa413fecf8b8f62943d706fc2de7497f4c884e1190"
+          }
+        },
+        {
+          "path": "trace/p827",
+          "byteLength": 19768,
+          "content": {
+            "state": "present",
+            "digest": "1f74f2d3910ba0209e202ef1256d71e4e75072abd9662d5619f340cba531f969"
+          }
+        }
+      ],
+      "invocations": [
+        {
+          "args": [
+            "add",
+            "--",
+            "trace/p4584",
+            "trace/p4649",
+            "trace/p2677",
+            "trace/p4628",
+            "trace/p288",
+            "trace/p289",
+            "trace/p2703",
+            "trace/p1316",
+            "trace/p4635",
+            "trace/p827",
+            "trace/p4615",
+            "trace/p286",
+            "trace/p4629",
+            "trace/p4637",
+            "trace/p4632",
+            "trace/p4634",
+            "trace/p2675",
+            "trace/p2690",
+            "trace/p2696",
+            "trace/p2701",
+            "trace/p4636"
+          ],
+          "cwd": "<root>/repo",
+          "env": {
+            "CAPTURE_FAIL_REALGIT": "commit",
+            "CAPTURE_LOG": "<root>/invocations.jsonl",
+            "CAPTURE_STATE": "<root>/state",
+            "E2E_LOG_DIR": "<root>/logs",
+            "E2E_MARKER_DIR": "<root>/markers",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "HOME": "<root>/home",
+            "LANG": "C",
+            "LC_ALL": "C",
+            "PATH": "<root>/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config",
+            "XDG_RUNTIME_DIR": "<root>/runtime"
+          }
+        },
+        {
+          "args": [
+            "-c",
+            "hook.e2e-pre-commit.enabled=false",
+            "-c",
+            "hook.e2e-prepare-commit-msg.enabled=false",
+            "-c",
+            "hook.e2e-commit-msg.enabled=false",
+            "-c",
+            "hook.e2e-post-commit.enabled=false",
+            "commit",
+            "--quiet",
+            "--no-verify",
+            "--message",
+            "e2e trace seed"
+          ],
+          "cwd": "<root>/repo",
+          "env": {
+            "CAPTURE_FAIL_REALGIT": "commit",
+            "CAPTURE_LOG": "<root>/invocations.jsonl",
+            "CAPTURE_STATE": "<root>/state",
+            "E2E_LOG_DIR": "<root>/logs",
+            "E2E_MARKER_DIR": "<root>/markers",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "HOME": "<root>/home",
+            "LANG": "C",
+            "LC_ALL": "C",
+            "PATH": "<root>/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config",
+            "XDG_RUNTIME_DIR": "<root>/runtime"
+          }
+        }
+      ]
+    },
+    {
+      "name": "concurrent-disjoint-paths",
+      "seed": 1,
+      "label": "concurrent-disjoint-paths@2.56.1",
+      "rootSeed": 487603079,
+      "repositoryForkSeed": 4205623055,
+      "workloadForkSeed": 3619076294,
+      "error": {
+        "name": "Error",
+        "message": "EISDIR: illegal operation on a directory, open '<root>/repo/w-<index>.txt'",
+        "code": "EISDIR",
+        "errno": -21
+      },
+      "workload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ledger": {
+        "worktree": [],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      },
+      "files": [],
+      "invocations": []
+    },
+    {
+      "name": "concurrent-trace-replay",
+      "seed": 1,
+      "label": "concurrent-trace-replay@2.56.1",
+      "rootSeed": 1400037597,
+      "repositoryForkSeed": 1477017081,
+      "workloadForkSeed": 4137475288,
+      "error": {
+        "name": "FixtureCommandError",
+        "message": "<root>/bin/git push --quiet exited 128\nplanted realGit failure\n"
+      },
+      "workload": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ledger": {
+        "worktree": [
+          {
+            "path": "trace/p1163",
+            "content": {
+              "state": "present",
+              "digest": "64ce4916e489e13240603ef03c5ae396642c580ce1dd22ab874a95a3c98715e5"
+            }
+          },
+          {
+            "path": "trace/p1190",
+            "content": {
+              "state": "present",
+              "digest": "aa327aedfb15eddbc4947f1b48c03dc5a954c29324508f611bb9e6c85d5df55c"
+            }
+          },
+          {
+            "path": "trace/p1191",
+            "content": {
+              "state": "present",
+              "digest": "d51d765e9c554548f711e8c8019a622951e4568236b2ed795d21b841caf3be00"
+            }
+          },
+          {
+            "path": "trace/p1240",
+            "content": {
+              "state": "present",
+              "digest": "9863de40822aaebfc614efaac906b3ee7913106cac6bbbbd16326dcd14cfb1d2"
+            }
+          },
+          {
+            "path": "trace/p1243",
+            "content": {
+              "state": "present",
+              "digest": "d6061ba97cb494c808a38aa8163894222d6d90aad642dcdd8f19bc73129d301f"
+            }
+          },
+          {
+            "path": "trace/p1249",
+            "content": {
+              "state": "present",
+              "digest": "afe344886288585b94597ec34049d49bd86bd38f470c3b7121054b4df6c1dcba"
+            }
+          },
+          {
+            "path": "trace/p1254",
+            "content": {
+              "state": "present",
+              "digest": "9375f7a6318b5d366c42d97f19409741c0bb839eb39796001070a13fed98f555"
+            }
+          },
+          {
+            "path": "trace/p1257",
+            "content": {
+              "state": "present",
+              "digest": "71f276e1bf9b5b48e425c3ae0e172094a62f333b13a063283c3c12680f2079a5"
+            }
+          },
+          {
+            "path": "trace/p1260",
+            "content": {
+              "state": "present",
+              "digest": "7117af0824db350e9c0100eb3e9bea3522b4bcd3200f9f6a54c77fdb60046509"
+            }
+          },
+          {
+            "path": "trace/p1262",
+            "content": {
+              "state": "present",
+              "digest": "48691812b2d9249c3ecfcb6ff3dd33968f4cbd169521e0d09c22f3df47603b11"
+            }
+          },
+          {
+            "path": "trace/p1263",
+            "content": {
+              "state": "present",
+              "digest": "2e84b749045b7d0d95c7550ad0989799d6d2cf0bd0d887aedb507793e30226ec"
+            }
+          },
+          {
+            "path": "trace/p1270",
+            "content": {
+              "state": "present",
+              "digest": "b2b35bacc83a174a0d4c68f4c88d9f1acbe2a6fd1865b2985deab58cd494fb6e"
+            }
+          },
+          {
+            "path": "trace/p1271",
+            "content": {
+              "state": "present",
+              "digest": "043f9572adf8c8cf83dc8cf8444a9249e8e661383de99644fd4c688d11a65341"
+            }
+          },
+          {
+            "path": "trace/p1272",
+            "content": {
+              "state": "present",
+              "digest": "707f6ad7e587c56466a38e5626e607bc234cf29b04b6575a6f7696e62dfd3286"
+            }
+          },
+          {
+            "path": "trace/p1273",
+            "content": {
+              "state": "present",
+              "digest": "ebbb0b235d78f2d474fce1a47a7c2741e4ecf0bb12231c98e4a21097b5def65e"
+            }
+          },
+          {
+            "path": "trace/p1274",
+            "content": {
+              "state": "present",
+              "digest": "9ac499991207384acb238630dcdb0934a1c26a4c8da445ca946b81a21e7ae8f4"
+            }
+          },
+          {
+            "path": "trace/p1275",
+            "content": {
+              "state": "present",
+              "digest": "0b18365d5d77c049a9f82696dd549f81f2480641c05c07401d2d98a4338b5000"
+            }
+          },
+          {
+            "path": "trace/p1276",
+            "content": {
+              "state": "present",
+              "digest": "be5315dd2452e5114c0cd5aeddb928df29cdc10bf85de03a44c375a2064b97be"
+            }
+          },
+          {
+            "path": "trace/p1277",
+            "content": {
+              "state": "present",
+              "digest": "87884c341d5a38103bb5bd788ee8b035471ae05d98e0ffa191aac3b1e81015c9"
+            }
+          },
+          {
+            "path": "trace/p1279",
+            "content": {
+              "state": "present",
+              "digest": "a47f5f26ff80b759a5cc0f6c86846474391487cabfe5a58d138d58e22d9285d4"
+            }
+          },
+          {
+            "path": "trace/p1281",
+            "content": {
+              "state": "present",
+              "digest": "6b617b55410c43a01397b164df99cb697c6a7e7b0dbe3fc9d26a348c80f8c793"
+            }
+          },
+          {
+            "path": "trace/p1282",
+            "content": {
+              "state": "present",
+              "digest": "6b680833b445c13e7d8a891ed7c44816ae8c0420178c707b559de58b7c3da3da"
+            }
+          },
+          {
+            "path": "trace/p1285",
+            "content": {
+              "state": "present",
+              "digest": "8d42c631e4cfb33d5c73f532f91a8a1807ecef46d801ecd2cae4a3638b28f8e8"
+            }
+          },
+          {
+            "path": "trace/p314",
+            "content": {
+              "state": "present",
+              "digest": "4d0dbc3e4b5c411022e17281f30b4f13ad9275feeab309db228fcbed5558d103"
+            }
+          },
+          {
+            "path": "trace/p33",
+            "content": {
+              "state": "present",
+              "digest": "01cccbf17d31761b8c93f51312582b144a94aa7eecdbc83a8e6c3e72a8948a5c"
+            }
+          },
+          {
+            "path": "trace/p331",
+            "content": {
+              "state": "present",
+              "digest": "e9bdcc6e5f2c42de378064f6619f8478dfe5747d514fe4a4176456136e01ba2d"
+            }
+          },
+          {
+            "path": "trace/p45",
+            "content": {
+              "state": "present",
+              "digest": "d50be164b65c40fa0cdc806d8c1c075804e230611d0f3a912a91fbcd28d2c22d"
+            }
+          },
+          {
+            "path": "trace/p489",
+            "content": {
+              "state": "present",
+              "digest": "557afae751ce19c23b051629d32b9607b758fe2f54d6fb5832630b1708f089b4"
+            }
+          }
+        ],
+        "staged": [],
+        "attempts": [],
+        "auxiliaries": []
+      },
+      "files": [
+        {
+          "path": "README.txt",
+          "byteLength": 780,
+          "content": {
+            "state": "present",
+            "digest": "5d6fd01883f14ef7668deba3794886c1751ff5afa99f50ff1c1ef753edae6702"
+          }
+        },
+        {
+          "path": "trace/p1163",
+          "byteLength": 19292,
+          "content": {
+            "state": "present",
+            "digest": "64ce4916e489e13240603ef03c5ae396642c580ce1dd22ab874a95a3c98715e5"
+          }
+        },
+        {
+          "path": "trace/p1190",
+          "byteLength": 5167,
+          "content": {
+            "state": "present",
+            "digest": "aa327aedfb15eddbc4947f1b48c03dc5a954c29324508f611bb9e6c85d5df55c"
+          }
+        },
+        {
+          "path": "trace/p1191",
+          "byteLength": 8850,
+          "content": {
+            "state": "present",
+            "digest": "d51d765e9c554548f711e8c8019a622951e4568236b2ed795d21b841caf3be00"
+          }
+        },
+        {
+          "path": "trace/p1240",
+          "byteLength": 3509,
+          "content": {
+            "state": "present",
+            "digest": "9863de40822aaebfc614efaac906b3ee7913106cac6bbbbd16326dcd14cfb1d2"
+          }
+        },
+        {
+          "path": "trace/p1243",
+          "byteLength": 5133,
+          "content": {
+            "state": "present",
+            "digest": "d6061ba97cb494c808a38aa8163894222d6d90aad642dcdd8f19bc73129d301f"
+          }
+        },
+        {
+          "path": "trace/p1249",
+          "byteLength": 5831,
+          "content": {
+            "state": "present",
+            "digest": "afe344886288585b94597ec34049d49bd86bd38f470c3b7121054b4df6c1dcba"
+          }
+        },
+        {
+          "path": "trace/p1254",
+          "byteLength": 8818,
+          "content": {
+            "state": "present",
+            "digest": "9375f7a6318b5d366c42d97f19409741c0bb839eb39796001070a13fed98f555"
+          }
+        },
+        {
+          "path": "trace/p1257",
+          "byteLength": 1761,
+          "content": {
+            "state": "present",
+            "digest": "71f276e1bf9b5b48e425c3ae0e172094a62f333b13a063283c3c12680f2079a5"
+          }
+        },
+        {
+          "path": "trace/p1260",
+          "byteLength": 3222,
+          "content": {
+            "state": "present",
+            "digest": "7117af0824db350e9c0100eb3e9bea3522b4bcd3200f9f6a54c77fdb60046509"
+          }
+        },
+        {
+          "path": "trace/p1262",
+          "byteLength": 6562,
+          "content": {
+            "state": "present",
+            "digest": "48691812b2d9249c3ecfcb6ff3dd33968f4cbd169521e0d09c22f3df47603b11"
+          }
+        },
+        {
+          "path": "trace/p1263",
+          "byteLength": 12926,
+          "content": {
+            "state": "present",
+            "digest": "2e84b749045b7d0d95c7550ad0989799d6d2cf0bd0d887aedb507793e30226ec"
+          }
+        },
+        {
+          "path": "trace/p1270",
+          "byteLength": 3536,
+          "content": {
+            "state": "present",
+            "digest": "b2b35bacc83a174a0d4c68f4c88d9f1acbe2a6fd1865b2985deab58cd494fb6e"
+          }
+        },
+        {
+          "path": "trace/p1271",
+          "byteLength": 7894,
+          "content": {
+            "state": "present",
+            "digest": "043f9572adf8c8cf83dc8cf8444a9249e8e661383de99644fd4c688d11a65341"
+          }
+        },
+        {
+          "path": "trace/p1272",
+          "byteLength": 6145,
+          "content": {
+            "state": "present",
+            "digest": "707f6ad7e587c56466a38e5626e607bc234cf29b04b6575a6f7696e62dfd3286"
+          }
+        },
+        {
+          "path": "trace/p1273",
+          "byteLength": 6549,
+          "content": {
+            "state": "present",
+            "digest": "ebbb0b235d78f2d474fce1a47a7c2741e4ecf0bb12231c98e4a21097b5def65e"
+          }
+        },
+        {
+          "path": "trace/p1274",
+          "byteLength": 4953,
+          "content": {
+            "state": "present",
+            "digest": "9ac499991207384acb238630dcdb0934a1c26a4c8da445ca946b81a21e7ae8f4"
+          }
+        },
+        {
+          "path": "trace/p1275",
+          "byteLength": 7596,
+          "content": {
+            "state": "present",
+            "digest": "0b18365d5d77c049a9f82696dd549f81f2480641c05c07401d2d98a4338b5000"
+          }
+        },
+        {
+          "path": "trace/p1276",
+          "byteLength": 4259,
+          "content": {
+            "state": "present",
+            "digest": "be5315dd2452e5114c0cd5aeddb928df29cdc10bf85de03a44c375a2064b97be"
+          }
+        },
+        {
+          "path": "trace/p1277",
+          "byteLength": 2588,
+          "content": {
+            "state": "present",
+            "digest": "87884c341d5a38103bb5bd788ee8b035471ae05d98e0ffa191aac3b1e81015c9"
+          }
+        },
+        {
+          "path": "trace/p1279",
+          "byteLength": 7833,
+          "content": {
+            "state": "present",
+            "digest": "a47f5f26ff80b759a5cc0f6c86846474391487cabfe5a58d138d58e22d9285d4"
+          }
+        },
+        {
+          "path": "trace/p1281",
+          "byteLength": 1448,
+          "content": {
+            "state": "present",
+            "digest": "6b617b55410c43a01397b164df99cb697c6a7e7b0dbe3fc9d26a348c80f8c793"
+          }
+        },
+        {
+          "path": "trace/p1282",
+          "byteLength": 7127,
+          "content": {
+            "state": "present",
+            "digest": "6b680833b445c13e7d8a891ed7c44816ae8c0420178c707b559de58b7c3da3da"
+          }
+        },
+        {
+          "path": "trace/p1285",
+          "byteLength": 463,
+          "content": {
+            "state": "present",
+            "digest": "8d42c631e4cfb33d5c73f532f91a8a1807ecef46d801ecd2cae4a3638b28f8e8"
+          }
+        },
+        {
+          "path": "trace/p314",
+          "byteLength": 622,
+          "content": {
+            "state": "present",
+            "digest": "4d0dbc3e4b5c411022e17281f30b4f13ad9275feeab309db228fcbed5558d103"
+          }
+        },
+        {
+          "path": "trace/p33",
+          "byteLength": 9262,
+          "content": {
+            "state": "present",
+            "digest": "01cccbf17d31761b8c93f51312582b144a94aa7eecdbc83a8e6c3e72a8948a5c"
+          }
+        },
+        {
+          "path": "trace/p331",
+          "byteLength": 11406,
+          "content": {
+            "state": "present",
+            "digest": "e9bdcc6e5f2c42de378064f6619f8478dfe5747d514fe4a4176456136e01ba2d"
+          }
+        },
+        {
+          "path": "trace/p45",
+          "byteLength": 9188,
+          "content": {
+            "state": "present",
+            "digest": "d50be164b65c40fa0cdc806d8c1c075804e230611d0f3a912a91fbcd28d2c22d"
+          }
+        },
+        {
+          "path": "trace/p489",
+          "byteLength": 19865,
+          "content": {
+            "state": "present",
+            "digest": "557afae751ce19c23b051629d32b9607b758fe2f54d6fb5832630b1708f089b4"
+          }
+        }
+      ],
+      "invocations": [
+        {
+          "args": [
+            "-c",
+            "hook.e2e-pre-commit.enabled=false",
+            "-c",
+            "hook.e2e-prepare-commit-msg.enabled=false",
+            "-c",
+            "hook.e2e-commit-msg.enabled=false",
+            "-c",
+            "hook.e2e-post-commit.enabled=false",
+            "commit",
+            "--quiet",
+            "--no-verify",
+            "--message",
+            "e2e trace seed"
+          ],
+          "cwd": "<root>/repo",
+          "env": {
+            "CAPTURE_FAIL_REALGIT": "push",
+            "CAPTURE_LOG": "<root>/invocations.jsonl",
+            "CAPTURE_STATE": "<root>/state",
+            "E2E_LOG_DIR": "<root>/logs",
+            "E2E_MARKER_DIR": "<root>/markers",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "HOME": "<root>/home",
+            "LANG": "C",
+            "LC_ALL": "C",
+            "PATH": "<root>/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config",
+            "XDG_RUNTIME_DIR": "<root>/runtime"
+          }
+        },
+        {
+          "args": [
+            "add",
+            "--",
+            "trace/p1260",
+            "trace/p1281",
+            "trace/p1282",
+            "trace/p1271",
+            "trace/p1190",
+            "trace/p1191",
+            "trace/p1276",
+            "trace/p489",
+            "trace/p331",
+            "trace/p1163",
+            "trace/p33",
+            "trace/p1277",
+            "trace/p45",
+            "trace/p1279",
+            "trace/p1240",
+            "trace/p1243",
+            "trace/p1262",
+            "trace/p1263",
+            "trace/p1249",
+            "trace/p1254",
+            "trace/p1272",
+            "trace/p1273",
+            "trace/p1274",
+            "trace/p1257",
+            "trace/p1275",
+            "trace/p314",
+            "trace/p1270",
+            "trace/p1285"
+          ],
+          "cwd": "<root>/repo",
+          "env": {
+            "CAPTURE_FAIL_REALGIT": "push",
+            "CAPTURE_LOG": "<root>/invocations.jsonl",
+            "CAPTURE_STATE": "<root>/state",
+            "E2E_LOG_DIR": "<root>/logs",
+            "E2E_MARKER_DIR": "<root>/markers",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "HOME": "<root>/home",
+            "LANG": "C",
+            "LC_ALL": "C",
+            "PATH": "<root>/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config",
+            "XDG_RUNTIME_DIR": "<root>/runtime"
+          }
+        },
+        {
+          "args": [
+            "push",
+            "--quiet"
+          ],
+          "cwd": "<root>/repo",
+          "env": {
+            "CAPTURE_FAIL_REALGIT": "push",
+            "CAPTURE_LOG": "<root>/invocations.jsonl",
+            "CAPTURE_STATE": "<root>/state",
+            "E2E_LOG_DIR": "<root>/logs",
+            "E2E_MARKER_DIR": "<root>/markers",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "HOME": "<root>/home",
+            "LANG": "C",
+            "LC_ALL": "C",
+            "PATH": "<root>/bin:/usr/local/bin:/usr/bin:/bin",
+            "XDG_CONFIG_HOME": "<root>/home/.config",
+            "XDG_RUNTIME_DIR": "<root>/runtime"
+          }
+        }
+      ]
+    }
+  ]
+}

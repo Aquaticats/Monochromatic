@@ -1,0 +1,3 @@
+//! The fixture's entry module.
+
+pub const NAMED: u8 = 1;

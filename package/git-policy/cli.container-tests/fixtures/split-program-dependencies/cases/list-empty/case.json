@@ -1,0 +1,33 @@
+{
+  "name": "list-empty",
+  "tsName": "round 13 does not read done when the list of lifted libraries names no library, because an empty list proves nothing",
+  "operation": "roundThirteen",
+  "expected": {
+    "thirteen": {
+      "ok": true,
+      "value": {
+        "number": 13,
+        "round": "split-program-leftovers",
+        "done": false,
+        "read": {
+          "count": 1,
+          "noun": "entry"
+        },
+        "reason": "no lift is known, so an empty dependency list proves nothing: package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json names no lifted library"
+      }
+    },
+    "eleven": {
+      "ok": true,
+      "value": {
+        "number": 11,
+        "round": "split-lift-<library>",
+        "done": false,
+        "read": {
+          "count": 1,
+          "noun": "entry"
+        },
+        "reason": "no lift is known: package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json names no lifted library"
+      }
+    }
+  }
+}

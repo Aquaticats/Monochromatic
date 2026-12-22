@@ -1,0 +1,3 @@
+//! The fixture's shared jobs module.
+
+pub const NAMED: u8 = 1;

@@ -1,0 +1,12 @@
+{
+  "name": "helper-library-manifest-of-relative-root",
+  "operation": "libraryManifestOf",
+  "request": {
+    "root": "",
+    "library": "safe-file-saving"
+  },
+  "expected": {
+    "ok": true,
+    "value": "package/safe-file-saving/core-rust/Cargo.toml"
+  }
+}

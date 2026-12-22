@@ -1,0 +1,8 @@
+{
+  "native/a_folder_a_row_names/a_file_a_row_names.rs": {
+    "crate": "cli",
+    "folder": "the_folder_the_row_sends_it_to",
+    "file": "a_file_a_row_names",
+    "why": "The fixture decides this row, and no case reads the sentence."
+  }
+}

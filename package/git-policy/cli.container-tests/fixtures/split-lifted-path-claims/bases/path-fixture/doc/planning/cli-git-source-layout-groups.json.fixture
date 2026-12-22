@@ -1,0 +1,27 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "a_program_module": [
+        "cli",
+        "reading_the_command",
+        "a_program_module"
+      ],
+      "a_test_folders_module": [
+        "disposable-test-folders",
+        "running_a_child",
+        "a_test_folders_module"
+      ],
+      "a_jobs_module": [
+        "parallel-work-within-a-budget",
+        "running_jobs_side_by_side",
+        "a_jobs_module"
+      ],
+      "a_row_named_by_its_key": [
+        "a-library-whose-planning-row-names-no-file",
+        "reading_a_version",
+        ""
+      ]
+    },
+    "folder_placement": {}
+  }
+}

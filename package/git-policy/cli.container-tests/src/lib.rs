@@ -2699,6 +2699,10 @@ pub mod gate_checks_wrapper_unbound;
 /// Parse and dispatch adapter for the ported gate checks operations.
 pub mod gate_checks_wrapper;
 
+/// Live execution layers for the test base,
+/// pass one test selection and gate commands.
+pub mod gate_live_base;
+
 /// Shared readers and scratch folders for the gate checks fixture tests.
 #[cfg(test)]
 pub(crate) mod gate_checks_fixture_support;
@@ -3062,6 +3066,24 @@ pub mod split_file_placement_placements;
 /// Public facade of the split file placement reading.
 pub mod split_file_placement;
 
+/// The target folder paths the sidecar and old-index checks compare.
+pub mod split_sidecar_positions_target_folders;
+
+/// The sidecar and old-index reading.
+pub mod split_sidecar_positions_leftovers;
+
+/// The input source walk conversion for the tree facts readers.
+pub mod split_sidecar_positions_tree_sources;
+
+/// The round-seven refusal type and its wrapped errors.
+pub mod split_sidecar_positions_round_seven_error;
+
+/// Round seven over the placement tree and placement reading.
+pub mod split_sidecar_positions_round_seven;
+
+/// Public facade of the split sidecar positions group.
+pub mod split_sidecar_positions;
+
 /// What:
 ///  The crate order,
 ///  crate spelling,
@@ -3095,6 +3117,26 @@ pub mod split_library_code_uses_library_file_uses;
 /// Why:
 ///  One import reaches every reusable record and function this group ported.
 pub mod split_library_code_uses;
+
+/// The library manifest path and tree-relative name helpers of the crate split.
+/// Why:
+///  Round thirteen and the manifest uses reading share these two path facts.
+pub mod split_dependency_uses_library_and_folder_readings;
+
+/// The forbidden dependency entries of each standing lifted library's manifest.
+/// Why:
+///  Round five counts manifest entries that name the program or a below library.
+pub mod split_dependency_uses_library_manifest_uses;
+
+/// The crate each lifted library's own package holds as its files declare it.
+/// Why:
+///  Round five resolves lifted crate paths against these module chains and items.
+pub mod split_dependency_uses_lifted_crates;
+
+/// The public facade of the split dependency uses modules.
+/// Why:
+///  One import reaches every reusable record and function this group ported.
+pub mod split_dependency_uses;
 
 /// The lifted libraries' own sources read with the shared crate-split readers.
 pub mod split_library_source_rounds_lifted_sources;
@@ -3149,3 +3191,226 @@ pub mod split_package_contents_why_package_falls_short;
 /// Why:
 ///  One import reaches every record and function this group ported.
 pub mod split_package_contents;
+
+/// What:
+///  The public inputs of one live gate checks pair run.
+/// Why:
+///  The pair contract carries checked limits,
+///  run containers,
+///  manifest,
+///  toolchain,
+///  image,
+///  filter and hooks as one typed record.
+pub(crate) mod gate_live_pair_inputs;
+
+/// What:
+///  The production naming adapter of the live gate pair.
+/// Why:
+///  The container runner consumes sibling container names and lines through its hook.
+pub(crate) mod gate_live_pair_naming;
+
+/// What:
+///  The production memory meter adapter of the live gate pair.
+/// Why:
+///  The container runner consumes the sibling memory watch through its hook.
+pub(crate) mod gate_live_pair_memory;
+
+/// What:
+///  The check layer implementation over actual gate container runs.
+/// Why:
+///  The pair runner supervises the suite and Clippy containers and records Started IDs.
+pub(crate) mod gate_live_pair_layers;
+
+/// What:
+///  The top-level live gate checks pair call and public input contract.
+/// Why:
+///  One call binds the check pair runner to the actual gate container runner.
+pub mod gate_live_pair;
+
+/// What:
+///  Typed refusals of the gate live test image build path.
+/// Why:
+///  The recorded corpus compares captured error class names and sentences.
+pub mod gate_live_build_error;
+
+/// What:
+///  Caller inputs and observed results of the gate live test image build path.
+/// Why:
+///  The assembled operation takes typed paths,
+///  limits,
+///  base identity and programs.
+pub mod gate_live_build_types;
+
+/// What:
+///  Bounded listing and cleanup of the gate image a build replaced.
+/// Why:
+///  Only the untagged image this build replaced is removed,
+///  with its printed line.
+pub mod gate_live_build_image_cleanup;
+
+/// What:
+///  Disposable build context preparation for the gate live test image.
+/// Why:
+///  It copies the source snapshot,
+///  writes stand-ins,
+///  vendors and writes the Containerfile.
+pub mod gate_live_build_context_preparation;
+
+/// What:
+///  Assembled gate live test image build,
+///  inspection and cleanup operation.
+/// Why:
+///  This is the callable Rust path for test-native-container.ts's image build.
+pub mod gate_live_build_test_image;
+
+/// What:
+///  The typed refusals of the concurrent end-to-end image runner.
+/// Why:
+///  Captured rejection cases compare the TypeScript error class name and sentence.
+pub mod concurrent_image_error;
+
+/// What:
+///  The command line and environment options of the concurrent image runner.
+/// Why:
+///  Base,
+///  image and run actions share the captured limit flags and usage refusal.
+pub mod concurrent_image_arguments;
+
+/// What:
+///  The monotonic clock seam of the concurrent image runner.
+/// Why:
+///  The base action prints elapsed seconds and tests inject a fixed reading.
+pub mod concurrent_image_clock;
+
+/// What:
+///  The typed request and rendered native Containerfile of the concurrent image runner.
+/// Why:
+///  All actions share one injected request record and image naming text.
+pub mod concurrent_image_request;
+
+/// What:
+///  The typed host command and context layer of the concurrent image runner.
+/// Why:
+///  Production uses the shared supervisor while tests record inert commands.
+pub mod concurrent_image_layers;
+
+/// What:
+///  The base,
+///  image and run actions of the concurrent end-to-end suite runner.
+/// Why:
+///  The Rust equivalent of the host runner starts its suite consumer through a typed choice.
+pub mod concurrent_image_actions;
+
+/// What:
+///  The typed refusals of the program dependency lines and round thirteen
+///  readers.
+/// Why:
+///  Manifest,
+///  placement and source refusals share one error channel.
+pub mod split_program_dependencies_error;
+
+/// What:
+///  The typed records the program dependency lines reading returns.
+/// Why:
+///  Follow-up bindings read lines,
+///  files and counts through public records.
+pub mod split_program_dependencies_types;
+
+/// What:
+///  The crate path writers and lifted crate map reader.
+/// Why:
+///  Round thirteen asks one word-boundary path predicate for every crate.
+pub mod split_program_dependencies_crate_paths;
+
+/// What:
+///  The program files and the lifted libraries' files one placing gives.
+/// Why:
+///  Both sides of the split come from one placement and source walk.
+pub mod split_program_dependencies_two_sides;
+
+/// What:
+///  The taken crate map and the manifest lines that must go.
+/// Why:
+///  Round thirteen reads which crates the libraries took from the files.
+pub mod split_program_dependencies_line_lists;
+
+/// What:
+///  The dependency lines the program's manifest keeps or owes.
+/// Why:
+///  The manifest is read once for both questions round thirteen asks.
+pub mod split_program_dependencies_program_keeps;
+
+/// What:
+///  Round thirteen of the crate split.
+/// Why:
+///  Step eleven keeps the program crate's own sections and dependencies.
+pub mod split_program_dependencies_round_thirteen;
+
+/// What:
+///  The public facade of the program dependency lines and round thirteen
+///  group.
+/// Why:
+///  One import reaches every record and function this group ported.
+pub mod split_program_dependencies;
+
+/// What:
+///  The refusals of reading a library's lifted paths and lift state.
+/// Why:
+///  Callers branch on the TypeScript class name and print one sentence.
+pub mod split_lifted_path_claims_error;
+
+/// What:
+///  The public records of a lifted library's path claims.
+/// Why:
+///  Follow-up rounds bind to these typed records.
+pub mod split_lifted_path_claims_types;
+
+/// What:
+///  The conversions into the existing tree facts and declarations readers.
+/// Why:
+///  One conversion serves every lifted path reading.
+pub mod split_lifted_path_claims_conversions;
+
+/// What:
+///  The target path,
+///  sentence and missing-file shapes of a lifted file claim.
+/// Why:
+///  These pure shapes answer where a row puts a file and how a line speaks.
+pub mod split_lifted_path_claims_shapes;
+
+/// What:
+///  The sidecar path a library's package keeps beside its subject.
+/// Why:
+///  A sidecar the lift lost still has an expected path.
+pub mod split_lifted_path_claims_sidecars;
+
+/// What:
+///  Every path a lifted library's files must stand at.
+/// Why:
+///  A lift compares its files with every row and declaration.
+pub mod split_lifted_path_claims_expected_files;
+
+/// What:
+///  The paths one lift owes and the paths no file stands at.
+/// Why:
+///  Round eleven reads the paths a lift wrote.
+pub mod split_lifted_path_claims_owed;
+
+/// What:
+///  The program manifest dependency check and program files naming a crate.
+/// Why:
+///  Both read one library's crate name out of the program's text.
+pub mod split_lifted_path_claims_manifest_names;
+
+/// What:
+///  Whether each lifted library has left the program crate.
+/// Why:
+///  Rounds 3,
+///  9,
+///  10 and 11 read one record per library.
+pub mod split_lifted_path_claims_readings;
+
+/// The public facade of the split lifted path claims group.
+/// Why:
+///  One import reaches every record and function this group ported.
+pub mod split_lifted_path_claims;

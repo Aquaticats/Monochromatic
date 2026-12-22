@@ -1,0 +1,11 @@
+pub fn lonely_value() -> u32 {
+    return 11;
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn lonely_tests() {
+        let _ = super::lonely_value();
+    }
+}

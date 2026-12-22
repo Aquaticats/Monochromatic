@@ -1,0 +1,4 @@
+//! A placed test target root.
+
+#[path = "a_target_control_tests.rs"]
+mod a_target_control_tests;

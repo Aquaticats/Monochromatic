@@ -1,0 +1,28 @@
+{
+  "name": "manifest-use-spans-lines",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/spans-lines",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "key": "program",
+        "manifest": "package/first-library/core-rust/Cargo.toml",
+        "package": "program",
+        "table": "dependencies",
+        "use": "unplaced"
+      }
+    ]
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-reads-a-lifted-librarys-manifest.unit.test.ts::round 5 does not read done when a lifted library's manifest spreads the entry that renames the program over several lines"
+}

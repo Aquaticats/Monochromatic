@@ -1,0 +1,24 @@
+{
+  "request": {
+    "operation": "libraryTargetPathOf",
+    "row": {
+      "crate": "cli",
+      "folder": "reading_the_command",
+      "file": ""
+    },
+    "key": "older_folder/mod.rs",
+    "level": "",
+    "stands": {
+      "shelves": {
+        "cli/reading_the_command": "shelf"
+      },
+      "liftedCrates": []
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "path": "src/shelf/reading_the_command/older_folder.rs"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+use crate::helper::helper_value;
+
+pub fn lead_value() -> u32 {
+    return helper_value();
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn lead_tests() {
+        let _ = super::lead_value();
+    }
+}

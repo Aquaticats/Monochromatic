@@ -63,6 +63,18 @@ fn wait_for_path(
 /// Kill a real held helper process and observe the SIGKILL outcome.
 #[tokio::test(flavor = "multi_thread")]
 async fn supervised_kill_ends_a_real_held_helper() {
+    check_held_editor(false).await;
+}
+
+/// A scenario can expire with a worker still waiting for the editor.
+/// Its shutdown must find and reap the worker even if the workload lost the handle.
+#[tokio::test(flavor = "multi_thread")]
+async fn scenario_shutdown_stops_a_real_held_worker() {
+    check_held_editor(true).await;
+}
+
+/// Nextest isolates the helper in the current test process, so it owns this group's only launcher.
+async fn check_held_editor(through_scenario: bool) {
     let base: PathBuf = PathBuf::from(env!("CARGO_TARGET_TMPDIR"));
     fs::create_dir_all(&base).expect("the test scratch base is made");
     let scratch = tempfile::Builder::new()
@@ -85,10 +97,23 @@ async fn supervised_kill_ends_a_real_held_helper() {
     };
     let process = SupervisedWorkerProcess::new();
     let running = process.start(&spec).await.expect("the holding helper starts");
+    let pid = running.process_id().expect("a real worker has a client PID");
+    assert_ne!(pid, std::process::id(), "the worker has its own process");
     let marker = root.join("markers").join("tok.editor");
     assert!(wait_for_path(&marker, Duration::from_secs(10)), "the helper wrote its marker");
     assert!(!running.is_settled(), "the helper waits before the kill");
-    running.kill().await.expect("the running helper is killed");
+    if through_scenario {
+        let found = git_policy_cli_e2e::concurrent_process::kill_active_groups()
+            .expect("scenario cleanup reaches the process groups");
+        if found == 0 {
+            // Leave no editor running even on a regression.
+            running.kill().await.expect("recover the missing worker");
+            running.settle().await.expect("reap the missing worker");
+        }
+        assert_eq!(found, 1, "the scenario must own the editor process group");
+    } else {
+        running.kill().await.expect("the running helper is killed");
+    }
     let outcome = running.settle().await.expect("the killed helper settles");
     assert_eq!(outcome.exit_code, -1.0);
     assert_eq!(outcome.signal.as_deref(), Some("SIGKILL"));

@@ -1,0 +1,80 @@
+{
+  "request": {
+    "operation": "liftedLibraryReadingsOf",
+    "libraries": [
+      "disposable-test-folders",
+      "parallel-work-within-a-budget",
+      "dependent-version-bump-check"
+    ],
+    "base": "reading-left",
+    "remove": [
+      "package/dependent-version-bump-check/core-rust/src"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "library": "disposable-test-folders",
+        "manifest": "package/disposable-test-folders/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 2,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 1,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": true,
+        "why": []
+      },
+      {
+        "library": "parallel-work-within-a-budget",
+        "manifest": "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 2,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [],
+        "filesExpected": 1,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": true,
+        "why": []
+      },
+      {
+        "library": "dependent-version-bump-check",
+        "manifest": "package/dependent-version-bump-check/core-rust/Cargo.toml",
+        "manifestStands": true,
+        "packageSources": 0,
+        "namedPlaces": 1,
+        "stillStanding": [],
+        "pathsNoFileStandsAt": [
+          "package/dependent-version-bump-check/core-rust/src/reading_a_version/a_version_module.rs"
+        ],
+        "filesExpected": 1,
+        "programFilesNaming": [],
+        "manifestNames": false,
+        "readmeStands": true,
+        "buildStands": true,
+        "unpinnedDependencies": [],
+        "programDependencies": [],
+        "programPaths": [],
+        "lifted": false,
+        "why": [
+          "its package at package/dependent-version-bump-check/core-rust holds no Rust source of its own"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "manifest-use-folded-own-unknown",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/folded-own-unknown",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [
+      "folded-lib"
+    ],
+    "order": [
+      "first-library",
+      "cli",
+      "folded-lib"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "key": "monochromatic-folded-lib",
+        "manifest": "package/first-library/core-rust/Cargo.toml",
+        "package": "monochromatic-folded-lib",
+        "table": "dependencies",
+        "use": "program"
+      },
+      {
+        "key": "monochromatic-git-policy-cli",
+        "manifest": "package/first-library/core-rust/Cargo.toml",
+        "package": "monochromatic-git-policy-cli",
+        "table": "dependencies",
+        "use": "program"
+      }
+    ]
+  }
+}

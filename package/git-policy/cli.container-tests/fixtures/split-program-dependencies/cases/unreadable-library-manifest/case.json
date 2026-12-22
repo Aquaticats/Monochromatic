@@ -1,0 +1,22 @@
+{
+  "name": "unreadable-library-manifest",
+  "tsName": "round 13 rejects when a library manifest cannot be read",
+  "operation": "roundThirteen",
+  "request": {
+    "chmod": [
+      {
+        "path": "package/parallel-work-within-a-budget/core-rust/Cargo.toml",
+        "mode": 0
+      }
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "EACCES",
+      "path": "<root>/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+    }
+  }
+}

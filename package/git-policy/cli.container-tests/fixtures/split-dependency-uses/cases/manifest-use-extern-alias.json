@@ -1,0 +1,28 @@
+{
+  "name": "manifest-use-extern-alias",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/own-name",
+    "lifted": [
+      "first-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "key": "monochromatic-git-policy-cli",
+        "manifest": "package/first-library/core-rust/Cargo.toml",
+        "package": "monochromatic-git-policy-cli",
+        "table": "dependencies",
+        "use": "program"
+      }
+    ]
+  },
+  "sourceTest": "package/git-policy/cli/bin/the-crate-split-rounds-left-round-five-reads-a-lifted-librarys-manifest.unit.test.ts::round 5 does not read done when a lifted library's file writes `extern crate monochromatic_git_policy_cli as program;` and the manifest lists the program"
+}

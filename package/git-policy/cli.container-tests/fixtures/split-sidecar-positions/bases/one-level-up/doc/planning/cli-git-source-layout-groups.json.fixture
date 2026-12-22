@@ -1,0 +1,19 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "a_placed_module": [
+        "cli",
+        "the_folder_the_split_module_goes_to",
+        "a_placed_module"
+      ]
+    },
+    "folder_placement": {
+      "native/a_folder_with_one_target": [
+        {
+          "target": "cli/the_target_that_folder_has",
+          "files": 1
+        }
+      ]
+    }
+  }
+}

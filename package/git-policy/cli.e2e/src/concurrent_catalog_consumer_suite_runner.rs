@@ -148,7 +148,7 @@ impl ConcurrentCatalogScenarioRuntime for SuiteFake {
     fn observe_run<'a>(
         &'a self,
         repository: &'a Self::Repository,
-        _ledger: &'a WorkloadLedger,
+        _ledger: &'a mut WorkloadLedger,
         _checks: ScenarioHookChecks,
         _expectations: &'a [ExpectationObservation],
     ) -> ConcurrentCatalogFuture<'a, Result<RunObservation, String>> {

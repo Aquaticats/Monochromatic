@@ -128,35 +128,40 @@ struct LandedCommit {
 }
 
 /// What:
-///  Return the observation read repository behind one live scenario repository.
+///  Project a ready scenario repository into the observation repository record.
 /// Why:
-///  Workloads hold the live record while the observation read boundary addresses its projection.
+///  Live scenario runners hold `concurrent_repository_model::ScenarioRepository`
+///  and pass the converted record to `observe_run`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// { ...repository }
+/// {
+///   root, worktree, commonDir, gitDir, remote, branch, realGit, realEnv, wrapperEnv
+/// }
 /// ```
-pub fn observation_repository_of_live(
-    repository: &LiveScenarioRepository,
-) -> ObservationScenarioRepository {
-    // What: Copy every field the observation read boundary declares.
-    // Why: Only the live repository's extra setup and service fields are dropped.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { root, worktree, commonDir, gitDir, remote, branch, realGit, realEnv, wrapperEnv };
-    // ```
-    return ObservationScenarioRepository {
-        root: repository.root.clone(),
-        worktree: repository.worktree.clone(),
-        common_dir: repository.common_dir.clone(),
-        git_dir: repository.git_dir.clone(),
-        remote: repository.remote.clone(),
-        branch: repository.branch.clone(),
-        real_git: repository.real_git.clone(),
-        real_env: repository.real_env.clone(),
-        wrapper_env: repository.wrapper_env.clone(),
-    };
+impl From<&LiveScenarioRepository> for ObservationScenarioRepository {
+    /// What:
+    ///  Copy the nine observation fields from the live repository.
+    /// Why:
+    ///  Observation reads only these fields and must not need the setup-only fields.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return { root: repository.root, ... };
+    /// ```
+    fn from(repository: &LiveScenarioRepository) -> ObservationScenarioRepository {
+        return ObservationScenarioRepository {
+            root: repository.root.clone(),
+            worktree: repository.worktree.clone(),
+            common_dir: repository.common_dir.clone(),
+            git_dir: repository.git_dir.clone(),
+            remote: repository.remote.clone(),
+            branch: repository.branch.clone(),
+            real_git: repository.real_git.clone(),
+            real_env: repository.real_env.clone(),
+            wrapper_env: repository.wrapper_env.clone(),
+        };
+    }
 }
 
 /// What:
@@ -590,7 +595,7 @@ pub async fn amend_landed_safely<Reads: ObservationRepositoryReads + ?Sized>(
     // const observationRepository = { ...repository };
     // ```
     let observation_repository: ObservationScenarioRepository =
-        observation_repository_of_live(repository);
+        ObservationScenarioRepository::from(repository);
     // What: Delegate to the boundary entry with that record.
     // Why: The live entry and the observation entry share one implementation.
     //

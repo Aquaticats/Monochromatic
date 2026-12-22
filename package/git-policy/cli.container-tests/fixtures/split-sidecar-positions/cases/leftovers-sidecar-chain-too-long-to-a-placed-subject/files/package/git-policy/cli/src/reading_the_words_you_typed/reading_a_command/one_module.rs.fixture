@@ -1,0 +1,4 @@
+//! A module of the fixture tree that declares the long chain.
+
+#[path = "chain_8_tests.rs"]
+mod chain_8_tests;

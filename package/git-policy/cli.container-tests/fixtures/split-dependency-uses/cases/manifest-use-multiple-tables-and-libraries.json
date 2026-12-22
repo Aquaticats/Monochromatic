@@ -1,0 +1,43 @@
+{
+  "name": "manifest-use-multiple-tables-and-libraries",
+  "operation": "libraryManifestUsesOf",
+  "request": {
+    "base": "manifests/multiple",
+    "lifted": [
+      "first-library",
+      "second-library"
+    ],
+    "folded": [],
+    "order": [
+      "first-library",
+      "second-library",
+      "cli"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "key": "monochromatic-git-policy-cli",
+        "manifest": "package/first-library/core-rust/Cargo.toml",
+        "package": "monochromatic-git-policy-cli",
+        "table": "dependencies",
+        "use": "program"
+      },
+      {
+        "key": "monochromatic-second-library",
+        "manifest": "package/first-library/core-rust/Cargo.toml",
+        "package": "monochromatic-second-library",
+        "table": "target.cfg(unix).dev-dependencies",
+        "use": "below"
+      },
+      {
+        "key": "monochromatic-git-policy-cli",
+        "manifest": "package/second-library/core-rust/Cargo.toml",
+        "package": "monochromatic-git-policy-cli",
+        "table": "build-dependencies",
+        "use": "program"
+      }
+    ]
+  }
+}

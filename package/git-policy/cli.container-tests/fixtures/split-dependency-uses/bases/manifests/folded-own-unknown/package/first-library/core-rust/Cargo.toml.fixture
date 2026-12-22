@@ -1,0 +1,10 @@
+[package]
+name = "monochromatic-first-library"
+version = "0.0.0"
+
+[dependencies]
+monochromatic-folded-lib = { path = "../folded-lib/core-rust" }
+monochromatic-first-library = { path = "." }
+serde = "1"
+monochromatic-unknown-lib = "1"
+monochromatic-git-policy-cli = { path = "../../git-policy/cli" }

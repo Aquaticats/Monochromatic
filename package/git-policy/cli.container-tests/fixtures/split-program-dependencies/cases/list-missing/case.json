@@ -1,0 +1,38 @@
+{
+  "name": "list-missing",
+  "tsName": "round 13 does not read done when the list of lifted libraries is missing, and prints its refusal",
+  "operation": "roundThirteen",
+  "request": {
+    "remove": [
+      "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+    ]
+  },
+  "expected": {
+    "thirteen": {
+      "ok": true,
+      "value": {
+        "number": 13,
+        "round": "split-program-leftovers",
+        "done": false,
+        "read": {
+          "count": 1,
+          "noun": "entry"
+        },
+        "reason": "no lift is known, so an empty dependency list proves nothing: no list of lifted libraries stands at package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+      }
+    },
+    "eleven": {
+      "ok": true,
+      "value": {
+        "number": 11,
+        "round": "split-lift-<library>",
+        "done": false,
+        "read": {
+          "count": 1,
+          "noun": "entry"
+        },
+        "reason": "no lift is known: no list of lifted libraries stands at package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+      }
+    }
+  }
+}
