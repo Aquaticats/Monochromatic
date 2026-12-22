@@ -12,22 +12,28 @@
 
 import {
   copyFile,
-  cp,
-  mkdir,
   readFile,
   readdir,
-  realpath,
 } from 'node:fs/promises';
 import {
   basename,
   dirname,
   join,
-  relative,
   resolve,
-  sep,
 } from 'node:path';
 
+import {
+  declaredPackageDependencyEntries,
+} from './declared-package-dependencies.ts';
 import { RecordingEnvironmentError, } from './errors.ts';
+import {
+  copyPackageTree,
+  hasPackageManifest,
+  installedPackageOrSkip,
+  parentDirectoryOrEmpty,
+  resolveInstalledPackage,
+  SKIPPED_OPTIONAL_PACKAGE,
+} from './installed-package-lookup.ts';
 import {
   stripModuleComments,
 } from './module-text-without-comments.ts';
@@ -81,49 +87,6 @@ function packageNameOf(specifier: string,): string {
 }
 
 /**
- Parent directory of a folder, or empty text at the filesystem root.
-
- @param directory - folder being walked
-
- @returns parent path, or empty text at the root
- */
-function parentDirectoryOrEmpty(directory: string,): string {
-  /**
-   Parent folder one level above.
-   */
-  const parent = dirname(directory,);
-  return parent === directory ? '' : parent;
-}
-
-/**
- Checks whether a package manifest exists in a folder.
-
- @param directory - candidate package directory
-
- @returns whether it holds a package.json
- */
-async function hasPackageManifest(directory: string,): Promise<boolean> {
-  try {
-    await readFile(
-      join(
-        directory,
-        'package.json',
-      ),
-      'utf8',
-    );
-    return true;
-  }
-  catch (error) {
-    if (((typeof error) === 'object')
-      && (error !== null)
-      && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return false;
-    throw error;
-  }
-}
-
-/**
  Finds the package folder owning a built entry by walking up to its nearest
  package.json.
 
@@ -153,52 +116,6 @@ export async function packageDirectoryOf(cliExecutablePath: string,): Promise<st
   }
   throw new RecordingEnvironmentError(
     `cannot find a package.json above built CLI ${cliExecutablePath}`,
-  );
-}
-
-/**
- Resolves an installed package folder using Node's `node_modules` lookup
- order, dereferencing pnpm's link into the package directory.
-
- @param name - package name
-
- @param fromDirectory - folder whose `node_modules` and ancestors are searched
-
- @returns real path of the installed package folder
-
- @throws RecordingEnvironmentError when the package is not installed
- */
-async function resolveInstalledPackage({
-  name,
-  fromDirectory,
-}: {
-  readonly name: string;
-  readonly fromDirectory: string;
-},): Promise<string> {
-  /**
-   Folder being searched and each of its ancestors.
-   */
-  for (
-    let current = resolve(fromDirectory,);
-    current !== '';
-    current = parentDirectoryOrEmpty(current,)
-  ) {
-    /**
-     Candidate package folder under this ancestor's node_modules.
-     */
-    const candidate = join(
-      current,
-      'node_modules',
-      ...name.split('/',),
-    );
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each parent depends on the previous folder.
-    if (await hasPackageManifest(candidate,)) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- resolves the matching package.
-      return await realpath(candidate,);
-    }
-  }
-  throw new RecordingEnvironmentError(
-    `built CLI imports package "${name}", which is not installed from ${fromDirectory}`,
   );
 }
 
@@ -264,77 +181,6 @@ async function importedPackageNames(
     }
   }
   return names;
-}
-
-/**
- Copies one installed package into the staged `node_modules`, without nested
- `node_modules` folders and with symlinks materialized as files.
-
- @param sourceDirectory - real path of the installed package
-
- @param destinationDirectory - staged package folder
- */
-async function copyPackageTree({
-  sourceDirectory,
-  destinationDirectory,
-}: {
-  readonly sourceDirectory: string;
-  readonly destinationDirectory: string;
-},): Promise<void> {
-  await mkdir(
-    destinationDirectory,
-    { recursive: true, },
-  );
-  await cp(
-    sourceDirectory,
-    destinationDirectory,
-    {
-      recursive: true,
-      dereference: true,
-      filter(sourcePath,) {
-        /**
-         Path of the source entry relative to its package folder.
-         */
-        const inside = relative(
-          sourceDirectory,
-          sourcePath,
-        );
-        return (inside === '')
-          || (!inside.split(sep,)
-            .includes('node_modules',));
-      },
-    },
-  );
-}
-
-/**
- Sentinel returned when an optional dependency is not installed.
- */
-const SKIPPED_OPTIONAL_PACKAGE: unique symbol = Symbol('optional package was not installed',);
-
-/**
- Resolves one pending package, skipping an absent optional dependency.
-
- @param entry - pending package entry
-
- @returns real installed folder, or {@link SKIPPED_OPTIONAL_PACKAGE}
- */
-async function installedPackageOrSkip(entry: {
-  readonly name: string;
-  readonly fromDirectory: string;
-  readonly optional: boolean;
-},): Promise<string | typeof SKIPPED_OPTIONAL_PACKAGE> {
-  try {
-    return await resolveInstalledPackage({
-      name: entry.name,
-      fromDirectory: entry.fromDirectory,
-    },);
-  }
-  catch (error) {
-    if (entry.optional)
-      return SKIPPED_OPTIONAL_PACKAGE;
-    throw error;
-  }
 }
 
 /**
@@ -404,8 +250,13 @@ async function stageSiblingModules({
  @param entryDirectory - staged folder of the entry, which receives its sibling
    modules; the bin folder unless the entry lies deeper
 
+ @param declaredDependencyDirectory - package folder whose declared runtime
+   dependencies are staged too, when a package loads code from its own shipped
+   files and those files reach packages the built entry does not import
+
  @throws RecordingEnvironmentError when an imported package is missing or a
-   package name resolves to two different installed folders
+   package the built CLI itself needs resolves to two different installed
+   folders
 
  @example
  ```ts
@@ -416,10 +267,12 @@ export async function stageCliDependencies({
   cliExecutablePath,
   binDirectory,
   entryDirectory = binDirectory,
+  declaredDependencyDirectory,
 }: {
   readonly cliExecutablePath: string;
   readonly binDirectory: string;
   readonly entryDirectory?: string;
+  readonly declaredDependencyDirectory?: string;
 },): Promise<void> {
   await stageSiblingModules({
     cliExecutablePath,
@@ -436,17 +289,19 @@ export async function stageCliDependencies({
     dirname(resolve(cliExecutablePath,),),
   );
   /**
-   Package names waiting to be staged.
+   Package entry waiting to be staged, with the folder of the package that
+   needs it when it is a dependency of another staged package.
    */
-  const pending: {
+  type PendingPackage = {
     readonly name: string;
     readonly fromDirectory: string;
     readonly optional: boolean;
-  }[] = initialNames.map(function initialEntry(name,): {
-    readonly name: string;
-    readonly fromDirectory: string;
-    readonly optional: boolean;
-  } {
+    readonly ownerDestination?: string;
+  };
+  /**
+   Package entries imported by the built output.
+   */
+  const initialEntries: PendingPackage[] = initialNames.map(function initialEntry(name,): PendingPackage {
     return {
       name,
       fromDirectory: cliPackageDirectory,
@@ -454,7 +309,19 @@ export async function stageCliDependencies({
     };
   },);
   /**
-   Installed folder chosen for each staged package name.
+   Runtime dependencies declared by the package manifest, when requested, even
+   when the built entry itself never imports them.
+   */
+  const declaredEntries = await declaredPackageDependencyEntries(declaredDependencyDirectory,);
+  /**
+   Package entries waiting to be staged.
+   */
+  const pending: PendingPackage[] = [
+    ...initialEntries,
+    ...declaredEntries,
+  ];
+  /**
+   Real installed folder copied to each staged package destination.
    */
   const staged = new Map<string, string>();
   while (pending.length > 0) {
@@ -466,37 +333,68 @@ export async function stageCliDependencies({
       continue;
     /* oxlint-disable eslint/no-await-in-loop -- looks up each pending package before its copy. */
     /**
-     Real installed folder of this package.
+     Real installed folder of this package; a dependency of a staged package
+     may be absent from the install tree when an override removed it, and is
+     skipped because the staged entry imports it only when it is present.
      */
-    const installedDirectory = await installedPackageOrSkip(entry,);
+    const installedDirectory = await installedPackageOrSkip({
+      ...entry,
+      optional: entry.optional || (entry.ownerDestination !== undefined),
+    },);
     /* oxlint-enable eslint/no-await-in-loop */
     if (installedDirectory === SKIPPED_OPTIONAL_PACKAGE)
       continue;
     /**
-     Folder already staged under this package name, when present.
+     Top-level destination where Node resolves the package name first.
      */
-    const existing = staged.get(entry.name,);
-    if (existing !== undefined) {
-      if (existing !== installedDirectory) {
+    const topLevelDestination = join(
+      binDirectory,
+      'node_modules',
+      ...entry.name
+        .split('/',),
+    );
+    /**
+     Installed folder already copied to the top-level destination, when present.
+     */
+    const topLevelExisting = staged.get(topLevelDestination,);
+    /**
+     Destination chosen for this copy of the package.
+     */
+    let destination = topLevelDestination;
+    if (topLevelExisting !== undefined) {
+      if (topLevelExisting === installedDirectory)
+        continue;
+      if (entry.ownerDestination === undefined) {
         throw new RecordingEnvironmentError(
-          `built CLI needs two installed copies of package "${entry.name}": ${existing} and ${installedDirectory}`,
+          `built CLI needs two installed copies of package "${entry.name}": ${topLevelExisting} and ${installedDirectory}`,
         );
       }
-      continue;
+      destination = join(
+        entry.ownerDestination,
+        'node_modules',
+        ...entry.name
+          .split('/',),
+      );
+      /**
+       Installed folder already copied to the nested destination, when present.
+       */
+      const nestedExisting = staged.get(destination,);
+      if (nestedExisting === installedDirectory)
+        continue;
+      if (nestedExisting !== undefined) {
+        throw new RecordingEnvironmentError(
+          `package "${entry.name}" needs two nested installed copies: ${nestedExisting} and ${installedDirectory}`,
+        );
+      }
     }
     staged.set(
-      entry.name,
+      destination,
       installedDirectory,
     );
     // oxlint-disable-next-line eslint/no-await-in-loop -- copies pending packages one at a time.
     await copyPackageTree({
       sourceDirectory: installedDirectory,
-      destinationDirectory: join(
-        binDirectory,
-        'node_modules',
-        ...entry.name
-          .split('/',),
-      ),
+      destinationDirectory: destination,
     },);
     /* oxlint-disable eslint/no-await-in-loop -- reads dependencies before queuing them. */
     /**
@@ -509,6 +407,7 @@ export async function stageCliDependencies({
         name: dependency.name,
         fromDirectory: installedDirectory,
         optional: dependency.optional,
+        ownerDestination: destination,
       },);
     }
   }

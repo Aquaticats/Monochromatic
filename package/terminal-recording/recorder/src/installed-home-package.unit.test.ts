@@ -11,6 +11,7 @@ import {
   mkdir,
   mkdtempDisposable,
   readFile,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { constants, } from 'node:fs';
@@ -256,6 +257,172 @@ await describe({
             expect(
               await runNode(join(stagedHome, 'node_modules', 'chunked-cli', 'dist', 'index.mjs',),),
             ).toBe('from the chunk\n',);
+          },
+        },),
+        it({
+          name: 'stages the package manifest, its shipped files and its declared dependencies',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'installed-home-package-files-',),
+            );
+            /**
+             Folder holding the fixture package.
+             */
+            const packageDirectory = join(directory.path, 'pkg',);
+            /**
+             Built entry path of the fixture package.
+             */
+            const cliPath = join(
+              packageDirectory,
+              'dist',
+              'final',
+              'node',
+              'index.mjs',
+            );
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await mkdir(join(packageDirectory, 'src',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({
+                name: '@scope/files-cli',
+                dependencies: { 'dep-a': '1.0.0', },
+                files: ['src',],
+              },),
+              'utf8',
+            );
+            await writeFile(
+              join(packageDirectory, 'src', 'helper.mjs',),
+              [
+                'import { value } from "dep-a";',
+                'export const label = "shipped " + value;',
+                '',
+              ].join('\n',),
+              'utf8',
+            );
+            await writeFile(
+              cliPath,
+              [
+                'import { readFileSync } from "node:fs";',
+                'import { label } from "../../../src/helper.mjs";',
+                'const manifest = JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8"));',
+                'console.log(manifest.name + " " + label);',
+                '',
+              ].join('\n',),
+              'utf8',
+            );
+            await writePackage({
+              root: packageDirectory,
+              name: 'dep-a',
+              manifest: {},
+              entry: 'export const value = "dependency";\n',
+            },);
+            /**
+             Staged input folder mounted into the recording container.
+             */
+            const inputDirectory = join(directory.path, 'input',);
+            await mkdir(inputDirectory, { recursive: true, },);
+
+            await stageInstalledHomePackage({
+              cliExecutablePath: cliPath,
+              inputDirectory,
+            },);
+
+            /**
+             Staged home folder.
+             */
+            const stagedHome = join(inputDirectory, INSTALLED_HOME_DIRECTORY_NAME,);
+            /**
+             Staged installed entry path inside the input home tree.
+             */
+            const stagedEntryPath = join(
+              stagedHome,
+              'node_modules',
+              '@scope',
+              'files-cli',
+              'dist',
+              'final',
+              'node',
+              'index.mjs',
+            );
+            expect(
+              await exists(join(stagedHome, 'node_modules', '@scope', 'files-cli', 'package.json',),),
+            ).toBe(true,);
+            expect(
+              await exists(join(stagedHome, 'node_modules', '@scope', 'files-cli', 'src', 'helper.mjs',),),
+            ).toBe(true,);
+            expect(await runNode(stagedEntryPath,),).toBe('@scope/files-cli shipped dependency\n',);
+          },
+        },),
+        it({
+          name: 'stages only the package files named by the scenario',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'installed-home-package-selected-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'index.mjs',);
+            await mkdir(join(packageDirectory, 'dist',), { recursive: true, },);
+            await mkdir(join(packageDirectory, 'src',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'selected-files', files: ['src',], },),
+              'utf8',
+            );
+            await writeFile(join(packageDirectory, 'src', 'kept.txt',), 'kept\n', 'utf8',);
+            await writeFile(join(packageDirectory, 'src', 'dropped.txt',), 'dropped\n', 'utf8',);
+            await writeFile(cliPath, 'console.log("selected");\n', 'utf8',);
+            const inputDirectory = join(directory.path, 'input',);
+            await mkdir(inputDirectory, { recursive: true, },);
+
+            await stageInstalledHomePackage({
+              cliExecutablePath: cliPath,
+              inputDirectory,
+              packageFiles: ['src/kept.txt',],
+            },);
+
+            const stagedPackage = join(
+              inputDirectory,
+              INSTALLED_HOME_DIRECTORY_NAME,
+              'node_modules',
+              'selected-files',
+            );
+            const keptExists = await exists(join(stagedPackage, 'src', 'kept.txt',),);
+            const droppedExists = await exists(join(stagedPackage, 'src', 'dropped.txt',),);
+            expect(keptExists,).toBe(true,);
+            expect(droppedExists,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'stages an executable wrapper for each command named by the package bin field',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'installed-home-package-bin-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'final', 'node', 'cli.mjs',);
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({
+                name: '@scope/bin-cli',
+                bin: { 'bin-cli': './dist/final/node/cli.mjs', },
+              },),
+              'utf8',
+            );
+            await writeFile(cliPath, 'console.log("bin");\n', 'utf8',);
+            const inputDirectory = join(directory.path, 'input',);
+            await mkdir(inputDirectory, { recursive: true, },);
+
+            await stageInstalledHomePackage({
+              cliExecutablePath: cliPath,
+              inputDirectory,
+            },);
+
+            const wrapperPath = join(inputDirectory, 'bin', 'bin-cli',);
+            const wrapper = await readFile(wrapperPath, 'utf8',);
+            expect(wrapper,).toContain("node \"$HOME\"/node_modules/'@scope/bin-cli/dist/final/node/cli.mjs'");
+            const { mode, } = await stat(wrapperPath,);
+            expect(mode & 0o111,).toBeGreaterThan(0,);
           },
         },),
         it({

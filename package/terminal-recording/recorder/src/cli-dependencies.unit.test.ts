@@ -319,6 +319,100 @@ await describe({
           },
         },),
         it({
+          name: 'takes a different installed copy under the package that needs it',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'cli-dependencies-nested-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'final', 'node', 'cli.mjs',);
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'nested-cli', dependencies: {}, },),
+              'utf8',
+            );
+            await writeFile(
+              cliPath,
+              [
+                'import { value as first } from "dep-a";',
+                'import { value as second } from "dep-b";',
+                'console.log(first, second);',
+              ].join('\n',),
+              'utf8',
+            );
+            const depA = await writePackage({
+              root: packageDirectory,
+              name: 'dep-a',
+              manifest: { dependencies: { shared: '1.0.0', }, },
+              entry: 'export { value } from "shared";\n',
+            },);
+            await writePackage({
+              root: depA,
+              name: 'shared',
+              manifest: {},
+              entry: 'export const value = "one";\n',
+            },);
+            const depB = await writePackage({
+              root: packageDirectory,
+              name: 'dep-b',
+              manifest: { dependencies: { shared: '1.0.0', }, },
+              entry: 'export { value } from "shared";\n',
+            },);
+            await writePackage({
+              root: depB,
+              name: 'shared',
+              manifest: {},
+              entry: 'export const value = "two";\n',
+            },);
+            const binDirectory = join(directory.path, 'input', 'bin',);
+            await mkdir(binDirectory, { recursive: true, },);
+            await stageCliDependencies({
+              cliExecutablePath: cliPath,
+              binDirectory,
+            },);
+            const stagedCli = join(binDirectory, 'nested-cli',);
+            await copyFile(cliPath, stagedCli,);
+            expect(await runNode(stagedCli,),).toBe('one two\n',);
+          },
+        },),
+        it({
+          name: 'skips a declared dependency the install tree omits',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'cli-dependencies-omitted-',),
+            );
+            const packageDirectory = join(directory.path, 'pkg',);
+            const cliPath = join(packageDirectory, 'dist', 'final', 'node', 'cli.mjs',);
+            await mkdir(join(packageDirectory, 'dist', 'final', 'node',), { recursive: true, },);
+            await writeFile(
+              join(packageDirectory, 'package.json',),
+              JSON.stringify({ name: 'omitted-cli', dependencies: {}, },),
+              'utf8',
+            );
+            await writeFile(
+              cliPath,
+              'import { value } from "dep-with-omitted";\nconsole.log(value);\n',
+              'utf8',
+            );
+            await writePackage({
+              root: packageDirectory,
+              name: 'dep-with-omitted',
+              manifest: { dependencies: { 'removed-by-override': '1.0.0', }, },
+              entry: 'export const value = "kept";\n',
+            },);
+            const binDirectory = join(directory.path, 'input', 'bin',);
+            await mkdir(binDirectory, { recursive: true, },);
+            await stageCliDependencies({
+              cliExecutablePath: cliPath,
+              binDirectory,
+            },);
+            const stagedCli = join(binDirectory, 'omitted-cli',);
+            await copyFile(cliPath, stagedCli,);
+            expect(await runNode(stagedCli,),).toBe('kept\n',);
+          },
+        },),
+        it({
           name: 'refuses a built CLI whose imported package is not installed',
           fn: async () => {
             await using directory = await mkdtempDisposable(

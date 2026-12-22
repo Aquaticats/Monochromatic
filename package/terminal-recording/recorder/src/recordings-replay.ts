@@ -315,6 +315,7 @@ export async function replayRecordings(
           ...options.environment === undefined ? {} : { environment: options.environment, },
           ...options.scanOptions === undefined ? {} : { scanOptions: options.scanOptions, },
           ...manifest.installInHome === undefined ? {} : { installInHome: manifest.installInHome, },
+          ...manifest.packageFiles === undefined ? {} : { packageFiles: manifest.packageFiles, },
         },);
         /**
          Masked comparison between committed and replayed casts.

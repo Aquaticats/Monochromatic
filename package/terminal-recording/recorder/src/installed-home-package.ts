@@ -13,6 +13,7 @@ import {
   copyFile,
   cp,
   mkdir,
+  readFile,
 } from 'node:fs/promises';
 import {
   constants,
@@ -32,12 +33,18 @@ import {
   RecordingEnvironmentError,
 } from './errors.ts';
 import {
+  stageInstalledBinWrappers,
+} from './installed-home-bin.ts';
+import {
   packageNameOf,
 } from './package-manifest-dependencies.ts';
 import {
   normalizedHomeFilePath,
   UNSAFE_PATH,
 } from './relative-file-path.ts';
+import {
+  isUnknownRecord,
+} from './unknown-record.ts';
 
 /**
  Name of the staged home folder the recording container copies into the
@@ -71,17 +78,82 @@ async function canAccess(path: string,): Promise<boolean> {
 }
 
 /**
+ Reads the package manifest's `files` entries that name shipped package files.
+
+ @param packageDirectory - package folder holding the manifest
+
+ @returns normalized relative paths from the manifest `files` array
+
+ @throws RecordingEnvironmentError when `files` is not an array of safe paths
+ */
+async function publishedPackageFiles(packageDirectory: string,): Promise<readonly string[]> {
+  /**
+   Manifest text of the package being staged.
+   */
+  const manifestText = await readFile(
+    join(
+      packageDirectory,
+      'package.json',
+    ),
+    'utf8',
+  );
+  /**
+   Parsed manifest object for reading its file allowlist.
+   */
+  const manifest: unknown = JSON.parse(manifestText,);
+  if (!isUnknownRecord(manifest,)) {
+    throw new RecordingEnvironmentError(
+      `package.json of ${packageDirectory} is not an object`,
+    );
+  }
+  /**
+   Raw `files` field of the manifest, absent for packages without an allowlist.
+   */
+  const { files, } = manifest;
+  if (files === undefined)
+    return [];
+  if (!Array.isArray(files,)) {
+    throw new RecordingEnvironmentError(
+      `package.json of ${packageDirectory} has a non-array files field`,
+    );
+  }
+  /**
+   Checked paths shipped beside the built entry.
+   */
+  const paths: string[] = [];
+  for (const entry of files) {
+    if ((typeof entry) !== 'string') {
+      throw new RecordingEnvironmentError(
+        `package.json of ${packageDirectory} has a non-string files entry`,
+      );
+    }
+    /**
+     Normalized path of one shipped file or folder.
+     */
+    const normalized = normalizedHomeFilePath(entry,);
+    if (normalized === UNSAFE_PATH) {
+      throw new RecordingEnvironmentError(
+        `package.json of ${packageDirectory} names files entry "${entry}" outside the package`,
+      );
+    }
+    paths.push(normalized,);
+  }
+  return paths;
+}
+
+/**
  Stages a built package entry at
- `<inputDirectory>/home/node_modules/<package name>/<entry path>` and its
- runtime dependencies under `<inputDirectory>/home/node_modules`.
+ `<inputDirectory>/home/node_modules/<package name>/<entry path>`, its manifest
+ and `files` entries beside the entry, and its runtime dependencies under
+ `<inputDirectory>/home/node_modules`.
 
  @param cliExecutablePath - host path of the built CLI entry
 
  @param inputDirectory - host staging input folder mounted read-only inside the
    recording container
 
- @throws RecordingEnvironmentError when the package manifest has no usable name
-   or the entry path is unsafe
+ @throws RecordingEnvironmentError when the package manifest has no usable name,
+   has an invalid `files` field or the entry path is unsafe
 
  @example
  ```ts
@@ -94,9 +166,11 @@ async function canAccess(path: string,): Promise<boolean> {
 export async function stageInstalledHomePackage({
   cliExecutablePath,
   inputDirectory,
+  packageFiles,
 }: {
   readonly cliExecutablePath: string;
   readonly inputDirectory: string;
+  readonly packageFiles?: readonly string[];
 },): Promise<void> {
   /**
    Absolute path of the built entry being staged.
@@ -156,6 +230,44 @@ export async function stageInstalledHomePackage({
     { recursive: true, },
   );
   await copyFile(
+    join(
+      packageDirectory,
+      'package.json',
+    ),
+    join(
+      installedDirectory,
+      'package.json',
+    ),
+  );
+  /**
+   Package paths to ship beside the entry: the scenario's list or the manifest's.
+   */
+  const shippedEntries = packageFiles ?? await publishedPackageFiles(packageDirectory,);
+  for (const entry of shippedEntries) {
+    /**
+     Path of this shipped entry in the package folder.
+     */
+    const source = join(
+      packageDirectory,
+      entry,
+    );
+    // oxlint-disable-next-line eslint/no-await-in-loop -- checks each shipped path before copying it.
+    if (!(await canAccess(source,)))
+      continue;
+    // oxlint-disable-next-line eslint/no-await-in-loop -- copies each shipped package entry in manifest order.
+    await cp(
+      source,
+      join(
+        installedDirectory,
+        entry,
+      ),
+      {
+        recursive: true,
+        dereference: true,
+      },
+    );
+  }
+  await copyFile(
     absoluteEntryPath,
     stagedEntryPath,
   );
@@ -166,6 +278,12 @@ export async function stageInstalledHomePackage({
       INSTALLED_HOME_DIRECTORY_NAME,
     ),
     entryDirectory: dirname(stagedEntryPath,),
+    declaredDependencyDirectory: packageDirectory,
+  },);
+  await stageInstalledBinWrappers({
+    inputDirectory,
+    packageDirectory,
+    packageName,
   },);
 }
 

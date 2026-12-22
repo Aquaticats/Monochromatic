@@ -51,6 +51,7 @@ export type ReplayManifest = {
   readonly entry: string;
   readonly build: readonly ReplayBuildStep[];
   readonly installInHome?: boolean;
+  readonly packageFiles?: readonly string[];
 };
 
 /**
@@ -235,6 +236,47 @@ export function parseReplayManifest({
       `${sourceName}: "aliases" cannot be combined with "installInHome"`,
     );
   /**
+   Raw package manifest file paths shipped beside the installed entry.
+   */
+  const { packageFiles: rawPackageFiles, } = value;
+  /**
+   Whether the manifest declares any package files, even an empty list.
+   */
+  const declaresPackageFiles = rawPackageFiles !== undefined;
+  /**
+   Checked package file paths in declaration order.
+   */
+  const packageFiles: string[] = [];
+  if (rawPackageFiles !== undefined) {
+    if (!Array.isArray(rawPackageFiles,))
+      throw new RecordingsManifestError(
+        `${sourceName}: "packageFiles" must be an array of package file paths`,
+      );
+    if (installInHome !== true)
+      throw new RecordingsManifestError(
+        `${sourceName}: "packageFiles" requires "installInHome": true`,
+      );
+    for (const packageFile of rawPackageFiles) {
+      if ((typeof packageFile) !== 'string')
+        throw new RecordingsManifestError(
+          `${sourceName}: "packageFiles" entries must be strings`,
+        );
+      /**
+       Normalized package file path relative to the package folder.
+       */
+      const normalizedPackageFile = normalizedHomeFilePath(packageFile,);
+      if (normalizedPackageFile === UNSAFE_PATH)
+        throw new RecordingsManifestError(
+          `${sourceName}: "packageFiles" entries must stay inside the package folder without ".."`,
+        );
+      if (packageFiles.includes(normalizedPackageFile,))
+        throw new RecordingsManifestError(
+          `${sourceName}: "packageFiles" repeats "${normalizedPackageFile}"`,
+        );
+      packageFiles.push(normalizedPackageFile,);
+    }
+  }
+  /**
    Raw build steps from the manifest.
    */
   const { build, } = value;
@@ -264,6 +306,7 @@ export function parseReplayManifest({
     entry: normalizedEntry,
     build: steps,
     ...installInHome === undefined ? {} : { installInHome, },
+    ...declaresPackageFiles ? { packageFiles, } : {},
   };
 }
 

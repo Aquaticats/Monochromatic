@@ -478,6 +478,92 @@ await describe({
           },
         },),
         it({
+          name: 'accepts packageFiles with installInHome and refuses malformed entries',
+          fn: async () => {
+            const manifest = parseReplayManifest({
+              value: {
+                command: 'demo',
+                entry: 'dist/final/node/index.mjs',
+                installInHome: true,
+                packageFiles: ['src', 'LICENSES',],
+                build: [
+                  {
+                    program: 'pants',
+                    arguments: ['--no-pantsd', 'export-codegen', '//package/demo/cli:build',],
+                  },
+                ],
+              },
+              sourceName: 'recordings.json',
+            },);
+            expect(manifest.packageFiles,).toEqual(['src', 'LICENSES',],);
+            const failures: string[] = [];
+            const cases: readonly (readonly [unknown, string])[] = [
+              [
+                {
+                  command: 'demo',
+                  entry: 'dist/final/node/index.mjs',
+                  packageFiles: ['src',],
+                  build: [{ program: 'node', arguments: ['-e', '',], },],
+                },
+                'requires "installInHome": true',
+              ],
+              [
+                {
+                  command: 'demo',
+                  entry: 'dist/final/node/index.mjs',
+                  installInHome: true,
+                  packageFiles: 'src',
+                  build: [{ program: 'node', arguments: ['-e', '',], },],
+                },
+                'must be an array',
+              ],
+              [
+                {
+                  command: 'demo',
+                  entry: 'dist/final/node/index.mjs',
+                  installInHome: true,
+                  packageFiles: [7,],
+                  build: [{ program: 'node', arguments: ['-e', '',], },],
+                },
+                'entries must be strings',
+              ],
+              [
+                {
+                  command: 'demo',
+                  entry: 'dist/final/node/index.mjs',
+                  installInHome: true,
+                  packageFiles: ['../escape',],
+                  build: [{ program: 'node', arguments: ['-e', '',], },],
+                },
+                'stay inside the package folder',
+              ],
+              [
+                {
+                  command: 'demo',
+                  entry: 'dist/final/node/index.mjs',
+                  installInHome: true,
+                  packageFiles: ['src', 'src',],
+                  build: [{ program: 'node', arguments: ['-e', '',], },],
+                },
+                'repeats "src"',
+              ],
+            ];
+            for (const [value, expected,] of cases) {
+              try {
+                parseReplayManifest({
+                  value,
+                  sourceName: 'recordings.json',
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+              expect(failures.at(-1,),).toContain(expected,);
+            }
+            expect(failures,).toHaveLength(cases.length,);
+          },
+        },),
+        it({
           name: 'accepts alias command names and refuses malformed or repeated aliases',
           fn: async () => {
             const manifest = parseReplayManifest({
