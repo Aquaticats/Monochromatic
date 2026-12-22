@@ -1,0 +1,564 @@
+//! What:
+//!     The value types carried by the service's read and changing channels:
+//!     state,
+//!     stopped programs,
+//!     answers,
+//!     lookup results,
+//!     requests and replies.
+//! Why:
+//!     Both the service and every program that calls it share these shapes as plain serializable values.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export type ClientMessage = { version: number; request: Request };
+//! export type ServerMessage = { version: number; reply: Reply };
+//! ```
+
+/// What:
+///     `serde::{ Deserialize, Serialize }` turn every message value into JSON and build it back.
+/// Why:
+///     A message crosses a named pipe as JSON text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // `JSON.stringify` and `JSON.parse` with a schema such as zod.
+/// ```
+use serde::{
+    Deserialize,
+    Serialize,
+};
+/// What:
+///     `wfwc_rule_core::{ Direction, PortProtocol, ResolvedWord, Rule, WindowsPath }`
+///     are the stored answer and the lookup result values every message carries.
+/// Why:
+///     The service and its callers already share these rule values from the rule core.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Direction, PortProtocol, ResolvedWord, Rule, WindowsPath } from 'wfwc_rule_core';
+/// ```
+use wfwc_rule_core::{
+    Direction,
+    PortProtocol,
+    ResolvedWord,
+    Rule,
+    WindowsPath,
+};
+
+/// What:
+///     `ClientMessage` is one request sent to the service with the protocol version it speaks.
+/// Why:
+///     A service from another build can refuse a message before reading its request body.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ClientMessage = { version: number; request: Request };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ClientMessage {
+    /// The protocol version the client wrote;
+    /// `u32` holds a small whole version without a sign.
+    pub version: u32,
+    /// The one request this client sends.
+    pub request: Request,
+}
+
+/// What:
+///     `ServerMessage` is one reply with the protocol version the service speaks.
+/// Why:
+///     A client from another build can refuse a reply before reading its value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ServerMessage = { version: number; reply: Reply };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ServerMessage {
+    /// The protocol version the service wrote.
+    pub version: u32,
+    /// The one reply the service sends.
+    pub reply: Reply,
+}
+
+/// What:
+///     `Request` is every question or change a program may send to the service.
+///     Its sibling is several message types,
+///     which would not say in one enum which channel serves which request.
+/// Why:
+///     One enum lets both channels share one versioned envelope and one reply shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Request =
+///   | { kind: 'read_state' } | { kind: 'read_stopped' } | { kind: 'read_answers' }
+///   | { kind: 'resolve_word'; word: string; last_shown: RefusedProgram[] }
+///   | { kind: 'wait_undecided'; timeout_millis: number }
+///   | { kind: 'put_answer'; seen: SeenTarget; answer: Rule }
+///   | { kind: 'delete_answer'; seen: Rule }
+///   | { kind: 'change_answer'; seen: Rule; replacement: Rule }
+///   | { kind: 'open_port'; seen: SeenTarget; answer: Rule }
+///   | { kind: 'delete_other_rule'; seen: OtherRule }
+///   | { kind: 'change_other_rule'; seen: OtherRule; replacement: OtherRule }
+///   | { kind: 'undo' } | { kind: 'switch_recording_on' };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Request {
+    /// Read the service state and whether refusals are recorded.
+    ReadState,
+    /// Read today's refused programs counted per program, direction and port.
+    ReadStopped,
+    /// Read the stored answers with remaining time and folder program counts.
+    ReadAnswers,
+    /// Turn one typed word into programs or a folder.
+    ResolveWord {
+        /// The word the person typed.
+        word: String,
+        /// The refused list last shown to the person,
+        /// so a typed number picks the line they saw.
+        last_shown: Vec<wfwc_rule_core::RefusedProgram>,
+    },
+    /// Wait for a refusal that no stored answer covers.
+    WaitUndecided {
+        /// How long the reader will wait;
+        /// the service caps it at its protocol time limit.
+        timeout_millis: u64,
+    },
+    /// Put a program, folder or port answer after rechecking what the person saw.
+    PutAnswer {
+        /// The target fact the person saw before choosing the answer.
+        seen: SeenTarget,
+        /// The answer to store.
+        answer: Rule,
+    },
+    /// Delete one stored answer after rechecking its full value.
+    DeleteAnswer {
+        /// The exact stored answer the person saw.
+        seen: Rule,
+    },
+    /// Change one stored answer after rechecking its full value.
+    ChangeAnswer {
+        /// The exact stored answer the person saw.
+        seen: Rule,
+        /// The answer that replaces it.
+        replacement: Rule,
+    },
+    /// Open a visitors port after rechecking the port the person saw.
+    OpenPort {
+        /// The port fact the person saw.
+        seen: SeenTarget,
+        /// The visitors answer to store.
+        answer: Rule,
+    },
+    /// Delete one rule made by Windows or another program after rechecking all its properties.
+    DeleteOtherRule {
+        /// Every property of the rule the person saw.
+        seen: OtherRule,
+    },
+    /// Change one rule made by Windows or another program after rechecking all its properties.
+    ChangeOtherRule {
+        /// Every property of the rule the person saw.
+        seen: OtherRule,
+        /// Every property of the replacement rule.
+        replacement: OtherRule,
+    },
+    /// Take back the last person's change while its minute lasts.
+    Undo,
+    /// Switch recording of refused connections on.
+    SwitchRecordingOn,
+}
+
+/// What:
+///     `SeenTarget` is the file, folder or port fact a person saw before a change.
+///     Its sibling is a bare path,
+///     which would not say whether a folder or port was seen or which signer was shown.
+/// Why:
+///     A changing request must prove the thing the person saw still exists and matches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SeenTarget =
+///   | { kind: 'program'; path: WindowsPath; signer: string | null }
+///   | { kind: 'folder'; path: WindowsPath }
+///   | { kind: 'port'; port: number; protocol: PortProtocol };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum SeenTarget {
+    /// A program file at an exact path with the signer shown.
+    Program {
+        /// The exact program file path the person saw.
+        path: WindowsPath,
+        /// The signing company shown for that file, or `None` when unsigned.
+        signer: Option<String>,
+    },
+    /// A folder at an exact path.
+    Folder {
+        /// The folder path the person saw.
+        path: WindowsPath,
+    },
+    /// A local port and its protocol.
+    Port {
+        /// The local port number;
+        /// `u16` is the width Windows Firewall stores.
+        port: u16,
+        /// TCP or UDP for that port.
+        protocol: PortProtocol,
+    },
+}
+
+/// What:
+///     `RefusalProtocol` is the protocol of one refused connection,
+///     TCP,
+///     UDP or another IP protocol number.
+/// Why:
+///     Windows can refuse protocols outside TCP and UDP and the service passes them on unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RefusalProtocol = 'tcp' | 'udp' | { other: number };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RefusalProtocol {
+    /// Transmission Control Protocol.
+    Tcp,
+    /// User Datagram Protocol.
+    Udp,
+    /// Any other IP protocol number Windows reported.
+    Other(
+        /// The IP protocol number.
+        u8,
+    ),
+}
+
+/// What:
+///     `StoppedEntry` is one program refused today,
+///     counted for one direction and port.
+/// Why:
+///     A program that hammers costs one entry rather than one per refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StoppedEntry = {
+///   program: WindowsPath; direction: Direction; port: number;
+///   protocol: RefusalProtocol; refused_count: number;
+///   last_time: string; remote_address: string;
+/// };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct StoppedEntry {
+    /// The refused program file path.
+    pub program: WindowsPath,
+    /// Whether the refused traffic left or arrived at this PC.
+    pub direction: Direction,
+    /// The port counted for this entry:
+    /// the other side's port for outgoing traffic and this PC's port for incoming.
+    pub port: u16,
+    /// The transport protocol of the refusal.
+    pub protocol: RefusalProtocol,
+    /// How many refusals this program had for this direction and port.
+    pub refused_count: u32,
+    /// When the newest refusal happened, as Windows' ISO 8601 text.
+    pub last_time: String,
+    /// The other side's address of the newest refusal.
+    pub remote_address: String,
+}
+
+/// What:
+///     `StoppedView` is today's refused list and whether Windows records refusals now.
+/// Why:
+///     A caller shows the list and needs the recording state beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type StoppedView = { recording: boolean; today: string; entries: StoppedEntry[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct StoppedView {
+    /// Whether Windows records refused connections.
+    pub recording: bool,
+    /// The local date text `YYYY-MM-DD` the list covers.
+    pub today: String,
+    /// The refused programs, one entry per program, direction and port.
+    pub entries: Vec<StoppedEntry>,
+}
+
+/// What:
+///     `Remaining` says how long one stored answer still lasts.
+///     Its sibling is the stored expiry alone,
+///     which would make a caller subtract times itself.
+/// Why:
+///     The answers list shows how long is left for answers that end at a time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Remaining = { kind: 'seconds'; seconds: number } | { kind: 'until_restart' } | { kind: 'forever' };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Remaining {
+    /// The answer ends after this many whole seconds.
+    Seconds {
+        /// Positive whole seconds remaining;
+        /// `u64` holds a long lifetime without a sign.
+        seconds: u64,
+    },
+    /// The answer lasts until Windows restarts.
+    UntilRestart,
+    /// The answer never ends by itself.
+    Forever,
+}
+
+/// What:
+///     `AnswerView` is one stored answer with how long it still lasts
+///     and how many programs a folder answer covers.
+/// Why:
+///     `wfwc rules` shows the answer, its remaining life and a folder's program count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AnswerView = { rule: Rule; remaining: Remaining; folder_program_count: number | null };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AnswerView {
+    /// The stored answer.
+    pub rule: Rule,
+    /// How long the answer still lasts.
+    pub remaining: Remaining,
+    /// How many programs a folder answer covers, or `None` for other answers.
+    pub folder_program_count: Option<u32>,
+}
+
+/// What:
+///     `AnswersView` is every stored answer at one clock moment.
+/// Why:
+///     The caller sees the remaining times against the time the service used.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AnswersView = { now_unix_seconds: number; current_boot_id: number; answers: AnswerView[] };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AnswersView {
+    /// The Unix time in seconds the service used for remaining times.
+    pub now_unix_seconds: i64,
+    /// The BootId the service used for `UntilRestart` answers.
+    pub current_boot_id: u32,
+    /// Every stored answer in list order.
+    pub answers: Vec<AnswerView>,
+}
+
+/// What:
+///     `UndecidedEvent` is one refused program that no stored answer covers,
+///     ready for the pop-up to ask about.
+/// Why:
+///     The pop-up needs the program, direction, port, protocol and address it asks about.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UndecidedEvent = {
+///   program: WindowsPath; direction: Direction; port: number;
+///   protocol: RefusalProtocol; remote_address: string; time: string;
+/// };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct UndecidedEvent {
+    /// The refused program file path.
+    pub program: WindowsPath,
+    /// Whether the refused traffic left or arrived at this PC.
+    pub direction: Direction,
+    /// The port the person may answer for.
+    pub port: u16,
+    /// The transport protocol of the refusal.
+    pub protocol: RefusalProtocol,
+    /// The other side's address.
+    pub remote_address: String,
+    /// When the refusal happened, as Windows' ISO 8601 text.
+    pub time: String,
+}
+
+/// What:
+///     `ServiceStateView` is what the service reports about itself and recording.
+/// Why:
+///     A caller shows whether the service runs, whether refusals are recorded,
+///     and reports older `wfwc` rules left alone for piece 7.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ServiceStateView = {
+///   service_running: boolean; protocol_version: number; recording: boolean;
+///   boot_id: number; now_unix_seconds: number; answer_count: number;
+///   folder_count: number; older_rule_count: number;
+///   wanted_rule_count: number; watched_folder_count: number;
+/// };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct ServiceStateView {
+    /// Whether the service is running, always true in a reply from it.
+    pub service_running: bool,
+    /// The protocol version the service speaks.
+    pub protocol_version: u32,
+    /// Whether Windows records refused connections.
+    pub recording: bool,
+    /// Windows' current start number.
+    pub boot_id: u32,
+    /// The Unix time in seconds the service read.
+    pub now_unix_seconds: i64,
+    /// How many stored answers exist.
+    pub answer_count: u32,
+    /// How many of those answers are folder answers.
+    pub folder_count: u32,
+    /// How many older `wfwc` rules without an answer id were left alone.
+    pub older_rule_count: u32,
+    /// How many Windows rules the service wants to exist.
+    pub wanted_rule_count: u32,
+    /// How many folders the service watches.
+    pub watched_folder_count: u32,
+}
+
+/// What:
+///     `OtherRule` is every property of one Windows Firewall rule made by Windows or another program,
+///     as plain serializable values.
+///     Its sibling is the rule's display name alone,
+///     which cannot prove the same rule is still there.
+/// Why:
+///     Changing or deleting someone else's rule must state every property the person saw.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OtherRule = { name: string; description: string; grouping: string;
+///   application_name: string; service_name: string; protocol: number;
+///   local_ports: string; remote_ports: string; local_addresses: string;
+///   remote_addresses: string; icmp_types_and_codes: string; interface_types: string;
+///   interfaces: string[]; direction: Direction; action: Action; networks: Networks;
+///   enabled: boolean; edge_traversal: boolean; edge_traversal_options: number;
+///   package_id: string; user_owner: string; user_authorized: string;
+///   remote_users_authorized: string; remote_machines_authorized: string;
+///   secure_flags: number };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct OtherRule {
+    /// The rule's display name.
+    pub name: String,
+    /// The description shown in Windows' firewall dialogs.
+    pub description: String,
+    /// The rule's group.
+    pub grouping: String,
+    /// The exact program file, or empty for a port-only rule.
+    pub application_name: String,
+    /// The Windows service name the rule is limited to, or empty.
+    pub service_name: String,
+    /// The IP protocol number.
+    pub protocol: i32,
+    /// This PC's ports as Windows writes them.
+    pub local_ports: String,
+    /// The other side's ports as Windows writes them.
+    pub remote_ports: String,
+    /// This PC's addresses as Windows writes them.
+    pub local_addresses: String,
+    /// The other side's addresses as Windows writes them.
+    pub remote_addresses: String,
+    /// ICMP types and codes as Windows writes them.
+    pub icmp_types_and_codes: String,
+    /// The interface kinds as Windows writes them.
+    pub interface_types: String,
+    /// The named network adapters the rule is limited to.
+    pub interfaces: Vec<String>,
+    /// Whether traffic leaves or arrives at this PC.
+    pub direction: Direction,
+    /// Whether the rule allows or blocks.
+    pub action: wfwc_rule_core::Action,
+    /// The network profiles the rule applies to.
+    pub networks: wfwc_rule_core::Networks,
+    /// Whether Windows enforces the rule.
+    pub enabled: bool,
+    /// Whether unsolicited traffic may cross a router.
+    pub edge_traversal: bool,
+    /// The finer edge traversal setting Windows stores.
+    pub edge_traversal_options: i32,
+    /// The Store app package the rule is limited to, or empty.
+    pub package_id: String,
+    /// The account that owns the rule, or empty.
+    pub user_owner: String,
+    /// Accounts the rule applies to, as a security descriptor.
+    pub user_authorized: String,
+    /// Remote users the rule applies to.
+    pub remote_users_authorized: String,
+    /// Remote machines the rule applies to.
+    pub remote_machines_authorized: String,
+    /// The connection security level the rule requires.
+    pub secure_flags: i32,
+}
+
+/// What:
+///     `Reply` is every answer the service sends back.
+///     Its sibling is a bare `Result` over a request-specific value,
+///     which would not share one envelope across all requests.
+/// Why:
+///     Every request gets one of these values and the caller matches what came back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Reply =
+///   | { kind: 'service_state'; state: ServiceStateView }
+///   | { kind: 'stopped'; list: StoppedView }
+///   | { kind: 'answers'; list: AnswersView }
+///   | { kind: 'resolved'; resolved: ResolvedWord }
+///   | { kind: 'undecided'; event: UndecidedEvent | null }
+///   | { kind: 'changed'; undo_remaining_seconds: number }
+///   | { kind: 'not_as_seen'; detail: string }
+///   | { kind: 'undone' } | { kind: 'nothing_to_undo' } | { kind: 'undo_too_late' }
+///   | { kind: 'refused'; reason: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Reply {
+    /// The service state and recording state.
+    ServiceState {
+        /// The plain state values.
+        state: ServiceStateView,
+    },
+    /// Today's stopped list.
+    Stopped {
+        /// The stopped list and recording state.
+        list: StoppedView,
+    },
+    /// The stored answers with remaining lives and folder program counts.
+    Answers {
+        /// The answer views.
+        list: AnswersView,
+    },
+    /// The lookup result for one typed word.
+    Resolved {
+        /// The resolved word value.
+        resolved: ResolvedWord,
+    },
+    /// One undecided refusal, or `None` when the wait timed out.
+    Undecided {
+        /// The undecided event or `None` on timeout.
+        event: Option<UndecidedEvent>,
+    },
+    /// A person's change was made.
+    Changed {
+        /// How many seconds remain to undo it;
+        /// `u64` holds the one-minute window without a sign.
+        undo_remaining_seconds: u64,
+    },
+    /// The thing the person saw is no longer so and nothing changed.
+    NotAsSeen {
+        /// Which fact differed.
+        detail: String,
+    },
+    /// The last change was taken back.
+    Undone,
+    /// There was no change to take back.
+    NothingToUndo,
+    /// The last change is older than its one-minute undo window.
+    UndoTooLate,
+    /// The request was refused, malformed or failed and nothing changed.
+    Refused {
+        /// What was refused or failed.
+        reason: String,
+    },
+}
