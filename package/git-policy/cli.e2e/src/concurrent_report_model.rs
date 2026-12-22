@@ -19,7 +19,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { Readonly } from 'typescript';
+/// // Built in, so there is nothing to import: JSON.parse(text) as Row; JSON.stringify(row);
 /// ```
 use serde::{
     Deserialize,

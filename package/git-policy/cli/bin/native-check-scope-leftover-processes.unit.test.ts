@@ -5,6 +5,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
 import { mkdir, writeFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
@@ -35,11 +36,11 @@ type HeldChild = AsyncDisposable & {
 /**
  Start a child that stays alive, so a fixture cgroup can list a real process.
  */
-function heldChild(): HeldChild {
+async function heldChild(): Promise<HeldChild> {
   /**
    The child process, kept off the fixture's streams.
    */
-  const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000);'], { stdio: 'ignore', },);
+  const child = spawn(process.execPath, ['-e', 'console.log("running"); setInterval(() => {}, 1000);'], { stdio: ['ignore', 'pipe', 'ignore',], },);
   /**
    The child's process number, which a started child always has.
    */
@@ -57,6 +58,8 @@ function heldChild(): HeldChild {
   child.once('exit', function childEnded() {
     ended.resolve();
   },);
+  // Linux shows an empty command line for a moment while a process starts, and a reader takes that for no program.
+  await once(child.stdout, 'data',);
   return {
     pid,
     async [Symbol.asyncDispose](): Promise<void> {
@@ -76,7 +79,7 @@ await describe({
         /**
          A real process the fixture scope lists.
          */
-        await using child = heldChild();
+        await using child = await heldChild();
         /**
          The fixture's control group, holding the live process and a number that names none.
          */
@@ -156,7 +159,7 @@ await describe({
         /**
          A real process the fixture scope lists.
          */
-        await using child = heldChild();
+        await using child = await heldChild();
         /**
          The fixture's control group, listing the live process.
          */
