@@ -3,9 +3,9 @@
 Status:
 accepted by the owner on 2026-12-21,
 who chose "Yes,
-start the pilot (Recommended)".
-The pilot is being built.
-Last updated 2026-12-22T02:16:45-05:00.
+start the pilot (Recommended)",
+and on 2026-12-22 accepted the three pilots and the same way of work for the other packages.
+Last updated 2026-12-22T10:57:08-05:00.
 
 ## Goal
 
@@ -59,6 +59,10 @@ without installing it.
   "known and unknown":
   the open issues of a package are read before it is recorded,
   and what recording turns up is added to them.
+- **Program names in the `wg-quicker` recordings** stay.
+  Asked on 2026-12-22 whether its README may show the tool's real warning,
+  which names programs such as Steam and ChatGPT,
+  the owner answered "yes".
 - **Outdated recordings**:
   a scheduled GitHub Actions workflow replays the scenarios and reports those whose output changed.
   A person or agent then remakes and reviews them.
@@ -83,8 +87,9 @@ without installing it.
   a pilot of `watch-restart` (simple),
   `async-prompt` (key presses) and `wg-quicker` (network rights,
   see "What the pilot programs need").
-  The owner looks at those READMEs on GitHub,
-  and the rest follow only after the owner's yes.
+  The owner answered "yes" on 2026-12-22 to recording the other packages the same way,
+  about ten at a time,
+  each group reviewed before the next.
   `wfwc` comes last,
   because its code is being changed now.
 - **`asg` makes the SVG and the still image**.
@@ -355,11 +360,8 @@ by reading what a person types.
   the [first run of the weekly check](https://github.com/Aquaticats/Monochromatic/actions/runs/51007226949)
   on 2026-12-22 built the recording image and replayed the three `watch-restart` recordings,
   and all matched.
-- How the check behaves on GitHub when a recording is outdated:
-  opening,
-  updating and closing the issue has run only against a stand-in.
-
-- Whether the owner accepts the pilot READMEs as seen on GitHub.
+- What the owner thinks of each finished group,
+  which reaches the next group.
 
 ## Rejected
 
