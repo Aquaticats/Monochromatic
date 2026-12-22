@@ -36,7 +36,9 @@ function latestGoalStateEventIsReviewUnavailable(
   /**
    Latest persisted private goal-state entry, even when its payload is malformed.
    */
-  const latestGoalEntry = entries.findLast(isGoalStateEntry,);
+  const latestGoalEntry = entries.findLast(function belongsToGoal(entry,) {
+    return isGoalStateEntry(entry,);
+  },);
   return (latestGoalEntry !== undefined)
     && isGoalCustomEntry(latestGoalEntry,)
     && (latestGoalEntry.data

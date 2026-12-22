@@ -281,7 +281,7 @@ function isGoalEvent(value: unknown,): value is GoalEvent {
 
  @example
  ```ts
- const latest = entries.findLast(isGoalStateEntry);
+ if (isGoalStateEntry(entry)) inspectPayload(entry.data);
  ```
  */
 export function isGoalStateEntry(entry: GoalBranchEntry,): boolean {
