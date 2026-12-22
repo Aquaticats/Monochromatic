@@ -26,8 +26,8 @@ use anyhow::{
 /// What:
 ///      `pub const DEFAULT_ORCA_SETTINGS: &str`.
 ///  Two groups:
-///  `org/gnome/orca/default/sound` with `enabled=false` and
-///  `org/gnome/orca/default/braille` with `enabled=false`.
+///  `org/gnome/orca/default/sound` with `enabled=false`
+///  and `org/gnome/orca/default/braille` with `enabled=false`.
 /// Why:
 ///       Orca must make no sound and attach no braille display in an automated session.
 ///  GLib accepts a later group with the same key as an override,

@@ -110,9 +110,18 @@ fn containerfile_installs_the_locked_nextest_version() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const orcaTestPackages = ['orca', 'zenity', 'bubblewrap', 'procps-ng', 'glib2'];
+/// const orcaTestPackages = ['orca', 'zenity', 'bubblewrap', 'procps-ng', 'glib2', 'chromium', 'firefox', 'electron44'];
 /// ```
-const ORCA_TEST_PACKAGES: [&str; 5] = ["orca", "zenity", "bubblewrap", "procps-ng", "glib2"];
+const ORCA_TEST_PACKAGES: [&str; 8] = [
+    "orca",
+    "zenity",
+    "bubblewrap",
+    "procps-ng",
+    "glib2",
+    "chromium",
+    "firefox",
+    "electron44",
+];
 
 /// The screen reader test's packages are installed in the image's pacman list.
 #[test]

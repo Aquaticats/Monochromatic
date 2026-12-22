@@ -282,3 +282,59 @@ a host check added during implementation refused the second session.
 - Qt 6.12.1 takes an explicit `AT_SPI_BUS_ADDRESS` as enabling its AT-SPI bridge,
   so the hosted Qt child connects to the session's private accessibility bus without
   `QT_LINUX_ACCESSIBILITY_ALWAYS_ON`.
+- On 2026-12-22 a local `data:` page in a real `--screen-reader orca` session worked with
+  Chromium 159.0.8154.112 (and Helium 0.23.4.1,
+  Chromium 159),
+  Electron 44.11.2 and Firefox 162.0.1.
+  Orca spoke `Orca Browser Page` and `Speak Target button` in all three.
+  Chromium and Electron needed `GNOME_ACCESSIBILITY=1` for the renderer tree without a flag;
+  with that environment `--force-renderer-accessibility` was not needed.
+  Firefox needed no accessibility switch.
+  The session now gives an accessible hosted client `GNOME_ACCESSIBILITY=1`,
+  `ACCESSIBILITY_ENABLED=1` and removes `NO_AT_BRIDGE`;
+  see
+  [`doc/troubleshooting/chromium-does-not-enable-accessibility-from-org-a11y-status-on-this-host.md`](../troubleshooting/chromium-does-not-enable-accessibility-from-org-a11y-status-on-this-host.md).
+- Orca 51.2 with automatic language switching on queries the voice list while speech is held,
+  which the recording module dropped,
+  so Chromium and Electron stalled after the title.
+  The recording module now answers `LIST VOICES` during a hold,
+  so the default Orca keyfile no longer disables automatic language switching;
+  see
+  [`doc/troubleshooting/orca-voice-list-request-during-speech-hold.md`](../troubleshooting/orca-voice-list-request-during-speech-hold.md).
+- The host's Firefox AppArmor profile only allows profiles below `~/.mozilla` and `~/.config/mozilla`;
+  the Firefox test uses a unique throwaway directory below `~/.config/mozilla` and removes it;
+  see
+  [`doc/troubleshooting/firefox-apparmor-denies-profiles-outside-mozilla-directories.md`](../troubleshooting/firefox-apparmor-denies-profiles-outside-mozilla-directories.md).
+- The host's glycin AppArmor profile only allows its temporary image files under `/tmp`,
+  so a `TMPDIR` elsewhere aborts GTK browsers with a permission denied error;
+  the browser tests remove `TMPDIR` from the session environment;
+  see
+  [`doc/troubleshooting/glycin-apparmor-tmpdir-blocks-gtk-browser-icon-loading.md`](../troubleshooting/glycin-apparmor-tmpdir-blocks-gtk-browser-icon-loading.md).
+- The browser tests are `tests/orca_chromium_browser.rs`,
+  `tests/orca_firefox_browser.rs` and `tests/orca_electron_app.rs`,
+  sharing `tests/orca_browser_support/mod.rs`;
+  the `Containerfile` installs `chromium`,
+  `firefox` and `electron44`.
+  They were run on the host with the Arch Chromium package extracted into the agent scratch directory
+  (the host has no installed `chromium` command).
+- Chromium 159 in the container maps its window with `Untitled - Chromium` before the page title reaches the
+  accessible frame name,
+  and Orca 51.2 speaks the frame title once on activation and ignores the later name change.
+  The Chromium test passes `--window-name=<page title>` so the window opens with the page title;
+  see
+  [`doc/troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md`](../troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md).
+- With browser sessions,
+  the test container's 2 GiB memory cap and 512-task process cap were too small for nextest's default concurrency:
+  concurrent real-Orca tests peaked at 572 tasks on 2026-12-22,
+  and Firefox failed to create a thread under 512.
+  `verify.container` caps the test step at 8 GiB and 1024 processes,
+  and the other container test targets at 1024 processes,
+  instead of serializing tests;
+  see
+  [`doc/troubleshooting/firefox-thread-creation-fails-under-container-pids-limit.md`](../troubleshooting/firefox-thread-creation-fails-under-container-pids-limit.md).
+- With automatic language switching restored,
+  Orca splits an accessible name and role at the voice change between them,
+  so the browser test harness joins adjacent speech records with `%20`
+  while keeping the exact phrase assertions;
+  see
+  [`doc/troubleshooting/orca-automatic-language-switching-splits-a-name-and-role.md`](../troubleshooting/orca-automatic-language-switching-splits-a-name-and-role.md).

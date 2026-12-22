@@ -1654,7 +1654,9 @@ the session no longer serves its own registry stub.
 On the private session bus,
 `org.a11y.Bus.GetAddress` answers with that bus's address,
 and `org.a11y.Status` reports `IsEnabled` and `ScreenReaderEnabled` as true.
-The hosted client also receives the address as `AT_SPI_BUS_ADDRESS`.
+The hosted client also receives the address as `AT_SPI_BUS_ADDRESS`,
+`GNOME_ACCESSIBILITY=1` and `ACCESSIBILITY_ENABLED=1`,
+and any inherited `NO_AT_BRIDGE` is removed.
 AccessKit,
 which Slint's winit backend uses,
 connects to that bus,
@@ -2282,7 +2284,17 @@ each sandboxed Orca sees only its own processes,
 and the session never looks for or stops an Orca outside it.
 
 Orca's settings are a per-session GLib keyfile (`GSETTINGS_BACKEND=keyfile`) with
-`org/gnome/orca/default/sound` `enabled=false` and `org/gnome/orca/default/braille` `enabled=false`.
+`org/gnome/orca/default/sound` `enabled=false`
+and `org/gnome/orca/default/braille` `enabled=false`.
+The recording module answers `LIST VOICES` at any time,
+also while it holds a spoken message,
+so Orca's automatic language switching cannot stall speech
+(see [`doc/troubleshooting/orca-voice-list-request-during-speech-hold.md`](
+../../../doc/troubleshooting/orca-voice-list-request-during-speech-hold.md)).
+With language switching on,
+Orca can split an accessible name and its role at the voice change between them
+(see [`doc/troubleshooting/orca-automatic-language-switching-splits-a-name-and-role.md`](
+../../../doc/troubleshooting/orca-automatic-language-switching-splits-a-name-and-role.md)).
 `--screen-reader-settings PATH` copies the keys of another GLib keyfile into that session file,
 with the user's values overriding the defaults;
 GLib's keyfile group syntax is used as written,
@@ -2405,6 +2417,49 @@ An application that never registered on the accessibility bus makes an empty rea
 with `--unregistered-app=status` it answers `ok status=unregistered` instead,
 so a test can query whether the hosted app registered without mistaking silence for success.
 
+### Browsers and Electron apps
+
+A hosted browser or Electron app speaks through the same private accessibility bus and recording module.
+The session gives the hosted client `GNOME_ACCESSIBILITY=1` and `ACCESSIBILITY_ENABLED=1`,
+so Chromium 159 and Electron 44 build their accessibility tree without an extra switch;
+Firefox 162 enables accessibility from the true `org.a11y.Status` properties alone.
+The hosted client inherits `TMPDIR`;
+leave it unset when hosting a GTK browser on a host with the glycin AppArmor profile,
+because that profile only allows its temporary image files under `/tmp`
+(see [`doc/troubleshooting/glycin-apparmor-tmpdir-blocks-gtk-browser-icon-loading.md`](
+../../../doc/troubleshooting/glycin-apparmor-tmpdir-blocks-gtk-browser-icon-loading.md)).
+
+Pass each browser a local page (a `data:` URL works without any network) and a throwaway profile:
+
+- Chromium:
+  `chromium --ozone-platform=wayland --user-data-dir=<empty dir> --no-sandbox --window-name=<page title> <data URL>`.
+  `--no-sandbox` is needed when Chromium runs as root or cannot start its own sandbox.
+  Chromium maps its window before the page title reaches the accessibility tree;
+  Orca speaks the window title once on activation,
+  so `--window-name=<page title>` opens it with the page title
+  (see [`doc/troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md`](
+../../../doc/troubleshooting/chromium-opens-window-before-page-title-reaches-orca.md)).
+  No accessibility switch is needed with this session's environment;
+  an older Chromium that ignores it takes `--force-renderer-accessibility`.
+  Add `--disable-background-networking --no-first-run --proxy-server=http://127.0.0.1:9`
+  to keep it off the network.
+- Firefox:
+  `firefox --profile <empty dir> --new-instance --data <data URL>`.
+  No accessibility switch is needed.
+  With the host's AppArmor profile active,
+  the profile directory must be under `~/.mozilla`,
+  `~/.config/mozilla`,
+  or `/tmp/firefox`
+  (see [`doc/troubleshooting/firefox-apparmor-denies-profiles-outside-mozilla-directories.md`](
+../../../doc/troubleshooting/firefox-apparmor-denies-profiles-outside-mozilla-directories.md)).
+  A `user.js` proxy setting of `127.0.0.1:9` keeps it off the network.
+- Electron:
+  `electron44 --ozone-platform=wayland --no-sandbox <app main script>`,
+  with `app.setPath('userData', <empty dir>)` and a local `data:` URL.
+  No accessibility switch is needed with this session's environment;
+  an app that replaces the environment can call
+  `app.commandLine.appendSwitch('force-renderer-accessibility')`.
+
 At run time the task needs `orca` 51 (with its GSettings schema),
 `bubblewrap`,
 `procps` (`pgrep`),
@@ -2484,6 +2539,18 @@ Each toolkit test asserts that Orca speaks the window title and the focused cont
 that the accessibility tree has a focused widget,
 and that `Tab` keys pressed through the session's `key` command make Orca speak the next control
 and then the first control again.
+
+The browser tests additionally need `chromium`,
+`firefox`,
+and `electron44`.
+They host a local Chromium page,
+a local Firefox page and a small Electron window,
+and assert that the title and focused control are spoken;
+a missing browser program fails its test.
+The Chromium test is ignored by a plain test run,
+which reports it as skipped,
+and runs in `verify.container`,
+whose image installs Chromium.
 
 ## Changes in 0.6.2
 
