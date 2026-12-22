@@ -1,0 +1,189 @@
+{
+  "about": "Recorded TypeScript behavior of the branch task backend, branch main stand-ins, unpushed refusal, archive fallback and everyday fetch path.",
+  "capturedWith": "disposable TS probe under isolated HOME/XDG and inert PATH, fixture recorded before Rust tests",
+  "cases": {
+    "archiveFallbackFailure": {
+      "caught": {
+        "message": "the guest recipe's create step exited 1",
+        "name": "GuestDriverError"
+      },
+      "errors": [
+        "git-policy rented machine: the remote did not answer, so this call pushes the worktree snapshot as before",
+        "git-policy rented machine: making 'zh-r1' on the beam backend"
+      ],
+      "mvmCalls": [
+        {
+          "args": [
+            "--backend",
+            "beam",
+            "list",
+            "--prefix",
+            "zh-"
+          ],
+          "verb": "list"
+        }
+      ],
+      "recipeStepsAndNames": [
+        [
+          "create",
+          "zh-r1"
+        ]
+      ]
+    },
+    "branchMain": {
+      "landingLog": "bundles exit 0 \nLANDED fix/topic\n",
+      "landingRan": true,
+      "mvmCalls": [
+        {
+          "args": [
+            "--backend",
+            "ovh",
+            "list",
+            "--prefix",
+            "qa-"
+          ],
+          "verb": "list"
+        },
+        {
+          "args": [
+            "--backend",
+            "ovh",
+            "list",
+            "--prefix",
+            "qb-"
+          ],
+          "verb": "list"
+        }
+      ],
+      "originMatchesHead": true,
+      "printedSorted": [
+        "<time> main into the branch: exit 0 ",
+        "<time> pushed the branch: exit 0 ",
+        "<time> r1 check | exit 0 after 0 s |   []",
+        "<time> r1 clippy | exit 0 after 0 s |   []",
+        "<time> r2 test  | exit 0 after 0 s | ['Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped']  []",
+        "<time> r2 test:binary  | exit 0 after 0 s | ['Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped']  []",
+        "<time> the branch is on GitHub",
+        "== land-fixture.json",
+        "a worktree made for the branch: exit 0",
+        "bundles exit 0 \nLANDED fix/topic\n",
+        "destroy r1 exit 0",
+        "destroy r2 exit 0",
+        "listing after on the ovh backend: ",
+        "listing after on the ovh backend: ",
+        "the worktree made for the branch: remove exit 0 "
+      ],
+      "status": 0,
+      "stepLogs": {
+        "ovh-qa-r1-check-.log": "ran on <machine>\n\n",
+        "ovh-qa-r1-clippy-.log": "ran on <machine>\n\n",
+        "ovh-qa-r2-test-.log": "ran on <machine>\n     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n\n",
+        "ovh-qa-r2-test-binary-.log": "ran on <machine>\n     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n\n"
+      },
+      "taskRecordsSorted": [
+        {
+          "MVM_BACKEND": "ovh",
+          "argv": [
+            "check",
+            "--backend",
+            "ovh",
+            "qa-r1"
+          ]
+        },
+        {
+          "MVM_BACKEND": "ovh",
+          "argv": [
+            "clippy",
+            "--backend",
+            "ovh",
+            "qa-r1"
+          ]
+        },
+        {
+          "MVM_BACKEND": "ovh",
+          "argv": [
+            "destroy",
+            "--backend",
+            "ovh",
+            "qa-r1"
+          ]
+        },
+        {
+          "MVM_BACKEND": "ovh",
+          "argv": [
+            "destroy",
+            "--backend",
+            "ovh",
+            "qb-r2"
+          ]
+        },
+        {
+          "MVM_BACKEND": "ovh",
+          "argv": [
+            "test-binary",
+            "--backend",
+            "ovh",
+            "qb-r2",
+            ""
+          ]
+        },
+        {
+          "MVM_BACKEND": "ovh",
+          "argv": [
+            "test",
+            "--backend",
+            "ovh",
+            "qb-r2",
+            ""
+          ]
+        }
+      ],
+      "worktreeCount": 1
+    },
+    "fetchPath": {
+      "actionStepHasCheckWords": true,
+      "actionStepHasCheckout": true,
+      "actionStepHasTarExtract": false,
+      "caught": null,
+      "errors": [
+        "git-policy rented machine: making 'zh-r1' on the beam backend",
+        "git-policy rented machine: preparing 'zh-r1', whose log of this call is /mnt/shared/rented-prepare-fixedtokenforthetest.log",
+        "git-policy rented machine: checking out commit 1111111111111111111111111111111111111111 on 'zh-r1'",
+        "git-policy rented machine: running check on 'zh-r1', whose log of this call is /mnt/shared/rented-action-check-fixedtokenforthetest.log",
+        "git-policy rented machine: 'zh-r1' stands with its build folder, so the next call compiles only what changed; delete it with: mvm --backend beam destroy zh-r1"
+      ],
+      "fetchStepHasCommit": true,
+      "pushCount": 6,
+      "pushesMentionArchive": false,
+      "recipeCalls": [
+        [
+          "create",
+          "zh-r1"
+        ]
+      ],
+      "status": 0
+    },
+    "rentedTaskBackend": {
+      "recorded": {
+        "MVM_BACKEND": "local-beam-gcloud",
+        "argv": [
+          "check",
+          "--backend",
+          "local-beam-gcloud",
+          "qa-r1",
+          "a_filter"
+        ]
+      },
+      "status": 0
+    },
+    "unpushedRefusal": {
+      "caught": {
+        "message": "the commit <commit> is not pushed to 'origin', so no machine is made: push it with 'git push origin main' and run this call again",
+        "name": "RentedMachineError"
+      },
+      "mvmCalls": [],
+      "recipeCalls": []
+    }
+  },
+  "schemaVersion": 1
+}
