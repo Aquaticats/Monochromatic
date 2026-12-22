@@ -1,0 +1,112 @@
+{
+  "suite": "container user namespace arguments",
+  "sourceFile": "package/mutation-test/cli-cargo-mutants/src/container-user.ts",
+  "cases": [
+    {
+      "name": "keepIdArguments \"1000:1001\"",
+      "input": "1000:1001",
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--userns=keep-id:uid=1000,gid=1001"
+        ]
+      }
+    },
+    {
+      "name": "keepIdArguments \"\"",
+      "input": "",
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--userns=keep-id:uid=0,gid=0"
+        ]
+      }
+    },
+    {
+      "name": "keepIdArguments \"\\n\"",
+      "input": "\n",
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--userns=keep-id:uid=0,gid=0"
+        ]
+      }
+    },
+    {
+      "name": "keepIdArguments \"1000\"",
+      "input": "1000",
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--userns=keep-id:uid=1000,gid=0"
+        ]
+      }
+    },
+    {
+      "name": "keepIdArguments \"tester\"",
+      "input": "tester",
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "keepIdArguments \"1000:staff\"",
+      "input": "1000:staff",
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "keepIdArguments \"1000:1000:1000\"",
+      "input": "1000:1000:1000",
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "keepIdArguments \"-1\"",
+      "input": "-1",
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "keepIdArguments \" 1000 : 1001 \"",
+      "input": " 1000 : 1001 ",
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "keepIdArguments \":\"",
+      "input": ":",
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "keepIdArguments \"1000:\"",
+      "input": "1000:",
+      "outcome": {
+        "ok": true,
+        "value": []
+      }
+    },
+    {
+      "name": "keepIdArguments \"0:0\"",
+      "input": "0:0",
+      "outcome": {
+        "ok": true,
+        "value": [
+          "--userns=keep-id:uid=0,gid=0"
+        ]
+      }
+    }
+  ]
+}
