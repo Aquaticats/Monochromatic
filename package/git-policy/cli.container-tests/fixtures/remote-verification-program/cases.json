@@ -1,0 +1,2101 @@
+{
+  "schemaVersion": 1,
+  "captureCommit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "sources": [
+    "package/git-policy/cli/bin/native-rented-gate-program.ts",
+    "package/git-policy/cli/bin/native-rented-gate-images.ts",
+    "package/git-policy/cli/bin/native-test-base.ts",
+    "package/git-policy/cli/bin/native-test-base-the-base-image.ts",
+    "package/git-policy/cli/bin/native-gate-clippy-toolchain.ts",
+    "package/git-policy/cli/bin/native-gate-syscall-profile.ts",
+    "package/git-policy/cli/bin/native-gate-syscall-profile-the-profile-rules.ts",
+    "package/git-policy/cli/bin/native-verification-process.ts",
+    "package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls.ts",
+    "package/git-policy/cli/bin/native-rented-gate-pid-namespace-controls-the-control-words.ts"
+  ],
+  "normalizedFields": [
+    "Disposable fixture paths under the shared fixture repository, the per-case folder and the run root are recorded as <root>.",
+    "A stage line duration is recorded as <seconds>.",
+    "A JSON parser detail in a seccomp profile or podman report refusal is recorded as <json-error>.",
+    "Concurrent cargo metadata calls are ordered by their --manifest-path argument."
+  ],
+  "limits": [
+    "Every fake external program is a Node script in scratch; no real Podman, Cargo, rustup, Node resolver, network or container is reached.",
+    "The capture copies the actual TypeScript modules from the source commit into a disposable fixture repository; the TypeScript capture generator and fake programs are not committed.",
+    "Timing is normalized to <seconds>; no other timing or scheduler measurement is frozen."
+  ],
+  "cases": [
+    {
+      "id": "hostCommand/success-captured",
+      "group": "runCommand",
+      "operation": "runCommand",
+      "input": {
+        "program": "fixture-program",
+        "args": [
+          "emit",
+          "--tag",
+          "two words"
+        ],
+        "capture": true,
+        "allowFailure": true,
+        "deadlineMilliseconds": null,
+        "response": {
+          "kind": "static",
+          "status": 0,
+          "stdout": "alpha\n",
+          "stderr": "beta\n"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "status": 0,
+            "signal": null,
+            "stdout": "alpha\n",
+            "stderr": "beta\n"
+          }
+        },
+        "calls": [
+          {
+            "program": "fixture-program",
+            "args": [
+              "emit",
+              "--tag",
+              "two words"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "hostCommand/nonzero-allowed",
+      "group": "runCommand",
+      "operation": "runCommand",
+      "input": {
+        "program": "fixture-program",
+        "args": [
+          "fail-soft"
+        ],
+        "capture": true,
+        "allowFailure": true,
+        "deadlineMilliseconds": null,
+        "response": {
+          "kind": "static",
+          "status": 7,
+          "stdout": "out\n",
+          "stderr": "err\n"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "status": 7,
+            "signal": null,
+            "stdout": "out\n",
+            "stderr": "err\n"
+          }
+        },
+        "calls": [
+          {
+            "program": "fixture-program",
+            "args": [
+              "fail-soft"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "hostCommand/nonzero-refused",
+      "group": "runCommand",
+      "operation": "runCommand",
+      "input": {
+        "program": "fixture-program",
+        "args": [
+          "write"
+        ],
+        "capture": true,
+        "allowFailure": false,
+        "deadlineMilliseconds": null,
+        "response": {
+          "kind": "static",
+          "status": 9,
+          "stdout": "",
+          "stderr": "failure detail\n"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "fixture-program write failed (status 9, signal none). failure detail\n"
+        },
+        "calls": [
+          {
+            "program": "fixture-program",
+            "args": [
+              "write"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "hostCommand/streamed-output",
+      "group": "runCommand",
+      "operation": "runCommand",
+      "input": {
+        "program": "fixture-program",
+        "args": [
+          "stream"
+        ],
+        "capture": false,
+        "allowFailure": true,
+        "deadlineMilliseconds": null,
+        "response": {
+          "kind": "static",
+          "status": 0,
+          "stdout": "stream-out\n",
+          "stderr": "stream-err\n"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "status": 0,
+            "signal": null,
+            "stdout": "",
+            "stderr": ""
+          }
+        },
+        "calls": [
+          {
+            "program": "fixture-program",
+            "args": [
+              "stream"
+            ]
+          }
+        ],
+        "stdout": "stream-out\n",
+        "stderr": "stream-err\n",
+        "status": 0
+      }
+    },
+    {
+      "id": "hostCommand/deadline-stopped",
+      "group": "runCommand",
+      "operation": "runCommand",
+      "input": {
+        "program": "fixture-program",
+        "args": [
+          "hold"
+        ],
+        "capture": true,
+        "allowFailure": true,
+        "deadlineMilliseconds": 150,
+        "response": {
+          "kind": "hold",
+          "milliseconds": 5000
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "CommandStoppedAtItsDeadlineError",
+          "message": "fixture-program hold was still running after 150 ms, the bound it is given, so it and everything it started were stopped."
+        },
+        "calls": [
+          {
+            "program": "fixture-program",
+            "args": [
+              "hold"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "hostCommand/failed-start",
+      "group": "runCommand",
+      "operation": "runCommand",
+      "input": {
+        "program": "absent-fixture-program",
+        "args": [],
+        "capture": true,
+        "allowFailure": true,
+        "deadlineMilliseconds": null,
+        "response": null
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "absent-fixture-program could not start or its output could not be read."
+        },
+        "calls": [],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "pidNamespaceControls/all-pass",
+      "group": "pidNamespaceControls",
+      "operation": "pidNamespaceControls",
+      "input": {
+        "crateRelative": "crate",
+        "responses": [
+          {
+            "kind": "nextest-pass"
+          },
+          {
+            "kind": "nextest-pass"
+          },
+          {
+            "kind": "nextest-pass"
+          },
+          {
+            "kind": "nextest-pass"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "status": 0,
+            "lines": [
+              "PID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number",
+              "PID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number",
+              "PID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone",
+              "PID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli service_commit::a_commit_from_a_pid_namespace_lands",
+              "PID NAMESPACE CONTROLS RAN: 4 of 4"
+            ]
+          }
+        },
+        "calls": [
+          {
+            "program": "env",
+            "args": [
+              "--unset",
+              "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+              "HOME=/home/ubuntu",
+              "CARGO_HOME=/home/ubuntu/.cargo",
+              "RUSTUP_HOME=/home/ubuntu/.rustup",
+              "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+              "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+              "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+              "cargo",
+              "nextest",
+              "run",
+              "--locked",
+              "--offline",
+              "--lib",
+              "--features",
+              "test-only-switches",
+              "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number"
+            ],
+            "cwd": "<root>/crate"
+          },
+          {
+            "program": "env",
+            "args": [
+              "--unset",
+              "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+              "HOME=/home/ubuntu",
+              "CARGO_HOME=/home/ubuntu/.cargo",
+              "RUSTUP_HOME=/home/ubuntu/.rustup",
+              "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+              "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+              "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+              "cargo",
+              "nextest",
+              "run",
+              "--locked",
+              "--offline",
+              "--lib",
+              "--features",
+              "test-only-switches",
+              "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number"
+            ],
+            "cwd": "<root>/crate"
+          },
+          {
+            "program": "env",
+            "args": [
+              "--unset",
+              "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+              "HOME=/home/ubuntu",
+              "CARGO_HOME=/home/ubuntu/.cargo",
+              "RUSTUP_HOME=/home/ubuntu/.rustup",
+              "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+              "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+              "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+              "cargo",
+              "nextest",
+              "run",
+              "--locked",
+              "--offline",
+              "--lib",
+              "--features",
+              "test-only-switches",
+              "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone"
+            ],
+            "cwd": "<root>/crate"
+          },
+          {
+            "program": "env",
+            "args": [
+              "--unset",
+              "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+              "HOME=/home/ubuntu",
+              "CARGO_HOME=/home/ubuntu/.cargo",
+              "RUSTUP_HOME=/home/ubuntu/.rustup",
+              "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+              "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+              "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+              "cargo",
+              "nextest",
+              "run",
+              "--locked",
+              "--offline",
+              "--test",
+              "native_binary",
+              "--features",
+              "test-only-switches",
+              "service_commit::a_commit_from_a_pid_namespace_lands"
+            ],
+            "cwd": "<root>/crate"
+          }
+        ],
+        "stdout": "PID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number\nPID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number\nPID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone\nPID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli service_commit::a_commit_from_a_pid_namespace_lands\nPID NAMESPACE CONTROLS RAN: 4 of 4\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "pidNamespaceControls/one-failure",
+      "group": "pidNamespaceControls",
+      "operation": "pidNamespaceControls",
+      "input": {
+        "crateRelative": "crate",
+        "responses": [
+          {
+            "kind": "nextest-pass"
+          },
+          {
+            "kind": "static",
+            "status": 1,
+            "stdout": "",
+            "stderr": "thread 'a' panicked at src/x.rs:1:1:\nsocket directory: Permission denied\n"
+          },
+          {
+            "kind": "nextest-pass"
+          },
+          {
+            "kind": "nextest-pass"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "status": 1,
+            "lines": [
+              "PID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number",
+              "PID NAMESPACE CONTROL FAILED: removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number (the call exited 1: thread 'a' panicked at src/x.rs:1:1: | socket directory: Permission denied)",
+              "PID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone",
+              "PID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli service_commit::a_commit_from_a_pid_namespace_lands",
+              "PID NAMESPACE CONTROLS RAN: 3 of 4"
+            ]
+          }
+        },
+        "calls": [
+          {
+            "program": "env",
+            "args": [
+              "--unset",
+              "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+              "HOME=/home/ubuntu",
+              "CARGO_HOME=/home/ubuntu/.cargo",
+              "RUSTUP_HOME=/home/ubuntu/.rustup",
+              "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+              "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+              "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+              "cargo",
+              "nextest",
+              "run",
+              "--locked",
+              "--offline",
+              "--lib",
+              "--features",
+              "test-only-switches",
+              "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number"
+            ],
+            "cwd": "<root>/crate"
+          },
+          {
+            "program": "env",
+            "args": [
+              "--unset",
+              "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+              "HOME=/home/ubuntu",
+              "CARGO_HOME=/home/ubuntu/.cargo",
+              "RUSTUP_HOME=/home/ubuntu/.rustup",
+              "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+              "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+              "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+              "cargo",
+              "nextest",
+              "run",
+              "--locked",
+              "--offline",
+              "--lib",
+              "--features",
+              "test-only-switches",
+              "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number"
+            ],
+            "cwd": "<root>/crate"
+          },
+          {
+            "program": "env",
+            "args": [
+              "--unset",
+              "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+              "HOME=/home/ubuntu",
+              "CARGO_HOME=/home/ubuntu/.cargo",
+              "RUSTUP_HOME=/home/ubuntu/.rustup",
+              "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+              "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+              "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+              "cargo",
+              "nextest",
+              "run",
+              "--locked",
+              "--offline",
+              "--lib",
+              "--features",
+              "test-only-switches",
+              "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone"
+            ],
+            "cwd": "<root>/crate"
+          },
+          {
+            "program": "env",
+            "args": [
+              "--unset",
+              "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE",
+              "HOME=/home/ubuntu",
+              "CARGO_HOME=/home/ubuntu/.cargo",
+              "RUSTUP_HOME=/home/ubuntu/.rustup",
+              "PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+              "CLI_GIT_OPENSSH_DIRECTORY=/opt/openssh",
+              "CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture",
+              "CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target",
+              "cargo",
+              "nextest",
+              "run",
+              "--locked",
+              "--offline",
+              "--test",
+              "native_binary",
+              "--features",
+              "test-only-switches",
+              "service_commit::a_commit_from_a_pid_namespace_lands"
+            ],
+            "cwd": "<root>/crate"
+          }
+        ],
+        "stdout": "PID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number\nPID NAMESPACE CONTROL FAILED: removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number (the call exited 1: thread 'a' panicked at src/x.rs:1:1: | socket directory: Permission denied)\nPID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone\nPID NAMESPACE CONTROL PASSED: PASS [   0.091s] (1/1) monochromatic-git-policy-cli service_commit::a_commit_from_a_pid_namespace_lands\nPID NAMESPACE CONTROLS RAN: 3 of 4\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "pullBase/success",
+      "group": "pullBase",
+      "operation": "pullBase",
+      "input": {
+        "resolverStdout": "docker.io/cachyos/cachyos-v4:latest\n",
+        "pull": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "inspect": {
+          "status": 0,
+          "stdout": "sha256:abc123\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+            "cachyosImageId": "abc123"
+          }
+        },
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos-v4:latest"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos-v4:latest",
+              "--format",
+              "{{.Id}}"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "pullBase/fallback-local-copy",
+      "group": "pullBase",
+      "operation": "pullBase",
+      "input": {
+        "resolverStdout": "docker.io/cachyos/cachyos:latest\n",
+        "pull": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "registry down\n"
+        },
+        "inspect": {
+          "status": 0,
+          "stdout": "sha256:kept\n",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "cachyosImage": "docker.io/cachyos/cachyos:latest",
+            "cachyosImageId": "kept"
+          }
+        },
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos:latest"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos:latest",
+              "--format",
+              "{{.Id}}"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "Pulling docker.io/cachyos/cachyos:latest failed (status 1); continuing with the copy the host holds, which may not be the registry's latest. registry down\n\n",
+        "status": 0
+      }
+    },
+    {
+      "id": "pullBase/missing-copy-refused",
+      "group": "pullBase",
+      "operation": "pullBase",
+      "input": {
+        "resolverStdout": "docker.io/cachyos/cachyos:latest\n",
+        "pull": {
+          "status": 1,
+          "stdout": "",
+          "stderr": "registry down\n"
+        },
+        "inspect": {
+          "status": 1,
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "Pulling docker.io/cachyos/cachyos:latest failed (status 1) and the host holds no copy. registry down\n"
+        },
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "pull",
+              "--quiet",
+              "--policy=newer",
+              "docker.io/cachyos/cachyos:latest"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "docker.io/cachyos/cachyos:latest",
+              "--format",
+              "{{.Id}}"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "pullBase/resolver-empty-refused",
+      "group": "pullBase",
+      "operation": "pullBase",
+      "input": {
+        "resolverStdout": "\n",
+        "pull": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "inspect": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "The CachyOS image resolver printed no image."
+        },
+        "calls": [
+          {
+            "program": "node",
+            "args": [
+              "<root>/package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+              "--image-name",
+              "git-policy-cli-native-test-base"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "ensureBase/existing",
+      "group": "ensureBase",
+      "operation": "ensureBase",
+      "input": {
+        "pulled": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "pulled-id"
+        },
+        "inspections": [
+          {
+            "status": 0,
+            "stdout": "sha256:base-existing\n"
+          },
+          {
+            "status": 0,
+            "stdout": "sha256:base-existing\n"
+          }
+        ]
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": "base-existing"
+        },
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:pulled-id-a93fb0ca293c",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:pulled-id-a93fb0ca293c",
+              "--format",
+              "{{.Id}}"
+            ]
+          }
+        ],
+        "stdout": "stage base image: <seconds> s, status 0\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "ensureBase/builds-when-missing",
+      "group": "ensureBase",
+      "operation": "ensureBase",
+      "input": {
+        "pulled": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "pulled-id"
+        },
+        "inspections": [
+          {
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": "sha256:base-built\n"
+          },
+          {
+            "status": 0,
+            "stdout": "sha256:base-built\n"
+          }
+        ],
+        "buildStatus": 0,
+        "buildStdout": "",
+        "buildStderr": ""
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": "base-built"
+        },
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:pulled-id-a93fb0ca293c",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--build-arg",
+              "BROWSERSLIST_DATA_LOCK={\n  \"caniuse-lite\": {\n    \"integrity\": \"sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==\",\n    \"version\": \"1.0.30001835\"\n  },\n  \"firefoxEsr\": \"153.9.0esr\",\n  \"lockVersion\": 1,\n  \"node-releases\": {\n    \"integrity\": \"sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==\",\n    \"version\": \"2.0.69\"\n  }\n}\n",
+              "--build-arg",
+              "BROWSERSLIST_DATA_DOWNLOAD=# What:  the download step of the gate image's build: every pinned npm package of the repository's browserslist data\n#        lock, fetched from the npm registry into the cache an offline `file-enforcer check` resolves a\n#        `.browserslistrc` against, each verified against the lock's own sha512.\n# Why:   `bin/native-test-base.ts` hands this program's text to `native-test-base.Containerfile` as the\n#        BROWSERSLIST_DATA_DOWNLOAD build argument, and the image runs it from standard input on the Python it installs,\n#        because the Containerfile copies nothing from its build context. It lives in a file of its own so a control can\n#        run it against a registry of the control's own (`browserslist-data-download-control.py`).\n# Bounds: the reader's own, from package/browserslist/core-rust/src/source.rs and src/fetch.rs: a body of at most\n#        MAX_TARBALL_BYTES, no redirect, a status of exactly 200, and one REQUEST_TIMEOUT_SECONDS on the whole request.\n#        The build's own sentence at that bound is `<name> <version>: no complete answer within <bound> seconds`.\nimport base64\nimport binascii\nimport errno\nimport hashlib\nimport http.client\nimport itertools\nimport json\nimport os\nimport pathlib\nimport selectors\nimport socket\nimport string\nimport threading\nimport time\nimport urllib.error\nimport urllib.request\n\n# The lock's keys that hold no pinned package: the format version and the Firefox ESR value, which the reader validates\n# itself (package/browserslist/core-rust/src/lock.rs, DataLock::from_json). Every other key pins one npm tarball, so a\n# lock that gains or renames a package is followed here without an edit.\nNOT_PACKAGES = (\"lockVersion\", \"firefoxEsr\")\nREGISTRY = \"https://registry.npmjs.org\"\n# The bounds the reader puts on the same download: a body of at most MAX_TARBALL_BYTES\n# (package/browserslist/core-rust/src/source.rs), and no redirect, a status of exactly 200 and one\n# REQUEST_TIMEOUT_SECONDS bound on the whole request (package/browserslist/core-rust/src/fetch.rs, get_bytes).\nREQUEST_TIMEOUT_SECONDS = 60\nMAX_TARBALL_BYTES = 64 * 1024 * 1024\n# The bytes a version may hold so it stays safe in a URL path; the reader refuses others (lock.rs, valid_version).\nVERSION_BYTES = frozenset(string.ascii_letters + string.digits + \".-_\")\n# How long one address may answer nothing before the next address is tried, which is RFC 8305's \"Connection Attempt\n# Delay\": \"One recommended value for a default delay is 250 milliseconds\" (section 5). With it, a name whose first\n# addresses never answer costs this much per address and then reaches the one that does, instead of spending the whole\n# request bound on the first address.\nCONNECTION_ATTEMPT_DELAY_SECONDS = 0.25\n# Owner of the unprivileged home the wrapper's gate image runs from.\nTESTER = 1000\n\n\n# A registry download that refuses a redirect, because the reader refuses one too (fetch.rs, get_bytes)\nclass RefuseRedirects(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        raise urllib.error.HTTPError(\n            req.full_url, code, f\"redirected to {newurl}, and this build follows no redirect\", headers, fp\n        )\n\n\n# Whether every byte of a version may appear in a URL path (lock.rs, valid_version)\ndef url_safe(version):\n    for byte in version:\n        if byte not in VERSION_BYTES:\n            return False\n    return True\n\n\n# The version, the integrity text and the digest bytes of one lock entry, validated as the reader validates them\n# (lock.rs, read_package, and integrity.rs, parse_sha512)\ndef pinned(name, entry):\n    if not isinstance(entry, dict) or set(entry) != {\"version\", \"integrity\"}:\n        raise SystemExit(f\"{name}: a lock entry holds exactly version and integrity\")\n    version = entry[\"version\"]\n    integrity = entry[\"integrity\"]\n    if not isinstance(version, str) or not version or not url_safe(version):\n        raise SystemExit(\n            f\"{name}: version {version!r} holds characters outside letters, digits, dot, dash and underscore\"\n        )\n    if not isinstance(integrity, str) or not integrity.startswith(\"sha512-\"):\n        raise SystemExit(f\"{name}: integrity {integrity!r} is not sha512-<base64>\")\n    try:\n        expected = base64.b64decode(integrity.removeprefix(\"sha512-\"), validate=True)\n    except binascii.Error as error:\n        raise SystemExit(f\"{name}: integrity {integrity} is not base64: {error}\") from error\n    if len(expected) != hashlib.sha512().digest_size:\n        raise SystemExit(f\"{name}: integrity {integrity} decodes to {len(expected)} bytes, not a sha512 digest\")\n    return version, integrity, expected\n\n\n# The addresses of one name, interleaved by family as RFC 8305 section 4 asks: \"Whichever address family is first in the\n# list should be followed by an address of the other address family\", so a family that answers nothing never costs the\n# whole run of its own addresses. This is the reordering `asyncio`'s happy eyeballs makes before it races the addresses\n# (asyncio/base_events.py, _interleave_addrinfos, whose default First Address Family Count of one this keeps).\ndef interleaved_by_family(infos):\n    by_family = {}\n    for info in infos:\n        by_family.setdefault(info[0], []).append(info)\n    interleaved = []\n    for candidates in itertools.zip_longest(*by_family.values()):\n        interleaved.extend(info for info in candidates if info is not None)\n    return interleaved\n\n\n# The attempt that answered, with the timeout its caller asked for and the attempts still in flight closed, because\n# nobody wants what they would have answered now.\n#\n# The absent-timeout sentinel is the one socket.create_connection and urllib.request.urlopen take (socket.py,\n# create_connection, and urllib/request.py, urlopen), so an absent timeout stays absent here too: the whole request's\n# bound, and not this socket, is what ends a request that trickles bytes.\ndef answered(attempt, timeout, waiting):\n    if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:\n        attempt.settimeout(socket.getdefaulttimeout())\n    else:\n        attempt.settimeout(timeout)\n    for other in waiting:\n        other.close()\n    waiting.clear()\n    return attempt\n\n\n# One connection, to the first address that answers, instead of socket.create_connection's address after address: that\n# function tries each address in turn with the caller's whole timeout (socket.py, create_connection), so one address\n# that answers nothing spends the whole bound this program has. This starts a further attempt every\n# CONNECTION_ATTEMPT_DELAY_SECONDS while none has answered, keeps the earlier attempts standing, and answers with the\n# first that connects, which is the scheduler RFC 8305 section 5 describes. It takes no attempt's own deadline, as\n# neither the RFC nor asyncio's staggered_race gives one (asyncio/staggered.py): the whole request's bound ends a name\n# no address of which answers.\ndef connect_to_the_first_answering_address(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):\n    host, port = address\n    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)\n    if not infos:\n        raise OSError(f\"getaddrinfo returned no address for {host}\")\n    candidates = interleaved_by_family(infos)\n    selector = selectors.DefaultSelector()\n    waiting = []\n    failure = None\n    next_candidate = 0\n    start_the_next_at = time.monotonic()\n    try:\n        while True:\n            now = time.monotonic()\n            if next_candidate < len(candidates) and (not waiting or now >= start_the_next_at):\n                family, socktype, proto, _canonical, sockaddr = candidates[next_candidate]\n                next_candidate += 1\n                attempt = socket.socket(family, socktype, proto)\n                attempt.setblocking(False)\n                if source_address:\n                    attempt.bind(source_address)\n                error = attempt.connect_ex(sockaddr)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                if error not in (errno.EINPROGRESS, errno.EWOULDBLOCK, errno.EALREADY, errno.EINTR):\n                    failure = OSError(error, os.strerror(error))\n                    attempt.close()\n                    start_the_next_at = time.monotonic()\n                    continue\n                selector.register(attempt, selectors.EVENT_WRITE)\n                waiting.append(attempt)\n                start_the_next_at = time.monotonic() + CONNECTION_ATTEMPT_DELAY_SECONDS\n                continue\n            if not waiting:\n                raise failure if failure is not None else OSError(f\"no address of {host} was attempted\")\n            until_the_next_start = None\n            if next_candidate < len(candidates):\n                until_the_next_start = max(0.0, start_the_next_at - time.monotonic())\n            for key, _events in selector.select(until_the_next_start):\n                attempt = key.fileobj\n                selector.unregister(attempt)\n                waiting.remove(attempt)\n                error = attempt.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                failure = OSError(error, os.strerror(error))\n                attempt.close()\n                start_the_next_at = time.monotonic()\n    finally:\n        for attempt in waiting:\n            attempt.close()\n        selector.close()\n\n\n# The connections urllib builds take their socket from the scheduler above: http.client's HTTPConnection.connect makes\n# its own with self._create_connection, which defaults to socket.create_connection (http/client.py, connect).\nclass ConnectToTheFirstAnsweringAddress:\n    def __init__(self, *arguments, **keywords):\n        super().__init__(*arguments, **keywords)\n        self._create_connection = connect_to_the_first_answering_address\n\n\nclass PlainConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPConnection):\n    pass\n\n\nclass SecureConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPSConnection):\n    pass\n\n\n# The handlers that hand urllib those connections, which its own two build http.client's (urllib/request.py, http_open\n# and https_open).\nclass RequestsOverEveryAddress(urllib.request.HTTPHandler):\n    def http_open(self, req):\n        return self.do_open(PlainConnection, req)\n\n\nclass SecureRequestsOverEveryAddress(urllib.request.HTTPSHandler):\n    def https_open(self, req):\n        return self.do_open(SecureConnection, req, context=self._context)\n\n\n# One download, refusing any non-200 answer, redirect, transport failure or oversized body with a named line\ndef fetch_tarball(name, version):\n    url = f\"{REGISTRY}/{name}/-/{name}-{version}.tgz\"\n    # The opener that refuses a redirect and takes each connection's socket from the scheduler above\n    opener = urllib.request.build_opener(RefuseRedirects, RequestsOverEveryAddress, SecureRequestsOverEveryAddress)\n    try:\n        with opener.open(url) as answer:\n            if answer.status != 200:\n                raise SystemExit(f\"{name} {version}: {url} answered HTTP {answer.status}, not 200\")\n            tarball = answer.read(MAX_TARBALL_BYTES + 1)\n    except (urllib.error.HTTPError, urllib.error.URLError) as error:\n        raise SystemExit(f\"{name} {version}: {url}: {error}\") from error\n    if len(tarball) > MAX_TARBALL_BYTES:\n        raise SystemExit(f\"{name} {version}: the download is longer than the reader's {MAX_TARBALL_BYTES} bytes\")\n    return tarball\n\n\n# The tarball bytes of one pinned package, the whole request bounded as the reader bounds it: a registry that trickles\n# bytes cannot hold this build past REQUEST_TIMEOUT_SECONDS, and one that stalls speaks the reader's own sentence.\ndef download(name, version):\n    outcome = {}\n\n    def attempt():\n        try:\n            outcome[\"tarball\"] = fetch_tarball(name, version)\n        except BaseException as error:\n            outcome[\"error\"] = error\n\n    worker = threading.Thread(target=attempt, name=f\"download {name} {version}\", daemon=True)\n    worker.start()\n    worker.join(REQUEST_TIMEOUT_SECONDS)\n    if worker.is_alive():\n        raise SystemExit(f\"{name} {version}: no complete answer within {REQUEST_TIMEOUT_SECONDS} seconds\")\n    if \"error\" in outcome:\n        raise outcome[\"error\"]\n    return outcome[\"tarball\"]\n\n\ndef main():\n    lock_text = os.environ.get(\"BROWSERSLIST_DATA_LOCK\", \"\")\n    if not lock_text.strip():\n        raise SystemExit(\n            \"BROWSERSLIST_DATA_LOCK is empty: build with the text of browserslist-data.lock.json as that argument\"\n        )\n    lock = json.loads(lock_text)\n    tester_home = pathlib.Path(\"/opt/tester-home\")\n    cache = tester_home / \".cache\" / \"browserslist\"\n    cache.mkdir(parents=True, exist_ok=True)\n    for directory in (tester_home, cache.parent, cache):\n        os.chown(directory, TESTER, TESTER)\n    for name, entry in lock.items():\n        if name in NOT_PACKAGES:\n            continue\n        version, integrity, expected = pinned(name, entry)\n        tarball = download(name, version)\n        actual = hashlib.sha512(tarball).digest()\n        if actual != expected:\n            raise SystemExit(\n                f\"{name} {version}: the download is sha512-{base64.b64encode(actual).decode()}, \"\n                f\"the lock pins {integrity}\"\n            )\n        cached = cache / f\"{actual.hex()}.tgz\"\n        cached.write_bytes(tarball)\n        os.chown(cached, TESTER, TESTER)\n        print(f\"{name} {version}: {cached} matches the lock\")\n    root_cache = pathlib.Path(\"/root/.cache/browserslist\")\n    root_cache.parent.mkdir(parents=True, exist_ok=True)\n    if not root_cache.exists():\n        root_cache.symlink_to(cache, target_is_directory=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+              "--build-arg",
+              "RUST_TOOLCHAIN=nightly-2026-12-22",
+              "--memory=4g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test-base:pulled-id-a93fb0ca293c",
+              "--file",
+              "<root>/package/git-policy/cli/native-test-base.Containerfile",
+              "<base-context>"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:pulled-id-a93fb0ca293c",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:pulled-id-a93fb0ca293c",
+              "--format",
+              "{{.Id}}"
+            ]
+          }
+        ],
+        "stdout": "stage base image: <seconds> s, status 0\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "ensureBase/build-with-no-image-refused",
+      "group": "ensureBase",
+      "operation": "ensureBase",
+      "input": {
+        "pulled": {
+          "cachyosImage": "docker.io/cachyos/cachyos-v4:latest",
+          "cachyosImageId": "pulled-id"
+        },
+        "inspections": [
+          {
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "status": 1,
+            "stdout": ""
+          }
+        ],
+        "buildStatus": 0,
+        "buildStdout": "",
+        "buildStderr": ""
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "The build of localhost/git-policy-native-test-base:pulled-id-a93fb0ca293c finished but the host holds no such image."
+        },
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:pulled-id-a93fb0ca293c",
+              "--format",
+              "{{.Id}}"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--pull=never",
+              "--build-arg",
+              "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+              "--build-arg",
+              "BROWSERSLIST_DATA_LOCK={\n  \"caniuse-lite\": {\n    \"integrity\": \"sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==\",\n    \"version\": \"1.0.30001835\"\n  },\n  \"firefoxEsr\": \"153.9.0esr\",\n  \"lockVersion\": 1,\n  \"node-releases\": {\n    \"integrity\": \"sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==\",\n    \"version\": \"2.0.69\"\n  }\n}\n",
+              "--build-arg",
+              "BROWSERSLIST_DATA_DOWNLOAD=# What:  the download step of the gate image's build: every pinned npm package of the repository's browserslist data\n#        lock, fetched from the npm registry into the cache an offline `file-enforcer check` resolves a\n#        `.browserslistrc` against, each verified against the lock's own sha512.\n# Why:   `bin/native-test-base.ts` hands this program's text to `native-test-base.Containerfile` as the\n#        BROWSERSLIST_DATA_DOWNLOAD build argument, and the image runs it from standard input on the Python it installs,\n#        because the Containerfile copies nothing from its build context. It lives in a file of its own so a control can\n#        run it against a registry of the control's own (`browserslist-data-download-control.py`).\n# Bounds: the reader's own, from package/browserslist/core-rust/src/source.rs and src/fetch.rs: a body of at most\n#        MAX_TARBALL_BYTES, no redirect, a status of exactly 200, and one REQUEST_TIMEOUT_SECONDS on the whole request.\n#        The build's own sentence at that bound is `<name> <version>: no complete answer within <bound> seconds`.\nimport base64\nimport binascii\nimport errno\nimport hashlib\nimport http.client\nimport itertools\nimport json\nimport os\nimport pathlib\nimport selectors\nimport socket\nimport string\nimport threading\nimport time\nimport urllib.error\nimport urllib.request\n\n# The lock's keys that hold no pinned package: the format version and the Firefox ESR value, which the reader validates\n# itself (package/browserslist/core-rust/src/lock.rs, DataLock::from_json). Every other key pins one npm tarball, so a\n# lock that gains or renames a package is followed here without an edit.\nNOT_PACKAGES = (\"lockVersion\", \"firefoxEsr\")\nREGISTRY = \"https://registry.npmjs.org\"\n# The bounds the reader puts on the same download: a body of at most MAX_TARBALL_BYTES\n# (package/browserslist/core-rust/src/source.rs), and no redirect, a status of exactly 200 and one\n# REQUEST_TIMEOUT_SECONDS bound on the whole request (package/browserslist/core-rust/src/fetch.rs, get_bytes).\nREQUEST_TIMEOUT_SECONDS = 60\nMAX_TARBALL_BYTES = 64 * 1024 * 1024\n# The bytes a version may hold so it stays safe in a URL path; the reader refuses others (lock.rs, valid_version).\nVERSION_BYTES = frozenset(string.ascii_letters + string.digits + \".-_\")\n# How long one address may answer nothing before the next address is tried, which is RFC 8305's \"Connection Attempt\n# Delay\": \"One recommended value for a default delay is 250 milliseconds\" (section 5). With it, a name whose first\n# addresses never answer costs this much per address and then reaches the one that does, instead of spending the whole\n# request bound on the first address.\nCONNECTION_ATTEMPT_DELAY_SECONDS = 0.25\n# Owner of the unprivileged home the wrapper's gate image runs from.\nTESTER = 1000\n\n\n# A registry download that refuses a redirect, because the reader refuses one too (fetch.rs, get_bytes)\nclass RefuseRedirects(urllib.request.HTTPRedirectHandler):\n    def redirect_request(self, req, fp, code, msg, headers, newurl):\n        raise urllib.error.HTTPError(\n            req.full_url, code, f\"redirected to {newurl}, and this build follows no redirect\", headers, fp\n        )\n\n\n# Whether every byte of a version may appear in a URL path (lock.rs, valid_version)\ndef url_safe(version):\n    for byte in version:\n        if byte not in VERSION_BYTES:\n            return False\n    return True\n\n\n# The version, the integrity text and the digest bytes of one lock entry, validated as the reader validates them\n# (lock.rs, read_package, and integrity.rs, parse_sha512)\ndef pinned(name, entry):\n    if not isinstance(entry, dict) or set(entry) != {\"version\", \"integrity\"}:\n        raise SystemExit(f\"{name}: a lock entry holds exactly version and integrity\")\n    version = entry[\"version\"]\n    integrity = entry[\"integrity\"]\n    if not isinstance(version, str) or not version or not url_safe(version):\n        raise SystemExit(\n            f\"{name}: version {version!r} holds characters outside letters, digits, dot, dash and underscore\"\n        )\n    if not isinstance(integrity, str) or not integrity.startswith(\"sha512-\"):\n        raise SystemExit(f\"{name}: integrity {integrity!r} is not sha512-<base64>\")\n    try:\n        expected = base64.b64decode(integrity.removeprefix(\"sha512-\"), validate=True)\n    except binascii.Error as error:\n        raise SystemExit(f\"{name}: integrity {integrity} is not base64: {error}\") from error\n    if len(expected) != hashlib.sha512().digest_size:\n        raise SystemExit(f\"{name}: integrity {integrity} decodes to {len(expected)} bytes, not a sha512 digest\")\n    return version, integrity, expected\n\n\n# The addresses of one name, interleaved by family as RFC 8305 section 4 asks: \"Whichever address family is first in the\n# list should be followed by an address of the other address family\", so a family that answers nothing never costs the\n# whole run of its own addresses. This is the reordering `asyncio`'s happy eyeballs makes before it races the addresses\n# (asyncio/base_events.py, _interleave_addrinfos, whose default First Address Family Count of one this keeps).\ndef interleaved_by_family(infos):\n    by_family = {}\n    for info in infos:\n        by_family.setdefault(info[0], []).append(info)\n    interleaved = []\n    for candidates in itertools.zip_longest(*by_family.values()):\n        interleaved.extend(info for info in candidates if info is not None)\n    return interleaved\n\n\n# The attempt that answered, with the timeout its caller asked for and the attempts still in flight closed, because\n# nobody wants what they would have answered now.\n#\n# The absent-timeout sentinel is the one socket.create_connection and urllib.request.urlopen take (socket.py,\n# create_connection, and urllib/request.py, urlopen), so an absent timeout stays absent here too: the whole request's\n# bound, and not this socket, is what ends a request that trickles bytes.\ndef answered(attempt, timeout, waiting):\n    if timeout is socket._GLOBAL_DEFAULT_TIMEOUT:\n        attempt.settimeout(socket.getdefaulttimeout())\n    else:\n        attempt.settimeout(timeout)\n    for other in waiting:\n        other.close()\n    waiting.clear()\n    return attempt\n\n\n# One connection, to the first address that answers, instead of socket.create_connection's address after address: that\n# function tries each address in turn with the caller's whole timeout (socket.py, create_connection), so one address\n# that answers nothing spends the whole bound this program has. This starts a further attempt every\n# CONNECTION_ATTEMPT_DELAY_SECONDS while none has answered, keeps the earlier attempts standing, and answers with the\n# first that connects, which is the scheduler RFC 8305 section 5 describes. It takes no attempt's own deadline, as\n# neither the RFC nor asyncio's staggered_race gives one (asyncio/staggered.py): the whole request's bound ends a name\n# no address of which answers.\ndef connect_to_the_first_answering_address(address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):\n    host, port = address\n    infos = socket.getaddrinfo(host, port, 0, socket.SOCK_STREAM)\n    if not infos:\n        raise OSError(f\"getaddrinfo returned no address for {host}\")\n    candidates = interleaved_by_family(infos)\n    selector = selectors.DefaultSelector()\n    waiting = []\n    failure = None\n    next_candidate = 0\n    start_the_next_at = time.monotonic()\n    try:\n        while True:\n            now = time.monotonic()\n            if next_candidate < len(candidates) and (not waiting or now >= start_the_next_at):\n                family, socktype, proto, _canonical, sockaddr = candidates[next_candidate]\n                next_candidate += 1\n                attempt = socket.socket(family, socktype, proto)\n                attempt.setblocking(False)\n                if source_address:\n                    attempt.bind(source_address)\n                error = attempt.connect_ex(sockaddr)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                if error not in (errno.EINPROGRESS, errno.EWOULDBLOCK, errno.EALREADY, errno.EINTR):\n                    failure = OSError(error, os.strerror(error))\n                    attempt.close()\n                    start_the_next_at = time.monotonic()\n                    continue\n                selector.register(attempt, selectors.EVENT_WRITE)\n                waiting.append(attempt)\n                start_the_next_at = time.monotonic() + CONNECTION_ATTEMPT_DELAY_SECONDS\n                continue\n            if not waiting:\n                raise failure if failure is not None else OSError(f\"no address of {host} was attempted\")\n            until_the_next_start = None\n            if next_candidate < len(candidates):\n                until_the_next_start = max(0.0, start_the_next_at - time.monotonic())\n            for key, _events in selector.select(until_the_next_start):\n                attempt = key.fileobj\n                selector.unregister(attempt)\n                waiting.remove(attempt)\n                error = attempt.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)\n                if error == 0:\n                    return answered(attempt, timeout, waiting)\n                failure = OSError(error, os.strerror(error))\n                attempt.close()\n                start_the_next_at = time.monotonic()\n    finally:\n        for attempt in waiting:\n            attempt.close()\n        selector.close()\n\n\n# The connections urllib builds take their socket from the scheduler above: http.client's HTTPConnection.connect makes\n# its own with self._create_connection, which defaults to socket.create_connection (http/client.py, connect).\nclass ConnectToTheFirstAnsweringAddress:\n    def __init__(self, *arguments, **keywords):\n        super().__init__(*arguments, **keywords)\n        self._create_connection = connect_to_the_first_answering_address\n\n\nclass PlainConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPConnection):\n    pass\n\n\nclass SecureConnection(ConnectToTheFirstAnsweringAddress, http.client.HTTPSConnection):\n    pass\n\n\n# The handlers that hand urllib those connections, which its own two build http.client's (urllib/request.py, http_open\n# and https_open).\nclass RequestsOverEveryAddress(urllib.request.HTTPHandler):\n    def http_open(self, req):\n        return self.do_open(PlainConnection, req)\n\n\nclass SecureRequestsOverEveryAddress(urllib.request.HTTPSHandler):\n    def https_open(self, req):\n        return self.do_open(SecureConnection, req, context=self._context)\n\n\n# One download, refusing any non-200 answer, redirect, transport failure or oversized body with a named line\ndef fetch_tarball(name, version):\n    url = f\"{REGISTRY}/{name}/-/{name}-{version}.tgz\"\n    # The opener that refuses a redirect and takes each connection's socket from the scheduler above\n    opener = urllib.request.build_opener(RefuseRedirects, RequestsOverEveryAddress, SecureRequestsOverEveryAddress)\n    try:\n        with opener.open(url) as answer:\n            if answer.status != 200:\n                raise SystemExit(f\"{name} {version}: {url} answered HTTP {answer.status}, not 200\")\n            tarball = answer.read(MAX_TARBALL_BYTES + 1)\n    except (urllib.error.HTTPError, urllib.error.URLError) as error:\n        raise SystemExit(f\"{name} {version}: {url}: {error}\") from error\n    if len(tarball) > MAX_TARBALL_BYTES:\n        raise SystemExit(f\"{name} {version}: the download is longer than the reader's {MAX_TARBALL_BYTES} bytes\")\n    return tarball\n\n\n# The tarball bytes of one pinned package, the whole request bounded as the reader bounds it: a registry that trickles\n# bytes cannot hold this build past REQUEST_TIMEOUT_SECONDS, and one that stalls speaks the reader's own sentence.\ndef download(name, version):\n    outcome = {}\n\n    def attempt():\n        try:\n            outcome[\"tarball\"] = fetch_tarball(name, version)\n        except BaseException as error:\n            outcome[\"error\"] = error\n\n    worker = threading.Thread(target=attempt, name=f\"download {name} {version}\", daemon=True)\n    worker.start()\n    worker.join(REQUEST_TIMEOUT_SECONDS)\n    if worker.is_alive():\n        raise SystemExit(f\"{name} {version}: no complete answer within {REQUEST_TIMEOUT_SECONDS} seconds\")\n    if \"error\" in outcome:\n        raise outcome[\"error\"]\n    return outcome[\"tarball\"]\n\n\ndef main():\n    lock_text = os.environ.get(\"BROWSERSLIST_DATA_LOCK\", \"\")\n    if not lock_text.strip():\n        raise SystemExit(\n            \"BROWSERSLIST_DATA_LOCK is empty: build with the text of browserslist-data.lock.json as that argument\"\n        )\n    lock = json.loads(lock_text)\n    tester_home = pathlib.Path(\"/opt/tester-home\")\n    cache = tester_home / \".cache\" / \"browserslist\"\n    cache.mkdir(parents=True, exist_ok=True)\n    for directory in (tester_home, cache.parent, cache):\n        os.chown(directory, TESTER, TESTER)\n    for name, entry in lock.items():\n        if name in NOT_PACKAGES:\n            continue\n        version, integrity, expected = pinned(name, entry)\n        tarball = download(name, version)\n        actual = hashlib.sha512(tarball).digest()\n        if actual != expected:\n            raise SystemExit(\n                f\"{name} {version}: the download is sha512-{base64.b64encode(actual).decode()}, \"\n                f\"the lock pins {integrity}\"\n            )\n        cached = cache / f\"{actual.hex()}.tgz\"\n        cached.write_bytes(tarball)\n        os.chown(cached, TESTER, TESTER)\n        print(f\"{name} {version}: {cached} matches the lock\")\n    root_cache = pathlib.Path(\"/root/.cache/browserslist\")\n    root_cache.parent.mkdir(parents=True, exist_ok=True)\n    if not root_cache.exists():\n        root_cache.symlink_to(cache, target_is_directory=True)\n\n\nif __name__ == \"__main__\":\n    main()\n",
+              "--build-arg",
+              "RUST_TOOLCHAIN=nightly-2026-12-22",
+              "--memory=4g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test-base:pulled-id-a93fb0ca293c",
+              "--file",
+              "<root>/package/git-policy/cli/native-test-base.Containerfile",
+              "<base-context>"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test-base:pulled-id-a93fb0ca293c",
+              "--format",
+              "{{.Id}}"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "buildTestImage/built",
+      "group": "buildTestImage",
+      "operation": "buildTestImage",
+      "input": {
+        "base": "sha256:base-id",
+        "testImage": "localhost/git-policy-native-test:capture",
+        "buildStatus": 0,
+        "buildStdout": "",
+        "buildStderr": "",
+        "imageId": "sha256:image-id\n"
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "kind": "built",
+            "image": "sha256:image-id"
+          }
+        },
+        "calls": [
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/catalog-specifier/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/disposable-test-folders/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/forbidden-strings/cli/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/forbidden-strings/core/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/jsonc-edit/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/linter/monochromatic-lint/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<root>/context/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<root>/context/image-root/vendor"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=8g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test:capture",
+              "<root>/context"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:capture",
+              "--format",
+              "{{.Id}}"
+            ]
+          }
+        ],
+        "stdout": "stage compile: <seconds> s, status 0\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "buildTestImage/build-failed",
+      "group": "buildTestImage",
+      "operation": "buildTestImage",
+      "input": {
+        "base": "sha256:base-id",
+        "testImage": "localhost/git-policy-native-test:failed",
+        "buildStatus": 1,
+        "buildStdout": "",
+        "buildStderr": "compile failed\n",
+        "imageId": "sha256:image-id\n"
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "kind": "failed"
+          }
+        },
+        "calls": [
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/catalog-specifier/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/disposable-test-folders/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/forbidden-strings/cli/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/forbidden-strings/core/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/jsonc-edit/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/linter/monochromatic-lint/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<root>/context/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<root>/context/image-root/vendor"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=8g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test:failed",
+              "<root>/context"
+            ]
+          }
+        ],
+        "stdout": "stage compile: <seconds> s, status 1\n",
+        "stderr": "compile failed\n",
+        "status": 0
+      }
+    },
+    {
+      "id": "buildTestImage/empty-image-id-refused",
+      "group": "buildTestImage",
+      "operation": "buildTestImage",
+      "input": {
+        "base": "sha256:base-id",
+        "testImage": "localhost/git-policy-native-test:empty",
+        "buildStatus": 0,
+        "buildStdout": "",
+        "buildStderr": "",
+        "imageId": " \n"
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "the build of localhost/git-policy-native-test:empty finished but the machine holds no such image"
+        },
+        "calls": [
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/catalog-specifier/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/dependent-version-bump-check/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/disposable-test-folders/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/forbidden-strings/cli/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/forbidden-strings/core/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/git-policy/cli/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/jsonc-edit/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/linter/monochromatic-lint/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/starting-and-watching-programs/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "vendor",
+              "--manifest-path",
+              "<root>/context/package/git-policy/cli/Cargo.toml",
+              "--offline",
+              "--locked",
+              "--versioned-dirs",
+              "<root>/context/image-root/vendor"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "build",
+              "--network=none",
+              "--http-proxy=false",
+              "--pull=never",
+              "--memory=8g",
+              "--cpu-period=100000",
+              "--cpu-quota=400000",
+              "--tag",
+              "localhost/git-policy-native-test:empty",
+              "<root>/context"
+            ]
+          },
+          {
+            "program": "podman",
+            "args": [
+              "image",
+              "inspect",
+              "localhost/git-policy-native-test:empty",
+              "--format",
+              "{{.Id}}"
+            ]
+          }
+        ],
+        "stdout": "stage compile: <seconds> s, status 0\n",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "syscallProfile/seccomp-disabled",
+      "group": "syscallProfile",
+      "operation": "syscallProfile",
+      "input": {
+        "reportStdout": "{\"seccompEnabled\":false}\n",
+        "profileInput": null
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "profile": {
+              "arguments": [
+                "--env",
+                "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"
+              ],
+              "lines": [
+                "This host's podman applies no seccomp profile, so the gate's containers already allow listmount and statmount."
+              ]
+            },
+            "evidenceFiles": {}
+          }
+        },
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "syscallProfile/already-allows",
+      "group": "syscallProfile",
+      "operation": "syscallProfile",
+      "input": {
+        "reportStdout": null,
+        "profileInput": "host-seccomp-already-allows.json"
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "profile": {
+              "arguments": [
+                "--security-opt",
+                "seccomp=<root>/host-profile.json",
+                "--env",
+                "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"
+              ],
+              "lines": [
+                "The host's seccomp profile <root>/host-profile.json already allows listmount and statmount, so the gate's containers are given it as it is."
+              ]
+            },
+            "evidenceFiles": {
+              "host-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"listmount\",\n\t\t\t\t\t\"mount\",\n\t\t\t\t\t\"statmount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n"
+            }
+          }
+        },
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "syscallProfile/derives-profile",
+      "group": "syscallProfile",
+      "operation": "syscallProfile",
+      "input": {
+        "reportStdout": null,
+        "profileInput": "host-seccomp.json"
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "profile": {
+              "arguments": [
+                "--security-opt",
+                "seccomp=<root>/evidence/gate-container-seccomp.json",
+                "--env",
+                "CLI_GIT_STATMOUNT_ALLOWED_IN_CONTAINERS=1"
+              ],
+              "lines": [
+                "The gate's containers allow listmount and statmount through <root>/evidence/gate-container-seccomp.json, which is the host's seccomp profile <root>/host-profile.json with listmount and statmount added to the rule that names mount."
+              ]
+            },
+            "evidenceFiles": {
+              "host-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n",
+              "gate-container-seccomp.json": "{\n\t\"defaultAction\": \"SCMP_ACT_ERRNO\",\n\t\"defaultErrnoRet\": 38,\n\t\"syscalls\": [\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"listmount\",\n\t\t\t\t\"mknodat\",\n\t\t\t\t\"mount\",\n\t\t\t\t\"mount_setattr\",\n\t\t\t\t\"move_mount\",\n\t\t\t\t\"mprotect\",\n\t\t\t\t\"statmount\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {},\n\t\t\t\"excludes\": {}\n\t\t},\n\t\t{\n\t\t\t\"names\": [\n\t\t\t\t\"perf_event_open\"\n\t\t\t],\n\t\t\t\"action\": \"SCMP_ACT_ALLOW\",\n\t\t\t\"args\": [],\n\t\t\t\"includes\": {\n\t\t\t\t\"caps\": [\n\t\t\t\t\t\"CAP_PERFMON\"\n\t\t\t\t]\n\t\t\t},\n\t\t\t\"excludes\": {}\n\t\t}\n\t]\n}\n"
+            }
+          }
+        },
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "syscallProfile/malformed-profile-refused",
+      "group": "syscallProfile",
+      "operation": "syscallProfile",
+      "input": {
+        "reportStdout": null,
+        "profileInput": "not-a-profile.txt"
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "The seccomp profile <root>/host-profile.json is not JSON this gate can read: <json-error>",
+          "evidenceFiles": {}
+        },
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "syscallProfile/narrowed-mount-refused",
+      "group": "syscallProfile",
+      "operation": "syscallProfile",
+      "input": {
+        "reportStdout": null,
+        "profileInput": "narrowed-mount.json"
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "The seccomp profile <root>/host-profile.json holds no unconditional SCMP_ACT_ALLOW rule that names mount, so this gate cannot tell where to allow listmount and statmount; give the host's podman a containers-common profile, or teach bin/native-gate-syscall-profile.ts where the mount family's rule is.",
+          "evidenceFiles": {}
+        },
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "syscallProfile/filter-without-profile-refused",
+      "group": "syscallProfile",
+      "operation": "syscallProfile",
+      "input": {
+        "reportStdout": "{\"seccompEnabled\":true}\n",
+        "profileInput": null
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "podman reports that it applies a seccomp filter and names no profile file, so this gate cannot derive one that allows listmount and statmount; state the profile in the host's containers.conf, or teach bin/native-gate-syscall-profile.ts where podman keeps it.",
+          "evidenceFiles": {}
+        },
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "syscallProfile/malformed-report-refused",
+      "group": "syscallProfile",
+      "operation": "syscallProfile",
+      "input": {
+        "reportStdout": "not json\n",
+        "profileInput": null
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "podman reported its security settings in a form this gate cannot read: not json (<json-error>)",
+          "evidenceFiles": {}
+        },
+        "calls": [
+          {
+            "program": "podman",
+            "args": [
+              "info",
+              "--format",
+              "{{json .Host.Security}}"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "clippyToolchain/success",
+      "group": "clippyToolchain",
+      "operation": "clippyToolchain",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}\n",
+        "entries": [
+          "cargo",
+          "cargo-clippy",
+          "clippy-driver",
+          "rustc",
+          "rustdoc"
+        ],
+        "rustup": {
+          "kind": "prints-rustc"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "toolchain": "nightly-2026-11-16",
+            "sysroot": "<root>/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu"
+          }
+        },
+        "calls": [
+          {
+            "program": "rustup",
+            "args": [
+              "which",
+              "--toolchain",
+              "nightly-2026-11-16",
+              "rustc"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "clippyToolchain/missing-clippy",
+      "group": "clippyToolchain",
+      "operation": "clippyToolchain",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}\n",
+        "entries": [
+          "cargo",
+          "rustc",
+          "rustdoc"
+        ],
+        "rustup": {
+          "kind": "prints-rustc"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "The gate's Clippy step mounts the repository's locked Rust toolchain nightly-2026-11-16 at <root>/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu, but that sysroot's bin directory holds no runnable cargo-clippy, clippy-driver: the toolchain's Clippy component is not installed. Install the Clippy component with `rustup component add clippy --toolchain nightly-2026-11-16`, or every tool and component chromapm.lock.json records with `pants --no-pantsd run //:chromapm.install`, then run the gate again."
+        },
+        "calls": [
+          {
+            "program": "rustup",
+            "args": [
+              "which",
+              "--toolchain",
+              "nightly-2026-11-16",
+              "rustc"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "clippyToolchain/missing-lock",
+      "group": "clippyToolchain",
+      "operation": "clippyToolchain",
+      "input": {
+        "lockText": null,
+        "entries": [
+          "cargo",
+          "cargo-clippy",
+          "clippy-driver",
+          "rustc",
+          "rustdoc"
+        ],
+        "rustup": {
+          "kind": "prints-rustc"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "The gate's Clippy step takes the Rust toolchain from the repository's chromapm.lock.json rather than from the environment it was started in, and no lock was usable: no chromapm.lock.json in <root>/repository/package/git-policy/cli or any directory above it. Run the gate from inside the repository that holds the lock."
+        },
+        "calls": [],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "clippyToolchain/rustup-fails",
+      "group": "clippyToolchain",
+      "operation": "clippyToolchain",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}\n",
+        "entries": [
+          "cargo",
+          "cargo-clippy",
+          "clippy-driver",
+          "rustc",
+          "rustdoc"
+        ],
+        "rustup": {
+          "kind": "static",
+          "status": 1,
+          "stdout": "",
+          "stderr": "error: toolchain 'nightly-2026-11-16-x86_64-unknown-linux-gnu' is not installed\n"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "The gate's Clippy step needs the repository's locked Rust toolchain nightly-2026-11-16, and rustup could not name a `rustc` for it (`rustup which --toolchain nightly-2026-11-16 rustc` exited 1): error: toolchain 'nightly-2026-11-16-x86_64-unknown-linux-gnu' is not installed. Install the toolchain with `pants --no-pantsd run //:chromapm.install`, which installs every tool and component chromapm.lock.json records, then run the gate again."
+        },
+        "calls": [
+          {
+            "program": "rustup",
+            "args": [
+              "which",
+              "--toolchain",
+              "nightly-2026-11-16",
+              "rustc"
+            ]
+          }
+        ],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "clippyToolchain/rustup-absent",
+      "group": "clippyToolchain",
+      "operation": "clippyToolchain",
+      "input": {
+        "lockText": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-16\"}}}\n",
+        "entries": [
+          "cargo",
+          "cargo-clippy",
+          "clippy-driver",
+          "rustc",
+          "rustdoc"
+        ],
+        "rustup": {
+          "kind": "absent"
+        }
+      },
+      "expected": {
+        "result": {
+          "kind": "error",
+          "name": "NativeVerificationError",
+          "message": "The gate's Clippy step asks the repository's locked Rust toolchain for its sysroot with `rustup which --toolchain nightly-2026-11-16 rustc`, which could not run: NativeVerificationError: rustup which could not start or its output could not be read.. Install rustup and the lock's tools with `pants --no-pantsd run //:chromapm.install`, then run the gate again."
+        },
+        "calls": [],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "programScratch/guard-and-folders",
+      "group": "programScratch",
+      "operation": "programScratch",
+      "input": {
+        "refusedBaseFile": false
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "scratchRoot": "/home/ubuntu/git-policy-cli-rented/gate-scratch",
+            "machineRoot": "/home/ubuntu/git-policy-cli-rented",
+            "foundQuotes": [],
+            "foldersDiffer": true,
+            "dirs": [
+              {
+                "parent": true,
+                "startsWithRun": true,
+                "directory": true
+              },
+              {
+                "parent": true,
+                "startsWithRun": true,
+                "directory": true
+              }
+            ]
+          }
+        },
+        "calls": [],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    },
+    {
+      "id": "programScratch/refused-file-base",
+      "group": "programScratch",
+      "operation": "programScratch",
+      "input": {
+        "refusedBaseFile": true
+      },
+      "expected": {
+        "result": {
+          "kind": "ok",
+          "value": {
+            "refused": true,
+            "errorName": "Error"
+          }
+        },
+        "calls": [],
+        "stdout": "",
+        "stderr": "",
+        "status": 0
+      }
+    }
+  ]
+}
