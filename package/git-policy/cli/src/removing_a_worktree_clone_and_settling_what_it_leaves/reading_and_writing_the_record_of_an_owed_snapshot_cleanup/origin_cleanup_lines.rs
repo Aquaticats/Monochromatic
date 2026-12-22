@@ -92,7 +92,7 @@ pub fn line_of_a_refusal(
     );
 }
 
-/// Later worktree commands can only process a readable, private cleanup record.
+/// A later worktree command needs a private cleanup record it can read.
 const REPAIR_RECORD: &str = "Correct the reported problem with the record or its folder. A later successful worktree command can then retry the cleanup.";
 
 /// What:
