@@ -1,0 +1,19 @@
+{
+  "name": "round-five-extra-rejection-unreadable-manifest",
+  "operation": "roundFive",
+  "chmod": [
+    {
+      "path": "package/first-library/core-rust/Cargo.toml",
+      "mode": 0
+    }
+  ],
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "EACCES",
+      "path": "<root>/package/first-library/core-rust/Cargo.toml"
+    }
+  }
+}

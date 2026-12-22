@@ -1,0 +1,20 @@
+{
+  "name": "round-eleven-one-of-three",
+  "request": {
+    "operation": "roundEleven",
+    "base": "lifted-one-of-three"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 11,
+      "round": "split-lift-<library>",
+      "done": false,
+      "read": {
+        "count": 3,
+        "noun": "entries"
+      },
+      "reason": "2 of 3 libraries do not read lifted: parallel-work-within-a-budget (files the placing gives it that still stand in package/git-policy/cli/src: 1, first parallel-work-within-a-budget/running_jobs_side_by_side/a_jobs_module.rs); dependent-version-bump-check (files the placing gives it that still stand in package/git-policy/cli/src: 1, first dependent-version-bump-check/reading_a_version/a_version_module.rs); files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 1; dependent-version-bump-check: places 1, standing 1; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+    }
+  }
+}

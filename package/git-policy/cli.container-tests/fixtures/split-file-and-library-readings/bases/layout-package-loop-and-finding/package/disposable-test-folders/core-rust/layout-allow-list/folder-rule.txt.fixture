@@ -1,0 +1,2 @@
+# The findings this package's folder-rule list tolerates.
+uses src/one_module -> src/another_module

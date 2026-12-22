@@ -1,0 +1,3 @@
+//! The folder's own index file, which the plan replaces with a new index file rather than moving.
+
+mod a_module_of_the_folder;

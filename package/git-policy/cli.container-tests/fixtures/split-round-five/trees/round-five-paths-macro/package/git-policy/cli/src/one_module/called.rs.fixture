@@ -1,0 +1,6 @@
+//! A file of the first library whose one statement reaches the program inside a macro call.
+
+/// What a macro call names.
+pub fn called() {
+    write_a_line!(super::one_module::ONE, super::one_module::TWO);
+}

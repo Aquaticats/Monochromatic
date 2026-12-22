@@ -1,0 +1,7 @@
+//! A module the plan places in the program.
+
+/// A first name.
+pub const ONE: u8 = 1;
+
+/// A second name.
+pub const TWO: u8 = 2;

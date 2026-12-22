@@ -62,14 +62,6 @@ fn runtime_directory() -> PathBuf {
     return PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").expect("XDG_RUNTIME_DIR is set"));
 }
 
-/// Answers whether another Orca already runs for this user.
-fn another_orca_is_running() -> bool {
-    let Ok(output) = Command::new("pgrep").args(["-x", "orca"]).output() else {
-        return false;
-    };
-    return output.status.success() && !output.stdout.is_empty();
-}
-
 /// Reads the process name and state of one `/proc/<pid>/stat` entry.
 fn proc_stat_name_and_state(pid: &str) -> Option<(String, char)> {
     let content = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
@@ -80,21 +72,13 @@ fn proc_stat_name_and_state(pid: &str) -> Option<(String, char)> {
     return Some((name, state));
 }
 
-/// Lists live non-zombie Orca processes by their process name.
-fn live_orca_pids() -> Vec<u32> {
+/// Lists live non-zombie Orca processes among the descendants of one session.
+fn session_orca_pids(session_pid: u32) -> Vec<u32> {
     let mut pids: Vec<u32> = Vec::new();
-    let Ok(entries) = std::fs::read_dir("/proc") else {
-        return pids;
-    };
-    for entry in entries.flatten() {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if !name.chars().all(|character| return character.is_ascii_digit()) {
-            continue;
-        }
-        if let Some((comm, state)) = proc_stat_name_and_state(&name)
-            && comm == "orca"
+    for pid in all_descendants(session_pid) {
+        if let Some((name, state)) = proc_stat_name_and_state(&pid.to_string())
+            && name == "orca"
             && !matches!(state, 'Z' | 'X')
-            && let Ok(pid) = name.parse::<u32>()
         {
             pids.push(pid);
         }
@@ -379,13 +363,44 @@ fn wait_for_dialog_tree(socket: &Path) -> Result<Vec<String>> {
     }
 }
 
-/// Reads recorded speech in rounds until `predicate` sees the expected texts or the deadline passes.
+/// Waits for a button with `name` to have the focused state in the dialog's tree.
+fn wait_for_focused_button(
+    socket: &Path,
+    button_name: &str,
+) -> Result<Vec<String>> {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let encoded_name = button_name.replace(' ', "%20");
+    let wanted = format!("name={encoded_name}");
+    loop {
+        let reply = control(socket, "a11y")?;
+        if let Some(rest) = reply.strip_prefix("ok ")
+            && let Some((_count, records)) = rest.split_once(' ')
+        {
+            let list: Vec<String> = records.split("; ").map(str::to_owned).collect();
+            let focused = list.iter().any(|record| {
+                return record.contains("role=push%20button")
+                    && record.contains(&wanted)
+                    && states_of_record(record).contains("focused");
+            });
+            if focused {
+                return Ok(list);
+            }
+        }
+        if Instant::now() >= deadline {
+            bail!("button {button_name} did not gain focus; last answer: {reply}");
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// Reads recorded speech after `since` until `predicate` sees the expected texts or the deadline passes.
 fn read_speech_until(
     socket: &Path,
+    initial_since: u64,
     predicate: impl Fn(&str) -> bool,
-) -> Result<String> {
+) -> Result<(u64, String)> {
     let deadline = Instant::now() + Duration::from_secs(30);
-    let mut since: u64 = 0;
+    let mut since: u64 = initial_since;
     let mut transcript: String = String::new();
     loop {
         let request = format!("speech --since {since} --quiet-ms 300 --timeout-ms 4000");
@@ -410,7 +425,7 @@ fn read_speech_until(
                 }
             }
             if predicate(&transcript) {
-                return Ok(transcript);
+                return Ok((since, transcript));
             }
         } else if !reply.starts_with("err speech read after sequence")
             && !reply.starts_with("err no application registered")
@@ -448,10 +463,6 @@ fn wait_until(
 ///  even when the session is killed with `SIGKILL`.
 #[test]
 fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Result<()> {
-    if another_orca_is_running() {
-        eprintln!("skipping the real Orca test because a screen reader is already running");
-        return Ok(());
-    }
     let runtime = runtime_directory();
     let _ = std::fs::remove_dir_all(test_directory());
     let (socket, mut session) = start_session(
@@ -470,7 +481,7 @@ fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Resu
     // Read speech before polling `a11y`: an early accessibility read of a toolkit still
     // mapping its first window can hold the compositor thread to the read budget while the
     // toolkit waits for Wayland events, which stalls Orca's event handling too.
-    let transcript = read_speech_until(&socket, |text| {
+    let (mut speech_cursor, transcript) = read_speech_until(&socket, 0, |text| {
         return text.contains("Question%20dialogue") && text.contains("Yes%20button");
     })?;
     let tree = wait_for_dialog_tree(&socket)?;
@@ -492,6 +503,40 @@ fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Resu
         transcript.contains("Yes%20button"),
         "the focused button was not spoken: {transcript}"
     );
+    // Pressing Insert+v runs Orca's own toggle_verbosity shortcut through the keyboard monitor.
+    assert_eq!(control(&socket, "key insert+v")?, "ok");
+    let (shortcut_cursor, shortcut_transcript) =
+        read_speech_until(&socket, speech_cursor, |text| {
+            return text.contains("Verbosity%20level%3A%20brief");
+        })?;
+    speech_cursor = shortcut_cursor;
+    assert!(
+        shortcut_transcript.contains("Verbosity%20level%3A%20brief"),
+        "the pressed Orca shortcut did not speak the verbosity change: {shortcut_transcript}"
+    );
+    // Calling the same Orca command over its D-Bus interface toggles it back and speaks.
+    assert_eq!(
+        control(&socket, "orca command SpeechPresenter ToggleVerbosity")?,
+        "ok"
+    );
+    let (command_cursor, command_transcript) =
+        read_speech_until(&socket, speech_cursor, |text| {
+            return text.contains("Verbosity%20level%3A%20verbose");
+        })?;
+    speech_cursor = command_cursor;
+    assert!(
+        command_transcript.contains("Verbosity%20level%3A%20verbose"),
+        "the Orca D-Bus command did not speak the verbosity change: {command_transcript}"
+    );
+    let _ = speech_cursor;
+    let command_error_reply = control(&socket, "orca command NoSuchModule NoSuchCommand")?;
+    assert!(
+        command_error_reply.starts_with("err ") && command_error_reply.contains("NoSuchModule"),
+        "a command that cannot reach the Orca interface must be an error naming it: {command_error_reply}"
+    );
+    // An ordinary key is not grabbed and still reaches the hosted dialog.
+    assert_eq!(control(&socket, "key Tab")?, "ok");
+    let _ = wait_for_focused_button(&socket, "No")?;
     // A second screen reader session runs beside the first:
     // each Orca sees only its own sandbox, so neither one-instance check refuses the other.
     let (second_socket, mut second_session) = start_session("second", true, &["sleep", "30"])?;
@@ -501,8 +546,22 @@ fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Resu
         "ok status=unregistered"
     );
     let second_pid = second_session.child.id();
+    let second_orca_pids = session_orca_pids(second_pid);
+    assert!(
+        !second_orca_pids.is_empty(),
+        "the second session must have a running Orca before it stops"
+    );
     assert_eq!(control(&second_socket, "quit")?, "ok");
     let _second_status = wait_for_exit(&mut second_session.child, Duration::from_secs(15))?;
+    assert!(
+        wait_until(Duration::from_secs(10), || {
+            return second_orca_pids
+                .iter()
+                .all(|pid| return !process_is_alive(*pid));
+        }),
+        "an Orca process of the second session outlived it: {:?}",
+        second_orca_pids
+    );
     remove_runtime_entries_for_process(&runtime, second_pid);
 
     let session_pid = session.child.id();
@@ -515,6 +574,11 @@ fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Resu
     );
     let debug_log = log_directories[0].join("orca-debug.log");
     assert!(debug_log.is_file(), "{} is missing", debug_log.display());
+    let first_orca_pids = session_orca_pids(session_pid);
+    assert!(
+        !first_orca_pids.is_empty(),
+        "the session must have a running Orca before it stops"
+    );
     let reply = control(&socket, "quit")?;
     assert_eq!(reply, "ok");
     let _exit_status = wait_for_exit(&mut session.child, Duration::from_secs(15))?;
@@ -536,9 +600,13 @@ fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Resu
         "the session keyfile must disable braille: {debug_log:?}"
     );
     assert!(
-        wait_until(Duration::from_secs(10), || return live_orca_pids().is_empty()),
+        wait_until(Duration::from_secs(10), || {
+            return first_orca_pids
+                .iter()
+                .all(|pid| return !process_is_alive(*pid));
+        }),
         "an Orca process outlived the stopped session: {:?}",
-        live_orca_pids()
+        first_orca_pids
     );
     remove_runtime_entries_for_process(&runtime, session_pid);
 
@@ -556,6 +624,11 @@ fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Resu
         "an unregistered app must make silence an error: {error_reply}"
     );
     let killed_pid = killed_session.child.id();
+    let killed_orca_pids = session_orca_pids(killed_pid);
+    assert!(
+        !killed_orca_pids.is_empty(),
+        "the Orca process must be running before the session is killed"
+    );
     let descendants = all_descendants(killed_pid);
     let hosted_children: Vec<u32> = descendants
         .iter()
@@ -570,19 +643,19 @@ fn a_real_orca_speaks_a_gtk4_dialog_and_no_helper_outlives_the_session() -> Resu
         !helpers.is_empty(),
         "the session must have running helpers before it is killed"
     );
-    assert!(
-        !live_orca_pids().is_empty(),
-        "the Orca process must be running before the session is killed"
-    );
     // SAFETY: the process number is the test's own spawned session child.
     unsafe {
         libc::kill(killed_pid as libc::pid_t, libc::SIGKILL);
     }
     let _ = killed_session.child.wait();
     assert!(
-        wait_until(Duration::from_secs(10), || return live_orca_pids().is_empty()),
+        wait_until(Duration::from_secs(10), || {
+            return killed_orca_pids
+                .iter()
+                .all(|pid| return !process_is_alive(*pid));
+        }),
         "an Orca process outlived a session killed with SIGKILL: {:?}",
-        live_orca_pids()
+        killed_orca_pids
     );
     assert!(
         wait_until(Duration::from_secs(10), || {
@@ -633,6 +706,8 @@ fn speech_without_screen_reader_names_the_option() -> Result<()> {
     wait_for_ping(&socket, &mut session)?;
     let reply = control(&socket, "speech --since 0 --quiet-ms 10")?;
     assert_eq!(reply, "err no screen reader (start with --screen-reader orca)");
+    let orca_reply = control(&socket, "orca speak hello")?;
+    assert_eq!(orca_reply, "err no screen reader (start with --screen-reader orca)");
     let session_pid = session.child.id();
     let hosted_children = child_pids_of(session_pid);
     for child_pid in hosted_children {

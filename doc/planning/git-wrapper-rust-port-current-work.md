@@ -242,3 +242,68 @@ Codex compared both main tips and removed 61 superseded local and remote branche
 
 No full Rust seed replay or owner acceptance is asserted by these results.
 Keep the TypeScript catalog and all unmatched entry points until the corresponding live comparisons pass.
+
+## First live Rust catalog at 2026-12-22T05:29:21-05:00
+
+Pi ported the workload families and the container command implementations.
+Codex integrated them with the repository,
+service,
+observer and worker tracker in `d2cc40ed300`.
+Integration exposed a duplicate queued worker and an unavailable connection reader in the trace workload.
+All callers now use the live worker's process ID.
+The service and client interruption paths keep the actual started attempt.
+The selection of 61 workload and observation tests passed.
+The shared lifecycle and worker checks passed 34 cases.
+The trace and socket selection passed 21.
+The entries for all 39 catalog names,
+including the ones the installed Git skips,
+reached setup in `feat/git-policy-cli-bind-live-catalog`.
+Unknown fault points were rejected before repository creation.
+
+The first gate integration had 23 passes and two stale fixture index failures.
+Codex compared the original Markdown bytes to their recorded digests.
+The sequence of words and the rendered plain text were checked separately.
+Only line wrapping differed.
+The corrected image and index checks passed 25 cases.
+The split checks in `d2cc40ed300` passed 202 selected cases.
+The file and library readers combined with round five in `a09f9fe7e59` passed 169 more.
+These are selections and some overlap.
+
+The inner Rust consumer at `a8a7c0ad959` ran in the [reference image][seed-results]
+with Git `2.56.1`,
+two CPUs,
+2 GiB of memory and no network.
+For each selected seed all 39 scenario names appeared in order.
+Each printed workload prefix matched the [TypeScript capture][current-results].
+Each run passed 36,
+skipped the two scenarios for Git before 2.40 and failed one.
+The run at seed 1 matched all sorted attempt exits.
+Seed 0 differed in which replay attempts failed.
+At the upper bound the killed baseline client exited by signal where the original client returned 0.
+Keep those differences visible when comparing observations.
+
+In [issue 7193][prune] the prune case failed at seeds 0 and 1.
+In [issue 7194][foreign] a successful foreign lock case left a service directory.
+Codex checked the directories before the containers ended.
+They still held both captured and commit indexes.
+The first process listing found 263 Git zombies and two editor zombies under the consumer as PID 1.
+With Podman's init process holding PID 1 neither boundary run had those zombies when inspected.
+Both still had leftovers.
+The process limit events recorded no refusal on the checked runs.
+
+An isolated prune control saw two scratch trees at client exit and none on the next check.
+The wider comparison at `676b7aa9215` kept the service alive for the existing five second collection window.
+The disjoint commits still left directories on all seeds.
+Some index writes and staged hook operations also reported a silent service.
+Codex retained the invariant and the service diagnostics.
+A deterministic test at `a3eecd91d6c` held an actual deletion and the process's only blocking place.
+No second removal waited for its turn and its index stayed behind.
+The change at `e60152a4df1` schedules that work through the bounded slow jobs.
+All ten selected tests passed,
+including the original failure and the rule that an unanswered submission keeps its tree.
+The candidate needs fresh image comparisons and a check of the separate service timeouts.
+Keep the original consumers and independent expected catalog.
+No owner acceptance or full parity is recorded here.
+
+[prune]: https://github.com/Aquaticats/Monochromatic/issues/7193
+[foreign]: https://github.com/Aquaticats/Monochromatic/issues/7194

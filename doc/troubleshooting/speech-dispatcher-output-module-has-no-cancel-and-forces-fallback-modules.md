@@ -128,12 +128,11 @@ Working catalog:
   the server logs the failed `sd_espeak-ng` and `sd_dummy` starts and still starts with
   `Speech Dispatcher started with 1 output module`;
   the recording module serves all speech.
-- With `sd_espeak-ng` and `sd_dummy` symlinked to `/bin/cat`,
-  the fallback pipes stay open while
-  the server sends its blocks,
-  the failed loads end cleanly,
-  and repeated test runs no longer
-  produce exit status 141.
+- With `speech-dispatcher` started with `SIGPIPE` ignored,
+  a write to a fallback module that already exited fails with an error,
+  the failed load ends,
+  and the server goes on.
+  The test `a_helper_ignores_broken_pipes_only_when_asked` checks that the helper starts that way.
 - A plain `spd-say "Hello, world! Second sentence?"` arrives at the module as
   `<speak>Hello, world!<mark name="__spd_0"/> Second sentence?</speak>`,
   and the test record
@@ -163,10 +162,10 @@ Failing catalog:
 
 The package's `SpeechCapture`:
 
-- writes a private `speechd.conf` with one `AddModule` and a private `--module-dir` where
-  `sd_espeak-ng` and `sd_dummy` are symlinks to `/bin/cat`,
-  so the unconditional fallback
-  attempts fail without closing their pipes before `INIT`;
+- writes a private `speechd.conf` with one `AddModule` and an empty private `--module-dir`;
+- starts the server with `SIGPIPE` ignored,
+  which `exec` preserves,
+  so the two unconditional fallback attempts cannot end it;
 - runs the hidden recording module as a mode of the session binary,
   selected by `__MONOCHROMATIC_SPEECH_RECORDING_MODULE`,
   and rejects `audio_output_method=server`;
@@ -188,8 +187,13 @@ because the module wire has no cancel reason.
 A cancel followed by a new utterance within 500 ms is recorded as interrupted.
 A message replaced after more than 500 ms is recorded as cancelled.
 The two failed fallback module starts are logged by the server but harmless.
-They need `/bin/cat` present on the host;
-without it the server may die with `SIGPIPE` at startup.
+
+## What did not work
+
+Symlinking `sd_espeak-ng` and `sd_dummy` to `/bin/cat` only narrowed the race.
+The server passes each module a configuration path as its argument,
+`cat` cannot open it and exits at once,
+and on 2026-12-22 a test run on a busy host still got `exit status: 141`.
 
 ## What does not work
 

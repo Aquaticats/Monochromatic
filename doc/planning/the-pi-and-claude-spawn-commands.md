@@ -110,3 +110,37 @@ package lint and named integration tests passed.
 No owner acceptance of this revision is recorded.
 
 [shared]: ../../package/agent-harness-shared/agent-spawn/README.md
+
+## Published commands and child reports at 2026-12-22T05:35:00-05:00
+
+Codex checked the private registry after the [publisher ran][published-children].
+A fresh npm consumer installed the shared package at `0.0.13`,
+`pi-plugin-spawn` at `0.0.105`,
+`claude-code-plugin-claude-spawn` at `0.0.151` and Pi at `1.11.0`.
+The installed `spawn-pi` command printed help.
+With the limit and current generation set to 1 it refused a child before opening a terminal.
+The shared reader let the other product start at its own first generation in both directions.
+
+The installed Claude Code hook received `SessionStart` events for the disposable home.
+It warned about a missing `spawn-claude` and returned an empty object with the workspace command on the path.
+The registry supplies the Claude Code hook.
+The workspace supplies the `spawn-claude` command.
+The owner chose workspace commands and removal of incorrect home links.
+The fixture's ordinary personal files remained unchanged.
+
+Codex started the installed Pi host in RPC mode with the published extension,
+once with its command available and once without.
+Both returned the requested session state and ended normally.
+Only the missing command produced the extension warning.
+The private home had no model login and the test made no model request.
+These runs confirm discovery and initialization.
+The state tests under [the shared package][shared] check cross-session result delivery and overlapping claims.
+
+A Pi child can start before its transcript exists.
+Pi records its session file and working directory when the extension learns them.
+Claude Code supplies a transcript path in its event.
+The shared formatter selects the product label and corresponding reference from the host's record.
+Each host keeps the information its own session lookup and parent message use.
+This records no owner acceptance of the implementation.
+
+[published-children]: https://github.com/Aquaticats/Monochromatic/actions/runs/51023842127

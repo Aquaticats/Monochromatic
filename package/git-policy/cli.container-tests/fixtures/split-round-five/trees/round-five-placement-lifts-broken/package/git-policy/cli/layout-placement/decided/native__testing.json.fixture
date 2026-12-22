@@ -1,0 +1,14 @@
+{
+  "native/testing/run_progress.rs": {
+    "crate": "disposable-test-folders",
+    "folder": "watching_a_test_run",
+    "file": "run_progress",
+    "why": "The fixture decides this row, and no case reads the sentence."
+  },
+  "native/testing/moved_subject.rs": {
+    "crate": "cli",
+    "folder": "testing",
+    "file": "moved_subject",
+    "why": "The fixture decides this row, and no case reads the sentence."
+  }
+}

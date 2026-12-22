@@ -97,6 +97,21 @@ pub const SUPERVISOR_ARGUMENT: &str = "__supervise_helper_process";
 /// ```
 pub const HELPER_STDERR_FILE_VARIABLE: &str = "__MONOCHROMATIC_HELPER_STDERR_FILE";
 
+/// Environment variable asking that the supervised helper start with `SIGPIPE` ignored.
+///
+/// What:
+///      `pub const HELPER_IGNORE_BROKEN_PIPE_VARIABLE: &str = "__MONOCHROMATIC_HELPER_IGNORE_BROKEN_PIPE";`.
+/// Why:
+///       `speech-dispatcher` writes to module pipes before it ignores `SIGPIPE` itself,
+///  so a module that already exited kills the server at startup with status 141.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELPER_IGNORE_BROKEN_PIPE_VARIABLE = '__MONOCHROMATIC_HELPER_IGNORE_BROKEN_PIPE';
+/// ```
+pub const HELPER_IGNORE_BROKEN_PIPE_VARIABLE: &str =
+    "__MONOCHROMATIC_HELPER_IGNORE_BROKEN_PIPE";
+
 /// Name of the shipped binary that contains the supervisor role.
 ///
 /// What:
@@ -378,8 +393,12 @@ pub fn supervise_helper(
             }
         }
     }
+    if std::env::var_os(HELPER_IGNORE_BROKEN_PIPE_VARIABLE).is_some() {
+        ignore_broken_pipes_in_the_child(&mut command);
+    }
     command
         .args(arguments)
+        .env_remove(HELPER_IGNORE_BROKEN_PIPE_VARIABLE)
         .env_remove(HELPER_STDERR_FILE_VARIABLE)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -469,6 +488,40 @@ pub fn supervise_helper(
     return Ok(ExitCode::from(helper_exit_code(status)));
 }
 
+/// Makes `command`'s child start with `SIGPIPE` ignored,
+///  which `exec` preserves.
+///
+/// What:
+///      `fn ignore_broken_pipes_in_the_child(command: &mut Command)`.
+/// Why:
+///       Rust restores the default disposition in a child before running `pre_exec`,
+///  so the hook is where ignoring survives into the helper.
+///  A write to a closed pipe then fails with an error instead of ending the helper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// command.beforeExec(() => process.on('SIGPIPE', 'ignore'));
+/// ```
+fn ignore_broken_pipes_in_the_child(command: &mut Command) {
+    // What:     `unsafe { command.pre_exec(...) }` runs the hook in the child between fork and exec.
+    // Why:      Only the async-signal-safe `signal` call runs there.
+    unsafe {
+        command.pre_exec(ignore_broken_pipes);
+    }
+}
+
+/// The `pre_exec` hook that ignores `SIGPIPE`.
+fn ignore_broken_pipes() -> std::io::Result<()> {
+    // What:     `libc::signal(libc::SIGPIPE, libc::SIG_IGN)` sets the disposition and returns
+    //           `SIG_ERR` on failure.
+    // Why:      An ignored signal stays ignored across `exec`.
+    let previous = unsafe { libc::signal(libc::SIGPIPE, libc::SIG_IGN) };
+    if previous == libc::SIG_ERR {
+        return Err(std::io::Error::last_os_error());
+    }
+    return Ok(());
+}
+
 /// Ends the supervised helper and waits until the operating system reaps it.
 ///
 /// What:
@@ -534,3 +587,8 @@ fn helper_exit_code(status: ExitStatus) -> u8 {
     // Why:      Unknown fate must not report success.
     return 1;
 }
+
+/// Unit tests for what a supervised helper inherits.
+#[cfg(test)]
+#[path = "helper_process_lifetime_tests.rs"]
+mod tests;

@@ -1,0 +1,3 @@
+//! A file of the first library that imports every item of a program module.
+
+use crate::one_module::{*};

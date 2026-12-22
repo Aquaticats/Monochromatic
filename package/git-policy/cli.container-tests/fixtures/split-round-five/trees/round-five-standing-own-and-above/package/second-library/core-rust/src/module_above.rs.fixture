@@ -1,0 +1,4 @@
+//! The module of the second library that its own file reads.
+
+/// One name that module declares.
+pub const THING: u8 = 1;

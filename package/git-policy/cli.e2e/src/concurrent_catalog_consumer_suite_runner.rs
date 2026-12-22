@@ -22,7 +22,6 @@ use crate::concurrent_catalog_scenario_lifecycle::{
     ScenarioHookChecks,
 };
 use crate::concurrent_catalog_scenario_types::{
-    Expectations,
     ScenarioContext,
     ScenarioDefinition,
 };
@@ -134,7 +133,7 @@ impl ConcurrentCatalogScenarioRuntime for SuiteFake {
         &'a self,
         _definition: &'a ScenarioDefinition,
         _context: ScenarioContext<'a, Self::Repository>,
-    ) -> ConcurrentCatalogFuture<'a, Result<Expectations, String>> {
+    ) -> crate::concurrent_catalog_scenario_runtime::WorkloadFuture<'a> {
         return Box::pin(async { return Ok(Vec::new()); });
     }
 

@@ -1,0 +1,20 @@
+{
+  "name": "round-eleven-no-row-named",
+  "request": {
+    "operation": "roundEleven",
+    "base": "lifted-no-row-named"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 11,
+      "round": "split-lift-<library>",
+      "done": true,
+      "read": {
+        "count": 1,
+        "noun": "entries"
+      },
+      "reason": "every one of the 1 libraries reads lifted: each holds a manifest under package/<job>/core-rust with a README.md and a BUILD beside it, source of its own that names no crate of the program and holds a path dependency pinned to one version for each library crate its files name, none of the files the placing gives them stands in package/git-policy/cli/src, and package/git-policy/cli/Cargo.toml names every library a file of the program names; files the placing gives each library: a-library-the-plan-gives-no-file: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "lifted, in the order of the lifts": [
+    "first-library"
+  ],
+  "folded into the program": [
+    "safe-file-saving"
+  ],
+  "decided": "the fixture's own decision"
+}

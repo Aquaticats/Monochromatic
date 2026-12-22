@@ -1,0 +1,6 @@
+//! A file of the first library that reaches the program inside it.
+
+/// What the module inside this file holds.
+pub fn leans() -> u8 {
+    return self::branch::ITEM;
+}

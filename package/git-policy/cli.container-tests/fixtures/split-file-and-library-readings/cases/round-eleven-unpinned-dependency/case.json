@@ -1,0 +1,20 @@
+{
+  "name": "round-eleven-unpinned-dependency",
+  "request": {
+    "operation": "roundEleven",
+    "base": "lifted-unpinned-dependency"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 11,
+      "round": "split-lift-<library>",
+      "done": false,
+      "read": {
+        "count": 3,
+        "noun": "entries"
+      },
+      "reason": "1 of 3 libraries do not read lifted: parallel-work-within-a-budget (its manifest holds no path dependency pinned to one version for monochromatic-disposable-test-folders); files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; dependent-version-bump-check: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+    }
+  }
+}

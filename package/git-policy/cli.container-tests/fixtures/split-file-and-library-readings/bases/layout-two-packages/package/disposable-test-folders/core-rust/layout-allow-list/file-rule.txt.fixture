@@ -1,0 +1,5 @@
+# Four file loops.
+file-uses src/one_module shared -> one_module
+file-uses src/two_module shared -> two_module
+file-uses src/three_module shared -> three_module
+file-uses src/four_module shared -> four_module

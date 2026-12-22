@@ -1,0 +1,4 @@
+//! A module the plan places in the program, inside a module of a library.
+
+/// A name the list above names.
+pub const Charlie: u8 = 1;

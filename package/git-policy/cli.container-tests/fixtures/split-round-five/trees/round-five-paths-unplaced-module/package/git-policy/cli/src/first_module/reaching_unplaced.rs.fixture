@@ -1,0 +1,6 @@
+//! A file of the first library that reaches a module the plan gives no row.
+
+/// What the module no row places holds.
+pub fn reaches() {
+    super::no_row::THING;
+}

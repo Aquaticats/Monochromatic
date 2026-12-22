@@ -1,0 +1,6 @@
+//! The third form.
+
+/// A use of the aliased crate.
+pub fn reaches() -> u8 {
+    return program::one_module::ONE;
+}

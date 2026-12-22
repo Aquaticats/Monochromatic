@@ -1,0 +1,8 @@
+//! The second form.
+
+use monochromatic_git_policy_cli as program;
+
+/// A use of the aliased crate.
+pub fn reaches() -> u8 {
+    return program::one_module::ONE;
+}

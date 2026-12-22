@@ -1,0 +1,8 @@
+//! A file of the library whose block comment holds a use list.
+
+/*
+ * use crate::one_module::{
+ *     ONE,
+ *     TWO,
+ * };
+ */

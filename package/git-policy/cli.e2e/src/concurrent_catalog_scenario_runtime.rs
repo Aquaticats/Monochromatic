@@ -37,6 +37,11 @@ use std::time::Instant;
 /// ```
 pub type ConcurrentCatalogFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
+/// The scenario polls this future alongside its timeout on the same task.
+/// Workloads borrow the ledger and marker callbacks until that poll finishes.
+/// The child processes still run concurrently under the supervisor.
+pub type WorkloadFuture<'a> = Pin<Box<dyn Future<Output = Result<Expectations, String>> + 'a>>;
+
 /// What:
 ///  Observations a scenario's repository setup makes checkable.
 /// Why:
@@ -190,7 +195,7 @@ pub trait ConcurrentCatalogScenarioRuntime: Send + Sync {
         &'a self,
         definition: &'a ScenarioDefinition,
         context: ScenarioContext<'a, Self::Repository>,
-    ) -> ConcurrentCatalogFuture<'a, Result<Expectations, String>>;
+    ) -> WorkloadFuture<'a>;
     /// Ensure the service still runs before observation.
     fn ensure_service_running<'a>(
         &'a self,

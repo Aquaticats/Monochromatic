@@ -1,0 +1,6 @@
+//! A file of the first library whose folder the plan gives no row.
+
+/// What the module above it holds, which no row places.
+pub fn loose() -> u8 {
+    return super::NOTHING_NAMED;
+}

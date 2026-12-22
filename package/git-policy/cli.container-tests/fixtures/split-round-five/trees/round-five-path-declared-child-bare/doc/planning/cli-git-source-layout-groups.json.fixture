@@ -1,0 +1,32 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "a_declaring_module": [
+        "a-library-below",
+        "the_same_folder",
+        "a_declaring_module"
+      ],
+      "a_declaring_module_a_sibling": [
+        "a-library-above",
+        "the_same_folder",
+        "a_declaring_module_a_sibling"
+      ],
+      "a_declaring_module_a_reader": [
+        "a-library-below",
+        "the_same_folder",
+        "a_declaring_module_a_reader"
+      ],
+      "a_module_of_the_folder": [
+        "a-library-below",
+        "the_same_folder",
+        "a_module_of_the_folder"
+      ],
+      "a_subject_of_a_sidecar": [
+        "a-library-below",
+        "the_same_folder",
+        "a_subject_of_a_sidecar"
+      ]
+    },
+    "folder_placement": {}
+  }
+}
