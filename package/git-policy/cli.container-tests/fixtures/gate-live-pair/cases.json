@@ -1,0 +1,1146 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded behavior of the live gate checks pair call and its two runGateContainer calls from package/git-policy/cli/bin/test-native-container.ts lines 340 to 397.",
+  "captureCommit": "9d78fe0a37abd263bfef4b5f7e7d4f8239f4a0fb",
+  "sources": [
+    "package/git-policy/cli/bin/test-native-container.ts",
+    "package/git-policy/cli/bin/native-gate-checks.ts",
+    "package/git-policy/cli/bin/native-gate-container.ts",
+    "package/git-policy/cli/bin/native-gate-container-id-file.ts",
+    "package/git-policy/cli/bin/native-gate-container-identity.ts",
+    "package/git-policy/cli/bin/native-gate-container-limits.ts",
+    "package/git-policy/cli/bin/native-gate-fixture-root.ts",
+    "package/git-policy/cli/bin/native-gate-run-containers.ts",
+    "package/git-policy/cli/bin/native-gate-run-manifest.ts",
+    "package/git-policy/cli/bin/native-gate-test-filter.ts",
+    "package/git-policy/cli/bin/native-verification-process.ts",
+    "package/git-policy/cli/bin/command-deadline.ts",
+    "package/git-policy/cli/bin/process-group-stop.ts"
+  ],
+  "sourceTests": [
+    "package/git-policy/cli/bin/native-gate-checks.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-container.unit.test.ts"
+  ],
+  "normalizedFields": [
+    "The disposable case root is recorded as <root>.",
+    "The memory watch is an inert stand-in that reads no host control group and reports no memory kill.",
+    "Stand-in podman behavior is described by scenario words; the committed corpus contains no Node or shell program.",
+    "Timing values are not recorded; only fixed deadline inputs and their refusal sentences appear.",
+    "CONTAINER_LIMIT_DISK_WEIGHT is off for the capture, matching the gate limits fixture."
+  ],
+  "cases": [
+    {
+      "name": "accepted-both-pass-no-filter",
+      "input": {
+        "evidenceDirectory": "<root>/native-HZPg8O",
+        "image": "fixture-image-id",
+        "toolchain": {
+          "toolchain": "nightly-2026-11-16",
+          "sysroot": "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu"
+        },
+        "filter": null,
+        "limits": {
+          "given": {
+            "memory": "2g",
+            "cpus": 4,
+            "pidsLimit": 512
+          },
+          "givenFlags": []
+        },
+        "shared": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "seccomp=/fixture/gate-seccomp.json"
+        ],
+        "manifestFields": {
+          "base": "fixture-base-id",
+          "baseTag": "fixture-base-tag",
+          "cachyosImage": "fixture-cachyos-image",
+          "cachyosImageId": "fixture-cachyos-image-id",
+          "user": "1000:1000"
+        },
+        "suiteId": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+        "clippyId": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d",
+        "scenario": {
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": "",
+            "hang": false
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": "",
+            "hang": false
+          }
+        }
+      },
+      "expected": {
+        "caught": false,
+        "printed": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/suite.cid",
+          "Gate container clippy: name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/clippy.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "Gate container clippy: ID 4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d (name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "Clippy passed beside the test run."
+        ],
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=4g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--tmpfs",
+            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "--env",
+            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "fixture-image-id"
+          ],
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-clippy",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=8g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--security-opt",
+            "label=disable",
+            "--volume",
+            "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu:/toolchain:ro",
+            "--env",
+            "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "--env",
+            "RUSTC=/toolchain/bin/rustc",
+            "--env",
+            "RUSTDOC=/toolchain/bin/rustdoc",
+            "fixture-image-id",
+            "/toolchain/bin/cargo",
+            "clippy",
+            "--offline",
+            "--locked",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid"
+          ]
+        ],
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "runRecords": [
+          {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/suite.cid",
+            "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+          },
+          {
+            "role": "clippy",
+            "name": "gpc-gate-native-HZPg8O-clippy",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/clippy.cid",
+            "id": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-both-pass-with-filter",
+      "input": {
+        "evidenceDirectory": "<root>/native-HZPg8O",
+        "image": "fixture-image-id",
+        "toolchain": {
+          "toolchain": "nightly-2026-11-16",
+          "sysroot": "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu"
+        },
+        "filter": "waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control",
+        "limits": {
+          "given": {
+            "memory": "2g",
+            "cpus": 4,
+            "pidsLimit": 512
+          },
+          "givenFlags": []
+        },
+        "shared": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "seccomp=/fixture/gate-seccomp.json"
+        ],
+        "manifestFields": {
+          "base": "fixture-base-id",
+          "baseTag": "fixture-base-tag",
+          "cachyosImage": "fixture-cachyos-image",
+          "cachyosImageId": "fixture-cachyos-image-id",
+          "user": "1000:1000"
+        },
+        "suiteId": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+        "clippyId": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d",
+        "scenario": {
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": "",
+            "hang": false
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": "",
+            "hang": false
+          }
+        }
+      },
+      "expected": {
+        "caught": false,
+        "printed": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/suite.cid",
+          "Gate container clippy: name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/clippy.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "Gate container clippy: ID 4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d (name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "Clippy passed beside the test run."
+        ],
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=4g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--tmpfs",
+            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "--env",
+            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "fixture-image-id",
+            "cargo",
+            "nextest",
+            "run",
+            "--offline",
+            "--locked",
+            "--features",
+            "test-only-switches",
+            "--all-targets",
+            "--no-fail-fast",
+            "--success-output=final",
+            "waits_logs_names_and_checksums_used_everywhere::keeping_a_line_the_wrapper_printed_in_the_journal::tests::one_control"
+          ],
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-clippy",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=8g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--security-opt",
+            "label=disable",
+            "--volume",
+            "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu:/toolchain:ro",
+            "--env",
+            "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "--env",
+            "RUSTC=/toolchain/bin/rustc",
+            "--env",
+            "RUSTDOC=/toolchain/bin/rustdoc",
+            "fixture-image-id",
+            "/toolchain/bin/cargo",
+            "clippy",
+            "--offline",
+            "--locked",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid"
+          ]
+        ],
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "runRecords": [
+          {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/suite.cid",
+            "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+          },
+          {
+            "role": "clippy",
+            "name": "gpc-gate-native-HZPg8O-clippy",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/clippy.cid",
+            "id": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejected-suite-failure",
+      "input": {
+        "evidenceDirectory": "<root>/native-HZPg8O",
+        "image": "fixture-image-id",
+        "toolchain": {
+          "toolchain": "nightly-2026-11-16",
+          "sysroot": "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu"
+        },
+        "filter": null,
+        "limits": {
+          "given": {
+            "memory": "2g",
+            "cpus": 4,
+            "pidsLimit": 512
+          },
+          "givenFlags": []
+        },
+        "shared": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "seccomp=/fixture/gate-seccomp.json"
+        ],
+        "manifestFields": {
+          "base": "fixture-base-id",
+          "baseTag": "fixture-base-tag",
+          "cachyosImage": "fixture-cachyos-image",
+          "cachyosImageId": "fixture-cachyos-image-id",
+          "user": "1000:1000"
+        },
+        "suiteId": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+        "clippyId": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d",
+        "scenario": {
+          "suite": {
+            "exit": 7,
+            "stdout": "",
+            "stderr": "",
+            "hang": false
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": "",
+            "hang": false
+          }
+        }
+      },
+      "expected": {
+        "caught": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "the test run failed: podman run failed (status 7, signal none). "
+        },
+        "printed": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/suite.cid",
+          "Gate container clippy: name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/clippy.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "Gate container clippy: ID 4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d (name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=4g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--tmpfs",
+            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "--env",
+            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "fixture-image-id"
+          ],
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-clippy",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=8g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--security-opt",
+            "label=disable",
+            "--volume",
+            "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu:/toolchain:ro",
+            "--env",
+            "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "--env",
+            "RUSTC=/toolchain/bin/rustc",
+            "--env",
+            "RUSTDOC=/toolchain/bin/rustdoc",
+            "fixture-image-id",
+            "/toolchain/bin/cargo",
+            "clippy",
+            "--offline",
+            "--locked",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid"
+          ]
+        ],
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "runRecords": [
+          {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/suite.cid",
+            "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+          },
+          {
+            "role": "clippy",
+            "name": "gpc-gate-native-HZPg8O-clippy",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/clippy.cid",
+            "id": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejected-clippy-failure",
+      "input": {
+        "evidenceDirectory": "<root>/native-HZPg8O",
+        "image": "fixture-image-id",
+        "toolchain": {
+          "toolchain": "nightly-2026-11-16",
+          "sysroot": "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu"
+        },
+        "filter": null,
+        "limits": {
+          "given": {
+            "memory": "2g",
+            "cpus": 4,
+            "pidsLimit": 512
+          },
+          "givenFlags": []
+        },
+        "shared": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "seccomp=/fixture/gate-seccomp.json"
+        ],
+        "manifestFields": {
+          "base": "fixture-base-id",
+          "baseTag": "fixture-base-tag",
+          "cachyosImage": "fixture-cachyos-image",
+          "cachyosImageId": "fixture-cachyos-image-id",
+          "user": "1000:1000"
+        },
+        "suiteId": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+        "clippyId": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d",
+        "scenario": {
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": "",
+            "hang": false
+          },
+          "clippy": {
+            "exit": 1,
+            "stdout": "",
+            "stderr": "error: unused variable: `unused`\n",
+            "hang": false
+          }
+        }
+      },
+      "expected": {
+        "caught": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Clippy failed with status 1: error: unused variable: `unused`"
+        },
+        "printed": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/suite.cid",
+          "Gate container clippy: name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/clippy.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "Gate container clippy: ID 4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d (name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=4g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--tmpfs",
+            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "--env",
+            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "fixture-image-id"
+          ],
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-clippy",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=8g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--security-opt",
+            "label=disable",
+            "--volume",
+            "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu:/toolchain:ro",
+            "--env",
+            "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "--env",
+            "RUSTC=/toolchain/bin/rustc",
+            "--env",
+            "RUSTDOC=/toolchain/bin/rustdoc",
+            "fixture-image-id",
+            "/toolchain/bin/cargo",
+            "clippy",
+            "--offline",
+            "--locked",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid"
+          ]
+        ],
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "runRecords": [
+          {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/suite.cid",
+            "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+          },
+          {
+            "role": "clippy",
+            "name": "gpc-gate-native-HZPg8O-clippy",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/clippy.cid",
+            "id": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejected-both-fail",
+      "input": {
+        "evidenceDirectory": "<root>/native-HZPg8O",
+        "image": "fixture-image-id",
+        "toolchain": {
+          "toolchain": "nightly-2026-11-16",
+          "sysroot": "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu"
+        },
+        "filter": null,
+        "limits": {
+          "given": {
+            "memory": "2g",
+            "cpus": 4,
+            "pidsLimit": 512
+          },
+          "givenFlags": []
+        },
+        "shared": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "seccomp=/fixture/gate-seccomp.json"
+        ],
+        "manifestFields": {
+          "base": "fixture-base-id",
+          "baseTag": "fixture-base-tag",
+          "cachyosImage": "fixture-cachyos-image",
+          "cachyosImageId": "fixture-cachyos-image-id",
+          "user": "1000:1000"
+        },
+        "suiteId": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+        "clippyId": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d",
+        "scenario": {
+          "suite": {
+            "exit": 7,
+            "stdout": "",
+            "stderr": "",
+            "hang": false
+          },
+          "clippy": {
+            "exit": 1,
+            "stdout": "",
+            "stderr": "error: both checks reported\n",
+            "hang": false
+          }
+        }
+      },
+      "expected": {
+        "caught": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "the test run failed: podman run failed (status 7, signal none). \nClippy failed with status 1: error: both checks reported"
+        },
+        "printed": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/suite.cid",
+          "Gate container clippy: name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/clippy.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "Gate container clippy: ID 4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d (name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=4g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--tmpfs",
+            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "--env",
+            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "fixture-image-id"
+          ],
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-clippy",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=8g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--security-opt",
+            "label=disable",
+            "--volume",
+            "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu:/toolchain:ro",
+            "--env",
+            "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "--env",
+            "RUSTC=/toolchain/bin/rustc",
+            "--env",
+            "RUSTDOC=/toolchain/bin/rustdoc",
+            "fixture-image-id",
+            "/toolchain/bin/cargo",
+            "clippy",
+            "--offline",
+            "--locked",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid"
+          ]
+        ],
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "runRecords": [
+          {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/suite.cid",
+            "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+          },
+          {
+            "role": "clippy",
+            "name": "gpc-gate-native-HZPg8O-clippy",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/clippy.cid",
+            "id": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejected-suite-stops-at-deadline",
+      "input": {
+        "evidenceDirectory": "<root>/native-HZPg8O",
+        "image": "fixture-image-id",
+        "toolchain": {
+          "toolchain": "nightly-2026-11-16",
+          "sysroot": "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu"
+        },
+        "filter": null,
+        "limits": {
+          "given": {
+            "memory": "2g",
+            "cpus": 4,
+            "pidsLimit": 512
+          },
+          "givenFlags": []
+        },
+        "shared": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "seccomp=/fixture/gate-seccomp.json"
+        ],
+        "manifestFields": {
+          "base": "fixture-base-id",
+          "baseTag": "fixture-base-tag",
+          "cachyosImage": "fixture-cachyos-image",
+          "cachyosImageId": "fixture-cachyos-image-id",
+          "user": "1000:1000"
+        },
+        "suiteId": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+        "clippyId": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d",
+        "scenario": {
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": "",
+            "hang": true
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": "",
+            "hang": false
+          }
+        },
+        "deadlineMilliseconds": 1200
+      },
+      "expected": {
+        "caught": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "the test run failed: podman run was still running after 1200 ms, the bound it is given, so it and everything it started were stopped."
+        },
+        "printed": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/suite.cid",
+          "Gate container clippy: name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/clippy.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "Gate container clippy: ID 4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d (name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=4g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--tmpfs",
+            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "--env",
+            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "fixture-image-id"
+          ],
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-clippy",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=8g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--security-opt",
+            "label=disable",
+            "--volume",
+            "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu:/toolchain:ro",
+            "--env",
+            "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "--env",
+            "RUSTC=/toolchain/bin/rustc",
+            "--env",
+            "RUSTDOC=/toolchain/bin/rustdoc",
+            "fixture-image-id",
+            "/toolchain/bin/cargo",
+            "clippy",
+            "--offline",
+            "--locked",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid"
+          ]
+        ],
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "runRecords": [
+          {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/suite.cid",
+            "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+          },
+          {
+            "role": "clippy",
+            "name": "gpc-gate-native-HZPg8O-clippy",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/clippy.cid",
+            "id": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d"
+          }
+        ]
+      }
+    },
+    {
+      "name": "rejected-clippy-stops-at-deadline",
+      "input": {
+        "evidenceDirectory": "<root>/native-HZPg8O",
+        "image": "fixture-image-id",
+        "toolchain": {
+          "toolchain": "nightly-2026-11-16",
+          "sysroot": "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu"
+        },
+        "filter": null,
+        "limits": {
+          "given": {
+            "memory": "2g",
+            "cpus": 4,
+            "pidsLimit": 512
+          },
+          "givenFlags": []
+        },
+        "shared": [
+          "--rm",
+          "--init",
+          "--network=none",
+          "--security-opt",
+          "seccomp=/fixture/gate-seccomp.json"
+        ],
+        "manifestFields": {
+          "base": "fixture-base-id",
+          "baseTag": "fixture-base-tag",
+          "cachyosImage": "fixture-cachyos-image",
+          "cachyosImageId": "fixture-cachyos-image-id",
+          "user": "1000:1000"
+        },
+        "suiteId": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e",
+        "clippyId": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d",
+        "scenario": {
+          "suite": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": "",
+            "hang": false
+          },
+          "clippy": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": "",
+            "hang": true
+          }
+        },
+        "deadlineMilliseconds": 1200
+      },
+      "expected": {
+        "caught": true,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Clippy failed: podman run was still running after 1200 ms, the bound it is given, so it and everything it started were stopped."
+        },
+        "printed": [
+          "Gate container suite: name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/suite.cid",
+          "Gate container clippy: name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O, ID file <root>/native-HZPg8O/clippy.cid",
+          "Gate container suite: ID 3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e (name gpc-gate-native-HZPg8O-suite, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)",
+          "Gate container clippy: ID 4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d (name gpc-gate-native-HZPg8O-clippy, label dev.monochromatic.git-policy.gate-run=native-HZPg8O)"
+        ],
+        "calls": [
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-suite",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=4g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--tmpfs",
+            "/work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777",
+            "--env",
+            "CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures",
+            "fixture-image-id"
+          ],
+          [
+            "run",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid",
+            "--name",
+            "gpc-gate-native-HZPg8O-clippy",
+            "--label",
+            "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "--rm",
+            "--init",
+            "--network=none",
+            "--security-opt",
+            "seccomp=/fixture/gate-seccomp.json",
+            "--memory=8g",
+            "--cpus=4",
+            "--pids-limit=1024",
+            "--security-opt",
+            "label=disable",
+            "--volume",
+            "/fixture/rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu:/toolchain:ro",
+            "--env",
+            "PATH=/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "--env",
+            "RUSTC=/toolchain/bin/rustc",
+            "--env",
+            "RUSTDOC=/toolchain/bin/rustdoc",
+            "fixture-image-id",
+            "/toolchain/bin/cargo",
+            "clippy",
+            "--offline",
+            "--locked",
+            "--all-targets",
+            "--",
+            "-D",
+            "warnings"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/suite.cid"
+          ],
+          [
+            "rm",
+            "--force",
+            "--ignore",
+            "--time",
+            "0",
+            "--cidfile",
+            "<root>/native-HZPg8O/clippy.cid"
+          ]
+        ],
+        "manifestText": "{\n  \"base\": \"fixture-base-id\",\n  \"baseTag\": \"fixture-base-tag\",\n  \"cachyosImage\": \"fixture-cachyos-image\",\n  \"cachyosImageId\": \"fixture-cachyos-image-id\",\n  \"image\": \"fixture-image-id\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--security-opt\",\n    \"seccomp=/fixture/gate-seccomp.json\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"user\": \"1000:1000\",\n  \"run\": {\n    \"id\": \"native-HZPg8O\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n    \"containers\": [\n      {\n        \"role\": \"suite\",\n        \"name\": \"gpc-gate-native-HZPg8O-suite\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/suite.cid\",\n        \"id\": \"3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e\"\n      },\n      {\n        \"role\": \"clippy\",\n        \"name\": \"gpc-gate-native-HZPg8O-clippy\",\n        \"label\": \"dev.monochromatic.git-policy.gate-run=native-HZPg8O\",\n        \"cidFile\": \"<root>/native-HZPg8O/clippy.cid\",\n        \"id\": \"4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d\"\n      }\n    ]\n  }\n}\n",
+        "runRecords": [
+          {
+            "role": "suite",
+            "name": "gpc-gate-native-HZPg8O-suite",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/suite.cid",
+            "id": "3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e3f2a9c1e"
+          },
+          {
+            "role": "clippy",
+            "name": "gpc-gate-native-HZPg8O-clippy",
+            "label": "dev.monochromatic.git-policy.gate-run=native-HZPg8O",
+            "cidFile": "<root>/native-HZPg8O/clippy.cid",
+            "id": "4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d4a5b6c7d"
+          }
+        ]
+      }
+    }
+  ]
+}
