@@ -1,0 +1,329 @@
+{
+  "source": "package/git-policy/cli/bin/native-perf-lines.ts",
+  "capturedAtRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "cases": [
+    {
+      "id": "reportLine-forwarded-short",
+      "operation": "reportLine",
+      "input": {
+        "scenario": "status",
+        "kind": "forwarded",
+        "direct": {
+          "median": 1,
+          "p95": 1,
+          "medianAbsoluteDeviation": 0
+        },
+        "wrapped": {
+          "median": 2,
+          "p95": 2,
+          "medianAbsoluteDeviation": 0
+        },
+        "addedMedianMilliseconds": 1,
+        "addedP95Milliseconds": 1,
+        "pairedDelta": {
+          "median": 1,
+          "p95": 1,
+          "maximum": 1
+        },
+        "pairedRounds": [
+          {
+            "round": 0,
+            "direct": 1,
+            "wrapped": 2
+          }
+        ],
+        "rawDirect": [
+          1
+        ],
+        "rawWrapped": [
+          2
+        ],
+        "rawPairedDeltas": [
+          1
+        ]
+      },
+      "expected": {
+        "value": "status                  direct median 1.0 ms  wrapped median 2.0 ms  added median 1.0 ms  added p95 1.0 ms"
+      }
+    },
+    {
+      "id": "reportLine-forwarded-long-scenario",
+      "operation": "reportLine",
+      "input": {
+        "scenario": "forwarded-command-with-very-long-name",
+        "kind": "forwarded",
+        "direct": {
+          "median": 1.5,
+          "p95": 1.5,
+          "medianAbsoluteDeviation": 0
+        },
+        "wrapped": {
+          "median": 2.5,
+          "p95": 2.5,
+          "medianAbsoluteDeviation": 0
+        },
+        "addedMedianMilliseconds": 1,
+        "addedP95Milliseconds": 1,
+        "pairedDelta": {
+          "median": 1,
+          "p95": 1,
+          "maximum": 1
+        },
+        "pairedRounds": [
+          {
+            "round": 0,
+            "direct": 1.5,
+            "wrapped": 2.5
+          }
+        ],
+        "rawDirect": [
+          1.5
+        ],
+        "rawWrapped": [
+          2.5
+        ],
+        "rawPairedDeltas": [
+          1
+        ]
+      },
+      "expected": {
+        "value": "forwarded-command-with-very-long-name  direct median 1.5 ms  wrapped median 2.5 ms  added median 1.0 ms  added p95 1.0 ms"
+      }
+    },
+    {
+      "id": "reportLine-commit",
+      "operation": "reportLine",
+      "input": {
+        "scenario": "commit-service",
+        "kind": "commit",
+        "direct": {
+          "median": 30,
+          "p95": 50,
+          "medianAbsoluteDeviation": 10
+        },
+        "wrapped": {
+          "median": 33,
+          "p95": 60,
+          "medianAbsoluteDeviation": 15
+        },
+        "addedMedianMilliseconds": 3,
+        "addedP95Milliseconds": 10,
+        "pairedDelta": {
+          "median": 5,
+          "p95": 10,
+          "maximum": 10
+        },
+        "pairedRounds": [
+          {
+            "round": 0,
+            "direct": 10,
+            "wrapped": 12
+          },
+          {
+            "round": 1,
+            "direct": 20,
+            "wrapped": 25
+          },
+          {
+            "round": 2,
+            "direct": 30,
+            "wrapped": 33
+          },
+          {
+            "round": 3,
+            "direct": 40,
+            "wrapped": 48
+          },
+          {
+            "round": 4,
+            "direct": 50,
+            "wrapped": 60
+          }
+        ],
+        "rawDirect": [
+          10,
+          20,
+          30,
+          40,
+          50
+        ],
+        "rawWrapped": [
+          12,
+          25,
+          33,
+          48,
+          60
+        ],
+        "rawPairedDeltas": [
+          2,
+          5,
+          3,
+          8,
+          10
+        ]
+      },
+      "expected": {
+        "value": "commit-service          direct median 30.0 ms  wrapped median 33.0 ms  added median 3.0 ms  added p95 10.0 ms  paired delta median 5.0 ms  p95 10.0 ms  max 10.0 ms"
+      }
+    },
+    {
+      "id": "reportLine-js-toFixed-rounding",
+      "operation": "reportLine",
+      "input": {
+        "scenario": "diff-stat",
+        "kind": "forwarded",
+        "direct": {
+          "median": 1.25,
+          "p95": 1.25,
+          "medianAbsoluteDeviation": 0
+        },
+        "wrapped": {
+          "median": 2.35,
+          "p95": 2.35,
+          "medianAbsoluteDeviation": 0
+        },
+        "addedMedianMilliseconds": 1.1,
+        "addedP95Milliseconds": 1.1,
+        "pairedDelta": {
+          "median": 1.1,
+          "p95": 1.1,
+          "maximum": 1.1
+        },
+        "pairedRounds": [
+          {
+            "round": 0,
+            "direct": 1.25,
+            "wrapped": 2.35
+          }
+        ],
+        "rawDirect": [
+          1.25
+        ],
+        "rawWrapped": [
+          2.35
+        ],
+        "rawPairedDeltas": [
+          1.1
+        ]
+      },
+      "expected": {
+        "value": "diff-stat               direct median 1.3 ms  wrapped median 2.4 ms  added median 1.1 ms  added p95 1.1 ms"
+      }
+    },
+    {
+      "id": "reportLine-js-toFixed-binary-shortfall",
+      "operation": "reportLine",
+      "input": {
+        "scenario": "status",
+        "kind": "forwarded",
+        "direct": {
+          "median": 1.05,
+          "p95": 1.05,
+          "medianAbsoluteDeviation": 0
+        },
+        "wrapped": {
+          "median": 1.15,
+          "p95": 1.15,
+          "medianAbsoluteDeviation": 0
+        },
+        "addedMedianMilliseconds": 0.09999999999999987,
+        "addedP95Milliseconds": 0.09999999999999987,
+        "pairedDelta": {
+          "median": 0.09999999999999987,
+          "p95": 0.09999999999999987,
+          "maximum": 0.09999999999999987
+        },
+        "pairedRounds": [
+          {
+            "round": 0,
+            "direct": 1.05,
+            "wrapped": 1.15
+          }
+        ],
+        "rawDirect": [
+          1.05
+        ],
+        "rawWrapped": [
+          1.15
+        ],
+        "rawPairedDeltas": [
+          0.09999999999999987
+        ]
+      },
+      "expected": {
+        "value": "status                  direct median 1.1 ms  wrapped median 1.1 ms  added median 0.1 ms  added p95 0.1 ms"
+      }
+    },
+    {
+      "id": "violationLine-forwarded",
+      "operation": "violationLine",
+      "input": {
+        "scenario": "forward",
+        "statistic": "added p95",
+        "value": 2500,
+        "limit": 2000
+      },
+      "expected": {
+        "value": "OVER BOUND: forward added p95 2500.0 ms >= 2000.0 ms"
+      }
+    },
+    {
+      "id": "violationLine-commit-round-zero",
+      "operation": "violationLine",
+      "input": {
+        "scenario": "commit-service",
+        "statistic": "paired commit delta",
+        "value": 5000,
+        "limit": 5000,
+        "round": 0,
+        "nativeMilliseconds": 50
+      },
+      "expected": {
+        "value": "OVER BOUND: commit-service paired commit delta 5000.0 ms >= 5000.0 ms (round 0, native Git 50.0 ms)"
+      }
+    },
+    {
+      "id": "violationLine-commit-round-three",
+      "operation": "violationLine",
+      "input": {
+        "scenario": "commit-service",
+        "statistic": "paired commit delta",
+        "value": 6001,
+        "limit": 6000,
+        "round": 3,
+        "nativeMilliseconds": 3000
+      },
+      "expected": {
+        "value": "OVER BOUND: commit-service paired commit delta 6001.0 ms >= 6000.0 ms (round 3, native Git 3000.0 ms)"
+      }
+    },
+    {
+      "id": "violationLine-partial-round-only",
+      "operation": "violationLine",
+      "input": {
+        "scenario": "commit-service",
+        "statistic": "paired commit delta",
+        "value": 5000,
+        "limit": 5000,
+        "round": 2
+      },
+      "expected": {
+        "value": "OVER BOUND: commit-service paired commit delta 5000.0 ms >= 5000.0 ms"
+      }
+    },
+    {
+      "id": "violationLine-partial-native-only",
+      "operation": "violationLine",
+      "input": {
+        "scenario": "commit-service",
+        "statistic": "paired commit delta",
+        "value": 5000,
+        "limit": 5000,
+        "nativeMilliseconds": 50
+      },
+      "expected": {
+        "value": "OVER BOUND: commit-service paired commit delta 5000.0 ms >= 5000.0 ms"
+      }
+    }
+  ]
+}
