@@ -195,13 +195,8 @@ fn settle_one(
         Err(reason) => {
             let _released: Result<(), _> = claim.release();
             return Err(format!(
-                "the unfinished ZFS add at `{}` cannot be settled ({reason}), so this command did not run{}",
-                meeting.slot,
-                if inside_this_slot {
-                    " against its folder"
-                } else {
-                    ""
-                }
+                "the unfinished ZFS add at `{}` cannot be settled ({reason})",
+                meeting.slot
             ));
         }
     };
@@ -225,54 +220,78 @@ fn settle_one(
 ///  is moved to that slot's real repository before the scan.
 ///
 /// # Errors
-/// A slot's claim could not be taken while inside its folder,
-/// a record's home cannot be listed,
-/// or settling the add refused.
+/// The command itself needs a worktree whose state cannot be proved safe.
+/// Recovery failures in a different worktree are notices and do not end the scan.
 pub(crate) fn recover_unfinished_adds_before_a_command(
     real_git: &Path,
     overlay: &[(OsString, OsString)],
     command_start: Option<&Path>,
+    explicit_targets: &[PathBuf],
     direct_add_destination: Option<&Path>,
     direct_removal_destination: Option<&Path>,
 ) -> Result<Vec<String>, String> {
     let Some(start) = command_start else {
         return Ok(Vec::new());
     };
-    let inside: Option<(PathBuf, PathBuf)> = slot_inside(start);
-    let common_dirs: Vec<PathBuf> = match &inside {
-        Some((root, _slot)) => {
-            let common: PathBuf = root.join(".git");
-            vec![canonical_or_itself(common.as_path())]
-        }
-        None => {
-            let roots: Vec<PathBuf> = roots_for(start, None);
-            match roots.last() {
-                Some(common) => vec![canonical_or_itself(common.as_path())],
-                None => Vec::new(),
+    let mut lines: Vec<String> = Vec::new();
+    let mut targeted = Vec::new();
+    let mut common_dirs = Vec::new();
+    for path in std::iter::once(start).chain(explicit_targets.iter().map(PathBuf::as_path)) {
+        let resolved = canonical_or_itself(path);
+        if let Some(inside) = slot_inside(&resolved) {
+            let common = canonical_or_itself(&inside.0.join(".git"));
+            if !common_dirs.contains(&common) {
+                common_dirs.push(common);
+            }
+            if !targeted.contains(&inside) {
+                targeted.push(inside);
+            }
+        } else if path == start {
+            let roots = roots_for(start, None);
+            if let Some(common) = roots.last() {
+                common_dirs.push(canonical_or_itself(common));
             }
         }
-    };
-    let meetings: Vec<(PathBuf, String, BindingRecord)> = meetings_for(common_dirs.as_slice())?;
-    let inside_slot: Option<&Path> = inside.as_ref().map(the_slot_path);
-    let mut lines: Vec<String> = Vec::new();
-    for (common, slot, record) in &meetings {
-        let meeting: Meeting<'_> = Meeting {
-            common_dir: common.as_path(),
-            slot: slot.as_str(),
-            record,
+    }
+    for directory in &common_dirs {
+        let meetings = match meetings_for(std::slice::from_ref(directory)) {
+            Ok(records) => records,
+            Err(reason) => {
+                lines.push(format!(
+                    "monochromatic-git-policy-cli: unfinished worktree recovery could not inspect {} ({reason}). Its unfinished worktrees were left alone.\n",
+                    directory.display()
+                ));
+                continue;
+            }
         };
-        if let Some(line) = settle_one(
-            &meeting,
-            inside_slot,
-            direct_add_destination,
-            direct_removal_destination,
-            real_git,
-            overlay,
-        )? {
-            lines.push(line);
+        for (common, slot, record) in &meetings {
+            let meeting = Meeting {
+                common_dir: common.as_path(),
+                slot: slot.as_str(),
+                record,
+            };
+            let inside_slot = targeted.iter().map(the_slot_path).find(|path| {
+                return path.file_name() == Some(std::ffi::OsStr::new(slot))
+                    && path.parent().and_then(Path::parent).and_then(Path::parent) == common.parent();
+            });
+            match settle_one(
+                &meeting,
+                inside_slot,
+                direct_add_destination,
+                direct_removal_destination,
+                real_git,
+                overlay,
+            ) {
+                Ok(Some(line)) => lines.push(line),
+                Ok(None) => {}
+                Err(reason) if inside_slot.is_some() => return Err(reason),
+                Err(reason) => lines.push(format!(
+                    "monochromatic-git-policy-cli: recovery of worktree `{slot}` remains incomplete ({reason}). Commands outside that worktree can continue.\n"
+                )),
+            }
         }
     }
-    if let Some(slot_path) = inside_slot {
+    for slot_path in targeted.iter().map(the_slot_path) {
         let git_entry: PathBuf = slot_path.join(".git");
         let unsafe_entry: bool = match std::fs::symlink_metadata(git_entry.as_path()) {
             Ok(metadata) => !metadata.is_file(),
