@@ -3149,3 +3149,55 @@ pub mod split_package_contents_why_package_falls_short;
 /// Why:
 ///  One import reaches every record and function this group ported.
 pub mod split_package_contents;
+
+/// What:
+///  The typed refusals of the program dependency lines and round thirteen
+///  readers.
+/// Why:
+///  Manifest,
+///  placement and source refusals share one error channel.
+pub mod split_program_dependencies_error;
+
+/// What:
+///  The typed records the program dependency lines reading returns.
+/// Why:
+///  Follow-up bindings read lines,
+///  files and counts through public records.
+pub mod split_program_dependencies_types;
+
+/// What:
+///  The crate path writers and lifted crate map reader.
+/// Why:
+///  Round thirteen asks one word-boundary path predicate for every crate.
+pub mod split_program_dependencies_crate_paths;
+
+/// What:
+///  The program files and the lifted libraries' files one placing gives.
+/// Why:
+///  Both sides of the split come from one placement and source walk.
+pub mod split_program_dependencies_two_sides;
+
+/// What:
+///  The taken crate map and the manifest lines that must go.
+/// Why:
+///  Round thirteen reads which crates the libraries took from the files.
+pub mod split_program_dependencies_line_lists;
+
+/// What:
+///  The dependency lines the program's manifest keeps or owes.
+/// Why:
+///  The manifest is read once for both questions round thirteen asks.
+pub mod split_program_dependencies_program_keeps;
+
+/// What:
+///  Round thirteen of the crate split.
+/// Why:
+///  Step eleven keeps the program crate's own sections and dependencies.
+pub mod split_program_dependencies_round_thirteen;
+
+/// What:
+///  The public facade of the program dependency lines and round thirteen
+///  group.
+/// Why:
+///  One import reaches every record and function this group ported.
+pub mod split_program_dependencies;
