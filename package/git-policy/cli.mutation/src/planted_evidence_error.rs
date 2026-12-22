@@ -30,6 +30,7 @@ use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_error::Campai
 ///
 /// What:
 ///  `Verification` is a NativeVerificationError,
+///  `CommandStoppedAtItsDeadline` is its deadline subclass,
 ///  `Io` and `Json` are Node Error values,
 ///  and `Run` carries a control runner failure.
 /// Why:
@@ -39,6 +40,7 @@ use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_error::Campai
 /// ```ts
 /// type PlantedEvidenceError =
 ///   | { name: 'NativeVerificationError'; message: string }
+///   | { name: 'CommandStoppedAtItsDeadlineError'; message: string }
 ///   | { name: 'Error'; code?: string; message: string }
 ///   | { name: 'SyntaxError'; message: string };
 /// ```
@@ -46,6 +48,11 @@ use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_error::Campai
 pub enum PlantedEvidenceError {
     /// A NativeVerificationError refusal with its message.
     Verification {
+        /// The sentence without the class name prefix.
+        message: String,
+    },
+    /// A CommandStoppedAtItsDeadlineError refusal with its message.
+    CommandStoppedAtItsDeadline {
         /// The sentence without the class name prefix.
         message: String,
     },
@@ -96,6 +103,25 @@ impl PlantedEvidenceError {
     /// ```
     pub fn verification(message: impl Into<String>) -> PlantedEvidenceError {
         return PlantedEvidenceError::Verification {
+            message: message.into(),
+        };
+    }
+
+    /// Build a CommandStoppedAtItsDeadlineError refusal from one sentence.
+    ///
+    /// What:
+    ///  `message` is moved into the owned deadline refusal.
+    /// Why:
+    ///  A command stopped by its own deadline keeps the subclass name the runner reports.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// new CommandStoppedAtItsDeadlineError(message)
+    /// ```
+    pub fn command_stopped_at_its_deadline(
+        message: impl Into<String>
+    ) -> PlantedEvidenceError {
+        return PlantedEvidenceError::CommandStoppedAtItsDeadline {
             message: message.into(),
         };
     }
@@ -205,6 +231,9 @@ impl PlantedEvidenceError {
     pub fn name(&self) -> &'static str {
         match self {
             PlantedEvidenceError::Verification { .. } => return "NativeVerificationError",
+            PlantedEvidenceError::CommandStoppedAtItsDeadline { .. } => {
+                return "CommandStoppedAtItsDeadlineError";
+            }
             PlantedEvidenceError::Io { .. } | PlantedEvidenceError::Run { .. } => return "Error",
             PlantedEvidenceError::Json { .. } => return "SyntaxError",
             PlantedEvidenceError::Tooling { .. } => return "CargoMutantsToolingError",
@@ -225,6 +254,7 @@ impl PlantedEvidenceError {
     pub fn message(&self) -> &str {
         match self {
             PlantedEvidenceError::Verification { message }
+            | PlantedEvidenceError::CommandStoppedAtItsDeadline { message }
             | PlantedEvidenceError::Io { message, .. }
             | PlantedEvidenceError::Json { message }
             | PlantedEvidenceError::Run { message }
@@ -247,6 +277,7 @@ impl PlantedEvidenceError {
         match self {
             PlantedEvidenceError::Io { code, .. } => return *code,
             PlantedEvidenceError::Verification { .. }
+            | PlantedEvidenceError::CommandStoppedAtItsDeadline { .. }
             | PlantedEvidenceError::Json { .. }
             | PlantedEvidenceError::Run { .. }
             | PlantedEvidenceError::Tooling { .. } => return None,

@@ -197,7 +197,7 @@ fn run_default_sync(path: &Path, deadline_milliseconds: u64) -> Result<(), Plant
         Ok(finished) => finished,
         Err(error) => {
             if error.kind() == std::io::ErrorKind::TimedOut {
-                return Err(PlantedEvidenceError::verification(format!(
+                return Err(PlantedEvidenceError::command_stopped_at_its_deadline(format!(
                     "sync --data was still running after {deadline_milliseconds} ms, the bound it is given, so it and everything it started were stopped."
                 )));
             }
