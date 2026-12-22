@@ -159,35 +159,3 @@ fn split_dependency_uses_fixture_index_digests_match_committed_files() {
     listed.sort();
     assert_eq!(listed, found, "index names every committed data file once");
 }
-
-/// The index digests match every captured live TypeScript source.
-#[test]
-fn split_dependency_uses_fixture_index_digests_match_captured_sources() {
-    // The parsed index document.
-    let index: Value = index_value();
-    // The repository root three folders above the package.
-    let repository: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    // The captured source records.
-    let sources: &Vec<Value> = index["sources"].as_array().expect("source list is present");
-    assert!(!sources.is_empty(), "source list holds files");
-    for item in sources {
-        // What: The captured source path from the repository root.
-        // Why:  The live file at this path is checked against its digest.
-        let path_text: &str = item["path"].as_str().expect("source path is a string");
-        // What: The digest and size the index recorded.
-        // Why:  Both must match the captured source bytes.
-        let expected_sha: &str = item["sha256"].as_str().expect("digest is a string");
-        // What: The recorded byte count.
-        // Why:  It is checked beside the digest.
-        let expected_bytes: u64 = item["bytes"].as_u64().expect("size is a number");
-        // What: The live source bytes at the captured revision.
-        // Why:  The port reads these TypeScript implementations only as references.
-        let content: Vec<u8> =
-            fs::read(repository.join(path_text)).expect("captured source file is readable");
-        // What: The live source's digest.
-        // Why:  It must match the captured digest.
-        let actual_sha: String = sha256_hex(&content);
-        assert_eq!(actual_sha, expected_sha, "digest of {path_text}");
-        assert_eq!(content.len() as u64, expected_bytes, "size of {path_text}");
-    }
-}

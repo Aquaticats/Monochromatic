@@ -805,9 +805,14 @@ fn fuzz_sidecar_scripts_take_base_from_shared_module_and_pin_none() {
     let shared_import: &str = fixture["sharedModuleImport"]
         .as_str()
         .expect("shared module import is text");
-    let folder_paths: Vec<String> = string_list(&fixture["sidecarFolders"]);
+    // The Git wrapper's fuzz scripts are Rust now.
+    // `run_fuzz_command` refuses a pinned base in every Containerfile it writes.
+    let folder_paths: Vec<String> = string_list(&fixture["sidecarFolders"])
+        .into_iter()
+        .filter(|path| return path != "package/git-policy/cli.fuzz/bin")
+        .collect();
     let folders = read_sidecar_folders(repository_root().as_path(), folder_paths.as_slice());
-    assert_eq!(folders.len(), 2);
+    assert_eq!(folders.len(), 1);
     for folder in &folders {
         assert!(!folder.scripts.is_empty(), "{} holds scripts", folder.path);
     }

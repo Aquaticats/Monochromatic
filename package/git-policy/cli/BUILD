@@ -415,8 +415,8 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="native.gate.verdict",
-    command="exec node bin/native-gate-verdict.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin gate_verdict -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
 )
 
@@ -433,8 +433,8 @@ run_shell_command(
 # Workspace: reads host session variables or host state from the workspace
 run_shell_command(
     name="native.install",
-    command="exec node bin/native-install.ts \"$@\"",
-    execution_dependencies=[":sources", "//:gitignore"],
+    command="exec cargo run --locked --offline --quiet --manifest-path ../cli.container-tests/Cargo.toml --bin install_wrapper -- \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     tags=["manual"],
 )
