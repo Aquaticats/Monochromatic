@@ -1,6 +1,6 @@
-//! Production gate program operations: real container bounds from the shared
-//! mutation engine, real commands through the shared supervisor, and clear
-//! refusals for concurrent image, profile and control helpers.
+//! Production gate program operations: the gate program's image, seccomp profile, Clippy toolchain,
+//! PID-namespace control, command and shared container-bound operations.
+//! The layer adapters call the existing Rust port modules and return typed refusals.
 
 use std::path::Path;
 
@@ -9,9 +9,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_disk_weight
     disk_weight_arguments_for_process,
 };
 
-use crate::guest_options_bounds::HOST_COMMAND_TIMEOUT_MS;
+use crate::remote_prepare_gate_images_pull::PulledCachyos;
 use crate::remote_verdict_error::RemoteVerdictError;
-use crate::remote_verdict_production_process::run_watched_host;
 use crate::remote_verdict_program_bounds::container_bounds_of;
 use crate::remote_verdict_program_operations::{
     BuiltImage,
@@ -22,23 +21,48 @@ use crate::remote_verdict_program_operations::{
     RemoteGateProgramOperations,
     SyscallProfile,
 };
+use crate::remote_verification_program_layers::RemoteVerificationProgramLayers;
 
 /// The production gate program operations.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct SystemProgramOperations;
+pub struct SystemProgramOperations {
+    layers: RemoteVerificationProgramLayers,
+}
 
 impl SystemProgramOperations {
-    /// Build the production program operations.
+    /// Build the production program operations from the shared production layers.
     pub fn new() -> Self {
-        return Self;
+        return Self {
+            layers: RemoteVerificationProgramLayers::production(),
+        };
+    }
+
+    /// Build the operations around explicit injectable production layers.
+    pub fn with_layers(layers: RemoteVerificationProgramLayers) -> Self {
+        return Self {
+            layers,
+        };
+    }
+
+    /// Remember the full pulled base record for the later derived base step.
+    pub fn remember_pulled(&self, pulled: PulledCachyos) {
+        self.layers.remember_pulled(pulled);
+    }
+
+    /// Clone the last pulled base record, when a pull has run.
+    pub fn pulled_record(&self) -> Option<PulledCachyos> {
+        return self.layers.pulled_record();
+    }
+}
+
+impl Default for SystemProgramOperations {
+    fn default() -> Self {
+        return Self::new();
     }
 }
 
 impl RemoteGateProgramOperations for SystemProgramOperations {
     fn pid_namespace_controls(&self) -> Result<i32, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "the four PID-namespace controls",
-        ));
+        return self.layers.pid_namespace_controls();
     }
 
     fn disk_weight_arguments(&self) -> Vec<String> {
@@ -55,59 +79,45 @@ impl RemoteGateProgramOperations for SystemProgramOperations {
     }
 
     fn pull_the_base(&self) -> Result<PulledBase, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "pulling the CachyOS base image",
-        ));
+        return self.layers.pull_the_base();
     }
 
     fn syscall_profile(
         &self,
-        _evidence_directory: &Path,
+        evidence_directory: &Path,
     ) -> Result<SyscallProfile, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "deriving the gate containers' seccomp profile",
-        ));
+        return self.layers.syscall_profile(evidence_directory);
     }
 
     fn ensure_the_base(
         &self,
-        _pulled: &PulledBase,
+        pulled: &PulledBase,
     ) -> Result<String, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "building the derived base image",
-        ));
+        return self.layers.ensure_the_base(pulled);
     }
 
     fn build_the_test_image(
         &self,
-        _base: &str,
-        _context: &Path,
-        _test_image: &str,
+        base: &str,
+        context: &Path,
+        test_image: &str,
     ) -> Result<BuiltImage, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "building the gate test image",
-        ));
+        return self
+            .layers
+            .build_the_test_image(base, context, test_image);
     }
 
     fn gate_clippy_toolchain(
         &self,
-        _crate_directory: &Path,
+        crate_directory: &Path,
     ) -> Result<ClippyToolchain, RemoteVerdictError> {
-        return Err(RemoteVerdictError::missing_integration(
-            "reading the locked Clippy toolchain and sysroot",
-        ));
+        return self.layers.gate_clippy_toolchain(crate_directory);
     }
 
     fn run_command(
         &self,
         request: &ProgramCommandRequest,
     ) -> Result<i32, RemoteVerdictError> {
-        let deadline: i64 = request
-            .deadline_milliseconds
-            .unwrap_or(HOST_COMMAND_TIMEOUT_MS);
-        match run_watched_host(request.program.as_str(), request.args.as_slice(), deadline) {
-            Ok(output) => return Ok(output.status.code().unwrap_or(-1)),
-            Err(error) => return Err(RemoteVerdictError::plain(error.to_string())),
-        }
+        return self.layers.run_command(request);
     }
 }

@@ -2389,6 +2389,12 @@ pub mod remote_verdict_production_machine;
 /// Production gate program operations.
 pub mod remote_verdict_production_program;
 
+/// Shell-free host command execution for the gate program.
+pub mod remote_verification_program_command;
+
+/// Production layer adapters behind the gate program operations.
+pub mod remote_verification_program_layers;
+
 /// The live steps one guest driver holds and the watch a signal ends.
 pub mod guest_execution_live_steps;
 
