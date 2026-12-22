@@ -1,0 +1,8 @@
+{
+  "native/both_declared_folder/a_declaring_module.rs": {
+    "crate": "cli",
+    "file": "a_declaring_module",
+    "folder": "decided_target",
+    "why": "The fixture places the declaring module."
+  }
+}

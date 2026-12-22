@@ -1,0 +1,56 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "split_alpha",
+          "modulePath": "target_folder",
+          "rule": "the planning data's row for this module",
+          "source": "native/split_index_folder/split_alpha.rs",
+          "target": "native/target_folder/split_alpha.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "split_alpha"
+        },
+        {
+          "crate": "cli",
+          "module": "split_beta",
+          "modulePath": "other_target",
+          "rule": "the planning data's row for this module",
+          "source": "native/split_index_folder/split_beta.rs",
+          "target": "native/other_target/split_beta.rs",
+          "targetFolder": "other_target",
+          "targetModule": "split_beta"
+        }
+      ],
+      "refused": [
+        {
+          "message": "The index of 'native/split_index_folder' holds the line 8 that this reading cannot split, because it names no placed module: pub(crate) mod split_index_sidecar_tests;",
+          "source": "native/split_index_folder/mod.rs"
+        },
+        {
+          "message": "'native/split_index_folder/split_index_sidecar_tests.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/",
+          "source": "native/split_index_folder/split_index_sidecar_tests.rs"
+        }
+      ],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "other_target",
+        "target_folder"
+      ]
+    }
+  },
+  "name": "refuses-sidecar-of-split-index",
+  "request": {
+    "base": "main",
+    "decidedMode": "none",
+    "folder": "native/split_index_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "after_the_reformat": {
+    "folder_placement": {
+      "native/index_folder": [
+        {
+          "files": 2,
+          "target": "cli/other_target"
+        }
+      ],
+      "native/one_entry_split_folder": [
+        {
+          "files": 6,
+          "target": "cli/target_folder"
+        }
+      ],
+      "native/one_target_folder": [
+        {
+          "files": 1,
+          "target": "cli/other_target"
+        }
+      ]
+    },
+    "new_target_folders": {
+      "cli/target_folder": "The fixture folder's job sentence."
+    },
+    "placements": {
+      "a_module_of_a_crate_no_file_names": [
+        "a_crate_no_file_names",
+        "some_folder",
+        "a_module_of_a_crate_no_file_names"
+      ],
+      "a_module_of_a_folded_crate": [
+        "a_folded_crate",
+        "a_folded_folder",
+        "a_module_of_a_folded_crate"
+      ],
+      "a_module_of_the_folder_that_has_no_row": [
+        "cli",
+        "a_folder_the_group_file_leaves_out",
+        "a_module_of_the_folder_that_has_no_row"
+      ],
+      "grouped_module": [
+        "cli",
+        "a_group_folder",
+        "grouped_module"
+      ],
+      "lifted_module": [
+        "a_lifted_crate",
+        "a_lifted_folder",
+        "lifted_module"
+      ],
+      "only_module": [
+        "cli",
+        "target_folder",
+        "only_module"
+      ],
+      "placed_module": [
+        "cli",
+        "target_folder",
+        "placed_module"
+      ],
+      "renamed_module": [
+        "cli",
+        "target_folder",
+        "the_new_name"
+      ],
+      "sent_module": [
+        "cli",
+        "other_target",
+        "the_sent_module"
+      ],
+      "split_alpha": [
+        "cli",
+        "target_folder",
+        "split_alpha"
+      ],
+      "split_beta": [
+        "cli",
+        "other_target",
+        "split_beta"
+      ]
+    },
+    "rows_whose_file_is_gone": [
+      "a_row_whose_file_a_split_took"
+    ]
+  }
+}

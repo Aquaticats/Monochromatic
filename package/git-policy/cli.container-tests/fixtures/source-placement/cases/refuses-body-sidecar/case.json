@@ -1,0 +1,32 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [],
+      "refused": [
+        {
+          "message": "'native/index_body_folder/an_inline_body_tests.rs' is named by a `mod` line that stands inside a body of native/index_body_folder/mod.rs, which declares a file of that body and no file of the folder beside the index, so no line declares its subject",
+          "source": "native/index_body_folder/an_inline_body_tests.rs"
+        },
+        {
+          "message": "'native/index_body_folder/mod.rs' is the index of a folder the data gives no target, so the tool cannot tell which target folder's index it becomes",
+          "source": "native/index_body_folder/mod.rs"
+        }
+      ],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": []
+    }
+  },
+  "name": "refuses-body-sidecar",
+  "request": {
+    "base": "main",
+    "decidedMode": "none",
+    "folder": "native/index_body_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

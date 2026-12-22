@@ -1,0 +1,6 @@
+{
+  "native/bad_decided/x.rs": {
+    "crate": "cli",
+    "folder": "x"
+  }
+}

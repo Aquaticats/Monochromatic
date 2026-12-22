@@ -1,0 +1,97 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "folderPlacement": {
+        "native/index_folder": [
+          {
+            "files": 2,
+            "target": "cli/other_target"
+          }
+        ],
+        "native/one_entry_split_folder": [
+          {
+            "files": 6,
+            "target": "cli/target_folder"
+          }
+        ],
+        "native/one_target_folder": [
+          {
+            "files": 1,
+            "target": "cli/other_target"
+          }
+        ]
+      },
+      "itemPlacements": {
+        "another::Removed": "(removed)",
+        "index_writer_forward::CoordinatedForward": "the_lock"
+      },
+      "newTargetFolders": {
+        "cli/target_folder": "The fixture folder's job sentence."
+      },
+      "placements": {
+        "a_module_of_a_crate_no_file_names": {
+          "crate": "a_crate_no_file_names",
+          "file": "a_module_of_a_crate_no_file_names",
+          "folder": "some_folder"
+        },
+        "a_module_of_a_folded_crate": {
+          "crate": "a_folded_crate",
+          "file": "a_module_of_a_folded_crate",
+          "folder": "a_folded_folder"
+        },
+        "a_module_of_the_folder_that_has_no_row": {
+          "crate": "cli",
+          "file": "a_module_of_the_folder_that_has_no_row",
+          "folder": "a_folder_the_group_file_leaves_out"
+        },
+        "grouped_module": {
+          "crate": "cli",
+          "file": "grouped_module",
+          "folder": "a_group_folder"
+        },
+        "lifted_module": {
+          "crate": "a_lifted_crate",
+          "file": "lifted_module",
+          "folder": "a_lifted_folder"
+        },
+        "placed_module": {
+          "crate": "cli",
+          "file": "placed_module",
+          "folder": "target_folder"
+        },
+        "renamed_module": {
+          "crate": "cli",
+          "file": "the_new_name",
+          "folder": "target_folder"
+        },
+        "sent_module": {
+          "crate": "cli",
+          "file": "the_sent_module",
+          "folder": "other_target"
+        },
+        "split_alpha": {
+          "crate": "cli",
+          "file": "split_alpha",
+          "folder": "target_folder"
+        },
+        "split_beta": {
+          "crate": "cli",
+          "file": "split_beta",
+          "folder": "other_target"
+        }
+      },
+      "rowsWhoseFileIsGone": [
+        "a_row_whose_file_a_split_took"
+      ]
+    }
+  },
+  "name": "data-items-and-filtered-fields",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "readPlacementData",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

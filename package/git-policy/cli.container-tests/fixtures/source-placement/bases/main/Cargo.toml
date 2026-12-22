@@ -1,0 +1,15 @@
+[package]
+name = "fixture"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+path = "src/native/lib.rs"
+
+[[bin]]
+name = "fixture"
+path = "src/native/main.rs"
+
+[[test]]
+name = "fixture_of_a_test_target"
+path = "src/native/test_target_folder/test_target_folder_tests.rs"

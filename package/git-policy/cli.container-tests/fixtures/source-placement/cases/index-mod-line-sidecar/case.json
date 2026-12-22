@@ -1,0 +1,46 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "an_index_declared_tests",
+          "modulePath": "other_target",
+          "rule": "the sidecar rule, which follows mod (its `mod` line in native/index_folder/mod.rs)",
+          "source": "native/index_folder/an_index_declared_tests.rs",
+          "target": "native/other_target/an_index_declared_tests.rs",
+          "targetFolder": "other_target",
+          "targetModule": "an_index_declared_tests"
+        },
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "other_target",
+          "rule": "its source folder's one target native/index_folder",
+          "source": "native/index_folder/mod.rs",
+          "target": "native/other_target/mod.rs",
+          "targetFolder": "other_target",
+          "targetModule": "mod"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "other_target"
+      ]
+    }
+  },
+  "name": "index-mod-line-sidecar",
+  "request": {
+    "base": "main",
+    "decidedMode": "none",
+    "folder": "native/index_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

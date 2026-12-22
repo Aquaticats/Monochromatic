@@ -1,0 +1,47 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 0,
+          "lines": 9,
+          "reexportedNames": [
+            "A",
+            "B",
+            "See"
+          ],
+          "targetFolder": "the_reexports",
+          "text": "//! Holds what the_reexports holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub use module_renamed::{\n    A,\n    B,\n    C as See,\n};\n"
+        }
+      ],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "",
+      "reportedTargetFolders": [],
+      "unsplit": []
+    }
+  },
+  "name": "split-multiline-use-reexports",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "reexports",
+      "placements": {
+        "module_placed": {
+          "targetFolder": "the_reexports",
+          "targetModule": "module_renamed"
+        }
+      },
+      "preambles": {
+        "the_reexports": [
+          "//! Holds what the_reexports holds."
+        ]
+      },
+      "text": "pub use module_placed::{\n    A,\n    B,\n    C as See,\n};\n"
+    },
+    "sourceFolder": "native"
+  }
+}

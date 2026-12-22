@@ -1,0 +1,76 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "kept_module",
+          "modulePath": "target_folder",
+          "rule": "the one target of its source folder native/one_entry_split_folder",
+          "source": "native/one_entry_split_folder/kept_module.rs",
+          "target": "native/target_folder/kept_module.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "kept_module"
+        },
+        {
+          "crate": "cli",
+          "module": "sent_module",
+          "modulePath": "other_target",
+          "rule": "the planning data's row for this module",
+          "source": "native/one_entry_split_folder/sent_module.rs",
+          "target": "native/other_target/the_sent_module.rs",
+          "targetFolder": "other_target",
+          "targetModule": "the_sent_module"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [
+        "native/one_entry_split_folder/mod.rs"
+      ],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [
+        {
+          "carried": [
+            "pub mod the_sent_module;"
+          ],
+          "modulePath": "other_target",
+          "oldNoteAfterTheList": "",
+          "oldParagraph": "//! The folder whose one entry names one target while a row sends one of its files elsewhere.",
+          "reexportedNames": [],
+          "source": "native/one_entry_split_folder/mod.rs",
+          "target": "native/other_target/mod.rs",
+          "targetFolder": "other_target",
+          "text": "//! The second target folder of the fixture's split index.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod the_sent_module;\n"
+        },
+        {
+          "carried": [
+            "pub mod kept_module;"
+          ],
+          "modulePath": "target_folder",
+          "oldNoteAfterTheList": "",
+          "oldParagraph": "//! The folder whose one entry names one target while a row sends one of its files elsewhere.",
+          "reexportedNames": [],
+          "source": "native/one_entry_split_folder/mod.rs",
+          "target": "native/target_folder/mod.rs",
+          "targetFolder": "target_folder",
+          "text": "//! The first target folder of the fixture's split index.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod kept_module;\n"
+        }
+      ],
+      "targetFolders": [
+        "other_target",
+        "target_folder"
+      ]
+    }
+  },
+  "name": "one-entry-split-folder",
+  "request": {
+    "base": "main",
+    "decidedMode": "none",
+    "folder": "native/one_entry_split_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

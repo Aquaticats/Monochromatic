@@ -1,0 +1,46 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "placed_module",
+          "modulePath": "target_folder",
+          "rule": "the planning data's row for this module",
+          "source": "native/split_folder/placed_module.rs",
+          "target": "native/target_folder/placed_module.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "placed_module"
+        },
+        {
+          "crate": "cli",
+          "module": "placed_module_child",
+          "modulePath": "target_folder",
+          "rule": "the split rule, which joins placed_module's row",
+          "source": "native/split_folder/placed_module_child.rs",
+          "target": "native/target_folder/placed_module_child.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "placed_module_child"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "target_folder"
+      ]
+    }
+  },
+  "name": "split-rule",
+  "request": {
+    "base": "main",
+    "decidedMode": "none",
+    "folder": "native/split_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

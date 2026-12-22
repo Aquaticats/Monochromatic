@@ -1,0 +1,9 @@
+{
+  "after_the_reformat": {
+    "folder_placement": {},
+    "placements": {}
+  },
+  "items": {
+    "a::B": 3
+  }
+}

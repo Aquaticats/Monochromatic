@@ -1,0 +1,57 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 0,
+          "lines": 7,
+          "reexportedNames": [],
+          "targetFolder": "a_folder",
+          "text": "//! Holds what a_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod first;\n\npub use crate::another_folder::some_module::Item;\n"
+        },
+        {
+          "entries": 0,
+          "lines": 7,
+          "reexportedNames": [],
+          "targetFolder": "b_folder",
+          "text": "//! Holds what b_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod second;\n\npub use crate::another_folder::some_module::Item;\n"
+        }
+      ],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "",
+      "reportedTargetFolders": [],
+      "unsplit": []
+    }
+  },
+  "name": "split-foreign-use",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "foreign-use",
+      "placements": {
+        "first": {
+          "targetFolder": "a_folder",
+          "targetModule": "first"
+        },
+        "second": {
+          "targetFolder": "b_folder",
+          "targetModule": "second"
+        }
+      },
+      "preambles": {
+        "a_folder": [
+          "//! Holds what a_folder holds."
+        ],
+        "b_folder": [
+          "//! Holds what b_folder holds."
+        ]
+      },
+      "text": "pub mod first;\n\npub mod second;\n\npub use crate::another_folder::some_module::Item;\n"
+    },
+    "sourceFolder": "native"
+  }
+}

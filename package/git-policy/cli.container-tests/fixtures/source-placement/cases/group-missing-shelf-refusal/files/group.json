@@ -1,0 +1,66 @@
+{
+  "libraries": {
+    "a_folded_crate": {
+      "holds_target_folders": true,
+      "spelled_as": "a_folded_crate",
+      "stands": "folded into the program",
+      "why": "The fixture folds this crate into the program."
+    },
+    "a_lifted_crate": {
+      "holds_target_folders": true,
+      "spelled_as": "a_lifted_crate",
+      "stands": "lifted",
+      "why": "The fixture lifts this crate later."
+    }
+  },
+  "shelves": {
+    "other_target": {
+      "children": [
+        "other_target"
+      ],
+      "kind": "entry",
+      "purpose": "The fixture's second entry of one folder."
+    }
+  },
+  "target_folders": {
+    "a_folded_crate/a_folded_folder": {
+      "crate": "a_folded_crate",
+      "folder": "a_folded_folder",
+      "stands_under": "a_folded_shelf",
+      "why": "A folded library's folder stands under the group the owner's map gives it."
+    },
+    "a_lifted_crate/a_lifted_folder": {
+      "crate": "a_lifted_crate",
+      "folder": "a_lifted_folder",
+      "stands_under": "a_lifted_crate",
+      "why": "The lifted library's folders stand under its own spelled folder."
+    },
+    "cli/a_group_folder": {
+      "crate": "cli",
+      "folder": "a_group_folder",
+      "stands_under": "a_group_of_two_folders",
+      "why": "The fixture puts this folder in its group of two folders."
+    },
+    "cli/decided_target": {
+      "crate": "cli",
+      "folder": "decided_target",
+      "stands_under": "decided_target",
+      "what_it_holds": "The fixture keeps the decided row's folder as an entry of one folder.",
+      "why": "The fixture keeps the decided row's folder as an entry of one folder."
+    },
+    "cli/other_target": {
+      "crate": "cli",
+      "folder": "other_target",
+      "stands_under": "other_target",
+      "what_it_holds": "The second target folder of the fixture's split index.",
+      "why": "The fixture keeps this folder as an entry of one folder."
+    },
+    "cli/target_folder": {
+      "crate": "cli",
+      "folder": "target_folder",
+      "stands_under": "target_folder",
+      "what_it_holds": "The first target folder of the fixture's split index.",
+      "why": "The fixture keeps this folder as an entry of one folder."
+    }
+  }
+}

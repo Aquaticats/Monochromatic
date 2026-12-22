@@ -1,0 +1,85 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "module_alpha",
+          "modulePath": "alpha_target",
+          "rule": "the planning data's row for this module",
+          "source": "parent_folder/module_alpha.rs",
+          "target": "alpha_target/module_alpha.rs",
+          "targetFolder": "alpha_target",
+          "targetModule": "module_alpha"
+        },
+        {
+          "crate": "cli",
+          "module": "module_beta",
+          "modulePath": "beta_target",
+          "rule": "the planning data's row for this module",
+          "source": "parent_folder/module_beta.rs",
+          "target": "beta_target/module_beta.rs",
+          "targetFolder": "beta_target",
+          "targetModule": "module_beta"
+        }
+      ],
+      "refused": [
+        {
+          "message": "'parent_folder/nested_folder/child_module.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/",
+          "source": "parent_folder/nested_folder/child_module.rs"
+        },
+        {
+          "message": "'parent_folder/nested_folder/mod.rs' is the index of a folder the data gives several targets (cli/nested_target, cli/nested_other_target), so the tool cannot tell which target folder's index it becomes",
+          "source": "parent_folder/nested_folder/mod.rs"
+        }
+      ],
+      "removedIndexes": [
+        "parent_folder/mod.rs"
+      ],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [
+        {
+          "carried": [
+            "pub mod module_alpha;"
+          ],
+          "modulePath": "alpha_target",
+          "oldNoteAfterTheList": "",
+          "oldParagraph": "//! The folder the walk was handed, whose own files go to several target folders.",
+          "reexportedNames": [],
+          "source": "parent_folder/mod.rs",
+          "target": "alpha_target/mod.rs",
+          "targetFolder": "alpha_target",
+          "text": "//! The first target folder of the fixture's walk folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod module_alpha;\n"
+        },
+        {
+          "carried": [
+            "pub mod module_beta;"
+          ],
+          "modulePath": "beta_target",
+          "oldNoteAfterTheList": "",
+          "oldParagraph": "//! The folder the walk was handed, whose own files go to several target folders.",
+          "reexportedNames": [],
+          "source": "parent_folder/mod.rs",
+          "target": "beta_target/mod.rs",
+          "targetFolder": "beta_target",
+          "text": "//! The second target folder of the fixture's walk folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod module_beta;\n"
+        }
+      ],
+      "targetFolders": [
+        "alpha_target",
+        "beta_target"
+      ]
+    }
+  },
+  "name": "nested-folder-several-targets",
+  "request": {
+    "base": "nested-several",
+    "decidedMode": "none",
+    "folder": "parent_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": ""
+  }
+}

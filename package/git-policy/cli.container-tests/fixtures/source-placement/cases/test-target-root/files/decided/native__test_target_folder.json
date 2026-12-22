@@ -1,0 +1,8 @@
+{
+  "native/test_target_folder/test_target_folder_tests.rs": {
+    "crate": "cli",
+    "file": "test_target_folder_tests",
+    "folder": "target_folder",
+    "why": "The fixture plans the test target root by a decided row."
+  }
+}

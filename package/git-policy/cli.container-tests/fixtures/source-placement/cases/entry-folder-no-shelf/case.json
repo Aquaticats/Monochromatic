@@ -1,0 +1,97 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "declaring_module",
+          "modulePath": "other_target",
+          "rule": "the one target of its source folder native/one_target_folder",
+          "source": "native/one_target_folder/declaring_module.rs",
+          "target": "native/other_target/declaring_module.rs",
+          "targetFolder": "other_target",
+          "targetModule": "declaring_module"
+        },
+        {
+          "crate": "cli",
+          "module": "odd_guest_tests",
+          "modulePath": "other_target",
+          "rule": "the sidecar rule, which follows declaring_module (its `#[path]` line in native/one_target_folder/declaring_module.rs)",
+          "source": "native/one_target_folder/odd_guest_tests.rs",
+          "target": "native/other_target/odd_guest_tests.rs",
+          "targetFolder": "other_target",
+          "targetModule": "odd_guest_tests"
+        },
+        {
+          "crate": "cli",
+          "module": "placed_module",
+          "modulePath": "target_folder",
+          "rule": "the planning data's row for this module",
+          "source": "native/one_target_folder/placed_module.rs",
+          "target": "native/target_folder/placed_module.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "placed_module"
+        },
+        {
+          "crate": "cli",
+          "module": "plain_module",
+          "modulePath": "other_target",
+          "rule": "the one target of its source folder native/one_target_folder",
+          "source": "native/one_target_folder/plain_module.rs",
+          "target": "native/other_target/plain_module.rs",
+          "targetFolder": "other_target",
+          "targetModule": "plain_module"
+        },
+        {
+          "crate": "cli",
+          "module": "plain_module_tests",
+          "modulePath": "other_target",
+          "rule": "the sidecar rule, which follows plain_module (its name, which begins with plain_module)",
+          "source": "native/one_target_folder/plain_module_tests.rs",
+          "target": "native/other_target/plain_module_tests.rs",
+          "targetFolder": "other_target",
+          "targetModule": "plain_module_tests"
+        },
+        {
+          "crate": "cli",
+          "module": "renamed_module",
+          "modulePath": "target_folder",
+          "rule": "the planning data's row for this module",
+          "source": "native/one_target_folder/renamed_module.rs",
+          "target": "native/target_folder/the_new_name.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "the_new_name"
+        },
+        {
+          "crate": "cli",
+          "module": "renamed_module_tests",
+          "modulePath": "target_folder",
+          "rule": "the sidecar rule, which follows renamed_module (its name, which begins with renamed_module)",
+          "source": "native/one_target_folder/renamed_module_tests.rs",
+          "target": "native/target_folder/the_new_name_tests.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "the_new_name_tests"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "other_target",
+        "target_folder"
+      ]
+    }
+  },
+  "name": "entry-folder-no-shelf",
+  "request": {
+    "base": "main",
+    "decidedMode": "none",
+    "folder": "native/one_target_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

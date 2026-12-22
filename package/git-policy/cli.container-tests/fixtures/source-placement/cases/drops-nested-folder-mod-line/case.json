@@ -1,0 +1,100 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "a_child_module",
+          "modulePath": "other_target",
+          "rule": "the planning data's row for this module",
+          "source": "native/split_index_folder/a_child/a_child_module.rs",
+          "target": "native/other_target/a_child_module.rs",
+          "targetFolder": "other_target",
+          "targetModule": "a_child_module"
+        },
+        {
+          "crate": "cli",
+          "module": "split_alpha",
+          "modulePath": "target_folder",
+          "rule": "the planning data's row for this module",
+          "source": "native/split_index_folder/split_alpha.rs",
+          "target": "native/target_folder/split_alpha.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "split_alpha"
+        },
+        {
+          "crate": "cli",
+          "module": "split_alpha_tests",
+          "modulePath": "target_folder",
+          "rule": "the sidecar rule, which follows split_alpha (its `#[path]` line in native/split_index_folder/split_alpha.rs)",
+          "source": "native/split_index_folder/split_alpha_tests.rs",
+          "target": "native/target_folder/split_alpha_tests.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "split_alpha_tests"
+        },
+        {
+          "crate": "cli",
+          "module": "split_beta",
+          "modulePath": "other_target",
+          "rule": "the planning data's row for this module",
+          "source": "native/split_index_folder/split_beta.rs",
+          "target": "native/other_target/split_beta.rs",
+          "targetFolder": "other_target",
+          "targetModule": "split_beta"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [
+        "native/split_index_folder/mod.rs"
+      ],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [
+        {
+          "carried": [
+            "pub mod split_beta;",
+            "",
+            "pub use split_beta::beta;"
+          ],
+          "modulePath": "other_target",
+          "oldNoteAfterTheList": "",
+          "oldParagraph": "//! The folder whose index goes to two target folders.",
+          "reexportedNames": [
+            "beta"
+          ],
+          "source": "native/split_index_folder/mod.rs",
+          "target": "native/other_target/mod.rs",
+          "targetFolder": "other_target",
+          "text": "//! The second target folder of the fixture's split index.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod split_beta;\n\npub use split_beta::beta;\n"
+        },
+        {
+          "carried": [
+            "pub mod split_alpha;"
+          ],
+          "modulePath": "target_folder",
+          "oldNoteAfterTheList": "",
+          "oldParagraph": "//! The folder whose index goes to two target folders.",
+          "reexportedNames": [],
+          "source": "native/split_index_folder/mod.rs",
+          "target": "native/target_folder/mod.rs",
+          "targetFolder": "target_folder",
+          "text": "//! The first target folder of the fixture's split index.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod split_alpha;\n"
+        }
+      ],
+      "targetFolders": [
+        "other_target",
+        "target_folder"
+      ]
+    }
+  },
+  "name": "drops-nested-folder-mod-line",
+  "request": {
+    "base": "main",
+    "decidedMode": "none",
+    "folder": "native/split_index_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

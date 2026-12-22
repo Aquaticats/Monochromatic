@@ -1,0 +1,47 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "a_module_of_the_target_tests",
+          "modulePath": "target_folder",
+          "rule": "the sidecar rule, which follows test_target_folder_tests (its `#[path]` line in native/test_target_folder/test_target_folder_tests.rs)",
+          "source": "native/test_target_folder/a_module_of_the_target_tests.rs",
+          "target": "native/target_folder/a_module_of_the_target_tests.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "a_module_of_the_target_tests"
+        },
+        {
+          "crate": "cli",
+          "module": "test_target_folder_tests",
+          "modulePath": "target_folder",
+          "rule": "its own decided row in layout-placement/decided/, which plans a test target's root",
+          "source": "native/test_target_folder/test_target_folder_tests.rs",
+          "target": "native/target_folder/test_target_folder_tests.rs",
+          "targetFolder": "target_folder",
+          "targetModule": "test_target_folder_tests"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "target_folder"
+      ]
+    }
+  },
+  "name": "test-target-root",
+  "request": {
+    "base": "main",
+    "decidedFolder": "native/test_target_folder",
+    "decidedMode": "folder",
+    "folder": "native/test_target_folder",
+    "operation": "placeSourceFiles",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 0,
+          "lines": 5,
+          "reexportedNames": [],
+          "targetFolder": "the_receiving_folder",
+          "text": "//! Holds what the_receiving_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod first;\n"
+        }
+      ],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "",
+      "reportedTargetFolders": [
+        {
+          "because": "receives no declared module",
+          "message": "The target folder 'the_empty_folder' of 'receives-nothing' receives no declared module, so it gets no index",
+          "targetFolder": "the_empty_folder"
+        }
+      ],
+      "unsplit": []
+    }
+  },
+  "name": "split-receives-nothing-report",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "receives-nothing",
+      "placements": {
+        "first": {
+          "targetFolder": "the_receiving_folder",
+          "targetModule": "first"
+        }
+      },
+      "preambles": {
+        "the_empty_folder": [
+          "//! Holds what the_empty_folder holds."
+        ],
+        "the_receiving_folder": [
+          "//! Holds what the_receiving_folder holds."
+        ]
+      },
+      "text": "pub mod first;\n"
+    },
+    "sourceFolder": "native"
+  }
+}

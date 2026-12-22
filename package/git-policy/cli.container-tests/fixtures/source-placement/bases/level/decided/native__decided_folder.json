@@ -1,0 +1,8 @@
+{
+  "native/decided_folder/decided_module.rs": {
+    "crate": "cli",
+    "file": "decided_module",
+    "folder": "decided_target",
+    "why": "The row keeps the level its round wrote it with."
+  }
+}

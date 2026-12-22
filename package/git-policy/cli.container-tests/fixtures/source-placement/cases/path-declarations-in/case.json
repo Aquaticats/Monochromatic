@@ -1,0 +1,39 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "a_tests.rs": [
+        "lock/a.rs",
+        "lock/b.rs"
+      ],
+      "b_tests.rs": [
+        "lock/b.rs"
+      ],
+      "unclosed.rs": [
+        "lock/c.rs"
+      ]
+    }
+  },
+  "name": "path-declarations-in",
+  "request": {
+    "base": "main",
+    "files": [
+      {
+        "path": "lock/a.rs",
+        "text": "#[path = \"a_tests.rs\"]\nmod a_tests;\n"
+      },
+      {
+        "path": "lock/b.rs",
+        "text": "#[path = \"a_tests.rs\"]\n#[path = \"b_tests.rs\"]\n"
+      },
+      {
+        "path": "lock/c.rs",
+        "text": "#[path = \"unclosed.rs\"]\n#[path = \"\"]\n"
+      }
+    ],
+    "folder": "",
+    "operation": "pathDeclarationsIn",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}

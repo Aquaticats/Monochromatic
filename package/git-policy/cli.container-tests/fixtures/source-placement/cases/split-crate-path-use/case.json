@@ -1,0 +1,45 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [
+        {
+          "entries": 0,
+          "lines": 5,
+          "reexportedNames": [
+            "Item"
+          ],
+          "targetFolder": "the_folder",
+          "text": "//! Holds what the_folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub use crate::the_folder::module_placed::Item;\n"
+        }
+      ],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "",
+      "reportedTargetFolders": [],
+      "unsplit": []
+    }
+  },
+  "name": "split-crate-path-use",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "crate_path_use",
+      "placements": {
+        "module_placed": {
+          "targetFolder": "the_folder",
+          "targetModule": "module_placed"
+        }
+      },
+      "preambles": {
+        "the_folder": [
+          "//! Holds what the_folder holds."
+        ]
+      },
+      "text": "pub use crate::crate_path_use::module_placed::Item;\n"
+    },
+    "sourceFolder": "native"
+  }
+}

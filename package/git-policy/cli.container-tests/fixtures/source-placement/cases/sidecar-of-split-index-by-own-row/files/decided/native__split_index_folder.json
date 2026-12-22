@@ -1,0 +1,8 @@
+{
+  "native/split_index_folder/split_index_sidecar_tests.rs": {
+    "crate": "cli",
+    "file": "split_index_sidecar_tests",
+    "folder": "target_folder",
+    "why": "The fixture places this sidecar by a decided row alone, in a target folder the data gives the folder."
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "indexes": [],
+      "oldNoteAfterTheList": "",
+      "oldParagraph": "",
+      "reportedTargetFolders": [],
+      "unsplit": [
+        {
+          "block": [],
+          "line": 1,
+          "message": "The index of 'unclosed-use' holds the line 1 that this reading cannot split, because it is a line this reading cannot read: pub use unclosed::{\n    A,",
+          "reason": "cannot be read",
+          "text": "pub use unclosed::{\n    A,"
+        }
+      ]
+    }
+  },
+  "name": "split-unclosed-use-refusal",
+  "request": {
+    "base": "main",
+    "folder": "",
+    "operation": "oneIndexPerTargetFolder",
+    "programCrate": "cli",
+    "request": {
+      "folder": "unclosed-use",
+      "placements": {},
+      "preambles": {},
+      "text": "pub use unclosed::{\n    A,\n"
+    },
+    "sourceFolder": "native"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "expected": {
+    "error": {
+      "message": "The decided rows '<crate>/decided/native__list_decided.json' are not one JSON object.",
+      "name": "PlacementDataError"
+    },
+    "ok": false
+  },
+  "name": "decided-not-object",
+  "request": {
+    "base": "main",
+    "folder": "native/list_decided",
+    "operation": "readDecidedRows",
+    "programCrate": "cli",
+    "sourceFolder": "native"
+  }
+}
