@@ -1,10 +1,8 @@
 # Release executable-list guard reference fixtures
 
-Status:
-unapproved and non-final.
-Captured from the live TypeScript guard;
-open:
-the Rust guard and its test binding.
+Run `pants --no-pantsd export-codegen //package/git-policy/cli.container-tests:test.release-bins`
+to test the live declarations and replay these recorded controls.
+The wrapper's `test.unit` task includes this check.
 
 ## Boundary
 
@@ -108,7 +106,7 @@ and its `chromapm.lock.json` holds one tool entry with `bins`.
 
 Real manifest evidence:
 
-- `real-inputs/Cargo.toml` declares `["monochromatic-git-policy-cli"]`.
+- `real-inputs/Cargo.toml.fixture` declares `["monochromatic-git-policy-cli"]`.
 - The live test also asserts the real manifest declares at least one executable;
   `cases.json` records `declaredBinsPositive: true`.
 - `disagreements` itself returns `[]` when the manifest has no `[[bin]]` and all
@@ -117,7 +115,7 @@ Real manifest evidence:
 
 ## Reproduce
 
-Run the live TypeScript guard from the repository root:
+For the original TypeScript control, use the capture revision in a prepared checkout.
 
 ```sh
 # repository root

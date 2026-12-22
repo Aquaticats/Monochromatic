@@ -77,10 +77,10 @@ path = "src/lib.rs"
 # name for root, every mode with a word is reached through the words `monochromatic-git-policy-cli zfs-root <mode>`,
 # and ZED's own start of that file's link, with no argument, is the clone-mount sweep
 # (doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md).
-# cargo-binstall refuses an archive that lacks any `[[bin]]` of the crate, and `bin/native-release-bins.unit.test.ts`
-# holds the four lists that count the executables together.
+# cargo-binstall refuses an archive that lacks a declared executable.
+# `//package/git-policy/cli.container-tests:test.release-bins` checks the build, archive, release and install lists.
 # The artifact is deliberately not named `git`: a `target/*/git` or a tool `bin/git` on PATH would shadow Git by accident.
-# The repository's mise tool entry links it as `git` in a per-worktree directory after installing it.
+# The repository's chromapm lock gives this executable the command name `git`.
 # The resident commit service (doc/planning/cli-git-resident-service.md) is a mode of this executable,
 # `monochromatic-git-policy-cli monochromatic-git-policy-cli service run`, which the operating system starts on demand
 # through socket activation and the wrapper never starts.

@@ -3,7 +3,7 @@
 
  A release archive of this crate carries one executable beside its README, and an archive that lost it fails every install
  that does not compile, which is the failure the crate's `[[bin]]` guard exists for
- (`bin/native-release-bins.unit.test.ts`). So one control passes a good archive, one refuses an archive holding no
+ (`//package/git-policy/cli.container-tests:test.release-bins`). One control passes a good archive, one refuses an archive holding no
  executable, one refuses an archive holding two, and one refuses a file that is no archive at all.
  */
 import {
