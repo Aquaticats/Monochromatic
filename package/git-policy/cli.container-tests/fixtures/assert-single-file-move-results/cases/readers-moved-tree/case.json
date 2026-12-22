@@ -1,0 +1,94 @@
+{
+  "name": "readers-moved-tree",
+  "fixture": "moved-tree",
+  "operation": "readers",
+  "expected": {
+    "refusal": {
+      "name": "PlacementDataError",
+      "message": "the source folder 'native/gone_folder' is not in this crate: '<root>/src/native/gone_folder' holds nothing"
+    },
+    "answer": {
+      "placements": [
+        {
+          "source": "native/first_folder/alpha.rs",
+          "module": "alpha",
+          "target": "native/second_folder/alpha.rs",
+          "targetModule": "alpha",
+          "targetFolder": "second_folder",
+          "modulePath": "second_folder",
+          "crate": "cli",
+          "rule": "the planning data's row for this module"
+        },
+        {
+          "source": "native/first_folder/alpha_tests.rs",
+          "module": "alpha_tests",
+          "target": "native/second_folder/alpha_tests.rs",
+          "targetModule": "alpha_tests",
+          "targetFolder": "second_folder",
+          "modulePath": "second_folder",
+          "crate": "cli",
+          "rule": "the sidecar rule, which follows alpha (its name, which begins with alpha)"
+        }
+      ],
+      "refused": [],
+      "targetFolders": [
+        "second_folder"
+      ]
+    },
+    "leaving": {
+      "folder": "native/first_folder",
+      "folderName": "first_folder",
+      "modules": [
+        "alpha",
+        "alpha_tests"
+      ],
+      "sources": [
+        "native/first_folder/alpha.rs",
+        "native/first_folder/alpha_tests.rs"
+      ],
+      "theFolderGoes": false,
+      "everyPlacement": [
+        {
+          "source": "native/first_folder/alpha.rs",
+          "module": "alpha",
+          "target": "native/second_folder/alpha.rs",
+          "targetModule": "alpha",
+          "targetFolder": "second_folder",
+          "modulePath": "second_folder",
+          "crate": "cli",
+          "rule": "the planning data's row for this module"
+        },
+        {
+          "source": "native/first_folder/alpha_tests.rs",
+          "module": "alpha_tests",
+          "target": "native/second_folder/alpha_tests.rs",
+          "targetModule": "alpha_tests",
+          "targetFolder": "second_folder",
+          "modulePath": "second_folder",
+          "crate": "cli",
+          "rule": "the sidecar rule, which follows alpha (its name, which begins with alpha)"
+        },
+        {
+          "source": "native/first_folder/beta.rs",
+          "module": "beta",
+          "target": "native/first_folder/beta.rs",
+          "targetModule": "beta",
+          "targetFolder": "first_folder",
+          "modulePath": "first_folder",
+          "crate": "cli",
+          "rule": "the file stays in its folder"
+        },
+        {
+          "source": "native/first_folder/delta.rs",
+          "module": "delta",
+          "target": "native/first_folder/delta.rs",
+          "targetModule": "delta",
+          "targetFolder": "first_folder",
+          "modulePath": "first_folder",
+          "crate": "cli",
+          "rule": "the file stays in its folder"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,12 @@
+//! What:
+//!  The fixture's parent folder whose own index names the child folder it holds.
+//! Why:
+//!  The sweep leaves such an index where it stands, because it contributes no line to the child folder.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `inner/keep.rs`:
+//!   the child folder's file, which stands where its row names.
+
+pub mod inner;

@@ -1,0 +1,3 @@
+# The fixture's published names.
+first_folder::alpha fn alpha
+first_folder::inner::keep_inside fn keep

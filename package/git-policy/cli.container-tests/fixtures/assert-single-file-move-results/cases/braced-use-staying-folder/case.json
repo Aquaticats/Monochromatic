@@ -1,0 +1,37 @@
+{
+  "name": "braced-use-staying-folder",
+  "fixture": "moved-tree",
+  "operation": "bracedUses",
+  "request": {
+    "text": "//! The file that makes a folder no move has made.\nuse crate::first_folder::{ the_name_one, the_name_two };\nuse crate::testing::test_support::fixture;\n/// The delta value.\npub fn delta() { let _ = (fixture(), the_name_one, the_name_two); }\n",
+    "source": "src/native/first_folder/delta.rs",
+    "oldFolder": "first_folder",
+    "placements": [
+      {
+        "source": "native/first_folder/beta.rs",
+        "module": "beta",
+        "target": "native/first_folder/beta.rs",
+        "targetModule": "beta",
+        "targetFolder": "first_folder",
+        "modulePath": "first_folder",
+        "crate": "cli",
+        "rule": "the file stays in its folder"
+      },
+      {
+        "source": "native/first_folder/delta.rs",
+        "module": "delta",
+        "target": "native/third_folder/delta.rs",
+        "targetModule": "delta",
+        "targetFolder": "third_folder",
+        "modulePath": "third_folder",
+        "crate": "cli",
+        "rule": "the planning data's row for this module"
+      }
+    ],
+    "theFolderGoes": false
+  },
+  "expected": {
+    "ok": true,
+    "value": []
+  }
+}

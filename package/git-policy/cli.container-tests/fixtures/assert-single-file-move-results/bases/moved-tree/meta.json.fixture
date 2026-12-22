@@ -1,0 +1,8 @@
+{
+  "links": [
+    {
+      "path": "src/native/first_folder/uses/testing",
+      "target": "../../testing"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "name": "rewrite-text-shelf-staying",
+  "fixture": "moved-tree",
+  "operation": "rewriteText",
+  "request": {
+    "text": "use crate::a_group_of_two_folders::the_folder::beta::Beta;\n",
+    "folder": "the_folder",
+    "sourceFolder": "native/the_folder",
+    "placements": [
+      {
+        "source": "native/the_folder/beta.rs",
+        "module": "beta",
+        "target": "native/the_folder/beta.rs",
+        "targetModule": "beta",
+        "targetFolder": "the_folder",
+        "modulePath": "a_group_of_two_folders::the_folder",
+        "shelf": "a_group_of_two_folders",
+        "crate": "cli",
+        "rule": "the file stays in its folder"
+      },
+      {
+        "source": "native/the_folder/alpha.rs",
+        "module": "alpha",
+        "target": "native/second_folder/alpha.rs",
+        "targetModule": "alpha",
+        "targetFolder": "second_folder",
+        "modulePath": "second_folder",
+        "crate": "cli",
+        "rule": "the planning data's row for this module"
+      }
+    ],
+    "paths": [],
+    "bareFolder": true,
+    "theFolderGoes": false
+  },
+  "expected": {
+    "ok": true,
+    "value": "use crate::a_group_of_two_folders::the_folder::beta::Beta;\n"
+  }
+}

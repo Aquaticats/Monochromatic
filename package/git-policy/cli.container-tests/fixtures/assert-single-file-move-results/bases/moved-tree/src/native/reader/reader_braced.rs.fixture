@@ -1,0 +1,7 @@
+//! The file that names the moved module inside a braced `use` list.
+use crate::first_folder::{
+    alpha::Alpha,
+    alpha::A2,
+};
+/// Reads the two items the braced list names.
+pub fn read_braced() { let _ = (Alpha, A2); }

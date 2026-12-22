@@ -1,0 +1,24 @@
+# Target tree of the fixture
+
+```text
+package/fixture/src/
+  first_folder/
+    mod.rs  (index: top doc lists the files below in this order, then one `mod` line each)
+    (new folder of this round: The fixture's folder that loses a file.)
+    beta.rs  <- src/native/first_folder/beta.rs
+      The file that stays where it stands.
+  second_folder/
+    mod.rs  (index: top doc lists the files below in this order, then one `mod` line each)
+    (new folder of this round: The fixture's folder that gains a file.)
+    gamma.rs  <- src/native/second_folder/gamma.rs
+      The second folder's own file.
+    alpha.rs  <- src/native/first_folder/alpha.rs
+      The file the changed row sends here.
+    only_file.rs  <- src/native/last_folder/only_file.rs
+      The file the folder that goes leaves behind.
+  third_folder/
+    mod.rs  (index: top doc lists the files below in this order, then one `mod` line each)
+    (new folder of this round: The fixture's folder no move has made yet, which a file's row names before the tree holds it.)
+    delta.rs  <- src/native/first_folder/delta.rs
+      The file that makes a folder no move has made.
+```
