@@ -1,0 +1,45 @@
+{
+  "suite": "repositorySettingsFileName",
+  "side": "host filesystem lookup",
+  "source": [
+    "package/git-policy/cli/bin/native-test-settings-file.ts"
+  ],
+  "normalization": "Disposable scratch directory paths are not recorded; only logical existing file names and the returned file name are fixtures.",
+  "cases": [
+    {
+      "name": "current settings file exists",
+      "input": {
+        "existingFiles": [
+          "monochromatic-git-policy-cli.config.jsonc"
+        ]
+      },
+      "output": "monochromatic-git-policy-cli.config.jsonc"
+    },
+    {
+      "name": "only earlier settings file exists",
+      "input": {
+        "existingFiles": [
+          "cli-git.config.jsonc"
+        ]
+      },
+      "output": "cli-git.config.jsonc"
+    },
+    {
+      "name": "neither settings file exists",
+      "input": {
+        "existingFiles": []
+      },
+      "output": "monochromatic-git-policy-cli.config.jsonc"
+    },
+    {
+      "name": "both settings files exist, current wins",
+      "input": {
+        "existingFiles": [
+          "cli-git.config.jsonc",
+          "monochromatic-git-policy-cli.config.jsonc"
+        ]
+      },
+      "output": "monochromatic-git-policy-cli.config.jsonc"
+    }
+  ]
+}

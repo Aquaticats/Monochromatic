@@ -1,0 +1,308 @@
+{
+  "suite": "native-gate-container-limits",
+  "side": "host",
+  "source": [
+    "package/git-policy/cli/bin/native-gate-container-limits.ts",
+    "package/git-policy/cli/bin/container-limits.ts"
+  ],
+  "normalization": "gateContainerBounds calls runLimitArguments with CONTAINER_LIMIT_DISK_WEIGHT=off; raised absent is serialized as null.",
+  "constants": {
+    "gateContainerCpus": 4,
+    "gateBuildMemory": "8g",
+    "gateClippyMemory": "8g",
+    "gateSuiteMemory": "4g",
+    "processesPerTestThread": 256,
+    "gateContainerLimitOptions": [
+      "--cpus",
+      "4"
+    ],
+    "gateContainerLimits": {
+      "memory": "4g",
+      "cpus": 4,
+      "pidsLimit": 1024
+    }
+  },
+  "processesForTestThreads": [
+    {
+      "input": 0.5,
+      "output": 256
+    },
+    {
+      "input": 1,
+      "output": 256
+    },
+    {
+      "input": 2,
+      "output": 512
+    },
+    {
+      "input": 4,
+      "output": 1024
+    },
+    {
+      "input": 4.2,
+      "output": 1280
+    }
+  ],
+  "gateLimitsFrom": [
+    {
+      "name": "default repository limits at four CPUs raise the process bound",
+      "input": {
+        "given": {
+          "memory": "2g",
+          "cpus": 4,
+          "pidsLimit": 512
+        },
+        "givenFlags": []
+      },
+      "outcome": {
+        "limits": {
+          "memory": "4g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        },
+        "clippyLimits": {
+          "memory": "8g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        },
+        "buildLimits": {
+          "memory": "8g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        },
+        "raised": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512."
+      }
+    },
+    {
+      "name": "generous process bound is kept and reports no raise",
+      "input": {
+        "given": {
+          "memory": "2g",
+          "cpus": 4,
+          "pidsLimit": 2048
+        },
+        "givenFlags": []
+      },
+      "outcome": {
+        "limits": {
+          "memory": "4g",
+          "cpus": 4,
+          "pidsLimit": 2048
+        },
+        "clippyLimits": {
+          "memory": "8g",
+          "cpus": 4,
+          "pidsLimit": 2048
+        },
+        "buildLimits": {
+          "memory": "8g",
+          "cpus": 4,
+          "pidsLimit": 2048
+        },
+        "raised": null
+      }
+    },
+    {
+      "name": "two-CPU default already fits the process bound",
+      "input": {
+        "given": {
+          "memory": "2g",
+          "cpus": 2,
+          "pidsLimit": 512
+        },
+        "givenFlags": []
+      },
+      "outcome": {
+        "limits": {
+          "memory": "4g",
+          "cpus": 2,
+          "pidsLimit": 512
+        },
+        "clippyLimits": {
+          "memory": "8g",
+          "cpus": 2,
+          "pidsLimit": 512
+        },
+        "buildLimits": {
+          "memory": "8g",
+          "cpus": 2,
+          "pidsLimit": 512
+        },
+        "raised": null
+      }
+    },
+    {
+      "name": "person memory 1g bounds suite, clippy and build",
+      "input": {
+        "given": {
+          "memory": "1g",
+          "cpus": 4,
+          "pidsLimit": 512
+        },
+        "givenFlags": [
+          "--memory"
+        ]
+      },
+      "outcome": {
+        "limits": {
+          "memory": "1g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        },
+        "clippyLimits": {
+          "memory": "1g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        },
+        "buildLimits": {
+          "memory": "1g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        },
+        "raised": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512."
+      }
+    },
+    {
+      "name": "person memory naming repository default still bounds all three",
+      "input": {
+        "given": {
+          "memory": "2g",
+          "cpus": 4,
+          "pidsLimit": 512
+        },
+        "givenFlags": [
+          "--memory"
+        ]
+      },
+      "outcome": {
+        "limits": {
+          "memory": "2g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        },
+        "clippyLimits": {
+          "memory": "2g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        },
+        "buildLimits": {
+          "memory": "2g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        },
+        "raised": "The gate runs 4 test threads at once, which need 1024 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 512."
+      }
+    },
+    {
+      "name": "fractional CPU count rounds process need upward",
+      "input": {
+        "given": {
+          "memory": "2g",
+          "cpus": 0.5,
+          "pidsLimit": 64
+        },
+        "givenFlags": []
+      },
+      "outcome": {
+        "limits": {
+          "memory": "4g",
+          "cpus": 0.5,
+          "pidsLimit": 256
+        },
+        "clippyLimits": {
+          "memory": "8g",
+          "cpus": 0.5,
+          "pidsLimit": 256
+        },
+        "buildLimits": {
+          "memory": "8g",
+          "cpus": 0.5,
+          "pidsLimit": 256
+        },
+        "raised": "The gate runs 0.5 test threads at once, which need 256 processes, so its containers get that: this gate's process bound follows its test-thread count, and the --pids-limit it was given was 64."
+      }
+    }
+  ],
+  "buildMemoryLine": [
+    {
+      "name": "equal memories name the shared memory",
+      "input": {
+        "limits": {
+          "memory": "3g",
+          "cpus": 4,
+          "pidsLimit": 512
+        },
+        "clippyLimits": {
+          "memory": "3g",
+          "cpus": 4,
+          "pidsLimit": 512
+        },
+        "buildLimits": {
+          "memory": "3g",
+          "cpus": 4,
+          "pidsLimit": 512
+        }
+      },
+      "output": "The image build, the suite's container and Clippy's are bounded at 3g, the memory this gate was given."
+    },
+    {
+      "name": "different memories name each bound",
+      "input": {
+        "limits": {
+          "memory": "4g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        },
+        "clippyLimits": {
+          "memory": "8g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        },
+        "buildLimits": {
+          "memory": "8g",
+          "cpus": 4,
+          "pidsLimit": 1024
+        }
+      },
+      "output": "The image build is bounded at 8g, its own measured bound; the suite's container at 4g, its own; Clippy's at 8g, its own measured bound. A --memory after the task name bounds all three."
+    }
+  ],
+  "gateContainerBounds": {
+    "input": {
+      "shared": [
+        "--rm",
+        "--init",
+        "--network=none"
+      ],
+      "limits": {
+        "memory": "4g",
+        "cpus": 4,
+        "pidsLimit": 1024
+      },
+      "clippyLimits": {
+        "memory": "8g",
+        "cpus": 4,
+        "pidsLimit": 1024
+      }
+    },
+    "output": {
+      "suite": [
+        "--rm",
+        "--init",
+        "--network=none",
+        "--memory=4g",
+        "--cpus=4",
+        "--pids-limit=1024"
+      ],
+      "clippy": [
+        "--rm",
+        "--init",
+        "--network=none",
+        "--memory=8g",
+        "--cpus=4",
+        "--pids-limit=1024"
+      ]
+    }
+  }
+}

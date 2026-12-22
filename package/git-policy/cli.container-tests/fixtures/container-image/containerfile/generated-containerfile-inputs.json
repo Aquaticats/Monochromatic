@@ -1,0 +1,81 @@
+{
+  "suite": "testContainerfile",
+  "side": "guest image text generated on host",
+  "source": [
+    "package/git-policy/cli/bin/native-test-containerfile.ts",
+    "package/git-policy/cli/bin/native-layered-build.ts",
+    "package/git-policy/cli/bin/native-wrapper-snapshot.ts"
+  ],
+  "host": {
+    "imageRootDirectory": "image-root",
+    "note": "imageRootDirectory is the directory name in the host build context that the Containerfile copies to guest /work"
+  },
+  "guest": {
+    "imagePackageRoot": "/work/package",
+    "note": "imagePackageRoot is inside the built image and is kept exactly as the source spells it"
+  },
+  "constants": {
+    "subjectCrate": "git-policy/cli",
+    "pathCrates": [
+      "disposable-test-folders/core-rust",
+      "jsonc-edit/core-rust",
+      "catalog-specifier/core-rust",
+      "dependent-version-bump-check/core-rust",
+      "parallel-work-within-a-budget/core-rust",
+      "starting-and-watching-programs/core-rust",
+      "fix-packages-after-copying-a-folder/core-rust",
+      "forbidden-strings/cli",
+      "forbidden-strings/core",
+      "linter/monochromatic-lint",
+      "zfs/request-to-openzfs-kernel-device"
+    ],
+    "wrapperCrates": [
+      "git-policy/cli",
+      "disposable-test-folders/core-rust",
+      "jsonc-edit/core-rust",
+      "catalog-specifier/core-rust",
+      "dependent-version-bump-check/core-rust",
+      "parallel-work-within-a-budget/core-rust",
+      "starting-and-watching-programs/core-rust",
+      "fix-packages-after-copying-a-folder/core-rust",
+      "forbidden-strings/cli",
+      "forbidden-strings/core",
+      "linter/monochromatic-lint",
+      "zfs/request-to-openzfs-kernel-device"
+    ],
+    "runArguments": [
+      "cargo",
+      "nextest",
+      "run",
+      "--offline",
+      "--locked",
+      "--features",
+      "test-only-switches",
+      "--all-targets",
+      "--no-fail-fast",
+      "--success-output=final"
+    ]
+  },
+  "cases": [
+    {
+      "name": "captured repository settings and two compile jobs",
+      "input": {
+        "base": "base-image-from-captured-fixture",
+        "jobs": 2,
+        "settingsFile": "monochromatic-git-policy-cli.config.jsonc"
+      },
+      "outputFile": "containerfile/generated-test-containerfile.txt",
+      "sha256": "eb92821226aecd8e4c6cf1e07dabcb884cd718713d499e67cbdd345ea7dd7b02"
+    },
+    {
+      "name": "earlier settings name and one compile job",
+      "input": {
+        "base": "base-image-for-line-checks",
+        "jobs": 1,
+        "settingsFile": "cli-git.config.jsonc"
+      },
+      "outputFile": "containerfile/generated-test-containerfile-alt.txt",
+      "sha256": "cdb79f97ce2ab9a51a451b17551225bc3a08d1103def78f8e85d8f5fc3bf0bd6"
+    }
+  ]
+}
