@@ -1,0 +1,1700 @@
+{
+  "sourceCommit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "module": "bin/mutation-parallel.ts",
+  "cases": [
+    {
+      "id": "success-launch-two-units",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "w",
+          "a.rs",
+          "b.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "inspectPaths": [
+          "logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": 0,
+        "signal": null,
+        "stdout": "Image tags: all 2 unit tags in localhost/product-test exist.\nmutpar-w-a: started\nmutpar-w-b: started\nwait with: systemctl --user is-active mutpar-w-a mutpar-w-b\n",
+        "stderrClass": "exact",
+        "stderr": "",
+        "stderrFirstLine": null,
+        "stderrHasStack": null,
+        "paths": {
+          "logs": "directory",
+          "tmp": "directory"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w1",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w1",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [
+          {
+            "unit": "mutpar-w-a",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=IMG_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake",
+              "--setenv=TMPDIR=<root>/tmp",
+              "--setenv=PATH=<root>/bin:/usr/bin:/bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<root>/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "MUTATION_LAUNCHER_PROBE": "launcher-only",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "unit": "mutpar-w-b",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-b",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=IMG_TAG=w1",
+              "--setenv=FAKE_DIR=<root>/fake",
+              "--setenv=TMPDIR=<root>/tmp",
+              "--setenv=PATH=<root>/bin:/usr/bin:/bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-b.log'; for attempt in 1 2 3; do node '<root>/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'b.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "MUTATION_LAUNCHER_PROBE": "launcher-only",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "registryAfter": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "childSurvived": null
+      }
+    },
+    {
+      "id": "env-fallbacks-and-extra-setenv",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--setenv",
+          "CONTAINERS_STORAGE_CONF=/alternate/storage.conf",
+          "--log-dir",
+          "<root>/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "w",
+          "a.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only",
+          "MUT_ROOT": "<root>/from-env",
+          "GATE_SLOT_COUNT": "2",
+          "GATE_SLOT_DIRECTORY": "<root>/locks"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "inspectPaths": [
+          "logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": 0,
+        "signal": null,
+        "stdout": "Image tags: all 1 unit tags in localhost/product-test exist.\nmutpar-w-a: started\nwait with: systemctl --user is-active mutpar-w-a\n",
+        "stderrClass": "exact",
+        "stderr": "",
+        "stderrFirstLine": null,
+        "stderrHasStack": null,
+        "paths": {
+          "logs": "directory",
+          "tmp": "directory"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "CONTAINERS_STORAGE_CONF": "/alternate/storage.conf",
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [
+          {
+            "unit": "mutpar-w-a",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/from-env",
+              "--setenv=IMG_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake",
+              "--setenv=CONTAINERS_STORAGE_CONF=/alternate/storage.conf",
+              "--setenv=TMPDIR=<root>/tmp",
+              "--setenv=PATH=<root>/bin:/usr/bin:/bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<root>/gate-slot.ts' '--slot-count' '2' '--lock-dir' '<root>/locks' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "GATE_SLOT_COUNT": "2",
+              "GATE_SLOT_DIRECTORY": "<root>/locks",
+              "HOME": "<root>/home",
+              "MUTATION_LAUNCHER_PROBE": "launcher-only",
+              "MUT_ROOT": "<root>/from-env",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "registryAfter": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "childSurvived": null
+      }
+    },
+    {
+      "id": "existing-log-and-tmp-directories-stay",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "w",
+          "a.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "directories": [
+          "logs",
+          "tmp"
+        ],
+        "inspectPaths": [
+          "logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": 0,
+        "signal": null,
+        "stdout": "Image tags: all 1 unit tags in localhost/product-test exist.\nmutpar-w-a: started\nwait with: systemctl --user is-active mutpar-w-a\n",
+        "stderrClass": "exact",
+        "stderr": "",
+        "stderrFirstLine": null,
+        "stderrHasStack": null,
+        "paths": {
+          "logs": "directory",
+          "tmp": "directory"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [
+          {
+            "unit": "mutpar-w-a",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=IMG_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake",
+              "--setenv=TMPDIR=<root>/tmp",
+              "--setenv=PATH=<root>/bin:/usr/bin:/bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<root>/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "MUTATION_LAUNCHER_PROBE": "launcher-only",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "registryAfter": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "childSurvived": null
+      }
+    },
+    {
+      "id": "from-tag-tags-every-unit-and-reports-a-move",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "--from-tag",
+          "development",
+          "w",
+          "a.rs",
+          "b.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w0": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        "inspectPaths": [
+          "logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": 0,
+        "signal": null,
+        "stdout": "Image tags: 2 unit tags in localhost/product-test now name image aaaaaaaaaaaa, the image of localhost/product-test:development.\nImage tag localhost/product-test:w0 moved from image dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd to aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; the old image stays in storage.\nmutpar-w-a: started\nmutpar-w-b: started\nwait with: systemctl --user is-active mutpar-w-a mutpar-w-b\n",
+        "stderrClass": "exact",
+        "stderr": "",
+        "stderrFirstLine": null,
+        "stderrHasStack": null,
+        "paths": {
+          "logs": "directory",
+          "tmp": "directory"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "development",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w0"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w1",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w1",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w1"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w1",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w1",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w1",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [
+          {
+            "unit": "mutpar-w-a",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=IMG_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake",
+              "--setenv=TMPDIR=<root>/tmp",
+              "--setenv=PATH=<root>/bin:/usr/bin:/bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<root>/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "MUTATION_LAUNCHER_PROBE": "launcher-only",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "unit": "mutpar-w-b",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-b",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=IMG_TAG=w1",
+              "--setenv=FAKE_DIR=<root>/fake",
+              "--setenv=TMPDIR=<root>/tmp",
+              "--setenv=PATH=<root>/bin:/usr/bin:/bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-b.log'; for attempt in 1 2 3; do node '<root>/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'b.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "MUTATION_LAUNCHER_PROBE": "launcher-only",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "registryAfter": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "childSurvived": null
+      }
+    },
+    {
+      "id": "unit-start-refused-exits-one-and-keeps-others",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "w",
+          "a.rs",
+          "b.rs",
+          "c.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only",
+          "FAKE_SYSTEMD_FAIL_UNIT": "mutpar-w-b"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w2": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "inspectPaths": [
+          "logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "Image tags: all 3 unit tags in localhost/product-test exist.\nmutpar-w-a: started\nmutpar-w-b: Failed to start transient service unit: fake systemd-run failure for mutpar-w-b\nmutpar-w-c: started\nStarted 2 of 3 units; 1 did not start:\n- b.rs (mutpar-w-b); the systemd-run error is on that unit's line above\nThe units that started keep running: they are independent, and a stopped one resumes when launched again.\nTo start the failed files, launch only them under another label: a tag belongs to a file's position in the list, so the same label would reuse the tags of the running units.\nwait with: systemctl --user is-active mutpar-w-a mutpar-w-c\n",
+        "stderrClass": "exact",
+        "stderr": "",
+        "stderrFirstLine": null,
+        "stderrHasStack": null,
+        "paths": {
+          "logs": "directory",
+          "tmp": "directory"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w1",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w1",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w2",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w2",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [
+          {
+            "unit": "mutpar-w-a",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=IMG_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake",
+              "--setenv=TMPDIR=<root>/tmp",
+              "--setenv=PATH=<root>/bin:/usr/bin:/bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<root>/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_SYSTEMD_FAIL_UNIT": "mutpar-w-b",
+              "HOME": "<root>/home",
+              "MUTATION_LAUNCHER_PROBE": "launcher-only",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "unit": "mutpar-w-b",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-b",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=IMG_TAG=w1",
+              "--setenv=FAKE_DIR=<root>/fake",
+              "--setenv=TMPDIR=<root>/tmp",
+              "--setenv=PATH=<root>/bin:/usr/bin:/bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-b.log'; for attempt in 1 2 3; do node '<root>/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'b.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_SYSTEMD_FAIL_UNIT": "mutpar-w-b",
+              "HOME": "<root>/home",
+              "MUTATION_LAUNCHER_PROBE": "launcher-only",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "unit": "mutpar-w-c",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-c",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=IMG_TAG=w2",
+              "--setenv=FAKE_DIR=<root>/fake",
+              "--setenv=TMPDIR=<root>/tmp",
+              "--setenv=PATH=<root>/bin:/usr/bin:/bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-c.log'; for attempt in 1 2 3; do node '<root>/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'c.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_SYSTEMD_FAIL_UNIT": "mutpar-w-b",
+              "HOME": "<root>/home",
+              "MUTATION_LAUNCHER_PROBE": "launcher-only",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "registryAfter": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w2": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "childSurvived": null
+      }
+    },
+    {
+      "id": "unit-start-interrupted-by-signal-exits-one",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "w",
+          "a.rs",
+          "b.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only",
+          "FAKE_SYSTEMD_SIGNAL_UNIT": "mutpar-w-a",
+          "FAKE_SYSTEMD_SIGNAL": "SIGTERM"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "inspectPaths": [
+          "logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "Image tags: all 2 unit tags in localhost/product-test exist.\nmutpar-w-a: systemd-run ended with status 1\nmutpar-w-b: started\nStarted 1 of 2 units; 1 did not start:\n- a.rs (mutpar-w-a); the systemd-run error is on that unit's line above\nThe units that started keep running: they are independent, and a stopped one resumes when launched again.\nTo start the failed files, launch only them under another label: a tag belongs to a file's position in the list, so the same label would reuse the tags of the running units.\nwait with: systemctl --user is-active mutpar-w-b\n",
+        "stderrClass": "exact",
+        "stderr": "",
+        "stderrFirstLine": null,
+        "stderrHasStack": null,
+        "paths": {
+          "logs": "directory",
+          "tmp": "directory"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w1",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w1",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [
+          {
+            "unit": "mutpar-w-a",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=IMG_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake",
+              "--setenv=TMPDIR=<root>/tmp",
+              "--setenv=PATH=<root>/bin:/usr/bin:/bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<root>/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_SYSTEMD_SIGNAL": "SIGTERM",
+              "FAKE_SYSTEMD_SIGNAL_UNIT": "mutpar-w-a",
+              "HOME": "<root>/home",
+              "MUTATION_LAUNCHER_PROBE": "launcher-only",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "unit": "mutpar-w-b",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-b",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=IMG_TAG=w1",
+              "--setenv=FAKE_DIR=<root>/fake",
+              "--setenv=TMPDIR=<root>/tmp",
+              "--setenv=PATH=<root>/bin:/usr/bin:/bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-b.log'; for attempt in 1 2 3; do node '<root>/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'b.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_SYSTEMD_SIGNAL": "SIGTERM",
+              "FAKE_SYSTEMD_SIGNAL_UNIT": "mutpar-w-a",
+              "HOME": "<root>/home",
+              "MUTATION_LAUNCHER_PROBE": "launcher-only",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "registryAfter": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w1": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "childSurvived": null
+      }
+    },
+    {
+      "id": "missing-image-tag-refuses-before-directories-and-units",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "w",
+          "a.rs",
+          "b.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "inspectPaths": [
+          "logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "",
+        "stderrClass": "exact",
+        "stderr": "Nothing was started: one unit image tag does not exist, and a unit whose image is missing dies at once with \"image not known\".\n- localhost/product-test:w1 (podman: Error: localhost/product-test:w1: image not known)\nMake each with `podman tag` of the image the gate built:\n  podman tag localhost/product-test:<gate-tag> localhost/product-test:w1\nOr pass --from-tag <gate-tag> (the tag of the gate image in localhost/product-test), and the launcher makes every unit's tag itself.\n",
+        "stderrFirstLine": null,
+        "stderrHasStack": null,
+        "paths": {
+          "logs": "missing",
+          "tmp": "missing"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w1",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w1",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [],
+        "registryAfter": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "childSurvived": null
+      }
+    },
+    {
+      "id": "podman-tag-failure-refuses-before-directories-and-units",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "--from-tag",
+          "development",
+          "--setenv",
+          "FAKE_FAIL=tag",
+          "w",
+          "a.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "inspectPaths": [
+          "logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "",
+        "stderrClass": "exact",
+        "stderr": "Nothing was started: `podman tag aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa localhost/product-test:w0` failed (status 125): fake podman failure: tag\n",
+        "stderrFirstLine": null,
+        "stderrHasStack": null,
+        "paths": {
+          "logs": "missing",
+          "tmp": "missing"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_FAIL": "tag",
+              "HOME": "<root>/home",
+              "IMG_TAG": "development",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_FAIL": "tag",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w0"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_FAIL": "tag",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [],
+        "registryAfter": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "childSurvived": null
+      }
+    },
+    {
+      "id": "from-tag-wrong-landing-refuses",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "--from-tag",
+          "development",
+          "--setenv",
+          "FAKE_TAG_LANDS_ON=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "w",
+          "a.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "inspectPaths": [
+          "logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "",
+        "stderrClass": "exact",
+        "stderr": "Nothing was started: the tag localhost/product-test:w0 does not name the image aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa that localhost/product-test:development names (it names bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb). Make it with `podman tag aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa localhost/product-test:w0`, then launch again.\n",
+        "stderrFirstLine": null,
+        "stderrHasStack": null,
+        "paths": {
+          "logs": "missing",
+          "tmp": "missing"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:development",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_TAG_LANDS_ON": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "HOME": "<root>/home",
+              "IMG_TAG": "development",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_TAG_LANDS_ON": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "tag",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "localhost/product-test:w0"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_TAG_LANDS_ON": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          },
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_TAG_LANDS_ON": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [],
+        "registryAfter": {
+          "localhost/product-test:development": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "localhost/product-test:w0": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        "childSurvived": null
+      }
+    },
+    {
+      "id": "log-directory-creation-failure-is-unexpected",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "w",
+          "a.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "files": {
+          "logs": "a file\n"
+        },
+        "inspectPaths": [
+          "logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "Image tags: all 1 unit tags in localhost/product-test exist.\n",
+        "stderrClass": "unexpected",
+        "stderr": null,
+        "stderrFirstLine": "Error: EEXIST: file already exists, mkdir '<root>/logs'",
+        "stderrHasStack": true,
+        "paths": {
+          "logs": "file",
+          "tmp": "missing"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [],
+        "registryAfter": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "childSurvived": null
+      }
+    },
+    {
+      "id": "tmp-directory-creation-failure-is-unexpected",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "w",
+          "a.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "files": {
+          "tmp": "a file\n"
+        },
+        "inspectPaths": [
+          "logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "Image tags: all 1 unit tags in localhost/product-test exist.\n",
+        "stderrClass": "unexpected",
+        "stderr": null,
+        "stderrFirstLine": "Error: EEXIST: file already exists, mkdir '<root>/tmp'",
+        "stderrHasStack": true,
+        "paths": {
+          "logs": "directory",
+          "tmp": "file"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [],
+        "registryAfter": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "childSurvived": null
+      }
+    },
+    {
+      "id": "log-directory-parent-not-directory-is-unexpected",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/blocker/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "w",
+          "a.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "files": {
+          "blocker": "a file\n"
+        },
+        "inspectPaths": [
+          "blocker",
+          "blocker/logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "Image tags: all 1 unit tags in localhost/product-test exist.\n",
+        "stderrClass": "unexpected",
+        "stderr": null,
+        "stderrFirstLine": "Error: ENOTDIR: not a directory, mkdir '<root>/blocker/logs'",
+        "stderrHasStack": true,
+        "paths": {
+          "blocker": "file",
+          "blocker/logs": "missing",
+          "tmp": "missing"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [],
+        "registryAfter": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "childSurvived": null
+      }
+    },
+    {
+      "id": "launcher-interrupted-while-unit-start-sleeps",
+      "input": {
+        "argv": [
+          "--task",
+          "//p:t",
+          "--tag-env",
+          "IMG_TAG",
+          "--image-repository",
+          "localhost/product-test",
+          "--setenv",
+          "FAKE_DIR=<root>/fake",
+          "--root",
+          "<root>/work",
+          "--log-dir",
+          "<root>/logs",
+          "--tmp-dir",
+          "<root>/tmp",
+          "--gate-slot",
+          "<root>/gate-slot.ts",
+          "w",
+          "a.rs"
+        ],
+        "environment": {
+          "PATH": "<root>/bin:/usr/bin:/bin",
+          "HOME": "<root>/home",
+          "XDG_RUNTIME_DIR": "<root>/run-user",
+          "FAKE_DIR": "<root>/fake",
+          "MUTATION_LAUNCHER_PROBE": "launcher-only",
+          "FAKE_SYSTEMD_SLEEP_UNIT": "mutpar-w-a"
+        },
+        "workingDirectory": "<root>/work",
+        "images": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "interrupt": {
+          "signal": "SIGTERM",
+          "waitForPidFile": "fake/pids/mutpar-w-a.pid"
+        },
+        "inspectPaths": [
+          "logs",
+          "tmp"
+        ]
+      },
+      "expected": {
+        "exitCode": null,
+        "signal": "SIGTERM",
+        "stdout": "Image tags: all 1 unit tags in localhost/product-test exist.\n",
+        "stderrClass": "exact",
+        "stderr": "",
+        "stderrFirstLine": null,
+        "stderrHasStack": null,
+        "paths": {
+          "logs": "directory",
+          "tmp": "directory"
+        },
+        "podmanCalls": [
+          {
+            "args": [
+              "image",
+              "inspect",
+              "localhost/product-test:w0",
+              "--format",
+              "{{.Id}}"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "HOME": "<root>/home",
+              "IMG_TAG": "w0",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "TMPDIR": "<root>/tmp",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "systemdRunCalls": [
+          {
+            "unit": "mutpar-w-a",
+            "args": [
+              "--user",
+              "--unit=mutpar-w-a",
+              "--collect",
+              "--expand-environment=no",
+              "--property=MemoryMax=12G",
+              "--property=CPUQuota=500%",
+              "--property=TasksMax=256",
+              "--property=IOWeight=10",
+              "--working-directory=<root>/work",
+              "--setenv=IMG_TAG=w0",
+              "--setenv=FAKE_DIR=<root>/fake",
+              "--setenv=TMPDIR=<root>/tmp",
+              "--setenv=PATH=<root>/bin:/usr/bin:/bin",
+              "--setenv=HOME=<root>/home",
+              "sh",
+              "-c",
+              "log='<root>/logs/mutpar-w-a.log'; for attempt in 1 2 3; do node '<root>/gate-slot.ts' pants --no-pantsd run '//p:t' -- '--timeout' '900' '--file' 'a.rs' >> \"$log.$attempt\" 2>&1; if ! rg --quiet --fixed-strings -- 'FAILED   Unmutated baseline' \"$log.$attempt\"; then break; fi; done"
+            ],
+            "environment": {
+              "FAKE_DIR": "<root>/fake",
+              "FAKE_SYSTEMD_SLEEP_UNIT": "mutpar-w-a",
+              "HOME": "<root>/home",
+              "MUTATION_LAUNCHER_PROBE": "launcher-only",
+              "PATH": "<root>/bin:/usr/bin:/bin",
+              "XDG_RUNTIME_DIR": "<root>/run-user"
+            }
+          }
+        ],
+        "registryAfter": {
+          "localhost/product-test:w0": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "childSurvived": true
+      }
+    }
+  ]
+}
