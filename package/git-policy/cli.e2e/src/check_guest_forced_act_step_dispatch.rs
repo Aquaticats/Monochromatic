@@ -42,7 +42,8 @@ use std::sync::mpsc::{
     channel,
 };
 
-/// The four steps of one `all` run, with the build running beside them.
+/// The four steps of one `all` run,
+/// with the build running beside them.
 struct AllGuestRunSteps<'steps, Runner: ProgramRunner> {
     /// The runner the guest steps use.
     runner: &'steps mut Runner,
@@ -134,7 +135,9 @@ impl<Runner: ProgramRunner> GuestRunStepSet for AllGuestRunSteps<'_, Runner> {
     }
 }
 
-/// Create, prepare, run and destroy while the container build runs beside them.
+/// Create,
+/// prepare,
+/// run and destroy while the container build runs beside them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

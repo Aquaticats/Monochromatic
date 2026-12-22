@@ -4,7 +4,8 @@
 //!  Parses `cargo`'s JSON artifact lines and answers the last library test
 //!  target's executable path.
 //! Why:
-//!  `cargo zigbuild` cannot take `--no-run`, so the container build log says
+//!  `cargo zigbuild` cannot take `--no-run`,
+//!  so the container build log says
 //!  which file holds the library test binary the arms start.
 //!
 //! In TS you'd write (pseudocode):

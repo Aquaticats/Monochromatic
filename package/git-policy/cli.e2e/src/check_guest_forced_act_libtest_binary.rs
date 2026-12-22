@@ -1,12 +1,15 @@
-//! Building, packing and pushing the forced act's libtest binary.
+//! Building,
+//! packing and pushing the forced act's libtest binary.
 //!
 //! What:
 //!  Builds the library test target in the measured container image at the
-//!  crate's own path, packs its executable as one archive and pushes that
+//!  crate's own path,
+//!  packs its executable as one archive and pushes that
 //!  archive into the guest.
 //! Why:
 //!  A guest arm started with `cargo nextest run` compiles whatever the round
-//!  pushed; this host-side build gives both arms the round's own binary.
+//!  pushed;
+//!  this host-side build gives both arms the round's own binary.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -61,7 +64,8 @@ use std::io::Write;
 use std::os::unix::fs::DirBuilderExt;
 use std::path::Path;
 
-/// Remove one path recursively or as a single file, ignoring absence.
+/// Remove one path recursively or as a single file,
+/// ignoring absence.
 fn remove_path_force(path: &str) -> Result<(), CheckGuestForcedActError> {
     // Inspect the path first so a file and a folder each take their own call.
     let metadata = match std::fs::symlink_metadata(path) {
@@ -331,7 +335,8 @@ pub fn push_the_libtest_binary<Runner: ProgramRunner>(
     return Ok(());
 }
 
-/// The guest facts of one run, for callers that need the smaller record.
+/// The guest facts of one run,
+/// for callers that need the smaller record.
 pub fn libtest_facts(options: &GuestDriverOptions) -> git_policy_cli_container_tests::guest_options_guest_facts::GuestFacts {
     return facts_of(options);
 }

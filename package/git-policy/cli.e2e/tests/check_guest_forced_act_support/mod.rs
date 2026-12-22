@@ -1,7 +1,9 @@
-//! Fixture loading, disposable setup and normalization for forced-act tests.
+//! Fixture loading,
+//! disposable setup and normalization for forced-act tests.
 //!
 //! What:
-//!  Reads the committed reference fixtures, materializes one disposable case
+//!  Reads the committed reference fixtures,
+//!  materializes one disposable case
 //!  folder with native stand-in links and compares normalized results.
 //! Why:
 //!  The captured TypeScript cases and the Rust driver run on the same inputs
@@ -110,7 +112,8 @@ pub fn normalize_value(
     }
 }
 
-/// List every file under one log folder, skipping the snapshot folder.
+/// List every file under one log folder,
+/// skipping the snapshot folder.
 pub fn list_log_files(
     log_dir: &Path,
     base: &Path,

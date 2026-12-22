@@ -1,11 +1,14 @@
 //! Command-line options of the forced-act guest driver.
 //!
 //! What:
-//!  Parses the step word and the shared flags with `clap`, keeps the first
-//!  occurrence of each repeated flag as the legacy scan did, and adds the
+//!  Parses the step word and the shared flags with `clap`,
+//!  keeps the first
+//!  occurrence of each repeated flag as the legacy scan did,
+//!  and adds the
 //!  driver's `--image` and `--kernel-release` flags.
 //! Why:
-//!  The driver keeps its existing step and shared flags, its `--name` and
+//!  The driver keeps its existing step and shared flags,
+//!  its `--name` and
 //!  `--log-dir` defaults and its extra recipe flags while clap rejects a
 //!  mistyped flag or missing value before any guest step.
 //!
@@ -26,9 +29,11 @@ use std::path::Path;
 use std::path::PathBuf;
 
 /// What:
-///  The parsed flag words after the step, with repeated flags kept in order.
+///  The parsed flag words after the step,
+///  with repeated flags kept in order.
 /// Why:
-///  The legacy driver reads the first occurrence of each flag, so an appended
+///  The legacy driver reads the first occurrence of each flag,
+///  so an appended
 ///  list lets the conversion choose it.
 ///
 /// In TS you'd write (pseudocode):
@@ -44,31 +49,38 @@ use std::path::PathBuf;
     disable_version_flag = true
 )]
 pub struct ForcedActFlags {
-    /// The guest name from `--name`, first occurrence winning.
+    /// The guest name from `--name`,
+    /// first occurrence winning.
     #[arg(long = "name", value_name = "GUEST", action = ArgAction::Append)]
     pub name: Vec<String>,
-    /// The log folder from `--log-dir`, first occurrence winning.
+    /// The log folder from `--log-dir`,
+    /// first occurrence winning.
     #[arg(long = "log-dir", value_name = "FOLDER", action = ArgAction::Append)]
     pub log_dir: Vec<String>,
     /// Whether `--keep-guest` was given.
     #[arg(long = "keep-guest")]
     pub keep_guest: bool,
-    /// The backend word from `--backend`, first occurrence winning.
+    /// The backend word from `--backend`,
+    /// first occurrence winning.
     #[arg(long = "backend", value_name = "BACKEND", action = ArgAction::Append)]
     pub backend: Vec<String>,
-    /// The recipe template from `--image`, first occurrence winning.
+    /// The recipe template from `--image`,
+    /// first occurrence winning.
     #[arg(long = "image", value_name = "IMAGE", action = ArgAction::Append)]
     pub image: Vec<String>,
-    /// The kernel release from `--kernel-release`, first occurrence winning.
+    /// The kernel release from `--kernel-release`,
+    /// first occurrence winning.
     #[arg(long = "kernel-release", value_name = "RELEASE", action = ArgAction::Append)]
     pub kernel_release: Vec<String>,
-    /// Any non-flag word after the step, which the legacy scan ignores.
+    /// Any non-flag word after the step,
+    /// which the legacy scan ignores.
     #[arg(value_name = "REST", num_args = 0.., hide = true)]
     pub rest: Vec<String>,
 }
 
 /// What:
-///  One parsed driver command: the step word and the parsed flags.
+///  One parsed driver command:
+///  the step word and the parsed flags.
 /// Why:
 ///  The legacy driver takes the first word as its step even when it begins
 ///  with a hyphen.
@@ -79,7 +91,8 @@ pub struct ForcedActFlags {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ForcedActCommand {
-    /// The first command-line word, or empty text when none was given.
+    /// The first command-line word,
+    /// or empty text when none was given.
     pub step: String,
     /// The flags parsed from the words after the step.
     pub flags: ForcedActFlags,
@@ -88,7 +101,8 @@ pub struct ForcedActCommand {
 /// What:
 ///  The driver's parsed options and its extra recipe flags.
 /// Why:
-///  The shared steps take `GuestDriverOptions`, while the recipe steps also
+///  The shared steps take `GuestDriverOptions`,
+///  while the recipe steps also
 ///  need `--image` and `--kernel-release`.
 ///
 /// In TS you'd write (pseudocode):
@@ -97,11 +111,15 @@ pub struct ForcedActCommand {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ForcedActOptions {
-    /// The shared step, guest name, log folder and keep flag.
+    /// The shared step,
+    /// guest name,
+    /// log folder and keep flag.
     driver: GuestDriverOptions,
-    /// The recipe template, empty when none was named.
+    /// The recipe template,
+    /// empty when none was named.
     pub image: String,
-    /// The recipe kernel release, empty when none was named.
+    /// The recipe kernel release,
+    /// empty when none was named.
     pub kernel_release: String,
 }
 
@@ -116,7 +134,8 @@ impl Deref for ForcedActOptions {
 
 /// Parse the command line words after the program name.
 ///
-/// The first word is the step; clap parses only the words after it.
+/// The first word is the step;
+/// clap parses only the words after it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,7 +158,8 @@ pub fn parse_forced_act_command(
     });
 }
 
-/// Read the first word of one appended flag list, or empty text.
+/// Read the first word of one appended flag list,
+/// or empty text.
 fn first_word(words: &[String]) -> String {
     return match words.first() {
         Some(word) => word.clone(),
@@ -255,7 +275,8 @@ pub fn make_log_folder(log_dir: &str) -> Result<(), CheckGuestForcedActError> {
     };
 }
 
-/// The default guest name, exposed for callers building driver options.
+/// The default guest name,
+/// exposed for callers building driver options.
 pub fn default_name() -> &'static str {
     return DEFAULT_NAME;
 }

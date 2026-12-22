@@ -1210,7 +1210,9 @@ pub(crate) mod concurrent_git_read_test_repository;
 pub(crate) mod concurrent_git_read_test_repository_recipe;
 
 /// Use the concurrent process tracker for repository setup and attach the scenario's workers and service.
-/// The service, process, repository and worker modules define the interfaces used here.
+/// The service,
+/// process,
+/// repository and worker modules define the interfaces used here.
 pub mod concurrent_live_repository;
 
 /// What:
@@ -1571,7 +1573,9 @@ pub mod scenario_arrival_barrier_landing_kill;
 pub(crate) mod scenario_arrival_barrier_reference_fixtures;
 
 /// Launch queued commits through live workers and observe their service connection.
-/// Uses the catalog queue, repository, worker and socket observation modules.
+/// Uses the catalog queue,
+/// repository,
+/// worker and socket observation modules.
 pub mod concurrent_live_queue;
 
 /// What:
@@ -2018,7 +2022,8 @@ pub mod workload_standard_commits;
 /// Select repository setup and execution together for the live catalog.
 mod concurrent_live_workloads;
 
-/// Run the catalog with a real per-scenario service, repository and observations.
+/// Run the catalog with a real per-scenario service,
+/// repository and observations.
 pub mod concurrent_live_catalog;
 
 /// What:
@@ -2033,9 +2038,12 @@ pub mod concurrent_live_catalog;
 pub mod check_guest_forced_act_error;
 
 /// What:
-///  Markers, bounds, guest paths and libtest build constants.
+///  Markers,
+///  bounds,
+///  guest paths and libtest build constants.
 /// Why:
-///  The driver, arms and captured cases share one declaration per value.
+///  The driver,
+///  arms and captured cases share one declaration per value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2066,7 +2074,8 @@ pub mod check_guest_forced_act_arm_scripts;
 pub mod check_guest_forced_act_libtest_artifact;
 
 /// What:
-///  Runner adapters for guest scripts, pulls and markers.
+///  Runner adapters for guest scripts,
+///  pulls and markers.
 /// Why:
 ///  The forced-act steps reuse the shared guest helpers with one runner seam.
 ///
@@ -2077,7 +2086,8 @@ pub mod check_guest_forced_act_libtest_artifact;
 pub mod check_guest_forced_act_execution;
 
 /// What:
-///  Building, packing and pushing the libtest binary.
+///  Building,
+///  packing and pushing the libtest binary.
 /// Why:
 ///  Both arms start the round's own binary instead of compiling in the guest.
 ///
@@ -2111,7 +2121,8 @@ pub mod check_guest_forced_act_measurement;
 pub mod check_guest_forced_act_stops_report;
 
 /// What:
-///  The step parser, shared defaults and extra recipe flags.
+///  The step parser,
+///  shared defaults and extra recipe flags.
 /// Why:
 ///  The driver keeps its CLI flags while clap validates their grammar.
 ///
@@ -2122,7 +2133,8 @@ pub mod check_guest_forced_act_stops_report;
 pub mod check_guest_forced_act_cli_options;
 
 /// What:
-///  The driver's steps, whole-run lifecycle and marker checks.
+///  The driver's steps,
+///  whole-run lifecycle and marker checks.
 /// Why:
 ///  This is the reusable core behind the forced-act guest executable.
 ///
@@ -2135,7 +2147,9 @@ pub mod check_guest_forced_act_driver;
 /// What:
 ///  The whole-run lifecycle and ten-step dispatch of the forced-act driver.
 /// Why:
-///  The build runs beside create, prepare, work and destroy and every step
+///  The build runs beside create,
+///  prepare,
+///  work and destroy and every step
 ///  name reaches its operation through one typed dispatch.
 ///
 /// In TS you'd write (pseudocode):
@@ -2147,7 +2161,8 @@ pub mod check_guest_forced_act_step_dispatch;
 /// What:
 ///  Source-reading guards for the driver's markers and the arm's phases.
 /// Why:
-///  A phase drift fails without a guest round, in both directions.
+///  A phase drift fails without a guest round,
+///  in both directions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -2159,7 +2174,8 @@ pub mod check_guest_forced_act_marker_source;
 /// What:
 ///  Source-reading guards for the arm scripts and libtest helper facts.
 /// Why:
-///  Both scripts keep the pushed binary launch, SKIPPED refusal and marker greps.
+///  Both scripts keep the pushed binary launch,
+///  SKIPPED refusal and marker greps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

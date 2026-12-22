@@ -85,7 +85,10 @@ to pin the build and guest interleaving deterministically.
 The capture driver was a scratch Node TypeScript script and is not committed.
 1. Copy `package/git-policy/cli/bin` and `package/git-policy/cli/e2e` beside a minimal package tree in a disposable folder.
 2. Replace the recipe driver declaration in the temporary `bin/mvm-guest-recipe-step.ts` with a local inert file.
-3. Put executable inert stand-ins for `mvm`, `podman`, `tar`, `node` and `cp` first in a fixed `PATH`.
+3. Put executable inert stand-ins for `mvm`,
+   `podman`,
+   `tar`,
+   `node` and `cp` first in a fixed `PATH`.
 4. Run the actual TypeScript modules and the driver process with only the disposable case tree,
    then normalize the paths listed above.
 5. Compare two separate runs with `diff -r` before replacing the fixture files.

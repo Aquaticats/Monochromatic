@@ -1,7 +1,8 @@
 //! Captured TypeScript cases for the forced-act driver and its pure helpers.
 //!
 //! What:
-//!  Replays the committed arm script, artifact and CLI cases against the
+//!  Replays the committed arm script,
+//!  artifact and CLI cases against the
 //!  Rust port over disposable fixtures and native stand-ins.
 //! Why:
 //!  The TypeScript behavior recorded before the port is the durable oracle for
@@ -106,7 +107,9 @@ fn every_captured_driver_cli_case_matches() {
     }
 }
 
-/// Compare one captured CLI case's exit code, streams, calls and files.
+/// Compare one captured CLI case's exit code,
+/// streams,
+/// calls and files.
 fn assert_cli_case(case: &Value) {
     let name: &str = case["name"].as_str().expect("the case name is text");
     let expected: &Value = &case["expected"];

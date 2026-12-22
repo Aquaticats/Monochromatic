@@ -1,11 +1,15 @@
 //! Constants of the forced-act guest driver and its two guest arms.
 //!
 //! What:
-//!  The marker lists, bounds, guest paths and libtest build constants the
+//!  The marker lists,
+//!  bounds,
+//!  guest paths and libtest build constants the
 //!  TypeScript driver and its helper modules declare.
 //! Why:
-//!  The captured driver cases, the arm script builder and the libtest builder
-//!  share one declaration per value, so the Rust port cannot drift from them.
+//!  The captured driver cases,
+//!  the arm script builder and the libtest builder
+//!  share one declaration per value,
+//!  so the Rust port cannot drift from them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -27,7 +31,8 @@ pub const DEFAULT_NAME: &str = "forced-act";
 ///  Milliseconds the guest arm may take.
 /// Why:
 ///  Eight phases include the harness's termination wait and the locked
-///  holder's stop; TypeScript passes 900_000 ms.
+///  holder's stop;
+///  TypeScript passes 900_000 ms.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -38,7 +43,8 @@ pub const ARM_TIMEOUT_MS: i64 = 900_000;
 /// What:
 ///  Milliseconds the host waits past a detached script's own bound.
 /// Why:
-///  The guest's own timeout fires inside the guest first; this margin only
+///  The guest's own timeout fires inside the guest first;
+///  this margin only
 ///  covers the guest agent's lateness.
 ///
 /// In TS you'd write (pseudocode):
@@ -48,7 +54,8 @@ pub const ARM_TIMEOUT_MS: i64 = 900_000;
 pub const FINISH_MARGIN_MS: i64 = 600_000;
 
 /// What:
-///  The lines a run must find in the guest's arm log, one per phase.
+///  The lines a run must find in the guest's arm log,
+///  one per phase.
 /// Why:
 ///  The driver greps each marker literally and fails when one is missing.
 ///
@@ -127,7 +134,8 @@ pub const ARM_SHARED_LOG: &str = "guest-forced-act-shell.log";
 /// What:
 ///  The release arm log name inside the guest's shared folder.
 /// Why:
-///  The release phases use their own step, launcher and log files.
+///  The release phases use their own step,
+///  launcher and log files.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -183,7 +191,8 @@ pub const LIBTEST_BINARY_IN_THE_GUEST: &str = "/root/forced-act-libtest/git-poli
 /// What:
 ///  The archive's own name.
 /// Why:
-///  The build, push and guest unpack all spell this name.
+///  The build,
+///  push and guest unpack all spell this name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,7 +203,8 @@ pub const LIBTEST_ARCHIVE_NAME: &str = "forced-act-libtest.tar.gz";
 /// What:
 ///  The guest path of the pushed archive.
 /// Why:
-///  Every backend mounts or makes `/mnt/shared`, where the arm reads it.
+///  Every backend mounts or makes `/mnt/shared`,
+///  where the arm reads it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,7 +248,8 @@ pub const CONTAINER_CRATE_PATH: &str = "package/git-policy/cli";
 /// What:
 ///  The triple `cargo zigbuild` is given for the guest's glibc floor.
 /// Why:
-///  Ubuntu 24.04 answers `GLIBC_2.39`, so the binary must link against it.
+///  Ubuntu 24.04 answers `GLIBC_2.39`,
+///  so the binary must link against it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -282,7 +293,8 @@ pub const LIBTEST_CONTAINER_PIDS_LIMIT: u64 = 4_096;
 /// What:
 ///  Milliseconds the container's build may take.
 /// Why:
-///  Four times the longest measured build of 458 s, so a hang stops and an
+///  Four times the longest measured build of 458 s,
+///  so a hang stops and an
 ///  honest build has room.
 ///
 /// In TS you'd write (pseudocode):

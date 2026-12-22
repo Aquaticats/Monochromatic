@@ -1,10 +1,12 @@
 //! Runner adapters shared by the forced-act guest driver operations.
 //!
 //! What:
-//!  Resolves backend words with a recorded virtual provider, runs one guest
+//!  Resolves backend words with a recorded virtual provider,
+//!  runs one guest
 //!  script through the injectable program runner and pulls one guest log.
 //! Why:
-//!  The forced-act driver uses the existing guest script, step command and
+//!  The forced-act driver uses the existing guest script,
+//!  step command and
 //!  log helpers while keeping the provider hostname and the runner seam.
 //!
 //! In TS you'd write (pseudocode):
@@ -181,7 +183,8 @@ pub fn require_log_markers(
     return Ok(());
 }
 
-/// Check that one path exists, naming the absent path in the failure.
+/// Check that one path exists,
+/// naming the absent path in the failure.
 pub fn metadata_or_plain_error(
     path: &Path,
 ) -> Result<std::fs::Metadata, CheckGuestForcedActError> {

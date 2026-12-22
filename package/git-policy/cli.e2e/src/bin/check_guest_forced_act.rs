@@ -1,11 +1,16 @@
 //! The forced-act guest driver's Rust executable.
 //!
 //! What:
-//!  Parses the step and its flags, resolves the backend and dispatches one
+//!  Parses the step and its flags,
+//!  resolves the backend and dispatches one
 //!  driver step over the shared guest execution runner.
 //! Why:
-//!  This is the runnable replacement for `e2e/forced-act-guest.ts`, keeping
-//!  its steps, flags, defaults, paths, markers and error sentences.
+//!  This is the runnable replacement for `e2e/forced-act-guest.ts`,
+//!  keeping its steps,
+//!  flags,
+//!  defaults,
+//!  paths,
+//!  markers and error sentences.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

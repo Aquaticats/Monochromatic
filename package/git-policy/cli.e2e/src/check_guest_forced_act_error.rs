@@ -2,7 +2,9 @@
 //!
 //! What:
 //!  One error record with the JavaScript error class name and the sentence a
-//!  person reads, covering `GuestDriverError`, plain `Error` and the snapshot
+//!  person reads,
+//!  covering `GuestDriverError`,
+//!  plain `Error` and the snapshot
 //!  `NativeVerificationError` class.
 //! Why:
 //!  The captured TypeScript cases compare both the error name and its message,
@@ -24,7 +26,8 @@ use std::fmt;
 ///  and `message: String` owns the sentence (sibling `&str` would borrow a
 ///  temporary).
 /// Why:
-///  The CLI prints `name: message` to standard error, matching the captured
+///  The CLI prints `name: message` to standard error,
+///  matching the captured
 ///  rejection fixtures.
 ///
 /// In TS you'd write (pseudocode):

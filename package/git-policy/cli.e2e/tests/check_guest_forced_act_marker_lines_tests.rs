@@ -2,10 +2,13 @@
 //!
 //! What:
 //!  Reads the marker list from the driver source and every `phase_line`
-//!  literal from the arm's Rust sources, in both directions, and checks the
+//!  literal from the arm's Rust sources,
+//!  in both directions,
+//!  and checks the
 //!  stated phase count and formatter word.
 //! Why:
-//!  The arm and the driver share no constant, so a phase or marker drift must
+//!  The arm and the driver share no constant,
+//!  so a phase or marker drift must
 //!  fail before any guest round.
 //!
 //! In TS you'd write (pseudocode):
@@ -32,7 +35,8 @@ use std::path::PathBuf;
 const DRIVER_SOURCE: &str = include_str!("../src/check_guest_forced_act_constants.rs");
 /// What every arm file name begins with.
 const THE_ARMS_FILES_OPEN: &str = "the_forced_act_guest_arms";
-/// The release step's file prefix, which has phases of its own.
+/// The release step's file prefix,
+/// which has phases of its own.
 const THE_RELEASE_STEPS_FILE_OPEN: &str = "the_forced_act_guest_arms_release";
 /// The formatter file whose phase line opens with the marker words.
 const THE_PHASES_FORMATTER_FILE: &str = "the_forced_act_guest_fixture_tests.rs";
@@ -51,7 +55,8 @@ fn arm_folder() -> PathBuf {
         .to_path_buf();
 }
 
-/// Read the arm's own Rust files, excluding the release step's file.
+/// Read the arm's own Rust files,
+/// excluding the release step's file.
 fn arm_files(folder: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = Vec::new();
     for entry in fs::read_dir(folder).expect("the arm folder is readable").flatten() {
@@ -234,7 +239,8 @@ fn a_marker_for_a_phase_no_source_writes_is_reported() {
     assert!(reported.contains(&stray));
 }
 
-/// A phase line the guard cannot read is refused, never guessed.
+/// A phase line the guard cannot read is refused,
+/// never guessed.
 #[test]
 fn a_phase_line_the_guard_cannot_read_is_refused_never_guessed() {
     let refused = [
@@ -246,7 +252,8 @@ fn a_phase_line_the_guard_cannot_read_is_refused_never_guessed() {
     }
 }
 
-/// A driver without its list is refused, never guessed.
+/// A driver without its list is refused,
+/// never guessed.
 #[test]
 fn a_driver_without_its_list_is_refused_never_guessed() {
     let mutated: String = DRIVER_SOURCE.replace(
@@ -256,7 +263,8 @@ fn a_driver_without_its_list_is_refused_never_guessed() {
     assert!(driver_markers(mutated.as_str()).is_err());
 }
 
-/// A marker line the guard cannot read is refused, never guessed.
+/// A marker line the guard cannot read is refused,
+/// never guessed.
 #[test]
 fn a_marker_line_the_guard_cannot_read_is_refused_never_guessed() {
     let mutated: String = DRIVER_SOURCE.replace(

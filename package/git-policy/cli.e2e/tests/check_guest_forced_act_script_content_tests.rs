@@ -2,7 +2,9 @@
 //!
 //! What:
 //!  Checks the libtest helper's declared paths and both arm script sources
-//!  against the pushed binary launch, archive unpack, SKIPPED refusal and
+//!  against the pushed binary launch,
+//!  archive unpack,
+//!  SKIPPED refusal and
 //!  marker greps.
 //! Why:
 //!  A script that compiles in the guest or drops a refusal passes a run no arm
@@ -25,11 +27,13 @@ const HELPER_SOURCE: &str = include_str!("../src/check_guest_forced_act_constant
 /// The arm scripts source.
 const SCRIPTS_SOURCE: &str = include_str!("../src/check_guest_forced_act_arm_scripts.rs");
 
-/// One arm's source boundary, test filter and log constant.
+/// One arm's source boundary,
+/// test filter and log constant.
 struct ArmSource {
     /// The function opening that starts the arm source slice.
     opens: &'static str,
-    /// The next declaration that ends the slice, empty for the last arm.
+    /// The next declaration that ends the slice,
+    /// empty for the last arm.
     closes: &'static str,
     /// The libtest filter naming the arm's test set.
     filter: &'static str,
@@ -123,7 +127,8 @@ fn each_arm_keeps_the_skipped_refusal_and_one_grep_per_marker() {
     }
 }
 
-/// A module that declares no arm is refused, never guessed.
+/// A module that declares no arm is refused,
+/// never guessed.
 #[test]
 fn a_module_that_declares_no_arm_is_refused_never_guessed() {
     assert!(
@@ -136,7 +141,8 @@ fn a_module_that_declares_no_arm_is_refused_never_guessed() {
     );
 }
 
-/// A helper that declares no constant answers empty text, never a guess.
+/// A helper that declares no constant answers empty text,
+/// never a guess.
 #[test]
 fn a_helper_that_declares_no_constant_answers_empty_text_never_a_guess() {
     assert_eq!(declared_path_of("", "LIBTEST_BINARY_IN_THE_GUEST"), "");

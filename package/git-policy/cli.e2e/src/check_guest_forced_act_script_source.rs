@@ -2,11 +2,14 @@
 //!
 //! What:
 //!  Reads the libtest helper's declared paths and each arm script's source,
-//!  and refuses an arm that compiles in the guest, drops the SKIPPED refusal
+//!  and refuses an arm that compiles in the guest,
+//!  drops the SKIPPED refusal
 //!  or misses a marker grep.
 //! Why:
 //!  The two arm scripts must start the pushed binary with libtest's own
-//!  filter, unpack the helper's archive into the helper's folder, and keep the
+//!  filter,
+//!  unpack the helper's archive into the helper's folder,
+//!  and keep the
 //!  refusals that make a returning arm fail.
 //!
 //! In TS you'd write (pseudocode):

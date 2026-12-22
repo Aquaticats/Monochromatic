@@ -1,10 +1,12 @@
 //! Source readers holding the driver's marker list and the arm's phases together.
 //!
 //! What:
-//!  Reads the marker list from the driver source, reads every `phase_line`
+//!  Reads the marker list from the driver source,
+//!  reads every `phase_line`
 //!  literal from the arm's sources and reports missing or stray markers.
 //! Why:
-//!  The arm and the driver share no constant, so a phase the arm adds or a
+//!  The arm and the driver share no constant,
+//!  so a phase the arm adds or a
 //!  marker nobody prints must fail without a guest round.
 //!
 //! In TS you'd write (pseudocode):
@@ -46,7 +48,8 @@ const THE_PHASES_FIELD_OPENS: &str = "(\"phases\", \"";
 /// What that phase count closes with.
 const THE_PHASES_FIELD_CLOSES: &str = "\")";
 
-/// Read the markers the driver's own source lists, in order.
+/// Read the markers the driver's own source lists,
+/// in order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -163,7 +166,8 @@ pub fn phase_names_of(source: &str) -> Result<Vec<String>, CheckGuestForcedActEr
     return Ok(names);
 }
 
-/// The phase name one marker names, after the formatter's words.
+/// The phase name one marker names,
+/// after the formatter's words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -178,7 +182,8 @@ pub fn phase_name_of(marker: &str) -> Result<String, CheckGuestForcedActError> {
     return Ok(name.to_owned());
 }
 
-/// The arm's phases that no marker of the list names, in arm order.
+/// The arm's phases that no marker of the list names,
+/// in arm order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,7 +213,8 @@ pub fn phases_no_marker_names(
     return Ok(missing);
 }
 
-/// The markers of a list that name no phase of the arm, in list order.
+/// The markers of a list that name no phase of the arm,
+/// in list order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

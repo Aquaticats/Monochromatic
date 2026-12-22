@@ -4,8 +4,10 @@
 //!  Builds the arm script and the release-phase script that unpack the pushed
 //!  libtest binary and run their own test sets.
 //! Why:
-//!  No guest compiles the crate: both scripts start the binary the host built,
-//!  refuse a returning arm, grep every marker and copy their log to the shared
+//!  No guest compiles the crate:
+//!  both scripts start the binary the host built,
+//!  refuse a returning arm,
+//!  grep every marker and copy their log to the shared
 //!  folder.
 //!
 //! In TS you'd write (pseudocode):
@@ -189,7 +191,8 @@ fn unpack_lines() -> Vec<String> {
     ];
 }
 
-/// One literal marker grep per marker, against the named guest log.
+/// One literal marker grep per marker,
+/// against the named guest log.
 fn marker_grep_lines(
     markers: &[&str],
     log: &str,

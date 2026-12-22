@@ -1,11 +1,15 @@
 //! The forced-act guest driver's guest-step operations.
 //!
 //! What:
-//!  Runs the recipe step, the arm, the release phases, the pushed archive and
+//!  Runs the recipe step,
+//!  the arm,
+//!  the release phases,
+//!  the pushed archive and
 //!  the measurement or stops-report step with the shared guest helpers.
 //! Why:
-//!  These operations preserve the TypeScript command order, markers, logs
-//!  and error sentences.
+//!  These operations preserve the TypeScript command order,
+//!  markers,
+//!  logs and error sentences.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
