@@ -1,0 +1,20 @@
+{
+  "name": "round-nine-package-loop-and-finding",
+  "request": {
+    "operation": "roundNine",
+    "base": "layout-package-loop-and-finding"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 9,
+      "round": "split-folder-lists-and-links",
+      "done": false,
+      "read": {
+        "count": 2,
+        "noun": "file"
+      },
+      "reason": "1 findings are still tolerated in package/git-policy/cli/layout-allow-list/folder-rule.txt; the folder-rule allow lists of 1 lifted packages were read too: package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt, holding 1 findings; it reads the allow lists and not the folders' file lists, the uses/ links and the group summaries themselves, which the folder rule reports"
+    }
+  }
+}

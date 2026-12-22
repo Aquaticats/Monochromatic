@@ -1,0 +1,16 @@
+{
+  "name": "round-ten-reject-missing-placement-data",
+  "request": {
+    "operation": "roundTen",
+    "base": "lifted-missing-placement-data"
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "ENOENT",
+      "path": "<root>/doc/planning/cli-git-source-layout-groups.json"
+    }
+  }
+}

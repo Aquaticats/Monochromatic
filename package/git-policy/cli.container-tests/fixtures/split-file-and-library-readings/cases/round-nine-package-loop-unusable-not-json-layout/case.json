@@ -1,0 +1,21 @@
+{
+  "name": "round-nine-package-loop-unusable-not-json-layout",
+  "request": {
+    "operation": "roundNine",
+    "base": "layout-package-loop-and-finding",
+    "hasOverlay": true
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 9,
+      "round": "split-folder-lists-and-links",
+      "done": false,
+      "read": {
+        "count": 1,
+        "noun": "file"
+      },
+      "reason": "1 findings are still tolerated in package/git-policy/cli/layout-allow-list/folder-rule.txt; no lift is known: package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json is not valid JSON: <json-parse-error>"
+    }
+  }
+}
