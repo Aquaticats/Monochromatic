@@ -190,13 +190,20 @@ fn independent_setting(entry: &str) -> bool {
     {
         return independent(value);
     }
-    if name == "core.worktree" {
+    // Git lists the include directive even when its condition is currently false.
+    // A checkout can change branches between the upload and the push.
+    if name == "core.worktree" || name.starts_with("includeif.") {
         return false;
+    }
+    if name == "user.signingkey" {
+        // Git can interpret an unqualified name as a key file for SSH signing.
+        return Path::new(value).is_absolute() || value.starts_with("key::");
     }
     if name.starts_with("credential.") && field == "helper" {
         return independent_helper(value);
     }
     if matches!(name, "core.sshcommand" | "core.askpass" | "core.gitproxy" | "core.fsmonitor")
+        || (name.starts_with("gpg.") && field == "program")
         || (name.starts_with("remote.") && matches!(field, "receivepack" | "uploadpack" | "vcs"))
         || (name.starts_with("lfs.customtransfer.") && field == "path")
     {
