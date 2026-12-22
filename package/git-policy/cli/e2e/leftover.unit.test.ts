@@ -1,10 +1,114 @@
 import {
+  lstat,
+  mkdir,
+  mkdtempDisposable,
+  readFile,
+  rm,
+  stat,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { classifyLeftovers, } from './leftover-fixture.ts';
+import { sourceTreeFiles, } from '../bin/source-tree-files.ts';
+import {
+  ageAbandonedScratchTrees,
+  classifyLeftovers,
+  SCRATCH_TREE_ABANDONED_AFTER_MS,
+  waitForScratchTreesCollected,
+} from './leftover-fixture.ts';
+
+//region Age declaration
+
+/**
+ Milliseconds in a second, for the age the crate spells in seconds.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ How the crate's source starts the line declaring the abandoned scratch tree age.
+ */
+const AGE_DECLARATION_HEAD = 'pub const SCRATCH_TREE_ABANDONED_AFTER: Duration = Duration::from_secs(';
+
+/**
+ How that declaration line ends.
+ */
+const AGE_DECLARATION_TAIL = ');';
+
+/**
+ The crate's source tree, where a Rust file stands whatever folder a split moves it into.
+ */
+const CRATE_SOURCES = join(
+  import.meta.dirname,
+  '..',
+  'src',
+);
+
+/**
+ The abandoned scratch tree age the crate's Rust sources declare, in milliseconds.
+
+ @returns the seconds in the one declaration, times a thousand
+
+ @throws Error when the crate declares it zero times or more than once, or in another shape
+ */
+async function declaredScratchTreeAbandonedAge(): Promise<number> {
+  /**
+   Every Rust file of the crate's source tree.
+   */
+  const files = (await sourceTreeFiles({ root: CRATE_SOURCES, },))
+    .filter(function isRust(file,) {
+      return file.endsWith('.rs',);
+    },);
+  /**
+   Declaring lines in every Rust file.
+   */
+  const declarations = (await Promise.all(files.map(async function linesOf(file,) {
+    return (await readFile(file, 'utf8',))
+      .split('\n',)
+      .map(function trimmed(line,) {
+        return line.trim();
+      },)
+      .filter(function declares(line,) {
+        return line.startsWith(AGE_DECLARATION_HEAD,) && line.endsWith(AGE_DECLARATION_TAIL,);
+      },);
+  },),)).flat();
+  /**
+   The one declaring line, absent where the search found none.
+   */
+  const [declaration,] = declarations;
+  if ((declarations.length !== 1) || (declaration === undefined))
+    throw new Error(`searched the crate's Rust sources for ${AGE_DECLARATION_HEAD}<expression>${AGE_DECLARATION_TAIL} and found ${String(declarations.length,)} declaring line(s)`,);
+  /**
+   The declared expression between the head and the tail.
+   */
+  const expression = declaration.slice(
+    AGE_DECLARATION_HEAD.length,
+    -AGE_DECLARATION_TAIL.length,
+  );
+  /**
+   The expression's factors.
+   */
+  const factors = expression.split('*',)
+    .map(function trimmed(part,) {
+      return part.trim();
+    },);
+  if (factors.some(function notNumber(factor,) {
+    return (factor === '') || (String(Number(factor,),) !== factor);
+  },))
+    throw new Error(`the abandoned scratch tree age declaration holds an expression this test cannot read: ${expression}`,);
+  return factors.reduce(function multiply(product, factor,) {
+    return product * Number(factor,);
+  }, 1,) * MILLISECONDS_PER_SECOND;
+}
+
+//endregion Age declaration
 
 await describe({
   name: classifyLeftovers.name,
@@ -88,6 +192,83 @@ await describe({
           'cli-git/shadow/0c2d',
           'monochromatic-git-policy-cli/shadow/0a1b',
         ],);
+      },
+    },),
+    it({
+      name: 'ages every commit scratch tree in both scratch folders past the abandonment age and leaves other entries alone',
+      fn: async () => {
+        await using root = await mkdtempDisposable(join(scratchRoot(), 'scratch-age-',),);
+        /**
+         The repository's common Git directory.
+         */
+        const commonDir = join(
+          root.path,
+          '.git',
+        );
+        /**
+         Current and earlier repository scratch directories.
+         */
+        const currentRoot = join(
+          commonDir,
+          'monochromatic-git-policy-cli-scratch',
+        );
+        /**
+         Earlier release's repository scratch directory.
+         */
+        const earlierRoot = join(
+          commonDir,
+          'cli-git-scratch',
+        );
+        /**
+         Current release's commit scratch tree.
+         */
+        const currentTree = join(
+          currentRoot,
+          'monochromatic-git-policy-cli-service-0a1b-0',
+        );
+        /**
+         Earlier release's commit scratch tree.
+         */
+        const earlierTree = join(
+          earlierRoot,
+          'cli-git-service-0c2d-0',
+        );
+        /**
+         An unrelated entry that must keep its own time.
+         */
+        const other = join(
+          currentRoot,
+          'other-entry',
+        );
+        /**
+         The time the unrelated entry keeps.
+         */
+        const keptTime = new Date('2026-01-01T00:00:00.000Z',);
+        await mkdir(currentTree, { recursive: true, },);
+        await mkdir(earlierTree, { recursive: true, },);
+        await writeFile(other, 'keep',);
+        await utimes(other, keptTime, keptTime,);
+        await ageAbandonedScratchTrees({ commonDir, },);
+        /**
+         The time a tree must be dated before to count as abandoned.
+         */
+        const cutoff = Date.now() - SCRATCH_TREE_ABANDONED_AFTER_MS;
+        const treeTimes = await Promise.all([currentTree, earlierTree,].map(async function mtimeOf(tree,) {
+          return (await lstat(tree,)).mtimeMs;
+        },),);
+        expect(treeTimes.every(function abandoned(time,) {
+          return time <= cutoff;
+        },),).toBe(true,);
+        expect((await stat(other,)).mtimeMs,).toBe(keptTime.getTime(),);
+        await rm(currentTree, { recursive: true, },);
+        await rm(earlierTree, { recursive: true, },);
+        expect(await waitForScratchTreesCollected({ commonDir, },),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'matches the abandonment age the crate declares',
+      fn: async () => {
+        expect(SCRATCH_TREE_ABANDONED_AFTER_MS,).toBe(await declaredScratchTreeAbandonedAge(),);
       },
     },),
     it({

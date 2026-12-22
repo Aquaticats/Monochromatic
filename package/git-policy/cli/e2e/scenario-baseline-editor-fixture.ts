@@ -12,6 +12,10 @@ import { editorOptions, } from './editor-attempt-fixture.ts';
 import { synthesizeText, } from './content-fixture.ts';
 import type { AttemptRecord, } from './ledger-fixture.ts';
 import {
+  ageAbandonedScratchTrees,
+  waitForScratchTreesCollected,
+} from './leftover-fixture.ts';
+import {
   repositoryOptions,
   rewritePaths,
   seedTexts,
@@ -178,6 +182,8 @@ const sigkillAfterLanding: ScenarioDefinition = {
      Settled victim.
      */
     const victimRecord = await victim.finished;
+    // A killed client leaves its scratch tree until the age sweep collects it; age it so the follow-up commit's landing sweeps it.
+    await ageAbandonedScratchTrees(context.repository,);
     await runWrapper({
       ...context,
       label: 'recovery status',
@@ -207,6 +213,7 @@ const sigkillAfterLanding: ScenarioDefinition = {
     },)).finished;
     await settleServiceWork(context.repository
       .gitDir,);
+    await waitForScratchTreesCollected(context.repository,);
     /**
      The killed commit, which the landing put on the branch.
      */
