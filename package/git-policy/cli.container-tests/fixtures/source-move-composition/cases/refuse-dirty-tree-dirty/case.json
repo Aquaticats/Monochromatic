@@ -78,7 +78,7 @@
       },
       "src/native/source_folder/second_module.rs": {
         "kind": "file",
-        "text": "//! The second module of the fixture.\n/// The second module's own value.\npub struct Second;\n// uncommitted change\n// uncommitted change\n"
+        "text": "//! The second module of the fixture.\n/// The second module's own value.\npub struct Second;\n// uncommitted change\n"
       },
       "src/native/source_folder/uses": {
         "kind": "dir"
@@ -200,7 +200,7 @@
       },
       "src/native/source_folder/second_module.rs": {
         "kind": "file",
-        "text": "//! The second module of the fixture.\n/// The second module's own value.\npub struct Second;\n// uncommitted change\n// uncommitted change\n"
+        "text": "//! The second module of the fixture.\n/// The second module's own value.\npub struct Second;\n// uncommitted change\n"
       },
       "src/native/source_folder/uses": {
         "kind": "dir"

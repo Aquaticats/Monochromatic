@@ -367,8 +367,8 @@
     },
     {
       "path": "cases/move-source-folder-refuses-uncommitted-written-path/case.json",
-      "bytes": 16221,
-      "sha256": "1dcc3df066b2c2a11e225ed344236b9ea7748b4eebab9848b423837e49d6e2f2"
+      "bytes": 16175,
+      "sha256": "2c33dd97babd9afcb1e40d6c739bfaec7b8c4cdea19567ddad7021489d4418b3"
     },
     {
       "path": "cases/move-source-folder-rollback-check-failure/case.json",
@@ -387,8 +387,8 @@
     },
     {
       "path": "cases/refuse-dirty-tree-dirty/case.json",
-      "bytes": 16780,
-      "sha256": "7fb56e933f5bfc91c6f040332f5be161db351a59e5c57888be0370038e14bf5a"
+      "bytes": 16734,
+      "sha256": "6a1bcb0961dd7b5bab3da4584140f4821f3dd4e75e763afd4f1cbbf0d10f3340"
     }
   ]
 }
