@@ -4,7 +4,8 @@ Status:
 unapproved and non-final.
 Captured from the live TypeScript snapshot modules.
 Open:
-the Rust port, its test binding and the owner's review.
+the Rust port,
+its test binding and the owner's review.
 
 ## Boundary and revision
 
@@ -140,7 +141,8 @@ such as `/work/vendor`,
 
 ## Limitations and gaps
 
-- The capture helper is not committed (`SCR`, `NMJ`).
+- The capture helper is not committed (`SCR`,
+  `NMJ`).
   The corpus and `index.json` are the durable oracle.
 - The `copyNextest` download uses an inert fake `fetch` and no network.
   The successful download and extraction path needs the pinned release archive,

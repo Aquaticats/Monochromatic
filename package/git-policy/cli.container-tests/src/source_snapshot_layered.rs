@@ -209,7 +209,8 @@ fn metadata_targets(value: &Value) -> Result<Vec<MetadataTarget>, SourceSnapshot
 }
 
 /// What:
-///  The stand-in contents for one Cargo target kind, when one exists.
+///  The stand-in contents for one Cargo target kind,
+///  when one exists.
 /// Why:
 ///  Libraries and tests need an empty crate root while entry points need a main function.
 ///

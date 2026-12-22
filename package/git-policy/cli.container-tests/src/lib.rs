@@ -1040,7 +1040,8 @@ pub mod source_snapshot_test_tree;
 /// Vendored registry dependency mapping for the offline image.
 pub mod source_snapshot_vendor;
 
-/// Pinned cargo-nextest archive checksum, cache and extraction.
+/// Pinned cargo-nextest archive checksum,
+/// cache and extraction.
 pub mod source_snapshot_nextest;
 
 /// Dependency stand-ins and layered Cargo build lines.
