@@ -72,7 +72,7 @@
   "fixtures": [
     {
       "bytes": 136,
-      "path": "bases/level/Cargo.toml",
+      "path": "bases/level/Cargo.toml.fixture",
       "sha256": "a2f074c0b656bf6a6ca0b2bfed91b52a363ae1347b09d917c2746d06bcceb200"
     },
     {
@@ -92,17 +92,17 @@
     },
     {
       "bytes": 20,
-      "path": "bases/level/src/decided_folder/decided_module.rs",
+      "path": "bases/level/src/decided_folder/decided_module.rs.fixture",
       "sha256": "5e80237a03df86e1c6fcf7166e2295765fcff253fb2359a806c3f814da0d0019"
     },
     {
       "bytes": 18,
-      "path": "bases/level/src/one_target_folder/plain_module.rs",
+      "path": "bases/level/src/one_target_folder/plain_module.rs.fixture",
       "sha256": "4f72640a308ebb14dab01d40efbf580a36ab16d5b04c08d094d38468ff18c6aa"
     },
     {
       "bytes": 261,
-      "path": "bases/main/Cargo.toml",
+      "path": "bases/main/Cargo.toml.fixture",
       "sha256": "cae861a5cad6afa30d4f73951f453672793b03306ad5c4f5b19e393b1d3c6e69"
     },
     {
@@ -122,197 +122,197 @@
     },
     {
       "bytes": 60,
-      "path": "bases/main/src/native/both_declared_folder/a_declaring_module.rs",
+      "path": "bases/main/src/native/both_declared_folder/a_declaring_module.rs.fixture",
       "sha256": "0b4c74171666bee5eeae731169fb8170af439bd27250a2cb2b7065dd19122482"
     },
     {
       "bytes": 63,
-      "path": "bases/main/src/native/both_declared_folder/both_declared_tests.rs",
+      "path": "bases/main/src/native/both_declared_folder/both_declared_tests.rs.fixture",
       "sha256": "460bc54f926451598904e383864debc89e0b1c30b0d10fc4e364306cdd361cd9"
     },
     {
       "bytes": 118,
-      "path": "bases/main/src/native/both_declared_folder/mod.rs",
+      "path": "bases/main/src/native/both_declared_folder/mod.rs.fixture",
       "sha256": "e7a637699a0e517a2fe3c0e95f5c339f1f27659ac64beb73f8354ceff9ed4725"
     },
     {
       "bytes": 20,
-      "path": "bases/main/src/native/decided_folder/decided_module.rs",
+      "path": "bases/main/src/native/decided_folder/decided_module.rs.fixture",
       "sha256": "5e80237a03df86e1c6fcf7166e2295765fcff253fb2359a806c3f814da0d0019"
     },
     {
       "bytes": 19,
-      "path": "bases/main/src/native/grouped_folder/a_module_of_a_folded_crate.rs",
+      "path": "bases/main/src/native/grouped_folder/a_module_of_a_folded_crate.rs.fixture",
       "sha256": "0392763dc5183c57b0c010e83a1a0804f74bda623df94e06f8fe188c6792f12d"
     },
     {
       "bytes": 20,
-      "path": "bases/main/src/native/grouped_folder/grouped_module.rs",
+      "path": "bases/main/src/native/grouped_folder/grouped_module.rs.fixture",
       "sha256": "2f527c4710e8319838a67e303771ca9f1c4a9b2c1b8961e11b82b844b750a703"
     },
     {
       "bytes": 19,
-      "path": "bases/main/src/native/grouped_folder/lifted_module.rs",
+      "path": "bases/main/src/native/grouped_folder/lifted_module.rs.fixture",
       "sha256": "22a6baff296cd7381b68ce820ef267ac4aad5a2f3de7e3c3ebcfa87b74f9cacc"
     },
     {
       "bytes": 51,
-      "path": "bases/main/src/native/index_block_comment_folder/a_block_comment_tests.rs",
+      "path": "bases/main/src/native/index_block_comment_folder/a_block_comment_tests.rs.fixture",
       "sha256": "3a04119220a109745f13169b40cca3d6d355c3cc3dae885e69952674f1c79acd"
     },
     {
       "bytes": 33,
-      "path": "bases/main/src/native/index_block_comment_folder/mod.rs",
+      "path": "bases/main/src/native/index_block_comment_folder/mod.rs.fixture",
       "sha256": "bea8f50ba09eb911bce57219760fab795710ae41f9423634869cb22cf4ec7d1f"
     },
     {
       "bytes": 42,
-      "path": "bases/main/src/native/index_body_folder/an_inline_body_tests.rs",
+      "path": "bases/main/src/native/index_body_folder/an_inline_body_tests.rs.fixture",
       "sha256": "9b2318fe9dc72858d5b644d550db97269e0fd601bdc85cf1aef03fa7daeed509"
     },
     {
       "bytes": 57,
-      "path": "bases/main/src/native/index_body_folder/mod.rs",
+      "path": "bases/main/src/native/index_body_folder/mod.rs.fixture",
       "sha256": "e366c92026db3f1bfbbb3ea2c16c864bbc1f60f01923c200ee10eaec3f8583a4"
     },
     {
       "bytes": 72,
-      "path": "bases/main/src/native/index_folder/an_index_declared_tests.rs",
+      "path": "bases/main/src/native/index_folder/an_index_declared_tests.rs.fixture",
       "sha256": "cb418fa3ed204f11eeef4d32e53f51c68a8862382b355dbdb75fa5c2948c338a"
     },
     {
       "bytes": 99,
-      "path": "bases/main/src/native/index_folder/mod.rs",
+      "path": "bases/main/src/native/index_folder/mod.rs.fixture",
       "sha256": "222f02af64d647cc8aca1d522e09df721750782bd626f445c946d90ad8b916da"
     },
     {
       "bytes": 50,
-      "path": "bases/main/src/native/index_literal_folder/a_multiline_literal_tests.rs",
+      "path": "bases/main/src/native/index_literal_folder/a_multiline_literal_tests.rs.fixture",
       "sha256": "d6375123f01d4b3219f877d1a31d2bc46454f8649c52c22783adbf5354563178"
     },
     {
       "bytes": 50,
-      "path": "bases/main/src/native/index_literal_folder/a_one_line_literal_tests.rs",
+      "path": "bases/main/src/native/index_literal_folder/a_one_line_literal_tests.rs.fixture",
       "sha256": "d6375123f01d4b3219f877d1a31d2bc46454f8649c52c22783adbf5354563178"
     },
     {
       "bytes": 50,
-      "path": "bases/main/src/native/index_literal_folder/a_raw_literal_tests.rs",
+      "path": "bases/main/src/native/index_literal_folder/a_raw_literal_tests.rs.fixture",
       "sha256": "d6375123f01d4b3219f877d1a31d2bc46454f8649c52c22783adbf5354563178"
     },
     {
       "bytes": 150,
-      "path": "bases/main/src/native/index_literal_folder/mod.rs",
+      "path": "bases/main/src/native/index_literal_folder/mod.rs.fixture",
       "sha256": "a9e0cb7817be629ef47a846c45509420a107aa82b43fbd80de7337f51b8b4986"
     },
     {
       "bytes": 81,
-      "path": "bases/main/src/native/one_entry_split_folder/kept_module.rs",
+      "path": "bases/main/src/native/one_entry_split_folder/kept_module.rs.fixture",
       "sha256": "b73a32a3484871e34c02486306fe8b43c9dea071bb1d053daf20ba6ce440b5a3"
     },
     {
       "bytes": 137,
-      "path": "bases/main/src/native/one_entry_split_folder/mod.rs",
+      "path": "bases/main/src/native/one_entry_split_folder/mod.rs.fixture",
       "sha256": "e3718d660024ad41cd036da327f92019c0c6bf0cc7f9f4cfa7a0947aac2c6486"
     },
     {
       "bytes": 84,
-      "path": "bases/main/src/native/one_entry_split_folder/sent_module.rs",
+      "path": "bases/main/src/native/one_entry_split_folder/sent_module.rs.fixture",
       "sha256": "8ef710adb7a9e70370a5e51a1f3550201444d54c1b64209bddf3bb0ebdc40378"
     },
     {
       "bytes": 61,
-      "path": "bases/main/src/native/one_target_folder/declaring_module.rs",
+      "path": "bases/main/src/native/one_target_folder/declaring_module.rs.fixture",
       "sha256": "0327890bcce865dd47a53d63753c2bb490686de82959f79e322283b26a8a2f71"
     },
     {
       "bytes": 53,
-      "path": "bases/main/src/native/one_target_folder/odd_guest_tests.rs",
+      "path": "bases/main/src/native/one_target_folder/odd_guest_tests.rs.fixture",
       "sha256": "88496d24ebabdb1da4a47edb7b3f4b15b349c5c87ec12e6c1ad0b1bcc0734d3e"
     },
     {
       "bytes": 19,
-      "path": "bases/main/src/native/one_target_folder/placed_module.rs",
+      "path": "bases/main/src/native/one_target_folder/placed_module.rs.fixture",
       "sha256": "d4cbc466b1d6849dd8830258ccaadcf0ab698585b332b133cb572911911e9c2b"
     },
     {
       "bytes": 18,
-      "path": "bases/main/src/native/one_target_folder/plain_module.rs",
+      "path": "bases/main/src/native/one_target_folder/plain_module.rs.fixture",
       "sha256": "4f72640a308ebb14dab01d40efbf580a36ab16d5b04c08d094d38468ff18c6aa"
     },
     {
       "bytes": 55,
-      "path": "bases/main/src/native/one_target_folder/plain_module_tests.rs",
+      "path": "bases/main/src/native/one_target_folder/plain_module_tests.rs.fixture",
       "sha256": "ee6976ed542b45b478cce33d3b7631a63194e1abdab71b06048ec9e8e68c8958"
     },
     {
       "bytes": 20,
-      "path": "bases/main/src/native/one_target_folder/renamed_module.rs",
+      "path": "bases/main/src/native/one_target_folder/renamed_module.rs.fixture",
       "sha256": "28dd0238515ae737218542cc7f13ce972dc8fcc7c26c717ef49e97a71b5170f8"
     },
     {
       "bytes": 65,
-      "path": "bases/main/src/native/one_target_folder/renamed_module_tests.rs",
+      "path": "bases/main/src/native/one_target_folder/renamed_module_tests.rs.fixture",
       "sha256": "515ab1ffac7b9aec01572170cd5d924b9cac24a80531620957e951a185e11fe4"
     },
     {
       "bytes": 20,
-      "path": "bases/main/src/native/refused_folder/a_module_of_a_crate_no_file_names.rs",
+      "path": "bases/main/src/native/refused_folder/a_module_of_a_crate_no_file_names.rs.fixture",
       "sha256": "c6aeffd604b11a669584f2a62546e9675deee8e0c3af14951a0d9960cc5c234e"
     },
     {
       "bytes": 19,
-      "path": "bases/main/src/native/refused_folder/a_module_of_the_folder_that_has_no_row.rs",
+      "path": "bases/main/src/native/refused_folder/a_module_of_the_folder_that_has_no_row.rs.fixture",
       "sha256": "30751ae1522b35c88bfc46c2ae10446c4d7b99644fa1d0518cb5955d192c9ad4"
     },
     {
       "bytes": 124,
-      "path": "bases/main/src/native/split_index_folder/mod.rs",
+      "path": "bases/main/src/native/split_index_folder/mod.rs.fixture",
       "sha256": "67f72444d4378efecd0d52c80657a12090170a0206daebb63934fd59acbf8df1"
     },
     {
       "bytes": 86,
-      "path": "bases/main/src/native/split_index_folder/split_alpha.rs",
+      "path": "bases/main/src/native/split_index_folder/split_alpha.rs.fixture",
       "sha256": "45c377bcf88264083fbdd8529859bb4424e4f816be65450b8476e4c07fd4cfa5"
     },
     {
       "bytes": 84,
-      "path": "bases/main/src/native/split_index_folder/split_beta.rs",
+      "path": "bases/main/src/native/split_index_folder/split_beta.rs.fixture",
       "sha256": "b1eea5bdacf21abc6e39fac28af1803fe31059b38933d74f5878bd3d282a6450"
     },
     {
       "bytes": 47,
-      "path": "bases/main/src/native/test_target_folder/a_module_of_the_target_tests.rs",
+      "path": "bases/main/src/native/test_target_folder/a_module_of_the_target_tests.rs.fixture",
       "sha256": "e489396fa5dabd3faaf6d0617d667b1eb06ca016b66e7f3decdf3349393df998"
     },
     {
       "bytes": 121,
-      "path": "bases/main/src/native/test_target_folder/test_target_folder_tests.rs",
+      "path": "bases/main/src/native/test_target_folder/test_target_folder_tests.rs.fixture",
       "sha256": "f5db2162564b50ecbbde6422e87aabdaacb796a5ed550263364baa15070b5a9f"
     },
     {
       "bytes": 42,
-      "path": "bases/main/src/native/two_declarers_folder/declared_twice_tests.rs",
+      "path": "bases/main/src/native/two_declarers_folder/declared_twice_tests.rs.fixture",
       "sha256": "9bd89a368257752b49acc4ce9d9e727aff6d3d3a03d3d2bb963b632f003af6b2"
     },
     {
       "bytes": 62,
-      "path": "bases/main/src/native/two_declarers_folder/first_declaring_module.rs",
+      "path": "bases/main/src/native/two_declarers_folder/first_declaring_module.rs.fixture",
       "sha256": "83c66baf7ff0d250359fc390544111d5e85569b1c53eb199d20c641631a5572c"
     },
     {
       "bytes": 69,
-      "path": "bases/main/src/native/two_declarers_folder/mod.rs",
+      "path": "bases/main/src/native/two_declarers_folder/mod.rs.fixture",
       "sha256": "e682023c9387addcfc7b6cdc15f57e48b01beae34fb08c2dcb29ea102fed96b0"
     },
     {
       "bytes": 62,
-      "path": "bases/main/src/native/two_declarers_folder/second_declaring_module.rs",
+      "path": "bases/main/src/native/two_declarers_folder/second_declaring_module.rs.fixture",
       "sha256": "83c66baf7ff0d250359fc390544111d5e85569b1c53eb199d20c641631a5572c"
     },
     {
       "bytes": 136,
-      "path": "bases/nested-one/Cargo.toml",
+      "path": "bases/nested-one/Cargo.toml.fixture",
       "sha256": "a2f074c0b656bf6a6ca0b2bfed91b52a363ae1347b09d917c2746d06bcceb200"
     },
     {
@@ -327,32 +327,32 @@
     },
     {
       "bytes": 125,
-      "path": "bases/nested-one/src/parent_folder/mod.rs",
+      "path": "bases/nested-one/src/parent_folder/mod.rs.fixture",
       "sha256": "eaadd7a31caa1d210c806635c2cbd9822d20de4274d7530447493654bfcc810b"
     },
     {
       "bytes": 74,
-      "path": "bases/nested-one/src/parent_folder/module_alpha.rs",
+      "path": "bases/nested-one/src/parent_folder/module_alpha.rs.fixture",
       "sha256": "09dc6ea44dcc32fe13f37adf07c69cea2319de9759cc58cee393f3734ce748da"
     },
     {
       "bytes": 74,
-      "path": "bases/nested-one/src/parent_folder/module_beta.rs",
+      "path": "bases/nested-one/src/parent_folder/module_beta.rs.fixture",
       "sha256": "35aa7b196e5c3c3c7b5b12625f9b9fbe99438cd580372eca39003dc267e7f6a2"
     },
     {
       "bytes": 59,
-      "path": "bases/nested-one/src/parent_folder/nested_folder/child_module.rs",
+      "path": "bases/nested-one/src/parent_folder/nested_folder/child_module.rs.fixture",
       "sha256": "0940d59759e986245411cf18951e334152c4a039ed0af14a9bd4d4e611b2826f"
     },
     {
       "bytes": 91,
-      "path": "bases/nested-one/src/parent_folder/nested_folder/mod.rs",
+      "path": "bases/nested-one/src/parent_folder/nested_folder/mod.rs.fixture",
       "sha256": "b39e80cd8a531d6551f32557dd97b3dc70614af1c7a076236e3627380d53954e"
     },
     {
       "bytes": 136,
-      "path": "bases/nested-several/Cargo.toml",
+      "path": "bases/nested-several/Cargo.toml.fixture",
       "sha256": "a2f074c0b656bf6a6ca0b2bfed91b52a363ae1347b09d917c2746d06bcceb200"
     },
     {
@@ -367,27 +367,27 @@
     },
     {
       "bytes": 125,
-      "path": "bases/nested-several/src/parent_folder/mod.rs",
+      "path": "bases/nested-several/src/parent_folder/mod.rs.fixture",
       "sha256": "eaadd7a31caa1d210c806635c2cbd9822d20de4274d7530447493654bfcc810b"
     },
     {
       "bytes": 74,
-      "path": "bases/nested-several/src/parent_folder/module_alpha.rs",
+      "path": "bases/nested-several/src/parent_folder/module_alpha.rs.fixture",
       "sha256": "09dc6ea44dcc32fe13f37adf07c69cea2319de9759cc58cee393f3734ce748da"
     },
     {
       "bytes": 74,
-      "path": "bases/nested-several/src/parent_folder/module_beta.rs",
+      "path": "bases/nested-several/src/parent_folder/module_beta.rs.fixture",
       "sha256": "35aa7b196e5c3c3c7b5b12625f9b9fbe99438cd580372eca39003dc267e7f6a2"
     },
     {
       "bytes": 59,
-      "path": "bases/nested-several/src/parent_folder/nested_folder/child_module.rs",
+      "path": "bases/nested-several/src/parent_folder/nested_folder/child_module.rs.fixture",
       "sha256": "0940d59759e986245411cf18951e334152c4a039ed0af14a9bd4d4e611b2826f"
     },
     {
       "bytes": 91,
-      "path": "bases/nested-several/src/parent_folder/nested_folder/mod.rs",
+      "path": "bases/nested-several/src/parent_folder/nested_folder/mod.rs.fixture",
       "sha256": "b39e80cd8a531d6551f32557dd97b3dc70614af1c7a076236e3627380d53954e"
     },
     {
@@ -527,22 +527,22 @@
     },
     {
       "bytes": 63,
-      "path": "cases/drops-nested-folder-mod-line/files/src/native/split_index_folder/a_child/a_child_module.rs",
+      "path": "cases/drops-nested-folder-mod-line/files/src/native/split_index_folder/a_child/a_child_module.rs.fixture",
       "sha256": "56a05d814ff896a9739d349cbd8574c7e57a25f2590b65183d22f278c5f5cdff"
     },
     {
       "bytes": 142,
-      "path": "cases/drops-nested-folder-mod-line/files/src/native/split_index_folder/mod.rs",
+      "path": "cases/drops-nested-folder-mod-line/files/src/native/split_index_folder/mod.rs.fixture",
       "sha256": "f38afa86b877fcc2d6b5e7d96cacb2f86b12ff739650d3fd3473296dd3515e36"
     },
     {
       "bytes": 176,
-      "path": "cases/drops-nested-folder-mod-line/files/src/native/split_index_folder/split_alpha.rs",
+      "path": "cases/drops-nested-folder-mod-line/files/src/native/split_index_folder/split_alpha.rs.fixture",
       "sha256": "b9abad39d6a9ccee40f7539a331b532ec156fb79ed7d512f47d714c61977ea58"
     },
     {
       "bytes": 51,
-      "path": "cases/drops-nested-folder-mod-line/files/src/native/split_index_folder/split_alpha_tests.rs",
+      "path": "cases/drops-nested-folder-mod-line/files/src/native/split_index_folder/split_alpha_tests.rs.fixture",
       "sha256": "8cb6d440e07bece0b1d5544da92d5f5394a2ff85f3e4049a161ebc54d3a2682c"
     },
     {
@@ -577,7 +577,7 @@
     },
     {
       "bytes": 76,
-      "path": "cases/index-target-from-decided-rows/files/src/native/decided_folder/mod.rs",
+      "path": "cases/index-target-from-decided-rows/files/src/native/decided_folder/mod.rs.fixture",
       "sha256": "70a7c3c486264557cfd1bc554fb8530f1e806aadf8f40076a3680bb8f6b727a1"
     },
     {
@@ -592,12 +592,12 @@
     },
     {
       "bytes": 88,
-      "path": "cases/index-target-from-own-rows/files/src/native/no_folder_placement/mod.rs",
+      "path": "cases/index-target-from-own-rows/files/src/native/no_folder_placement/mod.rs.fixture",
       "sha256": "092365fb3dae711373872416ba5ab5e56335380a5539e2bc0b3bfd64cd325d14"
     },
     {
       "bytes": 17,
-      "path": "cases/index-target-from-own-rows/files/src/native/no_folder_placement/only_module.rs",
+      "path": "cases/index-target-from-own-rows/files/src/native/no_folder_placement/only_module.rs.fixture",
       "sha256": "9b303f85e96062d3423ea39f693f6770b33026116e0de4c596ba06c9d07d8daa"
     },
     {
@@ -692,7 +692,7 @@
     },
     {
       "bytes": 34,
-      "path": "cases/refuses-lonely-sidecar/files/src/native/decided_folder/lonely_tests.rs",
+      "path": "cases/refuses-lonely-sidecar/files/src/native/decided_folder/lonely_tests.rs.fixture",
       "sha256": "93e589ec3554253478b48aceeaf1de037015adcbefdd2a4573ce7406c1d1b51b"
     },
     {
@@ -707,7 +707,7 @@
     },
     {
       "bytes": 20,
-      "path": "cases/refuses-mystery-module/files/src/native/decided_folder/mystery_module.rs",
+      "path": "cases/refuses-mystery-module/files/src/native/decided_folder/mystery_module.rs.fixture",
       "sha256": "c85abfdbd48e4794246ba7313320fe89b5e313997884de0d4b191c28f400d34c"
     },
     {
@@ -717,12 +717,12 @@
     },
     {
       "bytes": 167,
-      "path": "cases/refuses-sidecar-of-split-index/files/src/native/split_index_folder/mod.rs",
+      "path": "cases/refuses-sidecar-of-split-index/files/src/native/split_index_folder/mod.rs.fixture",
       "sha256": "b958551030ac9a1520b9ce06d3fefd810600050f8437747b7e93f0a8ce4d1a9f"
     },
     {
       "bytes": 83,
-      "path": "cases/refuses-sidecar-of-split-index/files/src/native/split_index_folder/split_index_sidecar_tests.rs",
+      "path": "cases/refuses-sidecar-of-split-index/files/src/native/split_index_folder/split_index_sidecar_tests.rs.fixture",
       "sha256": "2c28c9d1422c2b4530d9010d9c1dca8e5e587cc419d857f7e793ac955ac56af1"
     },
     {
@@ -772,12 +772,12 @@
     },
     {
       "bytes": 167,
-      "path": "cases/sidecar-of-split-index-by-own-row/files/src/native/split_index_folder/mod.rs",
+      "path": "cases/sidecar-of-split-index-by-own-row/files/src/native/split_index_folder/mod.rs.fixture",
       "sha256": "b958551030ac9a1520b9ce06d3fefd810600050f8437747b7e93f0a8ce4d1a9f"
     },
     {
       "bytes": 78,
-      "path": "cases/sidecar-of-split-index-by-own-row/files/src/native/split_index_folder/split_index_sidecar_tests.rs",
+      "path": "cases/sidecar-of-split-index-by-own-row/files/src/native/split_index_folder/split_index_sidecar_tests.rs.fixture",
       "sha256": "afa185eb188cebb121d7eeb42b950653a2267cdacf752433d51004384db32871"
     },
     {
@@ -857,12 +857,12 @@
     },
     {
       "bytes": 19,
-      "path": "cases/split-rule/files/src/native/split_folder/placed_module.rs",
+      "path": "cases/split-rule/files/src/native/split_folder/placed_module.rs.fixture",
       "sha256": "1809b4b39ebabbe7b9dfa4ec59e6ebd4213ccace5324ec71e4399fe91c9ea742"
     },
     {
       "bytes": 18,
-      "path": "cases/split-rule/files/src/native/split_folder/placed_module_child.rs",
+      "path": "cases/split-rule/files/src/native/split_folder/placed_module_child.rs.fixture",
       "sha256": "814cc8f07afea8076f6086493ec410b96f84c81b289658bd02232e08b8fa1104"
     },
     {
