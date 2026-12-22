@@ -12,7 +12,6 @@ import { constants, } from 'node:fs';
 import {
   access,
   mkdir,
-  readFile,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -20,15 +19,15 @@ import {
   resolve,
 } from 'node:path';
 
+import { claimChild, } from '@monochromatic-dev/agent-harness-shared-agent-spawn/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { errorCodeIn, } from '@monochromatic-dev/type-guard-core/ts';
 
 import {
-  BY_PID_DIR,
+  byPidDir,
+  type Environment,
   type PidMapping,
-  parseSpawnState,
-  SPAWNS_DIR,
-  type SpawnState,
+  spawnsDir,
 } from './paths.ts';
 
 /**
@@ -59,6 +58,8 @@ const loggerForSessionStart = tagged({ tag: 'claude-spawn-session-start', },);
  @param hookDir - value of `import.meta.dirname` from compiled hook entry point,
    used to locate the plugin CLI bundle named in the warning
  
+ @param env - environment values selecting coordination directories and PATH
+ 
  @returns SessionStart output object; a missing-command warning is carried in `systemMessage` so the user sees it
  
  @example
@@ -75,13 +76,19 @@ async function handleSessionStart({
   sessionId,
   transcriptPath,
   hookDir,
+  env = process.env,
 }: {
   readonly sessionId: string;
   readonly transcriptPath: string;
   readonly hookDir: string;
+  readonly env?: Environment;
 },): Promise<SessionStartOutput> {
+  /**
+   Directory holding this process's PID-to-session mapping.
+   */
+  const pidDirectory = byPidDir(env,);
   await mkdir(
-    BY_PID_DIR,
+    pidDirectory,
     { recursive: true, },
   );
 
@@ -95,7 +102,7 @@ async function handleSessionStart({
 
   await writeFile(
     join(
-      BY_PID_DIR,
+      pidDirectory,
       String(process.ppid,),
     ),
     JSON.stringify(mapping,),
@@ -109,46 +116,17 @@ async function handleSessionStart({
    stale `CLAUDE_SPAWN_ID` env vars (inherited from the terminal after a
    previous child exited) see a non-empty `sessionId` and skip.
    */
-  const spawnId = process.env
+  const spawnId = env
     .CLAUDE_SPAWN_ID;
 
   if (spawnId !== undefined) {
-    /**
-     Path to the spawn-state JSON pre-created by the CLI for this child.
-     */
-    const jsonPath = join(
-      SPAWNS_DIR,
-      `${spawnId}.json`,
-    );
-
     try {
-      /**
-       Existing spawn-state text on disk; parsed below before deciding to claim.
-       */
-      const raw = await readFile(
-        jsonPath,
-        'utf8',
-      );
-      /**
-       Parsed spawn state; an empty `sessionId` field signals an unclaimed slot.
-       */
-      const state = parseSpawnState(raw,);
-
-      if (state.sessionId
-        === '') {
-        /**
-         Genuine child: claim ownership by filling in session identity.
-         */
-        const updated: SpawnState = {
-          ...state,
-          sessionId,
-          transcriptPath,
-        };
-        await writeFile(
-          jsonPath,
-          JSON.stringify(updated,),
-        );
-      }
+      await claimChild({
+        directory: spawnsDir(env,),
+        spawnId,
+        sessionId,
+        transcript: transcriptPath,
+      },);
     }
     catch (error: unknown) {
       // A missing record is ordinary (a stale `CLAUDE_SPAWN_ID`, or a file
@@ -165,7 +143,10 @@ async function handleSessionStart({
   /**
    Warning text when `spawn-claude` is absent from PATH, or {@link NO_WARNING} when it is present.
    */
-  const cliWarning = await autoSetupCli(hookDir,);
+  const cliWarning = await autoSetupCli({
+    hookDir,
+    env,
+  },);
   if (cliWarning !== NO_WARNING)
     return { systemMessage: cliWarning, };
 
@@ -225,6 +206,8 @@ export async function isExecutablePath(path: string,): Promise<boolean> {
 /**
  Detects whether `spawn-claude` is already discoverable on PATH.
  
+ @param env - environment values carrying PATH
+ 
  @returns true when an executable `spawn-claude` exists in any PATH directory
  
  @example
@@ -232,11 +215,11 @@ export async function isExecutablePath(path: string,): Promise<boolean> {
  if (await cliIsOnPath()) skipWarning();
  ```
  */
-async function cliIsOnPath(): Promise<boolean> {
+async function cliIsOnPath(env: Environment = process.env,): Promise<boolean> {
   /**
    PATH entries searched for the spawn-claude executable.
    */
-  const pathDirs = (process.env
+  const pathDirs = (env
     .PATH
     ?? '').split(':',);
   /**
@@ -259,16 +242,24 @@ async function cliIsOnPath(): Promise<boolean> {
  @param hookDir - directory of the compiled hook entry point, used to locate the
    plugin root and CLI bundle named in standalone instructions
  
+ @param env - environment values carrying PATH
+ 
  @returns warning text for `systemMessage`, or {@link NO_WARNING} when the command is on PATH
  
  @example
  ```ts
- const warning = autoSetupCli(import.meta.dirname);
+ const warning = autoSetupCli({ hookDir: import.meta.dirname });
  if (warning !== NO_WARNING) console.warn(warning);
  ```
  */
-async function autoSetupCli(hookDir: string,): Promise<string | typeof NO_WARNING> {
-  if (await cliIsOnPath())
+async function autoSetupCli({
+  hookDir,
+  env = process.env,
+}: {
+  readonly hookDir: string;
+  readonly env?: Environment;
+},): Promise<string | typeof NO_WARNING> {
+  if (await cliIsOnPath(env,))
     return NO_WARNING;
 
   /**
