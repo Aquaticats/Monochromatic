@@ -102,6 +102,9 @@ host name or disposable root path.
   `std::process::Command` call that expects `systemctl` to start;
   the corpus exercises its successful answers through the closed fake `PATH`,
   not a missing `systemctl` binary.
+- The shared Rust unit inspector passes `--no-ask-password` after `--user` to `systemctl show`,
+  while the captured TypeScript inspector did not.
+  The Rust replay asserts that one exact inserted flag and removes it before comparing the captured call.
 - No real unit,
   Podman image,
   mutation container or campaign ran.
