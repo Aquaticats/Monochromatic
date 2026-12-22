@@ -80,11 +80,6 @@ const pinnedFuzzBaseImage = '62ba2f7ce22ba9bc501110d3452c7ae814fba367c46f7eea362
 const fuzzSidecarBinFolders = [
   join(
     '..',
-    'cli.fuzz',
-    'bin',
-  ),
-  join(
-    '..',
     '..',
     'linter',
     'monochromatic-lint.fuzz',
