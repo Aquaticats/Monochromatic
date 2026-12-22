@@ -15,7 +15,8 @@ use crate::support::check_case;
 
 /// TypeScript case:
 /// round 3 reads not done when a lifted package's file-loop list tolerates a
-/// use, and names the package and that entry
+/// use,
+/// and names the package and that entry
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_round_three_package_loop_tolerated() {
@@ -24,7 +25,8 @@ fn split_file_and_library_readings_typescript_round_three_package_loop_tolerated
 
 /// TypeScript case:
 /// round 9 reads not done when a lifted package's folder-rule list tolerates a
-/// finding, and names the package
+/// finding,
+/// and names the package
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_round_nine_package_finding_tolerated() {
@@ -64,7 +66,8 @@ fn split_file_and_library_readings_typescript_rounds_three_and_nine_no_package()
 
 /// TypeScript case:
 /// both lines read not done when no package stands and the plan's list is
-/// missing, and name the list
+/// missing,
+/// and name the list
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_rounds_three_and_nine_no_package_list_missing() {
@@ -74,7 +77,8 @@ fn split_file_and_library_readings_typescript_rounds_three_and_nine_no_package_l
 
 /// TypeScript case:
 /// both lines read not done when the plan's list is missing and a lifted
-/// package tolerates a loop and a finding, and name the list
+/// package tolerates a loop and a finding,
+/// and name the list
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_rounds_three_and_nine_unusable_list_missing() {
@@ -84,7 +88,8 @@ fn split_file_and_library_readings_typescript_rounds_three_and_nine_unusable_lis
 
 /// TypeScript case:
 /// both lines read not done when the plan's list is not JSON and a lifted
-/// package tolerates a loop and a finding, and name the list
+/// package tolerates a loop and a finding,
+/// and name the list
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_rounds_three_and_nine_unusable_list_not_json() {
@@ -94,7 +99,8 @@ fn split_file_and_library_readings_typescript_rounds_three_and_nine_unusable_lis
 
 /// TypeScript case:
 /// both lines read not done when the plan's list names no lifted library and a
-/// lifted package tolerates a loop and a finding, and name the list
+/// lifted package tolerates a loop and a finding,
+/// and name the list
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_rounds_three_and_nine_unusable_list_empty() {
@@ -104,7 +110,8 @@ fn split_file_and_library_readings_typescript_rounds_three_and_nine_unusable_lis
 
 /// TypeScript case:
 /// both lines read not done when the plan's list is a JSON array with no list
-/// in it and a lifted package tolerates a loop and a finding, and name the list
+/// in it and a lifted package tolerates a loop and a finding,
+/// and name the list
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_rounds_three_and_nine_unusable_list_array() {
@@ -114,7 +121,8 @@ fn split_file_and_library_readings_typescript_rounds_three_and_nine_unusable_lis
 
 /// TypeScript case:
 /// both lines read not done when the plan's list is a directory and a lifted
-/// package tolerates a loop and a finding, and name the list
+/// package tolerates a loop and a finding,
+/// and name the list
 /// (`the-crate-split-rounds-left-rounds-three-and-nine-over-the-lifted-packages.unit.test.ts`).
 #[test]
 fn split_file_and_library_readings_typescript_rounds_three_and_nine_unusable_list_directory() {

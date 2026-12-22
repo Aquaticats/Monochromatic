@@ -12,7 +12,9 @@ with Node `v26.15.1`.
 3. Run a scratch TypeScript capture script that imports the live modules from
    `package/git-policy/cli/bin/` and `the-crate-split-rounds-left-sources.ts`,
    materializes each base and case overlay into a disposable folder,
-   runs `roundThree`, `roundNine`, `roundTen` or `roundEleven`,
+   runs `roundThree`,
+   `roundNine`,
+   `roundTen` or `roundEleven`,
    and normalizes only the disposable root,
    operating-system error detail and JSON parser detail.
 4. Write each case to `cases/<case>/case.json` plus stored base and overlay

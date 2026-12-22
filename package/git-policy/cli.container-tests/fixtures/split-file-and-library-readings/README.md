@@ -106,7 +106,8 @@ The merged tree already covers the helpers this group reuses and binds to:
 - `split_lifted_crate_names` covers the lifted library decision,
   standing package lists and the sentences rounds ten and eleven print.
 - `split_library_source_rounds` covers the lifted package source reader.
-- `split_file_placement`, `split_placement_tree` and `split_placement_inputs`
+- `split_file_placement`,
+  `split_placement_tree` and `split_placement_inputs`
   cover placement data,
   placements,
   source walks and file probes.
