@@ -1,0 +1,3 @@
+//! The second form, bare: the crate is named by the import and by no path.
+
+use monochromatic_git_policy_cli;

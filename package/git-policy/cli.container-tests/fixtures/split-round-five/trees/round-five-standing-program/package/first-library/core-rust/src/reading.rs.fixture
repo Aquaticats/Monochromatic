@@ -1,0 +1,3 @@
+//! A file of the first library that names the program crate.
+
+use monochromatic_git_policy_cli::one_module::ONE;

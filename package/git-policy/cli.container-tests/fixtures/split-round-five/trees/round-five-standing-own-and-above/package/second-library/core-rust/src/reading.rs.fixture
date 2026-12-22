@@ -1,0 +1,7 @@
+//! A file of the second library that names its own modules and the library above it.
+
+use crate::module_above::THING;
+
+use super::SIBLING;
+
+use monochromatic_first_library::reading::THING;

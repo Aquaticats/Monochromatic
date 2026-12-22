@@ -1,0 +1,32 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "first_module": [
+        "first-library",
+        "reading_a_library",
+        "first_module"
+      ],
+      "leaning": [
+        "first-library",
+        "reading_a_library",
+        "leaning"
+      ],
+      "controls_of_declaring_tests": [
+        "first-library",
+        "reading_a_library",
+        "controls_of_declaring_tests"
+      ],
+      "inside": [
+        "cli",
+        "reading_the_command",
+        "inside"
+      ],
+      "declaring": [
+        "first-library",
+        "reading_a_library",
+        "declaring"
+      ]
+    },
+    "folder_placement": {}
+  }
+}

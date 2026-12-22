@@ -1,0 +1,3 @@
+//! A file of the first library that names a crate the plan folds into the program.
+
+use monochromatic_safe_file_saving::reading::THING;

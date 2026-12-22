@@ -1,0 +1,6 @@
+//! A file of the first library that writes a struct literal inside a macro call.
+
+/// What one call names.
+pub fn reaches() {
+    with_a_macro(crate::first_module::Holder{held: crate::one_module::ONE});
+}

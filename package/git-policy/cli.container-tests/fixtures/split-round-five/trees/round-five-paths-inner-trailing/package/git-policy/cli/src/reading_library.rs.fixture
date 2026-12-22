@@ -1,0 +1,3 @@
+//! A file of the first library whose inner list ends in a comma.
+
+use crate::alpha::{bravo::{Charlie, Delta,}, echo};

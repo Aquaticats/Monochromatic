@@ -1,0 +1,7 @@
+//! A module the plan places in the program crate.
+
+/// A name a library file must not reach.
+pub const ONE: u8 = 1;
+
+/// A second name, so a list holds two entries.
+pub const TWO: u8 = 2;

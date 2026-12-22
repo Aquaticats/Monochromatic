@@ -1,0 +1,6 @@
+[package]
+name = "monochromatic-second-library"
+version = "0.0.0"
+
+[dependencies]
+monochromatic-first-library = { path = "../first-library/core-rust" }

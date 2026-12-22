@@ -1,0 +1,4 @@
+//! A module of the fixture tree.
+
+#[path = "moved_subject_tests.rs"]
+pub const ONE: u8 = 1;

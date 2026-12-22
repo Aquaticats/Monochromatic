@@ -1,0 +1,4 @@
+//! A module the plan places in the program crate.
+
+/// A name a library file must not reach.
+pub const ONE: u8 = 1;

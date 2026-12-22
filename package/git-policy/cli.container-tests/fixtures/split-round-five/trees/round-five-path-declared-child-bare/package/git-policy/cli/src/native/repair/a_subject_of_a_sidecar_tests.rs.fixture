@@ -1,0 +1,4 @@
+//! The sidecar that follows its subject.
+
+/// The item the sidecar holds.
+pub const TWO: u8 = 2;

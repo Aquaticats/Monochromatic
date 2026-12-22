@@ -1,0 +1,6 @@
+//! A file of the first library that reaches the library the order puts below its own.
+
+/// What the second library holds.
+pub fn reaches() -> u8 {
+    return super::second_inside::THING;
+}

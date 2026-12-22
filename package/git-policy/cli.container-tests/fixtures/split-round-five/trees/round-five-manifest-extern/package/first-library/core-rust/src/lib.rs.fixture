@@ -1,0 +1,4 @@
+//! The first form.
+
+extern crate monochromatic_git_policy_cli as program;
+use program::a::B;

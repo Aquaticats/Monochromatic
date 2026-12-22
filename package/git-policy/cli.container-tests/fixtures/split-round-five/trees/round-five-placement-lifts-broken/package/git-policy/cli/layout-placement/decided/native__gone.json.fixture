@@ -1,0 +1,8 @@
+{
+  "native/gone/a_file.rs": {
+    "crate": "cli",
+    "folder": "a_folder_no_file_stands_in",
+    "file": "a_file",
+    "why": "The fixture decides this row, and no case reads the sentence."
+  }
+}
