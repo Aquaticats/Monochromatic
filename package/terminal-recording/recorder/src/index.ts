@@ -89,6 +89,13 @@ export {
   stageCliDependencies,
 } from './cli-dependencies.ts';
 export {
+  isTypeScriptEntryPath,
+  sourcePackageImports,
+} from './cli-source-imports.ts';
+export {
+  stageTypeScriptCli,
+} from './cli-source-staging.ts';
+export {
   CAPTURED_ENVIRONMENT_VARIABLES,
   ASCIINEMA_PROGRAM,
   buildAsciinemaArguments,

@@ -125,8 +125,13 @@ async function hasPackageManifest(directory: string,): Promise<boolean> {
  @returns nearest package folder
 
  @throws RecordingEnvironmentError when no package manifest is found
+
+ @example
+ ```ts
+ await packageDirectoryOf('/repo/package/demo/src/index.ts');
+ ```
  */
-async function packageDirectoryOf(cliExecutablePath: string,): Promise<string> {
+export async function packageDirectoryOf(cliExecutablePath: string,): Promise<string> {
   /**
    Folder being searched, starting beside the built entry.
    */
@@ -155,8 +160,13 @@ async function packageDirectoryOf(cliExecutablePath: string,): Promise<string> {
  @returns real path of the installed package folder
 
  @throws RecordingEnvironmentError when the package is not installed
+
+ @example
+ ```ts
+ await resolveInstalledPackage({ name: 'yaml', fromDirectory: '/repo/package/demo' });
+ ```
  */
-async function resolveInstalledPackage({
+export async function resolveInstalledPackage({
   name,
   fromDirectory,
 }: {
@@ -188,6 +198,46 @@ async function resolveInstalledPackage({
   throw new RecordingEnvironmentError(
     `built CLI imports package "${name}", which is not installed from ${fromDirectory}`,
   );
+}
+
+/**
+ Reads the bare package names imported by one module's text.
+
+ @param text - module source text
+
+ @returns unique bare package names in discovery order
+
+ @example
+ ```ts
+ barePackageNamesInModuleText('import { parse } from "yaml";'); // ['yaml']
+ ```
+ */
+export function barePackageNamesInModuleText(text: string,): readonly string[] {
+  /**
+   Unique imported package names in discovery order.
+   */
+  const names: string[] = [];
+  /**
+   Set of names already added.
+   */
+  const seen = new Set<string>();
+  for (const match of text.matchAll(IMPORT_SPECIFIER_PATTERN,)) {
+    /**
+     Captured import specifier.
+     */
+    const { specifier, } = match.groups ?? {};
+    if ((specifier === undefined) || (!isBareSpecifier(specifier,)))
+      continue;
+    /**
+     Package name the specifier imports.
+     */
+    const name = packageNameOf(specifier,);
+    if (seen.has(name))
+      continue;
+    seen.add(name,);
+    names.push(name,);
+  }
+  return names;
 }
 
 /**
@@ -230,17 +280,7 @@ async function importedPackageNames(
       ),
       'utf8',
     );
-    for (const match of text.matchAll(IMPORT_SPECIFIER_PATTERN,)) {
-      /**
-       Captured import specifier.
-       */
-      const { specifier, } = match.groups ?? {};
-      if ((specifier === undefined) || (!isBareSpecifier(specifier,)))
-        continue;
-      /**
-       Package name the specifier imports.
-       */
-      const name = packageNameOf(specifier,);
+    for (const name of barePackageNamesInModuleText(text,)) {
       if (seen.has(name))
         continue;
       seen.add(name,);
