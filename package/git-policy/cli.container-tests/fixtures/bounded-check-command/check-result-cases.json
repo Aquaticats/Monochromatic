@@ -1,0 +1,619 @@
+{
+  "sourceCommit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "typescriptFilesCommit": "db4f20a3f8911c6689e1e0a974721e3115a9655c",
+  "recordedCheckTasks": [
+    "//package/git-policy/cli:test.unit",
+    "//package/git-policy/cli:lint.types",
+    "//package/git-policy/cli:lint.oxlint"
+  ],
+  "labelCases": [
+    {
+      "task": "//package/git-policy/cli:test.unit",
+      "label": "package-git-policy-cli-test-unit"
+    },
+    {
+      "task": "lint.types",
+      "label": "lint-types"
+    },
+    {
+      "task": "A::B",
+      "label": "a-b"
+    },
+    {
+      "task": "x:yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "label": "x-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+    },
+    {
+      "task": "///",
+      "error": "the task \"///\" holds nothing a scope name can be made of, so the check cannot be named.",
+      "errorName": "NativeGateError"
+    },
+    {
+      "task": "package/a:test.unit",
+      "label": "package-a-test-unit"
+    }
+  ],
+  "namedChecksCases": [
+    {
+      "name": "single task",
+      "tasks": [
+        "//package/a:b"
+      ],
+      "checks": [
+        {
+          "task": "//package/a:b",
+          "label": "package-a-b"
+        }
+      ]
+    },
+    {
+      "name": "colliding case and truncated labels",
+      "tasks": [
+        "lint.types",
+        "LINT::TYPES",
+        "x:yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyya",
+        "x:yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyb"
+      ],
+      "checks": [
+        {
+          "task": "lint.types",
+          "label": "lint-types"
+        },
+        {
+          "task": "LINT::TYPES",
+          "label": "lint-types-2"
+        },
+        {
+          "task": "x:yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyya",
+          "label": "x-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+        },
+        {
+          "task": "x:yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyb",
+          "label": "x-yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy-2"
+        }
+      ]
+    },
+    {
+      "name": "same task twice",
+      "tasks": [
+        "//package/a:b",
+        "//package/a:b",
+        "//package/a:b"
+      ],
+      "checks": [
+        {
+          "task": "//package/a:b",
+          "label": "package-a-b"
+        },
+        {
+          "task": "//package/a:b",
+          "label": "package-a-b-2"
+        },
+        {
+          "task": "//package/a:b",
+          "label": "package-a-b-3"
+        }
+      ]
+    },
+    {
+      "name": "empty label refusal",
+      "tasks": [
+        "lint.types",
+        "///"
+      ],
+      "error": "the task \"///\" holds nothing a scope name can be made of, so the check cannot be named.",
+      "errorName": "NativeGateError"
+    }
+  ],
+  "failureLinesCases": [
+    {
+      "name": "two failures and a long tail",
+      "input": {
+        "output": "ok 1 test\nerror TS2322: Type string is not assignable to type number.\nFAIL [   0.4s] (2/3) the suite a test names\nordinary line 0\nordinary line 1\nordinary line 2\nordinary line 3\nordinary line 4\nordinary line 5\nordinary line 6\nordinary line 7\nordinary line 8\nordinary line 9\nordinary line 10\nordinary line 11\nordinary line 12\nordinary line 13\nordinary line 14\nordinary line 15\nordinary line 16\nordinary line 17\nordinary line 18\nordinary line 19\nordinary line 20\nordinary line 21\nordinary line 22\nordinary line 23\nordinary line 24\nordinary line 25\nordinary line 26\nordinary line 27\nordinary line 28\nordinary line 29"
+      },
+      "lines": [
+        "error TS2322: Type string is not assignable to type number.",
+        "FAIL [   0.4s] (2/3) the suite a test names",
+        "ordinary line 18",
+        "ordinary line 19",
+        "ordinary line 20",
+        "ordinary line 21",
+        "ordinary line 22",
+        "ordinary line 23",
+        "ordinary line 24",
+        "ordinary line 25",
+        "ordinary line 26",
+        "ordinary line 27",
+        "ordinary line 28",
+        "ordinary line 29"
+      ]
+    },
+    {
+      "name": "markers beyond twelve failures",
+      "input": {
+        "output": "FAIL line 0\nFAIL line 1\nFAIL line 2\nFAIL line 3\nFAIL line 4\nFAIL line 5\nFAIL line 6\nFAIL line 7\nFAIL line 8\nFAIL line 9\nFAIL line 10\nFAIL line 11\nFAIL line 12\nFAIL line 13\nFAIL line 14\n✖ failing case\nnot ok 5 - another case\nordinary line"
+      },
+      "lines": [
+        "FAIL line 0",
+        "FAIL line 1",
+        "FAIL line 2",
+        "FAIL line 3",
+        "FAIL line 4",
+        "FAIL line 5",
+        "FAIL line 6",
+        "FAIL line 7",
+        "FAIL line 8",
+        "FAIL line 9",
+        "FAIL line 10",
+        "FAIL line 11",
+        "FAIL line 6",
+        "FAIL line 7",
+        "FAIL line 8",
+        "FAIL line 9",
+        "FAIL line 10",
+        "FAIL line 11",
+        "FAIL line 12",
+        "FAIL line 13",
+        "FAIL line 14",
+        "✖ failing case",
+        "not ok 5 - another case",
+        "ordinary line"
+      ]
+    },
+    {
+      "name": "empty output",
+      "input": {
+        "output": ""
+      },
+      "lines": [
+        ""
+      ]
+    },
+    {
+      "name": "less than tail limit",
+      "input": {
+        "output": "FAIL one\nerror TS1\nlast line"
+      },
+      "lines": [
+        "FAIL one",
+        "error TS1",
+        "FAIL one",
+        "error TS1",
+        "last line"
+      ]
+    }
+  ],
+  "resultLineCases": [
+    {
+      "name": "passed check reports status alone",
+      "input": {
+        "task": "//package/a:b",
+        "scope": "gpc-check-a-b-20261127T152200-0500",
+        "outcome": {
+          "status": 0,
+          "stdout": "ok 2 tests\n",
+          "stderr": "",
+          "timedOut": false,
+          "elapsedMilliseconds": 16097,
+          "leftoverProcesses": []
+        }
+      },
+      "files": {},
+      "expected": {
+        "lines": [
+          "//package/a:b: exit 0"
+        ],
+        "passed": true
+      }
+    },
+    {
+      "name": "passed check with leftover child",
+      "input": {
+        "task": "//package/a:b",
+        "scope": "gpc-check-a-b-20261127T152200-0500",
+        "outcome": {
+          "status": 0,
+          "stdout": "ok 2 tests\n",
+          "stderr": "",
+          "timedOut": false,
+          "elapsedMilliseconds": 16097,
+          "leftoverProcesses": [
+            {
+              "pid": 123,
+              "program": "node -e"
+            }
+          ]
+        }
+      },
+      "files": {},
+      "expected": {
+        "lines": [
+          "//package/a:b: exit 0",
+          "//package/a:b: left 1 process in its scope after the check ended: node -e. The scope was ended, so no process of it is left."
+        ],
+        "passed": true
+      }
+    },
+    {
+      "name": "failed check with refused forks",
+      "input": {
+        "task": "//package/a:b",
+        "scope": "gpc-check-a-b-20261127T152200-0500",
+        "outcome": {
+          "status": 1,
+          "stdout": "FAIL [   0.4s] (2/3) a test that needed a process\n",
+          "stderr": "",
+          "timedOut": false,
+          "elapsedMilliseconds": 16097,
+          "accounting": {
+            "cgroupPath": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/gpc-check-a-b.scope",
+            "readAt": "2026-11-27T15:23:29.041Z",
+            "pidsPeak": 434,
+            "pidsMax": 400,
+            "pidsEvents": {
+              "max": 6
+            },
+            "memoryEvents": {},
+            "cpuStat": {}
+          },
+          "leftoverProcesses": []
+        }
+      },
+      "files": {},
+      "expected": {
+        "lines": [
+          "//package/a:b: exit 1",
+          "FAIL [   0.4s] (2/3) a test that needed a process",
+          "FAIL [   0.4s] (2/3) a test that needed a process",
+          "",
+          "",
+          "//package/a:b: its scope counted 6 refused forks at its 400-task bound, and held 434 tasks at its highest. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name."
+        ],
+        "passed": false
+      }
+    },
+    {
+      "name": "failed check with every bound line and leftover processes",
+      "input": {
+        "task": "//package/a:b",
+        "scope": "gpc-check-a-b-20261127T152200-0500",
+        "outcome": {
+          "status": 1,
+          "stdout": "FAIL one\nerror TS2322: bad\n",
+          "stderr": "stderr failure\n",
+          "timedOut": false,
+          "elapsedMilliseconds": 16097,
+          "accounting": {
+            "cgroupPath": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/gpc-check-a-b.scope",
+            "readAt": "2026-11-27T15:23:29.041Z",
+            "pidsPeak": 434,
+            "pidsMax": 400,
+            "pidsEvents": {
+              "max": 6
+            },
+            "memoryPeakBytes": 2539012096,
+            "memoryMaxBytes": 5368709120,
+            "memoryEvents": {
+              "oom_kill": 2
+            },
+            "cpuQuotaMicroseconds": 800000,
+            "cpuPeriodMicroseconds": 100000,
+            "cpuStat": {
+              "nr_periods": 557,
+              "nr_throttled": 314,
+              "usage_usec": 10000000,
+              "throttled_usec": 25000000
+            }
+          },
+          "leftoverProcesses": [
+            {
+              "pid": 123,
+              "program": "node -e"
+            },
+            {
+              "pid": 124,
+              "program": "monochromatic-git-policy-cli service"
+            },
+            {
+              "pid": 125,
+              "program": "node -e"
+            }
+          ]
+        }
+      },
+      "files": {},
+      "expected": {
+        "lines": [
+          "//package/a:b: exit 1",
+          "FAIL one",
+          "error TS2322: bad",
+          "FAIL one",
+          "error TS2322: bad",
+          "",
+          "stderr failure",
+          "",
+          "//package/a:b: its scope counted 6 refused forks at its 400-task bound, and held 434 tasks at its highest. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name.",
+          "//package/a:b: its scope was killed for memory: its cgroup counted 2 out-of-memory kills at the 5.0 GiB memory bound it was given, with a peak of 2,421.4 MiB. That is the bound and not a failing test: raise it with --unit-memory-max <size> after the native:ts-checks task name.",
+          "//package/a:b: its scope's tasks spent 2.5 times as long waiting for its 800% CPU quota as they spent running, in 314 of its 557 periods (throttled_usec 25000000 against usage_usec 10000000). That is the bound and not a failing test: raise it with --unit-cpu-quota <value> after the native:ts-checks task name.",
+          "//package/a:b: left 3 processes in its scope after the check ended: monochromatic-git-policy-cli service, node -e. The scope was ended, so no process of it is left."
+        ],
+        "passed": false
+      }
+    },
+    {
+      "name": "deadline stopped check",
+      "input": {
+        "task": "//package/a:b",
+        "scope": "gpc-check-a-b-20261127T152200-0500",
+        "outcome": {
+          "status": -1,
+          "stdout": "partial\n",
+          "stderr": "late error\n",
+          "timedOut": true,
+          "elapsedMilliseconds": 16097,
+          "accounting": {
+            "cgroupPath": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/gpc-check-a-b.scope",
+            "readAt": "2026-11-27T15:23:29.041Z",
+            "pidsPeak": 434,
+            "pidsMax": 400,
+            "pidsEvents": {
+              "max": 6
+            },
+            "memoryEvents": {},
+            "cpuStat": {}
+          },
+          "leftoverProcesses": [
+            {
+              "pid": 123,
+              "program": "node -e"
+            }
+          ]
+        }
+      },
+      "files": {},
+      "expected": {
+        "lines": [
+          "//package/a:b: stopped at its deadline, so the scope gpc-check-a-b-20261127T152200-0500 was ended",
+          "partial",
+          "",
+          "late error",
+          "",
+          "//package/a:b: its scope counted 6 refused forks at its 400-task bound, and held 434 tasks at its highest. That is the bound and not a failing test: raise it with --unit-tasks-max <count> after the native:ts-checks task name.",
+          "//package/a:b: left 1 process in its scope after the check ended: node -e. The scope was ended, so no process of it is left."
+        ],
+        "passed": false
+      }
+    },
+    {
+      "name": "passed type check reports no count",
+      "input": {
+        "task": "//package/a:lint.types",
+        "scope": "gpc-check-a-lint-types-20261127T152200-0500",
+        "outcome": {
+          "status": 0,
+          "stdout": "",
+          "stderr": "",
+          "timedOut": false,
+          "elapsedMilliseconds": 100,
+          "leftoverProcesses": []
+        }
+      },
+      "files": {},
+      "expected": {
+        "lines": [
+          "//package/a:lint.types: exit 0",
+          "//package/a:lint.types: the type checker reports no count of the files it checked",
+          "//package/a:lint.types: a build that passes prints one TSFILE line, which listEmittedFiles asks for, naming the build-info file it wrote",
+          "//package/a:lint.types: --extendedDiagnostics is the flag that reports the count as Aggregate Files, and lint.types passes none"
+        ],
+        "passed": true
+      }
+    },
+    {
+      "name": "passed package unit test with one file and three suites",
+      "input": {
+        "task": "//package/a:test.unit",
+        "scope": "gpc-check-a-test-unit-20261127T152200-0500",
+        "outcome": {
+          "status": 0,
+          "stdout": "[info] [2026-11-27T17:18:33.609Z] [suite 0] [PASS] a test (1ms)\n[info] [2026-11-27T17:18:33.610Z] [suite 1] [PASS] a test (1ms)\n[info] [2026-11-27T17:18:33.611Z] [suite 2] [PASS] a test (1ms)\nok 2 tests\n",
+          "stderr": "",
+          "timedOut": false,
+          "elapsedMilliseconds": 100,
+          "leftoverProcesses": []
+        }
+      },
+      "files": {
+        "package/a/suite-0.unit.test.ts": ""
+      },
+      "expected": {
+        "lines": [
+          "//package/a:test.unit: exit 0",
+          "//package/a:test.unit: 1 unit test file, and 3 suites reported [PASS]"
+        ],
+        "passed": true
+      }
+    },
+    {
+      "name": "passed package unit test refuses no suite line",
+      "input": {
+        "task": "//package/a:test.unit",
+        "scope": "gpc-check-a-test-unit-20261127T152200-0500",
+        "outcome": {
+          "status": 0,
+          "stdout": "ok 2 tests\n",
+          "stderr": "",
+          "timedOut": false,
+          "elapsedMilliseconds": 100,
+          "leftoverProcesses": []
+        }
+      },
+      "files": {
+        "package/a/suite-0.unit.test.ts": "",
+        "package/a/suite-1.unit.test.ts": ""
+      },
+      "expected": {
+        "lines": [
+          "//package/a:test.unit: exit 0",
+          "//package/a:test.unit: exit 0, but its output holds no [PASS] suite line, where the package holds 2 unit test files",
+          "//package/a:test.unit: the harness prints a [PASS] line for each suite it runs, so a real run of 2 unit test files reports at least 2, and this run does not count as passed"
+        ],
+        "passed": false
+      }
+    },
+    {
+      "name": "passed package unit test refuses fewer suites than files",
+      "input": {
+        "task": "//package/a:test.unit",
+        "scope": "gpc-check-a-test-unit-20261127T152200-0500",
+        "outcome": {
+          "status": 0,
+          "stdout": "[info] [2026-11-27T17:18:33.609Z] [suite 0] [PASS] a test (1ms)\nok 2 tests\n",
+          "stderr": "",
+          "timedOut": false,
+          "elapsedMilliseconds": 100,
+          "leftoverProcesses": []
+        }
+      },
+      "files": {
+        "package/a/suite-0.unit.test.ts": "",
+        "package/a/suite-1.unit.test.ts": ""
+      },
+      "expected": {
+        "lines": [
+          "//package/a:test.unit: exit 0",
+          "//package/a:test.unit: exit 0, but 1 suite reported [PASS], where the package holds 2 unit test files",
+          "//package/a:test.unit: the harness prints a [PASS] line for each suite it runs, so a real run of 2 unit test files reports at least 2, and this run does not count as passed"
+        ],
+        "passed": false
+      }
+    },
+    {
+      "name": "passed unit test task naming no package",
+      "input": {
+        "task": "//:test.unit",
+        "scope": "gpc-check-test-unit-20261127T152200-0500",
+        "outcome": {
+          "status": 0,
+          "stdout": "[info] [2026-11-27T17:18:33.609Z] [suite 0] [PASS] a test (1ms)\n",
+          "stderr": "",
+          "timedOut": false,
+          "elapsedMilliseconds": 100,
+          "leftoverProcesses": []
+        }
+      },
+      "files": {},
+      "expected": {
+        "lines": [
+          "//:test.unit: exit 0",
+          "//:test.unit: 1 suite reported [PASS], and no count of unit test files is derived for a task that names no package"
+        ],
+        "passed": true
+      }
+    },
+    {
+      "name": "passed unit test task naming no package refuses silence",
+      "input": {
+        "task": "//:test.unit",
+        "scope": "gpc-check-test-unit-20261127T152200-0500",
+        "outcome": {
+          "status": 0,
+          "stdout": "ok 1 test\n",
+          "stderr": "",
+          "timedOut": false,
+          "elapsedMilliseconds": 100,
+          "leftoverProcesses": []
+        }
+      },
+      "files": {},
+      "expected": {
+        "lines": [
+          "//:test.unit: exit 0",
+          "//:test.unit: exit 0, but its output holds no [PASS] suite line, so it checked nothing",
+          "//:test.unit: this run does not count as passed"
+        ],
+        "passed": false
+      }
+    },
+    {
+      "name": "passed unit test package not found",
+      "input": {
+        "task": "//package/missing:test.unit",
+        "scope": "gpc-check-package-missing-test-unit-20261127T152200-0500",
+        "outcome": {
+          "status": 0,
+          "stdout": "ok 1 test\n",
+          "stderr": "",
+          "timedOut": false,
+          "elapsedMilliseconds": 100,
+          "leftoverProcesses": []
+        }
+      },
+      "files": {},
+      "expected": {
+        "lines": [
+          "//package/missing:test.unit: exit 0",
+          "//package/missing:test.unit: exit 0, but no folder at or above <worktree> holds the path package/missing the task names",
+          "//package/missing:test.unit: this run does not count as passed"
+        ],
+        "passed": false
+      }
+    }
+  ],
+  "commitLineNoCheckout": {
+    "worktree": "<worktree>",
+    "lines": [
+      "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from"
+    ]
+  },
+  "commitLineGitCases": [
+    {
+      "mode": "answers",
+      "worktree": "<worktree>/package/a",
+      "lines": [
+        "<worktree>/package/a at abcdef1234"
+      ],
+      "calls": [
+        [
+          "-C",
+          "<worktree>",
+          "rev-parse",
+          "--short=10",
+          "HEAD"
+        ]
+      ]
+    },
+    {
+      "mode": "nothing",
+      "worktree": "<worktree>/package/a",
+      "lines": [
+        "<worktree>/package/a: the commit could not be read: git rev-parse --short=10 HEAD at the checkout root <worktree> exited 128 and said: fatal: the stand-in git cannot answer"
+      ],
+      "calls": [
+        [
+          "-C",
+          "<worktree>",
+          "rev-parse",
+          "--short=10",
+          "HEAD"
+        ]
+      ]
+    },
+    {
+      "mode": "no-commit",
+      "worktree": "<worktree>/package/a",
+      "lines": [
+        "<worktree>/package/a: the commit could not be read: git rev-parse --short=10 HEAD at the checkout root <worktree> exited 0 and printed no commit"
+      ],
+      "calls": [
+        [
+          "-C",
+          "<worktree>",
+          "rev-parse",
+          "--short=10",
+          "HEAD"
+        ]
+      ]
+    }
+  ]
+}
