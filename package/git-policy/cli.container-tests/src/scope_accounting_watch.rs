@@ -24,7 +24,8 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import shared state, threads and locks for the watch loop.
+/// Import shared state,
+/// threads and locks for the watch loop.
 use std::sync::{
     Arc,
     Mutex,

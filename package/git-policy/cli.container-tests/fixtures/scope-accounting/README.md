@@ -20,11 +20,14 @@ The boundary covers:
 
 ## Fixture groups
 
-- `whole-readings.json`: `partsOf`,
+- `whole-readings.json`:
+  `partsOf`,
   `answersEveryPartOf` and `isRemoved` from the shared whole-reading rule,
   with numbered and numeric part records and removed-file rejections.
-- `paths.json`: `checkScopeCgroupPath` with destination roots and user ids.
-- `accounting.json`: `readScopeAccounting` over sterile file trees,
+- `paths.json`:
+  `checkScopeCgroupPath` with destination roots and user ids.
+- `accounting.json`:
+  `readScopeAccounting` over sterile file trees,
   covering full readings,
   local and subtree event counters,
   malformed texts,
@@ -32,7 +35,8 @@ The boundary covers:
   empty and missing groups,
   rejected non-directory and directory shapes,
   and replacement readings that lose or add parts.
-- `bound-lines.json`: `countedText`,
+- `bound-lines.json`:
+  `countedText`,
   `refusedForkLine`,
   `memoryKillLine`,
   `throttledLine` and `boundLinesOf` over explicit samples,
@@ -40,14 +44,17 @@ The boundary covers:
   missing figures,
   thresholds,
   formatting and ordering.
-- `leftover-processes.json`: pure leftover line and program-name records,
+- `leftover-processes.json`:
+  pure leftover line and program-name records,
   `processLabelOf` explicit argument arrays,
   reader cases over fake control-group trees,
   and deadline wait cases.
-- `watch-accounting.json`: the watch keeps a whole reading after the control group goes,
+- `watch-accounting.json`:
+  the watch keeps a whole reading after the control group goes,
   does not replace it with a partial reading held at its file,
   and stays unread for a missing group.
-- `program-exit.json`: `startScopeClient` with status,
+- `program-exit.json`:
+  `startScopeClient` with status,
   both streams,
   signal ending,
   missing start,
@@ -86,10 +93,13 @@ The boundary covers:
   the timeout,
   failed start and both captured streams are covered.
 - The watch fixture uses fixed polling intervals in a disposable directory and does not measure scheduling.
-- No mutation campaign, container run, network access or machine change was performed.
+- No mutation campaign,
+  container run,
+  network access or machine change was performed.
 
 ## Reproduction
 
 See `REPRODUCE.md` for the exact verification command.
 The corpus was generated twice into separate disposable directories and byte compared with no differences.
-No TypeScript generator is committed; `REPRODUCE.md` reads the fixtures and checks the current TypeScript against them.
+No TypeScript generator is committed;
+`REPRODUCE.md` reads the fixtures and checks the current TypeScript against them.

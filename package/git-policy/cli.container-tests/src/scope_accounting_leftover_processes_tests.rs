@@ -1,4 +1,6 @@
-//! Sidecar tests for captured leftover process records, labels, readers and waits.
+//! Sidecar tests for captured leftover process records,
+//! labels,
+//! readers and waits.
 
 use super::*;
 use crate::scope_accounting_file_error_codes::error_code_name;

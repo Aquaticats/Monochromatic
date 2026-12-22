@@ -70,7 +70,8 @@ pub struct ScopeProgramExit {
     pub status: i32,
     /// Whether the deadline stopped the client instead of its program ending by itself.
     pub timed_out: bool,
-    /// Why the client never ran to an exit, when it never did.
+    /// Why the client never ran to an exit,
+    /// when it never did.
     pub problem: Option<String>,
     /// The captured anonymous output files of the client.
     captured: Option<Capture>,

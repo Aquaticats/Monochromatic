@@ -1,4 +1,5 @@
-//! Sidecar tests for captured leftover process names, lines and labels.
+//! Sidecar tests for captured leftover process names,
+//! lines and labels.
 
 use super::*;
 use crate::scope_accounting_process_labels::process_label_of;

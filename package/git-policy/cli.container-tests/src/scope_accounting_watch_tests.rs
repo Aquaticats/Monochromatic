@@ -105,7 +105,9 @@ fn sample_value(sample: &ScopeAccountingSample) -> Value {
     return Value::Object(object);
 }
 
-/// Wait, bounded, until a watch condition holds,
+/// Wait,
+/// bounded,
+/// until a watch condition holds,
 /// panicking with the description when the deadline passes.
 fn wait_until(
     description: &str,

@@ -368,12 +368,14 @@ pub fn leftover_processes_line(
     ));
 }
 
-/// Sidecar tests for leftover process lines, readers and waits.
+/// Sidecar tests for leftover process lines,
+/// readers and waits.
 #[cfg(test)]
 #[path = "scope_accounting_leftover_processes_tests.rs"]
 mod tests;
 
-/// Sidecar tests for captured leftover process names, lines and labels.
+/// Sidecar tests for captured leftover process names,
+/// lines and labels.
 #[cfg(test)]
 #[path = "scope_accounting_leftover_processes_line_tests.rs"]
 mod line_tests;

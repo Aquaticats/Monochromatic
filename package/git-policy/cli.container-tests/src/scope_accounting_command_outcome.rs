@@ -30,7 +30,8 @@ pub struct ScopeCommandOutcome {
     pub stderr: String,
     /// Whether its deadline stopped it instead of it ending by itself.
     pub timed_out: bool,
-    /// Why the command never ran to an exit, when it never did.
+    /// Why the command never ran to an exit,
+    /// when it never did.
     pub problem: Option<String>,
 }
 

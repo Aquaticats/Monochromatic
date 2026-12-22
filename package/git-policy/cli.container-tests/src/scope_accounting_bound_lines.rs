@@ -19,14 +19,16 @@ use crate::scope_accounting_cgroup_reader::{
     ScopeAccountingSample,
 };
 
-/// Bytes in one gibibyte, the unit a memory bound is stated in.
+/// Bytes in one gibibyte,
+/// the unit a memory bound is stated in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const bytesPerGibibyte = 1_073_741_824;
 /// ```
 pub const BYTES_PER_GIBIBYTE: u64 = 1_073_741_824;
-/// Bytes in one mebibyte, the unit a peak memory charge is stated in.
+/// Bytes in one mebibyte,
+/// the unit a peak memory charge is stated in.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,7 +51,8 @@ pub const THROTTLED_TIME_PER_CPU_TIME_THAT_SAYS_THE_QUOTA_BOUND: u64 = 2;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum BoundLine {
-    /// The bound did not fail the check, so there is no sentence.
+    /// The bound did not fail the check,
+    /// so there is no sentence.
     NoBound,
     /// The sentence ending in a full stop.
     Line(String),
@@ -142,7 +145,8 @@ pub fn gib_text(bytes: u64) -> String {
     return one_decimal_format(bytes as u128, BYTES_PER_GIBIBYTE as u128);
 }
 
-/// The sentence naming forks the task bound refused, when it refused any.
+/// The sentence naming forks the task bound refused,
+/// when it refused any.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -173,7 +177,8 @@ pub fn refused_fork_line(
     ));
 }
 
-/// The sentence naming out-of-memory kills, when the memory bound caused any.
+/// The sentence naming out-of-memory kills,
+/// when the memory bound caused any.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,4 +1,5 @@
-//! Sidecar tests for captured scope paths, accounting trees and the reader.
+//! Sidecar tests for captured scope paths,
+//! accounting trees and the reader.
 
 use super::*;
 use crate::scope_accounting_cgroup_path::{

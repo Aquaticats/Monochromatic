@@ -46,7 +46,8 @@ use std::path::{
 pub struct ScopeAccountingSample {
     /// The control group the figures came from.
     pub cgroup_path: PathBuf,
-    /// When the figures were read, in ISO 8601.
+    /// When the figures were read,
+    /// in ISO 8601.
     pub read_at: String,
     /// Tasks in the control group now.
     pub pids_current: Option<u64>,
@@ -54,21 +55,29 @@ pub struct ScopeAccountingSample {
     pub pids_peak: Option<u64>,
     /// The task bound the control group carries.
     pub pids_max: Option<u64>,
-    /// Every counter of the scope's own task bound, by name.
+    /// Every counter of the scope's own task bound,
+    /// by name.
     pub pids_events: BTreeMap<String, u64>,
-    /// Memory charged to the scope and its children now, in bytes.
+    /// Memory charged to the scope and its children now,
+    /// in bytes.
     pub memory_current_bytes: Option<u64>,
-    /// The highest memory charge since the scope started, in bytes.
+    /// The highest memory charge since the scope started,
+    /// in bytes.
     pub memory_peak_bytes: Option<u64>,
-    /// The memory bound the control group carries, in bytes.
+    /// The memory bound the control group carries,
+    /// in bytes.
     pub memory_max_bytes: Option<u64>,
-    /// Every counter of the scope's own memory bound, by name.
+    /// Every counter of the scope's own memory bound,
+    /// by name.
     pub memory_events: BTreeMap<String, u64>,
-    /// The CPU quota in microseconds per period, absent when unlimited.
+    /// The CPU quota in microseconds per period,
+    /// absent when unlimited.
     pub cpu_quota_microseconds: Option<u64>,
-    /// The period the CPU quota is counted over, in microseconds.
+    /// The period the CPU quota is counted over,
+    /// in microseconds.
     pub cpu_period_microseconds: Option<u64>,
-    /// Every counter of `cpu.stat`, by name.
+    /// Every counter of `cpu.stat`,
+    /// by name.
     pub cpu_stat: BTreeMap<String, u64>,
 }
 
@@ -383,7 +392,8 @@ pub fn read_scope_accounting(
     return Ok(ScopeAccountingRead::Sample(Box::new(sample)));
 }
 
-/// Sidecar tests for paths, figures and whole readings.
+/// Sidecar tests for paths,
+/// figures and whole readings.
 #[cfg(test)]
 #[path = "scope_accounting_cgroup_reader_tests.rs"]
 mod tests;

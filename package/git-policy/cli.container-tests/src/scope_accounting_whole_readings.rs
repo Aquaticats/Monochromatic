@@ -29,7 +29,8 @@ use std::collections::{
 pub struct CgroupReading {
     /// Every named figure the reading answered.
     pub figures: BTreeMap<String, u64>,
-    /// Every counter file the reading answered, by its field name and then counter name.
+    /// Every counter file the reading answered,
+    /// by its field name and then counter name.
     pub counters: BTreeMap<String, BTreeMap<String, u64>>,
 }
 

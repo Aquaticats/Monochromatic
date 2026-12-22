@@ -43,9 +43,11 @@ pub const CGROUP_ROOT: &str = "/sys/fs/cgroup";
 pub struct CheckScopeCgroupPathInput<'name> {
     /// The scope's name without its `.scope` suffix.
     pub name: &'name str,
-    /// The hierarchy root, or the host root when absent.
+    /// The hierarchy root,
+    /// or the host root when absent.
     pub root: Option<&'name Path>,
-    /// The account whose user manager runs the check, or this process's account when absent.
+    /// The account whose user manager runs the check,
+    /// or this process's account when absent.
     pub user_id: Option<u32>,
 }
 

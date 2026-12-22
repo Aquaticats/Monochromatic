@@ -18,28 +18,33 @@
 /// Import the input/output error type that carries the raw operating-system code.
 use std::io;
 
-/// Linux `ENOENT`: no such file or directory.
+/// Linux `ENOENT`:
+/// no such file or directory.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const ENOENT = 2;
 /// ```
 const ENOENT_ERRNO: i32 = 2;
-/// Linux `ENODEV`: no such device, the answer of a control-group file being removed.
+/// Linux `ENODEV`:
+/// no such device,
+/// the answer of a control-group file being removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const ENODEV = 19;
 /// ```
 const ENODEV_ERRNO: i32 = 19;
-/// Linux `ENOTDIR`: a path component names a regular file where a directory is required.
+/// Linux `ENOTDIR`:
+/// a path component names a regular file where a directory is required.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const ENOTDIR = 20;
 /// ```
 const ENOTDIR_ERRNO: i32 = 20;
-/// Linux `EISDIR`: a directory was read as a regular file.
+/// Linux `EISDIR`:
+/// a directory was read as a regular file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,7 +92,8 @@ pub fn is_a_directory(error: &io::Error) -> bool {
     return error.raw_os_error() == Some(EISDIR_ERRNO);
 }
 
-/// Name the captured error code of an operating-system error, when it is one this group names.
+/// Name the captured error code of an operating-system error,
+/// when it is one this group names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
