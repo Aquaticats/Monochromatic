@@ -234,7 +234,9 @@ await describe({
             expect(result.stderr,).toContain('could not start terminal-exec',);
             expect(result.stderr,).toContain('unclaimed spawn state file was removed',);
             expect(result.stderr,).not.toContain('Unhandled',);
-            expect(await readdir(spawnsDir(env,),),).toEqual([],);
+            expect(
+              await readdir(spawnsDir(env,),),
+            ).toEqual([],);
           },
         },),
         it({
@@ -263,7 +265,9 @@ await describe({
             expect(result.stderr,).toContain(MAX_SPAWN_DEPTH_ENV,);
             expect(result.stderr,).not.toContain(SESSION_NOT_FOUND_WARNING,);
             expect(result.stderr,).not.toContain('terminal-exec',);
-            expect(existsSync(spawnsDir(env,),),).toBe(false,);
+            expect(
+              existsSync(spawnsDir(env,),),
+            ).toBe(false,);
           },
         },),
         it({
