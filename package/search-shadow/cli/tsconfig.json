@@ -3,8 +3,9 @@
   "compilerOptions": {
     "rootDir": ".",
   },
-  // The Rust crate has no TypeScript under src; the measurement scripts in tests are the package's TypeScript.
+  // The Rust crate has no TypeScript under src; the measurement scripts in tests and the recording scenarios are the package's TypeScript.
   "include": [
     "tests/**/*.ts",
+    "asset/readme/*.ts",
   ],
 }

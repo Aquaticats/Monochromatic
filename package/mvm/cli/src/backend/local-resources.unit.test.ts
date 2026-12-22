@@ -43,17 +43,27 @@ function missingError(): Error & { code: string; } {
  One `/proc/stat` text with the aggregate cpu line holding the given busy
  percentage of a 100-jiffy interval after a baseline of 100 idle jiffies.
 
+ Linux writes two spaces after `cpu`, and counts a virtual machine's time in `user` as well as in `guest`.
+
  @param busy - busy percentage of the interval
+
+ @param guest - part of the busy percentage that virtual machines used
 
  @returns fixture text
 
  @example
  ```ts
- cpuStatText(60);
+ cpuStatText({ busy: 60, guest: 0 });
  ```
  */
-function cpuStatText(busy: number,): string {
-  return `cpu ${String(busy,)} 0 0 ${String(100 + (100 - busy),)} 0 0 0 0 0 0\n`;
+function cpuStatText({
+  busy,
+  guest,
+}: {
+  readonly busy: number;
+  readonly guest: number;
+},): string {
+  return `cpu  ${String(busy,)} 0 0 ${String(100 + (100 - busy),)} 0 0 0 0 ${String(guest,)} 0\n`;
 }
 
 /**
@@ -67,7 +77,7 @@ function cpuStatText(busy: number,): string {
  ```
  */
 function firstCpuStatText(): string {
-  return 'cpu 0 0 0 100 0 0 0 0 0 0\n';
+  return 'cpu  0 0 0 100 0 0 0 0 0 0\n';
 }
 
 /**
@@ -117,6 +127,7 @@ function meminfoText({
  */
 function fixtureSources({
   cpuBusy,
+  cpuGuest,
   diskUsed,
   gpu,
   memoryUsed,
@@ -127,6 +138,7 @@ function fixtureSources({
   zeroSwap,
 }: {
   readonly cpuBusy?: number;
+  readonly cpuGuest?: number;
   readonly diskUsed?: number;
   readonly gpu?: GpuProbeAnswer;
   readonly memoryUsed?: number;
@@ -157,7 +169,10 @@ function fixtureSources({
         cpuState.reads += 1;
         return (cpuState.reads === 1)
           ? firstCpuStatText()
-          : cpuStatText(cpuBusy ?? 0,);
+          : cpuStatText({
+            busy: cpuBusy ?? 0,
+            guest: cpuGuest ?? 0,
+          },);
       }
       if (path === '/proc/meminfo') {
         return meminfoText({
@@ -464,6 +479,22 @@ await describe({
         delete (sources as { cpuSampleIntervalMs?: number; }).cpuSampleIntervalMs;
         await probeLocalResources(sources,);
         expect(waits,).toEqual([CPU_SAMPLE_INTERVAL_MS,],);
+      },
+    },),
+    it({
+      name: 'counts the time of virtual machines once, although Linux writes it in two columns',
+      fn: async () => {
+        /**
+         Probe answer for a half busy processor whose whole work is virtual machines.
+         */
+        const probe = await probeLocalResources(fixtureSources({
+          cpuBusy: 50,
+          cpuGuest: 50,
+        },),);
+        expect(readingOf({
+          readings: probe.readings,
+          resource: 'cpu',
+        },).fraction,).toBeCloseTo(0.5, 4,);
       },
     },),
     it({

@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/repository-link-check",
   "description": "The shared check that tells a tool whether the repository link to the 860 drive is usable, with the bins that run it, run a command after it, and record the identity it enforces.",
   "type": "module",
-  "version": "0.0.15",
+  "version": "0.0.17",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -23,6 +23,7 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/terminal-recording-recorder": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",
     "@types/node": "catalog:"
   },

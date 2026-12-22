@@ -9,6 +9,72 @@ a full clone pulls every historical version of every blob.
 This tool quantifies that saving while staying cheaper than the full clone it estimates:
 the heaviest operation it ever runs is a shallow or filtered clone plus a few small bounded `--deepen` probes.
 
+## What it does
+
+The command typed in these recordings is `git-clone-size`,
+the package's workspace bin,
+which runs `node package/git-clone-size/cli/src/index.ts` in this repository.
+The sample repository was prepared before each recording,
+and each recording starts with its `git log --oneline --graph --all` output.
+
+Measure a complete local repository exactly:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/local-repository.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/local-repository-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/local-repository-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/local-repository-still-light.svg">
+<img src="asset/readme/local-repository-animated-light.svg" width="1024" height="376" alt="Terminal recording: git-clone-size measures a small local repository, printing a prior snapshot and then the exact shallow and full object-store sizes, ratio and savings.">
+</picture>
+</a>
+
+The local measurement prints a prior snapshot first,
+and then the exact `local pack-objects (exact)` result with `very high` confidence.
+
+Estimate a remote repository from cheap probes.
+The recording has no network,
+so it addresses a bare clone of the same sample repository through a `file://` URL as a labelled local stand-in for the remote,
+and shows the final line with `tail -n 1`:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/remote-repository.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/remote-repository-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/remote-repository-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/remote-repository-still-light.svg">
+<img src="asset/readme/remote-repository-animated-light.svg" width="1024" height="266" alt="Terminal recording: git-clone-size estimates a local bare repository addressed by a file:// URL and prints its final medium-confidence range and savings.">
+</picture>
+</a>
+
+Without `tail -n 1` the command streams one snapshot as each probe lands,
+in completion order;
+pipe the output through `sort` when line order matters.
+The answers are invented sample data from the sample repository.
+
+Restrict the metric to the default branch:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/default-branch-only.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/default-branch-only-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/default-branch-only-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/default-branch-only-still-light.svg">
+<img src="asset/readme/default-branch-only-animated-light.svg" width="1024" height="376" alt="Terminal recording: git-clone-size --default-branch-only runs on a repository with a side branch and prints the default-branch metric with the same full size as the all-branches measurement.">
+</picture>
+</a>
+
+**Known issue**:
+`--default-branch-only` still includes side branches in the full measurement of a complete local repository,
+so this recording shows the same `full` size and savings as the all-branches measurement
+([issue 7210](https://github.com/Aquaticats/Monochromatic/issues/7210)).
+
+**Known issue**:
+the line that starts with `logger file sink:` is an internal notice.
+It appears in a folder with no `node_modules` in it or above it,
+and nothing is wrong when you see it
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
 ## Usage
 
 ```sh
@@ -38,8 +104,8 @@ git-clone-size --color=never . | jq .
 Output is JSONL only:
 one `EstimateSnapshot` object per line on stdout,
 nothing else.
-The first snapshot is emitted the instant the cheapest signal lands,
-and a refined snapshot is emitted on every further signal,
+The first snapshot is emitted at once with a prior range,
+and a refined snapshot is emitted as each probe settles,
 ending with the tightest fused estimate (`done: true`).
 Diagnostics go to stderr,
 so stdout stays valid
@@ -52,7 +118,7 @@ so a line is both machine- and human-readable:
 
 ```jsonl
 {"metric":"...","scope":"...","full":{"confidence":"low","point":{"bytes":52428800,"human":"50.0 MiB"},"lo":{"bytes":1048576,"human":"1.0 MiB"},"hi":{"bytes":524288000,"human":"500.0 MiB"}},"basis":["prior (no signals yet)"],"pending":["shallow","deepen","commit-count","refs","churn","host-proxy"],"done":false}
-{"metric":"...","scope":"...","shallow":{"bytes":4404019,"human":"4.2 MiB"},"full":{"confidence":"medium","point":{"bytes":99614720,"human":"95 MiB"},"lo":{"bytes":62914560,"human":"60 MiB"},"hi":{"bytes":157286400,"human":"150 MiB"}},"ratio":{"point":0.0442,"lo":0.028,"hi":0.07},"savings":{"point":95.6,"lo":93,"hi":97.2},"basis":["deepen-extrapolation(repack-corrected)+branch correction","snapshot-multiplier prior"],"pending":[],"done":true}
+{"metric":"...","scope":"...","shallow":{"bytes":4404019,"human":"4.2 MiB"},"full":{"confidence":"medium","point":{"bytes":99614720,"human":"95.0 MiB"},"lo":{"bytes":62914560,"human":"60.0 MiB"},"hi":{"bytes":157286400,"human":"150.0 MiB"}},"ratio":{"point":0.0442,"lo":0.028,"hi":0.07},"savings":{"point":95.6,"lo":93,"hi":97.2},"basis":["deepen-extrapolation(repack-corrected)+branch correction","snapshot-multiplier prior"],"pending":[],"done":true}
 ```
 
 `ratio` and `savings` appear only once both `shallow` and `full` exist.

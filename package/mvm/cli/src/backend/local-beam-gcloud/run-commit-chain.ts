@@ -20,10 +20,8 @@ import { localDateString, } from '../price-lists/price-list-types.ts';
 import type { GcloudPricedOffer, } from '../gcloud/create-offers.ts';
 import type { CloudRunPricedOffer, } from '../gcloud-run/offers.ts';
 import type { ProviderName, } from '../provider-records.ts';
-import {
-  runCommitWithPorts,
-  type RunCommitOutcome,
-} from '../run-commit/run-commit-core.ts';
+import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
+import type { RunCommitOutcome, } from '../run-commit/run-commit-outcome.ts';
 import type {
   RunCommitAttempt,
   RunCommitPort,
@@ -91,6 +89,25 @@ function createArgsFromOffer(args: VirtualCreateRequest,): RunCommitAttempt['cre
 //region Attempts
 
 /**
+ Why one provider cannot carry a `run-commit` job, in words a person reads.
+
+ @param provider - provider word a port was looked up for
+
+ @returns the sentence naming what cannot work there and why
+
+ @example
+ ```ts
+ runCommitPortAbsenceReason('gcloud-run');
+ ```
+ */
+function runCommitPortAbsenceReason(provider: ProviderName,): string {
+  if (provider === 'gcloud-run') {
+    return 'a Google Cloud Run job has no standing filesystem between executions and refuses file push and pull, so run-commit cannot prepare its checkout and run in it over several steps or bring a named result file back';
+  }
+  return 'this build has no run-commit port for it';
+}
+
+/**
  Builds this run's ordered provider attempts: this workstation when the kind's
  local route and the `LXO` probe admit it, then every cloud offer of that kind
  in hourly price order that has a run-commit port.
@@ -105,6 +122,8 @@ function createArgsFromOffer(args: VirtualCreateRequest,): RunCommitAttempt['cre
 
  @param args - parsed run-commit arguments
 
+ @param notePassover - records one offer that cannot run the job, with why
+
  @param rl - logger
 
  @returns the ordered attempts
@@ -115,6 +134,7 @@ async function buildRunCommitAttempts({
   kind,
   machineName,
   needs,
+  notePassover,
   rl,
 }: {
   readonly args: VirtualRunCommitArgs;
@@ -122,12 +142,18 @@ async function buildRunCommitAttempts({
   readonly kind: MachineKind;
   readonly machineName: string;
   readonly needs: readonly VirtualMachineNeed[];
+  readonly notePassover: (reason: string,) => void;
   readonly rl: { readonly info: (message: string,) => void; };
 },): Promise<readonly RunCommitAttempt[]> {
   /**
    Attempts collected in the order they will be tried.
    */
   const attempts: RunCommitAttempt[] = [];
+  /**
+   Providers already recorded as passed over, so several offers of one provider
+   name it once.
+   */
+  const skippedProviders = new Set<ProviderName>();
   /**
    Adds one provider port to the attempts, wrapped in the provider record.
    */
@@ -143,7 +169,15 @@ async function buildRunCommitAttempts({
     readonly provider: ProviderName;
   },): void {
     if (port === undefined) {
-      rl.info(`the ${provider} provider has no run-commit port in this build; skipping it`,);
+      if (!skippedProviders.has(provider)) {
+        skippedProviders.add(provider,);
+        /**
+         Sentence naming what cannot work on this provider and why.
+         */
+        const reason = runCommitPortAbsenceReason(provider,);
+        rl.info(`not trying the ${provider} provider for this run-commit: ${reason}`,);
+        notePassover(`the ${provider} provider: ${reason}`,);
+      }
       return;
     }
     attempts.push({
@@ -170,6 +204,7 @@ async function buildRunCommitAttempts({
       : await ctx.toolchain();
     if (!toolchain.usable) {
       rl.info(`not trying this workstation for a ${kind} run-commit: ${toolchain.reason}`,);
+      notePassover(`this workstation (${kind === 'container' ? 'podman' : 'libvirt'}): ${toolchain.reason}`,);
       return 'no';
     }
     /**
@@ -189,6 +224,7 @@ async function buildRunCommitAttempts({
         ? 'a local resource is at or above the 60% LXO threshold'
         : thresholdRefusalReason(reading,);
       rl.info(`not trying this workstation for a ${kind} run-commit: ${reason}`,);
+      notePassover(`this workstation (${kind === 'container' ? 'podman' : 'libvirt'}): ${reason}`,);
       return 'threshold';
     }
     return 'yes';
@@ -367,13 +403,17 @@ export async function runCommitOverChain({
       ...args,
       needs,
     },
-    attemptsFor: async function virtualAttempts({ plan, }) {
+    attemptsFor: async function virtualAttempts({
+      notePassover,
+      plan,
+    }) {
       return await buildRunCommitAttempts({
         args,
         ctx,
         kind,
         machineName: plan.machineName,
         needs,
+        notePassover,
         rl,
       },);
     },

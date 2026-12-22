@@ -1,0 +1,9 @@
+{
+  "name": "invented-app",
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "eslint": "workspace:*"
+  }
+}

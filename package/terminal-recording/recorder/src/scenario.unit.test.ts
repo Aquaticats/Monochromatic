@@ -187,7 +187,11 @@ await describe({
               title: 'Sample files',
               sampleFiles: [
                 { path: 'src/server.js', content: 'console.log(1);', },
-                { path: 'src/data/note.txt', from: 'files/note.txt', },
+                {
+                  path: 'src/data/note.txt',
+                  from: 'files/note.txt',
+                  modifiedAt: '2026-01-01T00:00:00Z',
+                },
               ],
               steps: [
                 {
@@ -201,7 +205,11 @@ await describe({
             },);
             expect(scenario.sampleFiles,).toEqual([
               { path: 'src/server.js', content: 'console.log(1);', },
-              { path: 'src/data/note.txt', from: 'files/note.txt', },
+              {
+                path: 'src/data/note.txt',
+                from: 'files/note.txt',
+                modifiedAt: '2026-01-01T00:00:00Z',
+              },
             ],);
             expect(scenario.steps[0],).toMatchObject({
               kind: 'writeFile',
@@ -209,6 +217,30 @@ await describe({
               content: 'console.log(2);',
               caption: 'edit src/server.js',
             },);
+          },
+        },),
+        it({
+          name: 'refuses malformed sample file modification timestamps',
+          fn: async () => {
+            const failures: string[] = [];
+            for (const modifiedAt of [7, 'not a date',]) {
+              try {
+                validateScenario({
+                  name: 'timestamp',
+                  title: 'Timestamp',
+                  sampleFiles: [
+                    { path: 'a.txt', content: 'x', modifiedAt, },
+                  ],
+                  steps: [{ kind: 'waitForExit', },],
+                },);
+              }
+              catch (error) {
+                failures.push(caughtValueText(error,),);
+              }
+            }
+            expect(failures,).toHaveLength(2,);
+            expect(failures[0],).toContain('"modifiedAt" must be a string',);
+            expect(failures[1],).toContain('"modifiedAt" must be an ISO 8601 date time',);
           },
         },),
         it({
@@ -408,7 +440,7 @@ await describe({
               container: {
                 capabilities: ['NET_ADMIN',],
                 sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
-                packages: ['wireguard-tools',],
+                packages: ['wireguard-tools', 'sops', 'age', 'rust-nightly',],
                 kernelModules: ['wireguard',],
               },
               steps: [{ kind: 'waitForExit', },],
@@ -416,7 +448,7 @@ await describe({
             expect(scenario.container,).toEqual({
               capabilities: ['NET_ADMIN',],
               sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
-              packages: ['wireguard-tools',],
+              packages: ['wireguard-tools', 'sops', 'age', 'rust-nightly',],
               kernelModules: ['wireguard',],
             },);
           },

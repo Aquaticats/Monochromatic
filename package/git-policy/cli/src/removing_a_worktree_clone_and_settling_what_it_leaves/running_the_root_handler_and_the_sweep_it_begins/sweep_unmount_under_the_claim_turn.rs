@@ -9,6 +9,7 @@
 //! const outcome = answerUnmountUnderTheClaim(context, verified, request, properties);
 //! ```
 
+use super::sweep_unmount_already_happened::answer_an_unmount_that_has_already_happened;
 use super::sweep_unmount_request_may_be_answered::refuse_unless_the_request_may_be_answered;
 use super::sweep_unmount_under_the_claim_end_record::{canonical_slot_for_the_answer, end_the_slot_record_after_unmount};
 use super::sweep_unmount_under_the_claim_turn_slot_record_state::{
@@ -84,27 +85,12 @@ pub(super) fn answer_unmount_under_the_claim(
                 canonical_slot_for_the_answer.as_path(),
             );
             if previous_done && !still_mounted {
-                let preflight: ThePreflightTheUnmountTurnMakes<'static> =
-                    ThePreflightTheUnmountTurnMakes::live();
-                let at: crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout<'_> =
-                    crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout {
-                        slot_path: canonical_slot_for_the_answer.as_path(),
-                        dataset: verified.dataset,
-                        dataset_name: verified.dataset_name.as_str(),
-                        nonce: &request.nonce,
-                        forced: false,
-                        mount_id: 0,
-                    };
-                let _filed = preflight.file_the_scan_for_the_request(&at);
-                return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(
+                return answer_an_unmount_that_has_already_happened(
                     context,
                     verified,
                     request,
-                    UnmountOutcome::Unmounted {
-                        mount_id: 0,
-                        slot: canonical_slot_for_the_answer,
-                        bind_gone: true,
-                    },
+                    canonical_slot_for_the_answer.as_path(),
+                    0,
                 );
             }
             return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::refuse_an_unmount(
@@ -213,27 +199,12 @@ pub(super) fn answer_unmount_under_the_claim(
             // preflight.fileTheScanForTheRequest({ ...at });
             // return answerTheUnmount(..., Unmounted);
             // ```
-            let preflight: ThePreflightTheUnmountTurnMakes<'static> =
-                ThePreflightTheUnmountTurnMakes::live();
-            let at: crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout<'_> =
-                crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout {
-                    slot_path: canonical_slot.as_path(),
-                    dataset: verified.dataset,
-                    dataset_name: verified.dataset_name.as_str(),
-                    nonce: &request.nonce,
-                    forced: false,
-                    mount_id,
-                };
-            let _filed = preflight.file_the_scan_for_the_request(&at);
-            return crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(
+            return answer_an_unmount_that_has_already_happened(
                 context,
                 verified,
                 request,
-                UnmountOutcome::Unmounted {
-                    mount_id,
-                    slot: canonical_slot.clone(),
-                    bind_gone: true,
-                },
+                canonical_slot.as_path(),
+                mount_id,
             );
         }
         crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staged_unmount_recovery_outcome::RecoveryOutcome::BindRemoved
@@ -262,27 +233,12 @@ pub(super) fn answer_unmount_under_the_claim(
     // if (mountedNowhere(verified.datasetName, slot)) { fileTheScan(); answer(unmounted); endTheSlotRecord(); return answered; }
     // ```
     if the_clone_is_mounted_nowhere(verified.dataset_name.as_str(), canonical_slot.as_path()) {
-        let preflight: ThePreflightTheUnmountTurnMakes<'static> =
-            ThePreflightTheUnmountTurnMakes::live();
-        let at: crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout<'_> =
-            crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::unmount_turn_preflight::TheSlotTheBindIsAbout {
-                slot_path: canonical_slot.as_path(),
-                dataset: verified.dataset,
-                dataset_name: verified.dataset_name.as_str(),
-                nonce: &request.nonce,
-                forced: false,
-                mount_id: 0,
-            };
-        let _filed = preflight.file_the_scan_for_the_request(&at);
-        let answered: CloneOutcome = crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_unmount_answers::answer_the_unmount(
+        let answered: CloneOutcome = answer_an_unmount_that_has_already_happened(
             context,
             verified,
             request,
-            UnmountOutcome::Unmounted {
-                mount_id: 0,
-                slot: canonical_slot.clone(),
-                bind_gone: true,
-            },
+            canonical_slot.as_path(),
+            0,
         );
         end_the_slot_record_after_unmount(context, verified, &store);
         return answered;

@@ -418,9 +418,22 @@ export function maskGcloudText({
         start,
         index,
       );
-      if (token.startsWith(PROJECT_PATH_PREFIX,) && (projectId !== '')) {
-        out.push(token.split(projectId,)
-          .join(shortProject,),);
+      if (token.startsWith(PROJECT_PATH_PREFIX,)) {
+        /**
+         Project id the path names, for a caller that knew none, and the rest of the path.
+         */
+        const [
+          named = '',
+          ...segments
+        ] = token.slice(PROJECT_PATH_PREFIX.length,)
+          .split('/',);
+        out.push((projectId === '')
+          ? [
+            `${PROJECT_PATH_PREFIX}${shortProjectForm(named,)}`,
+            ...segments,
+          ].join('/',)
+          : token.split(projectId,)
+            .join(shortProject,),);
         continue;
       }
       if (looksMaskedWhole(token,)) {

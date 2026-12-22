@@ -117,6 +117,17 @@ A run whose destroy cannot confirm the machine gone still prints the
 so a refused create there now
 removes a machine it left before the refusal reaches `ephemeralRun`'s guard.
 
+Beam's container sandbox route uses the shared core's teardown rather than
+`beamCreate`:
+the controls in
+`package/mvm/cli/src/backend/local-beam-gcloud/run-commit-container-offers.unit.test.ts`
+show its sandbox removed after a successful command,
+a failed command,
+a thrown exec failure and `SIGTERM`,
+and the real sandbox probe recorded in
+[what a Beam container run-commit starts from](what-a-beam-container-run-commit-starts-from.md)
+was destroyed by the coordinating session after it had been idle.
+
 ## Machines in state error against Beam's limits
 
 Beam's pricing page,

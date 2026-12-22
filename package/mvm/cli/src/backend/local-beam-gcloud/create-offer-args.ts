@@ -118,7 +118,8 @@ export function gcloudOfferArgs({
     ...((args.image === undefined) ? {} : { image: args.image, }),
     ...((args.network === undefined) ? {} : { network: args.network, }),
     ...((args.overrideFlag === undefined) ? {} : { overrideFlag: args.overrideFlag, }),
-    ...((args.quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds: args.quotaWaitSeconds, }),
+    // Without a number, Google Cloud's own create waits for room with no end, and the next offer is never tried.
+    quotaWaitSeconds: args.quotaWaitSeconds ?? 0,
     ...((args.screen === undefined) ? {} : { screen: args.screen, }),
   };
 }

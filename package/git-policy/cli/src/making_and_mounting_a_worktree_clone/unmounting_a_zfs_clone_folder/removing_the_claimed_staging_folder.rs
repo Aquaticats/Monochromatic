@@ -279,25 +279,36 @@ fn clean_after_evidence_with<P: EvidenceProof>(
         }
     }
     let record_name = OsString::from(staging_record_name(request.guid));
-    if let Err(error) = remove_at(request.cache, record_name.as_os_str(), false) {
-        return kept(
-            "record",
-            format!(
-                "the empty folder {name} was removed but its staging record could not be unlinked ({error}). Keep the claim and check the cache permissions"
-            ),
-        );
-    }
+    // What: a record that is not there is no failure.
+    // Why:  a handler that unmounts a clone at its slot writes none (issue 7227).
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const record = await rm(recordName).then(() => true, (error) => { if (error.code === 'ENOENT') return false; throw error; });
+    // ```
+    let record: bool = match remove_at(request.cache, record_name.as_os_str(), false) {
+        Ok(()) => true,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => false,
+        Err(error) => {
+            return kept(
+                "record",
+                format!(
+                    "the empty folder {name} was removed but its staging record could not be unlinked ({error}). Keep the claim and check the cache permissions"
+                ),
+            );
+        }
+    };
     let claim_name = OsString::from(staging_claim_name(request.guid));
     if let Err(error) = remove_at(request.claim_directory, claim_name.as_os_str(), false) {
         return kept(
             "claim",
             format!(
-                "the folder {name} and its record were removed but the claim could not be released ({error}). Check the claim directory's permissions before the next removal"
+                "the folder {name} and any record of it were removed but the claim could not be released ({error}). Check the claim directory's permissions before the next removal"
             ),
         );
     }
     return CleanupOutcome::Removed {
-        record: true,
+        record,
         claim: true,
     };
 }

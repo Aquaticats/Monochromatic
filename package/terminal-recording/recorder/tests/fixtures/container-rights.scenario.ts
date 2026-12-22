@@ -1,7 +1,7 @@
 import type { Scenario, } from '../../src/index.ts';
 
 /**
- Fixture that requests the named container rights and package and runs a
+ Fixture that requests the named container rights and packages and runs a
  probe proving each one works inside the recording container.
  */
 const scenario: Scenario = {
@@ -16,7 +16,7 @@ const scenario: Scenario = {
   container: {
     capabilities: ['NET_ADMIN',],
     sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
-    packages: ['wireguard-tools',],
+    packages: ['wireguard-tools', 'sops', 'age', 'rust-nightly',],
     kernelModules: ['wireguard',],
   },
   steps: [

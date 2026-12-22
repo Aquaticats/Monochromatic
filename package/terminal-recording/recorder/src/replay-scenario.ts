@@ -41,6 +41,7 @@ export type ReplayScenarioRequest = {
   readonly committedCastPath: string;
   readonly cliExecutablePath: string;
   readonly commandName: string;
+  readonly commandAliases?: readonly string[];
   readonly recorderBundlePath: string;
   readonly scenario?: Scenario;
   readonly stagingRoot?: string;
@@ -111,6 +112,7 @@ export async function replayScenarioToCastText(
       scenarioFilePath,
       cliExecutablePath,
       commandName: request.commandName,
+      ...request.commandAliases === undefined ? {} : { commandAliases: request.commandAliases, },
       castFileName,
       stagingDirectory,
       recorderBundlePath: resolve(request.recorderBundlePath,),

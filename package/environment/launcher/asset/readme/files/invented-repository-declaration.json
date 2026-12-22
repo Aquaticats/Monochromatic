@@ -1,0 +1,8 @@
+{
+  "pathEntries": ["bin"],
+  "variables": {
+    "CONFIG": "{{root}}/config/example.json",
+    "DATA_DIR": "{{home}}/example-data",
+    "MODE": "{{root}}/config/example.json"
+  }
+}

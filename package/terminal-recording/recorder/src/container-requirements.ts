@@ -39,9 +39,18 @@ export const KNOWN_CONTAINER_SYSCTLS = [
 /**
  Extra packages the recording image carries for scenarios that ask for them.
 
- `wireguard-tools` supplies the `wg` program.
+ `wireguard-tools` supplies the `wg` program, `sops` decrypts and re-encrypts
+ a sops/age store for a recorded program that reads one, `age` supplies
+ `age-keygen` for a recording that creates its own identity, and `rust-nightly`
+ supplies the nightly Cargo, rustc and rustdoc of the repository's locked Rust
+ toolchain.
  */
-export const KNOWN_CONTAINER_PACKAGES = ['wireguard-tools',] as const;
+export const KNOWN_CONTAINER_PACKAGES = [
+  'wireguard-tools',
+  'sops',
+  'age',
+  'rust-nightly',
+] as const;
 
 /**
  Kernel modules a recording scenario may require from its container's host
@@ -158,6 +167,7 @@ export function isContainerSysctl(value: string,): value is ContainerSysctl {
  @example
  ```ts
  isContainerPackage('wireguard-tools'); // true
+ isContainerPackage('rust-nightly'); // true
  ```
  */
 export function isContainerPackage(value: string,): value is ContainerPackage {

@@ -142,11 +142,53 @@ await describe({
               requirements: {
                 capabilities: ['NET_ADMIN',],
                 sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
-                packages: ['wireguard-tools',],
+                packages: ['wireguard-tools', 'sops', 'age',],
                 kernelModules: ['wireguard',],
               },
               environment: probeEnvironment(),
             },);
+          },
+        },),
+        it({
+          name: 'names an age package whose version probe fails',
+          fn: async () => {
+            const error = await errorOf(
+              { packages: ['age',], },
+              probeEnvironment({
+                commandResults: new Map([[
+                  'age --version',
+                  failed('age: not found',),
+                ],],),
+              },),
+            );
+            expect(isMissingContainerRequirementError(error,),).toBe(true,);
+            if (!isMissingContainerRequirementError(error,))
+              throw new Error('expected a missing container requirement error',);
+            expect(error.requirementKind,).toBe('package',);
+            expect(error.requirementName,).toBe('age',);
+            expect(error.requirementDetail,).toContain('age --version failed',);
+            expect(error.requirementDetail,).toContain('age: not found',);
+          },
+        },),
+        it({
+          name: 'names a sops package whose version probe fails',
+          fn: async () => {
+            const error = await errorOf(
+              { packages: ['sops',], },
+              probeEnvironment({
+                commandResults: new Map([[
+                  'sops --version',
+                  failed('sops: not found',),
+                ],],),
+              },),
+            );
+            expect(isMissingContainerRequirementError(error,),).toBe(true,);
+            if (!isMissingContainerRequirementError(error,))
+              throw new Error('expected a missing container requirement error',);
+            expect(error.requirementKind,).toBe('package',);
+            expect(error.requirementName,).toBe('sops',);
+            expect(error.requirementDetail,).toContain('sops --version failed',);
+            expect(error.requirementDetail,).toContain('sops: not found',);
           },
         },),
         it({
@@ -210,6 +252,54 @@ await describe({
             expect(error.requirementKind,).toBe('package',);
             expect(error.requirementName,).toBe('wireguard-tools',);
             expect(error.requirementDetail,).toContain('spawn wg ENOENT',);
+          },
+        },),
+        it({
+          name: 'accepts rust-nightly when cargo reports a nightly version',
+          fn: async () => {
+            await checkContainerRequirements({
+              requirements: {
+                packages: ['rust-nightly',],
+              },
+              environment: probeEnvironment({
+                commandResults: new Map([[
+                  'cargo --version',
+                  {
+                    started: true,
+                    exitCode: 0,
+                    stdout: 'cargo 1.103.0-nightly (27b02cce6 2026-12-18)\n',
+                    stderr: '',
+                    detail: '',
+                  },
+                ],],),
+              },),
+            },);
+          },
+        },),
+        it({
+          name: 'names rust-nightly when cargo reports a stable version',
+          fn: async () => {
+            const error = await errorOf(
+              { packages: ['rust-nightly',], },
+              probeEnvironment({
+                commandResults: new Map([[
+                  'cargo --version',
+                  {
+                    started: true,
+                    exitCode: 0,
+                    stdout: 'cargo 1.100.1 (796a0b7a8 2026-10-01)\n',
+                    stderr: '',
+                    detail: '',
+                  },
+                ],],),
+              },),
+            );
+            expect(isMissingContainerRequirementError(error,),).toBe(true,);
+            if (!isMissingContainerRequirementError(error,))
+              throw new Error('expected a missing container requirement error',);
+            expect(error.requirementKind,).toBe('package',);
+            expect(error.requirementName,).toBe('rust-nightly',);
+            expect(error.requirementDetail,).toContain('lacks "nightly"',);
           },
         },),
         it({

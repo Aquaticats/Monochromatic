@@ -14,16 +14,11 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
-- `package/fy/cli`.
-- `package/fy/cli-rust`.
-- `package/search-shadow/cli`.
-- `package/pnpm-shadow/cli`.
-- `package/cargo-shadow/cli`.
-- `package/chromapm/cli`.
-- `package/before-enter/cli`.
-- `package/environment/launcher`.
-- `package/env-local-json/core`.
-- `package/git-clone-size/cli`.
+- `package/deps-update/cli`.
+- `package/dependency-catalog/cli-cube`.
+- `package/llm/image-diff`.
+- `package/open-code-review-issue/cli`.
+- `package/rgffplay/cli`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
@@ -41,7 +36,22 @@ and may change `package/terminal-recording`.
 `package/css/cli`,
 `package/wg/cli-allowedips`,
 `package/page-weight/cli`,
-`package/file-enforcer/cli` and `package/dependency-catalog/cli-tighten`.
+`package/file-enforcer/cli`,
+`package/dependency-catalog/cli-tighten`,
+`package/pnpm-shadow/cli`,
+`package/fy/cli`,
+`package/before-enter/cli`,
+`package/search-shadow/cli`,
+`package/environment/launcher`,
+`package/git-clone-size/cli`,
+`package/chromapm/cli`,
+`package/fy/cli-rust`,
+`package/cargo-shadow/cli`,
+`package/env-local-json/core`,
+`package/terminal-exec/cli`,
+`package/repository-link/check`,
+`package/llm/token-count`,
+`package/search-fetch/cli` and `package/claude-code-plugin/session-transcript`.
 
 ## When you change the output of a recorded tool
 

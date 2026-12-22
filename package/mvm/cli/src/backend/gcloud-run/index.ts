@@ -99,3 +99,5 @@ export {
   priceOfJobFromList,
   priceWordsOfJob,
 } from './size-line.ts';
+
+export { CLOUDRUN_LOG_WAIT_ENV, } from './what-an-execution-printed.ts';

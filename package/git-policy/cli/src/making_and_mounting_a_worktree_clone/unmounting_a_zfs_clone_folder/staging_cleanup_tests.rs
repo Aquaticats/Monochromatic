@@ -136,6 +136,72 @@ fn an_empty_claimed_folder_is_removed() {
     assert!(!fixture.claim_path.exists());
 }
 
+/// What:
+///  A claimed empty folder the root handler left no record for is removed with its claim,
+///  by the proof a real removal runs.
+/// Why:
+///  A handler that unmounts a clone at its slot binds nothing onto the folder and writes no record,
+///  and each removal left a folder and a claim behind (issue 7227).
+#[test]
+fn an_empty_claimed_folder_without_a_record_is_removed_by_the_real_proof() {
+    let fixture = fixture("cleanup-without-a-record");
+    std::fs::remove_file(fixture.record.as_path()).expect("the handler wrote no record");
+    let no_mounts = || return Ok(Vec::new());
+    let outcome: CleanupOutcome =
+        super::super::removing_the_claimed_staging_folder::clean_up_staging_folder(&request(
+            &fixture, &no_mounts,
+        ));
+    assert_eq!(
+        outcome,
+        CleanupOutcome::Removed {
+            record: false,
+            claim: true
+        }
+    );
+    assert!(!fixture.folder.exists());
+    assert!(!fixture.claim_path.exists());
+}
+
+/// What:
+///  Without a record,
+///  a file in the folder,
+///  a mount over it and a record still being written each keep the folder and its claim.
+/// Why:
+///  A missing record proves only that the handler bound nothing,
+///  so every other check still decides.
+#[test]
+fn a_folder_without_a_record_is_kept_where_another_check_refuses() {
+    use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_folder_name::staging_temporary_name;
+    let unreadable_mounts = || return Err(std::io::Error::other("the mount table did not read"));
+    let no_mounts = || return Ok(Vec::new());
+    let arms: [(&str, &dyn Fn() -> std::io::Result<Vec<MountFacts>>); 3] = [
+        ("holds-entries", &no_mounts),
+        ("mount-table", &unreadable_mounts),
+        ("temporary-record", &no_mounts),
+    ];
+    for (arm, mounts) in arms {
+        let fixture = fixture(format!("cleanup-without-a-record-{arm}").as_str());
+        std::fs::remove_file(fixture.record.as_path()).expect("the handler wrote no record");
+        if arm == "holds-entries" {
+            std::fs::write(fixture.folder.join("kept.txt"), b"kept\n").expect("a file is left");
+        }
+        if arm == "temporary-record" {
+            std::fs::write(
+                fixture.cache_path.join(staging_temporary_name(guid())),
+                b"half a record\n",
+            )
+            .expect("a record is being written");
+        }
+        let outcome: CleanupOutcome =
+            super::super::removing_the_claimed_staging_folder::clean_up_staging_folder(&request(
+                &fixture, mounts,
+            ));
+        assert_eq!(outcome.word(), "kept", "{arm}: {outcome:?}");
+        assert!(fixture.folder.exists(), "{arm}: the folder stays");
+        assert!(fixture.claim_path.exists(), "{arm}: the claim stays");
+    }
+}
+
 /// A folder that holds a file is kept with its record and claim.
 #[test]
 fn a_folder_that_holds_a_file_is_kept() {

@@ -164,6 +164,26 @@ fn a_prefix_or_other_filesystem_or_shared_namespace_is_not_a_holder() {
 ///  and this read must not name it or fail on its entry.
 #[test]
 fn a_task_of_another_account_is_skipped() {
+    // What: `owner_of` answers the account a process entry belongs to.
+    // Why:  the control needs process 1 to be another account's.
+    //  In the gate's container it runs as the account the tests run as,
+    //  so there it is a holder this read has to name and the control has no subject.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (statSync('/proc/1').uid === statSync('/proc/self').uid) return;
+    // ```
+    fn owner_of(entry: &str) -> u32 {
+        return std::os::unix::fs::MetadataExt::uid(
+            &std::fs::metadata(entry).expect("the process entry reads"),
+        );
+    }
+    if owner_of("/proc/1") == owner_of("/proc/self") {
+        eprintln!(
+            "CONTROL NOT RUN: a_task_of_another_account_is_skipped (process 1 belongs to this account here)"
+        );
+        return;
+    }
     let Ok(table) = std::fs::read_to_string("/proc/1/task/1/mountinfo") else {
         return;
     };

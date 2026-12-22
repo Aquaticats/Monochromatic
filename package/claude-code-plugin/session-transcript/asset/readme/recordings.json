@@ -1,0 +1,14 @@
+{
+  "command": "session-transcript-check-against-request-log",
+  "entry": "dist/final/node/cli.published.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/claude-code-plugin/session-transcript:build"
+      ]
+    }
+  ]
+}

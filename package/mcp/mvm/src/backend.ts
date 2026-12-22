@@ -19,6 +19,9 @@ import {
   resolveBackendKind,
   selectBackend,
 } from '@monochromatic-dev/mvm-cli/ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+
+import { diagnosticLogger, } from './diagnostic-logger.ts';
 import {
   type DescribedString,
   requiredString,
@@ -82,4 +85,42 @@ export function backendFromArgs(
     );
   }
   return selectBackend(resolveBackendKind(raw,),);
+}
+
+/**
+ Loads every backend this platform has, before the server answers its first call.
+
+ In this checkout the server runs the source itself. A backend that was first loaded hours after the start came from
+ whatever the source held by then, and its files no longer fitted the ones loaded at the start: `hetzner` then failed
+ with "does not provide an export named 'PER_PAGE'" (issue 7214). Loading all of them took 2 to 4 ms on 2026-12-22,
+ because the package's entry has loaded nearly every file already.
+
+ A backend that cannot be loaded is reported and leaves the others usable; a call that names it says why.
+
+ @example
+ ```ts
+ await loadEveryBackend();
+ await serve({ server });
+ ```
+ */
+export async function loadEveryBackend(): Promise<void> {
+  await Promise.all(Object.entries(BACKENDS,)
+    .map(async function loadOne([
+      kind,
+      backend,
+    ],) {
+      /**
+       Platforms this backend runs on.
+       */
+      const { platforms, } = backend.meta;
+      if ((platforms !== 'all') && (!platforms.includes(process.platform,)))
+        return;
+      try {
+        await backend.load();
+      }
+      catch (error: unknown) {
+        diagnosticLogger
+          .warn(`the backend ${kind} could not be loaded: ${caughtValueText(error,)}`,);
+      }
+    },),);
 }

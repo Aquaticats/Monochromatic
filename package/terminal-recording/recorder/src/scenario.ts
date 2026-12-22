@@ -121,11 +121,13 @@ export type TypeStep = {
 
  `content` carries text inside the scenario; `from` names a text file beside
  the scenario module. A path must stay inside the invented home folder.
+ `modifiedAt` is an ISO 8601 date time for the file and its parent folder.
  */
 export type ScenarioSampleFile = {
   readonly path: string;
   readonly content?: string;
   readonly from?: string;
+  readonly modifiedAt?: string;
 };
 
 /**

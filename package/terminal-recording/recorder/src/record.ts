@@ -77,6 +77,7 @@ export type RecordScenarioOptions = {
   readonly scenarioFilePath: string;
   readonly cliExecutablePath: string;
   readonly commandName: string;
+  readonly commandAliases?: readonly string[];
   readonly outputPath: string;
   readonly recorderBundlePath: string;
   readonly image?: string;
@@ -426,6 +427,7 @@ export async function recordScenarioToReadme(
       scenarioFilePath: scenarioAbsolutePath,
       cliExecutablePath,
       commandName: options.commandName,
+      ...options.commandAliases === undefined ? {} : { commandAliases: options.commandAliases, },
       castFileName: basename(destinationPath,),
       stagingDirectory,
       recorderBundlePath,

@@ -62,8 +62,13 @@ export function containerRunCommitPort({
     async createMachine(request,): Promise<CreatedMachine> {
       return await backend.create({
         ...((image === undefined) ? {} : { image, }),
+        ...(request.cpuTier === undefined ? {} : { cpuTier: request.cpuTier, }),
+        ...(request.location === undefined ? {} : { location: request.location, }),
         ...(request.memoryGiB === undefined ? {} : { memoryGiB: request.memoryGiB, }),
         name: request.name,
+        ...(request.provisioningModel === undefined ? {} : { provisioningModel: request.provisioningModel, }),
+        ...(request.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: request.quotaWaitSeconds, }),
+        ...(request.serverType === undefined ? {} : { serverType: request.serverType, }),
         ...(request.vcpus === undefined ? {} : { vcpus: request.vcpus, }),
       },);
     },
@@ -115,6 +120,13 @@ export function containerRunCommitPort({
     },): Promise<number> {
       if (signal?.aborted === true)
         return SIGINT_EXIT_STATUS;
+      if (backend.streamExec !== undefined) {
+        return await backend.streamExec({
+          name,
+          ...(signal === undefined ? {} : { signal, }),
+          words,
+        },);
+      }
       /**
        Captured answer of the one guest command.
        */

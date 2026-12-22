@@ -6760,3 +6760,16 @@ owner @{HOME}/.local/state/monochromatic-git-policy-cli/scratch/.tmp@{rand6}/{,*
 The refusal,
 cause and tradeoff are in
 [the private LFS settings record](apparmor-git-profile-denies-the-wrappers-private-lfs-settings.md).
+
+## Git in a container's `/checkout`, loaded 2026-12-22T14:23:18-05:00
+
+Claude Code added one rule to `/etc/apparmor.d/local/git` and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/git
+owner /checkout{,/**} rwlk -> /checkout{,/**},
+```
+
+The refusal,
+controls and tradeoff are in
+[the container checkout record](apparmor-git-profile-denies-a-container-checkout-in-slash-checkout.md).
