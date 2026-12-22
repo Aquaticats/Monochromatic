@@ -443,6 +443,33 @@ pub mod release_smoke_checks;
 /// Real tar archive extraction and executable discovery for release archives.
 pub mod release_smoke_archive;
 
+/// What the shared one-shot supervisor keeps and does not keep for release smoke runs.
+pub mod smoke_execution_runner_support;
+
+/// The typed response and invocation records of the native fixture program.
+pub mod smoke_execution_fixture_response;
+
+/// The typed names and run records shared by host control execution modules.
+pub mod smoke_execution_host_control_records;
+
+/// The host control requirements, nextest line readers and required controls.
+pub mod smoke_execution_host_control_requirements;
+
+/// The host control run judgement, notices, refusals and gate.
+pub mod smoke_execution_host_controls;
+
+/// The host control task runner over `pants` and a typed stand-in program.
+pub mod smoke_execution_host_control_run;
+
+/// The release smoke command runner with environment override and capture limit.
+pub mod smoke_execution_command_runner;
+
+/// The release fixture archive builder with executable entries and tar refusal.
+pub mod smoke_execution_release_archive_builder;
+
+/// The release smoke command: parsing, archive way in, route checks and statuses.
+pub mod smoke_execution_release_smoke_program;
+
 /// What:
 ///  Path resolution and path text helpers shared by the fuzz plan modules.
 /// Why:
