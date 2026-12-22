@@ -16,7 +16,7 @@ filter = 'test(zfs_sweep_guest::the_built_sweep_attaches_the_designs_clone_and_r
 slow-timeout = { period = "60s", terminate-after = 15 }
 
 # This test's adds and removals run a sweep every second, and once a minute's time for sweeps is used up each waits for
-# the next minute. It was ended at 300 s on 2026-12-22, with two more scenes to run.
+# the next minute. A whole run up to its last scenes took 8.7 s on 2026-12-22, so this leaves room for such waits.
 [[profile.default.overrides]]
 filter = 'test(zfs_slot_state_guest::the_slots_class_and_the_move_refusal_on_a_real_pool)'
 slow-timeout = { period = "60s", terminate-after = 15 }

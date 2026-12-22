@@ -310,6 +310,10 @@ fn said_of(output: &Output) -> String {
 ///  the snapshot it was made from and the checkout it stands beside are read
 ///  before the command and asserted afterwards.
 struct AScene {
+    /// The claim of the command that asks for this scene's unmount,
+    /// which counts as waiting until this value is dropped.
+    /// The root handler answers no request whose command has ended.
+    waiting_command: Option<LiveRemovalStagingFolder>,
     /// Where the slot,
     /// its registration and its record stand.
     place: Place,
@@ -656,6 +660,7 @@ impl ASceneToMake<'_> {
         self.publish_the_origin_inventory(&place);
         if !unmount {
             return AScene {
+                waiting_command: Some(staging),
                 place,
                 clone,
                 clone_guid,
@@ -727,7 +732,10 @@ impl ASceneToMake<'_> {
             self.slot_name,
             intent_word(&readings.intent)
         );
+        // The command that asked for this unmount has ended, so the removal the scene is for may take its claim over.
+        drop(staging);
         return AScene {
+            waiting_command: None,
             place,
             clone,
             clone_guid,
@@ -1698,7 +1706,7 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         )
         .stdout(Stdio::from(replaced_log_file))
         .stderr(Stdio::from(replaced_log_error));
-    // The adds and removals before this one ran a sweep every second and used up this minute's time for sweeps.
+    // The adds and removals before this one run a sweep every second, which can use up this minute's time for sweeps.
     forget_the_sweep_window();
     let mut replaced_child: Child =
         spawn_owned(&mut replaced_handler).expect("the replaced control's handler starts");
@@ -1768,7 +1776,7 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
     println!("SLOT-STATE replaced-folder refused record=kept");
 
     // A removal killed between the unmount and the end of the record leaves a state the next command settles.
-    let killed: AScene = ASceneToMake {
+    let mut killed: AScene = ASceneToMake {
         checkout: checkout.as_path(),
         pool: pool.as_str(),
         sbin: sbin.as_str(),
@@ -1817,6 +1825,8 @@ fn the_slots_class_and_the_move_refusal_on_a_real_pool() {
         killed_store.slot(SLOT_WITH_KILLED_RECORD_END).is_ok(),
         "the record stands when the handler is killed before its end"
     );
+    // The interrupted command is gone, so the next one may take its claim over.
+    killed.waiting_command = None;
     let settled: Output = the_removal_beside_a_sweeper(ARemovalToRun {
         checkout: checkout.as_path(),
         arguments: &[
