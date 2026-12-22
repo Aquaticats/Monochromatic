@@ -281,7 +281,7 @@ async function readNames(directory: string,): Promise<readonly string[]> {
  await settledPushRecords(repository);
  ```
  */
-export async function settledPushRecords(repository: ScenarioRepository,): Promise<ReadonlyMap<string, number>> {
+export async function settledPushRecords(repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>,): Promise<ReadonlyMap<string, number>> {
   /**
    Names of every settled record.
    */

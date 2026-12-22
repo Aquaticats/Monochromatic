@@ -279,7 +279,7 @@ export async function workRecordPlacements({
   repository,
   id,
 }: Readonly<{
-  repository: ScenarioRepository;
+  repository: Pick<ScenarioRepository, 'gitDir'>;
   id: string;
 }>,): Promise<readonly WorkRecordPlacement[]> {
   return (await Promise.all(STATES.map(async function placementsIn(state,) {

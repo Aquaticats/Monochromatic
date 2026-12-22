@@ -73,7 +73,7 @@ async function itemsOf({
   repository,
   commit,
 }: Readonly<{
-  repository: ScenarioRepository;
+  repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>;
   commit: string;
 }>,): Promise<readonly Readonly<{
   id: string;
@@ -125,7 +125,7 @@ export async function claimsAtKill({
   repository,
   commit,
 }: Readonly<{
-  repository: ScenarioRepository;
+  repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>;
   commit: string;
 }>,): Promise<ClaimsAtKill> {
   /**
@@ -183,7 +183,7 @@ export async function claimsRunExpectation({
   commit,
   claimed,
 }: Readonly<{
-  repository: ScenarioRepository;
+  repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>;
   commit: string;
   claimed: readonly string[];
 }>,): Promise<Expectations[number]> {
