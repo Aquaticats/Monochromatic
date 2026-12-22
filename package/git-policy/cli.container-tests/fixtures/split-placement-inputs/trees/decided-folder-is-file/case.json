@@ -1,0 +1,15 @@
+{
+  "name": "decided-folder-is-file",
+  "links": [],
+  "operations": [
+    {
+      "name": "decided-rows-folder-is-file",
+      "operation": "decidedRowsOf",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    }
+  ]
+}
