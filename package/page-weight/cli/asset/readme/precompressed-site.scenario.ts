@@ -40,11 +40,6 @@ const INDEX_COMPANION = 'invented homepage companion\n';
 const STYLESHEET_COMPANION = 'invented stylesheet companion\n';
 
 /**
- Companion of the imported stylesheet, standing in for its precompressed variant.
- */
-const PRINT_COMPANION = 'invented print stylesheet companion\n';
-
-/**
  Companion of the logo image, standing in for its precompressed variant.
  */
 const LOGO_COMPANION = 'invented logo companion\n';
@@ -56,7 +51,7 @@ const scenario: Scenario = {
   name: 'precompressed-site',
   title: 'page-weight counts each asset with its zst companion size',
   columns: 80,
-  rows: 12,
+  rows: 35,
   sampleFiles: [
     {
       path: `${DIST}/index.html`,
@@ -75,14 +70,6 @@ const scenario: Scenario = {
       content: STYLESHEET_COMPANION,
     },
     {
-      path: `${DIST}/css/print.css`,
-      from: `${SITE_PREFIX}css/print.css`,
-    },
-    {
-      path: `${DIST}/css/print.css.zst`,
-      content: PRINT_COMPANION,
-    },
-    {
       path: `${DIST}/img/logo.svg`,
       from: `${SITE_PREFIX}img/logo.svg`,
     },
@@ -96,6 +83,15 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: PROMPT,
       label: 'first prompt',
+    },
+    {
+      kind: 'type',
+      text: `head -n 20 ${DIST}/index.html ${DIST}/*.zst ${DIST}/*/*`,
+    },
+    {
+      kind: 'waitFor',
+      text: 'invented logo companion',
+      label: 'shown input files',
     },
     {
       kind: 'type',

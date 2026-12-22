@@ -58,7 +58,7 @@ const scenario: Scenario = {
   name: 'weigh-built-site',
   title: 'page-weight reports the weight of every page in a built site',
   columns: 110,
-  rows: 23,
+  rows: 37,
   sampleFiles: [
     {
       path: `${DIST}/index.html`,
@@ -73,10 +73,6 @@ const scenario: Scenario = {
       from: `${SITE_PREFIX}css/site.css`,
     },
     {
-      path: `${DIST}/css/print.css`,
-      from: `${SITE_PREFIX}css/print.css`,
-    },
-    {
       path: `${DIST}/img/logo.svg`,
       from: `${SITE_PREFIX}img/logo.svg`,
     },
@@ -85,7 +81,6 @@ const scenario: Scenario = {
     missingCompanionWarning('index.html',),
     missingCompanionWarning('about.html',),
     missingCompanionWarning('css/site.css',),
-    missingCompanionWarning('css/print.css',),
     missingCompanionWarning('img/logo.svg',),
   ],
   steps: [
@@ -93,6 +88,15 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: PROMPT,
       label: 'first prompt',
+    },
+    {
+      kind: 'type',
+      text: `head -n 20 ${DIST}/index.html ${DIST}/about.html ${DIST}/css/* ${DIST}/img/*`,
+    },
+    {
+      kind: 'waitFor',
+      text: `==> ${DIST}/img/logo.svg <==`,
+      label: 'shown input files',
     },
     {
       kind: 'type',

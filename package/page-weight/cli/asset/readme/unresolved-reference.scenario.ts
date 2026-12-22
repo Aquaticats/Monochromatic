@@ -57,7 +57,7 @@ const scenario: Scenario = {
   name: 'unresolved-reference',
   title: 'page-weight reports an unresolved asset and exits with code 2',
   columns: 110,
-  rows: 23,
+  rows: 26,
   sampleFiles: [
     {
       path: `${DIST}/index.html`,
@@ -74,6 +74,15 @@ const scenario: Scenario = {
       kind: 'waitFor',
       text: PROMPT,
       label: 'first prompt',
+    },
+    {
+      kind: 'type',
+      text: `head -n 20 ${DIST}/index.html`,
+    },
+    {
+      kind: 'waitFor',
+      text: 'Missing hero image',
+      label: 'shown input file',
     },
     {
       kind: 'type',
