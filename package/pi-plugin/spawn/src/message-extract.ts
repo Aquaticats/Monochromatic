@@ -111,4 +111,7 @@ export type {
   AssistantMessageLike,
 };
 
-export { isTextBlock, type TextBlockLike, } from '@monochromatic-dev/agent-harness-shared-text-scan/ts';
+export {
+  isTextBlock,
+  type TextBlockLike,
+} from '@monochromatic-dev/agent-harness-shared-text-scan/ts';
