@@ -1,0 +1,255 @@
+//! What:
+//!  The whole-gate and checks-only scripts a rented machine runs.
+//! Why:
+//!  One script unpacks the tree,
+//!  installs workspace dependencies,
+//!  starts the checks beside the gate,
+//!  fetches crates and runs the gate program;
+//!  a round mending one check needs only the checks script.
+//!  Captured from `package/git-policy/cli/bin/native-rented-gate-script.ts`.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // gateScriptOf({ archivePath, checksDeadlineSeconds, fetchedCommit }), checksScriptOf(...)
+//! ```
+
+/// What:
+/// imports RENTED_ACCOUNT_HOME,
+/// RENTED_MACHINE_ROOT,
+/// RENTED_PNPM_PREFIX.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_downloaded_release_constants::{
+    RENTED_ACCOUNT_HOME,
+    RENTED_MACHINE_ROOT,
+    RENTED_PNPM_PREFIX,
+};
+/// What:
+/// imports checks_start_lines_of,
+/// mark_line_of,
+/// sampler_lines_of.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_gate_check_lines::{
+    checks_start_lines_of,
+    mark_line_of,
+    sampler_lines_of,
+};
+/// What:
+/// imports CHECK_END_MARK,
+/// GATE_END_MARK,
+/// GATE_PROGRAM_WORDS,
+/// LAUNCHER_PATH_NODE_SCRIPT,
+/// RE.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_gate_script_words::{
+    CHECK_END_MARK,
+    GATE_END_MARK,
+    GATE_PROGRAM_WORDS,
+    LAUNCHER_PATH_NODE_SCRIPT,
+    RENTED_GATE_CHECKS_LOG,
+    RENTED_GATE_LOG,
+    STAMP_FILTER,
+    RENTED_GATE_TIMELINE,
+    check_source_name_of,
+    line_as_the_account,
+    words_line_of,
+};
+/// What:
+/// imports crate::remote_prepare_gate_tree_lines::gate_tree_lines_of.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_gate_tree_lines::gate_tree_lines_of;
+/// What:
+/// imports RENTED_CRATE_DIR,
+/// RENTED_GIT_PREFIX,
+/// RENTED_NODE_PREFIX,
+/// RENTED_REPOSITORY_DIR.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::remote_prepare_machine_constants::{
+    RENTED_CRATE_DIR,
+    RENTED_GIT_PREFIX,
+    RENTED_NODE_PREFIX,
+    RENTED_REPOSITORY_DIR,
+};
+/// What:
+/// imports crate::rented_commit_shell_quote::shell_quote.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::rented_commit_shell_quote::shell_quote;
+/// What:
+/// imports crate::rented_commit_source::RentedFetchedCommit.
+/// Why:
+/// the module keeps each helper it reads named at its boundary.
+use crate::rented_commit_source::RentedFetchedCommit;
+
+/// What:
+///  `launcher_path_line` returns the line that exports the launcher-computed checkout search path.
+/// Why:
+///  The account runs the Node program and every later Pants call reads this PATH.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function launcherPathLineOf() { return `export PATH="$(${lineAsTheAccount({ line: `node --input-type=module-typescript -e ${shellQuote(LAUNCHER_PATH_NODE_SCRIPT)}` })})"`; }
+/// ```
+fn launcher_path_line() -> String {
+    let node_words: String = format!(
+        "node --input-type=module-typescript -e {}",
+        shell_quote(LAUNCHER_PATH_NODE_SCRIPT)
+    );
+    return format!(
+        "export PATH=\"$({})\"",
+        line_as_the_account(node_words.as_str())
+    );
+}
+
+/// What:
+///  `gate_path_export` returns the PATH export the gate and checks scripts share.
+/// Why:
+///  Pinned Node,
+///  pnpm,
+///  built Git and cargo programs lead the machine's search path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `export PATH=${RENTED_NODE_PREFIX}/bin:${RENTED_PNPM_PREFIX}:${RENTED_GIT_PREFIX}/bin:${RENTED_ACCOUNT_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`;
+/// ```
+fn gate_path_export() -> String {
+    return format!(
+        "export PATH={RENTED_NODE_PREFIX}/bin:{RENTED_PNPM_PREFIX}:{RENTED_GIT_PREFIX}/bin:{RENTED_ACCOUNT_HOME}/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    );
+}
+
+/// What:
+///  `gate_script_of` returns the script a rented machine runs for a whole gate.
+/// Why:
+///  It lays down the tree,
+///  starts the checks beside the gate and returns the gate's status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function gateScriptOf({ archivePath, checksDeadlineSeconds, fetchedCommit }): string
+/// ```
+pub fn gate_script_of(
+    archive_path: &str,
+    checks_deadline_seconds: u64,
+    fetched_commit: Option<&RentedFetchedCommit>,
+) -> String {
+    let mut lines: Vec<String> = vec![
+        String::from("set -eu"),
+        String::from("set -o pipefail"),
+        format!("export HOME={RENTED_ACCOUNT_HOME}"),
+        format!("export CARGO_HOME={RENTED_ACCOUNT_HOME}/.cargo"),
+        format!("export RUSTUP_HOME={RENTED_ACCOUNT_HOME}/.rustup"),
+        gate_path_export(),
+        String::from("ulimit -n \"$(ulimit -Hn)\""),
+        format!(": > {RENTED_GATE_TIMELINE}"),
+        format!(": > {RENTED_GATE_LOG}"),
+        mark_line_of("unpack-start"),
+    ];
+    lines.extend(gate_tree_lines_of(archive_path, fetched_commit));
+    lines.extend(vec![
+        mark_line_of("unpack-end"),
+        mark_line_of("install-start"),
+        format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR)),
+        line_as_the_account("pnpm install --frozen-lockfile"),
+        launcher_path_line(),
+        line_as_the_account(
+            "pants --no-pantsd export-codegen //package/environment/launcher:build",
+        ),
+        mark_line_of("install-end"),
+    ]);
+    lines.extend(sampler_lines_of());
+    lines.push(mark_line_of("checks-start"));
+    lines.extend(checks_start_lines_of(
+        "checks_process",
+        checks_deadline_seconds,
+    ));
+    lines.extend(vec![
+        format!("cd {}", shell_quote(RENTED_CRATE_DIR)),
+        line_as_the_account("cargo fetch --locked"),
+        line_as_the_account(
+            "cargo fetch --locked --manifest-path ../cli.fuzz/Cargo.toml",
+        ),
+        mark_line_of("gate-start"),
+        String::from("set +e"),
+        format!(
+            "cd {} && {} 2>&1 | {STAMP_FILTER} | tee --append {RENTED_GATE_LOG}",
+            shell_quote(RENTED_CRATE_DIR),
+            words_line_of(GATE_PROGRAM_WORDS.as_slice())
+        ),
+        String::from("gate_status=$?"),
+        String::from("set -e"),
+        format!(
+            "printf '%s %s%s\\n' \"$(date +%s)\" '{GATE_END_MARK}' \"$gate_status\" | tee --append {RENTED_GATE_LOG}"
+        ),
+        mark_line_of("gate-status"),
+        format!(
+            "printf '%s\\n' \"$gate_status\" > {}/rented-gate-status",
+            RENTED_MACHINE_ROOT
+        ),
+        String::from("for checks_pid in $checks_process; do wait \"$checks_pid\" || true; done"),
+        format!("cat {RENTED_GATE_CHECKS_LOG} >> {RENTED_GATE_LOG}"),
+        mark_line_of("checks-end"),
+        String::from("exit \"$gate_status\""),
+        String::new(),
+    ]);
+    return lines.join("\n");
+}
+
+/// What:
+///  `checks_script_of` returns the script a rented machine runs when only the checks are asked for.
+/// Why:
+///  A round mending a check lays the pushed tree down itself and reads back all three marks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checksScriptOf({ archivePath, checksDeadlineSeconds, fetchedCommit }): string
+/// ```
+pub fn checks_script_of(
+    archive_path: &str,
+    checks_deadline_seconds: u64,
+    fetched_commit: Option<&RentedFetchedCommit>,
+) -> String {
+    let mut lines: Vec<String> = vec![
+        String::from("set -eu"),
+        format!("export HOME={RENTED_ACCOUNT_HOME}"),
+        gate_path_export(),
+        format!(": > {RENTED_GATE_TIMELINE}"),
+        format!(": > {RENTED_GATE_CHECKS_LOG}"),
+        mark_line_of("unpack-start"),
+    ];
+    lines.extend(gate_tree_lines_of(archive_path, fetched_commit));
+    lines.extend(vec![
+        mark_line_of("unpack-end"),
+        format!("cd {}", shell_quote(RENTED_REPOSITORY_DIR)),
+        line_as_the_account("pnpm install --frozen-lockfile"),
+        launcher_path_line(),
+        line_as_the_account(
+            "pants --no-pantsd export-codegen //package/environment/launcher:build",
+        ),
+        mark_line_of("checks-start"),
+    ]);
+    lines.extend(checks_start_lines_of(
+        "checks_process",
+        checks_deadline_seconds,
+    ));
+    lines.extend(vec![
+        String::from("for checks_pid in $checks_process; do wait \"$checks_pid\" || true; done"),
+        String::from("checks_failed=0"),
+    ]);
+    for task in crate::remote_prepare_gate_script_words::RENTED_GATE_CHECK_TASKS {
+        let source_name: String = check_source_name_of(task);
+        lines.push(format!(
+            "if ! grep --quiet ' {CHECK_END_MARK} {source_name} 0$' {RENTED_GATE_CHECKS_LOG}; then checks_failed=1; fi"
+        ));
+    }
+    lines.extend(vec![
+        mark_line_of("checks-end"),
+        String::from("exit \"$checks_failed\""),
+        String::new(),
+    ]);
+    return lines.join("\n");
+}
