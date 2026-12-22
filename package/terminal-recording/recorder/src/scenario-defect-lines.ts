@@ -41,7 +41,6 @@ export type ScenarioDefectLine = {
   readonly issue: number;
   readonly text: string;
   readonly maxOccurrences: number;
-  readonly embedded?: boolean;
 };
 
 /**
@@ -120,13 +119,6 @@ export function validateKnownDefectLines(
       );
     }
     /**
-     Optional flag marking a defect line that may land inside another writer's line.
-     */
-    const { embedded, } = entry;
-    if ((embedded !== undefined) && ((typeof embedded) !== 'boolean')) {
-      throw new ScenarioError(`${where}: "embedded" must be a boolean`,);
-    }
-    /**
      Normalized line text used to detect a repeated declaration.
      */
     const normalized = lineMatchText(text,);
@@ -140,7 +132,6 @@ export function validateKnownDefectLines(
       issue,
       text,
       maxOccurrences,
-      ...embedded === true ? { embedded: true, } : {},
     },);
   }
   return checked;

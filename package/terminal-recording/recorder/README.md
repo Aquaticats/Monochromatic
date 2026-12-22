@@ -290,20 +290,10 @@ any missing or new undeclared line,
 and any occurrence moved between separate gaps when the other lines do not explain it.
 When the replay has fewer occurrences than the recorded cast,
 the recording still matches and the replay output names the absent line and its issue.
-An entry may also set `embedded: true` for a defect whose text and the line break after it
-can land inside another writer's line while that writer redraws the terminal,
-as a logger notice does during an interactive prompt.
-The comparison removes that text and the following line break from both sides before comparing the rest,
-still reports occurrences beyond `maxOccurrences`,
-and still reports a changed surrounding line.
-It is not right for ordinary output,
-for a line whose absence loses information,
-or for hiding any other line.
 A line declared in both `unorderedLines` and `knownDefectLines` is refused when the scenario loads,
 as are a missing or malformed issue,
 empty or multi-line text,
-a non-positive count,
-a non-boolean `embedded` flag and repeated lines.
+a non-positive count and repeated lines.
 
 ### Container rights, packages and kernel modules
 
@@ -717,8 +707,7 @@ the container requirement probe and missing-requirement report,
 including the `sops --version` and `age --version` package probes,
 the declared unordered session lines,
 the known-defect lines and every order and presence the `wg-quicker` writers produce for `up` and `down`,
-the embedded known-defect text with its line break inside another writer's line,
-and what every declaration still reports,
+and what both declarations still report,
 the viewing pace with an injected clock,
 the pseudo-terminal driver with a prompt that never appears and an early exit,
 sample files from text and beside the scenario,

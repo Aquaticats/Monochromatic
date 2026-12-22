@@ -12,17 +12,13 @@ import {
   parseCast,
   type CastHeader,
 } from './cast.ts';
+import {
+  compareSessionLinesWithDeclaredLines,
+} from './compare-declared-session-lines.ts';
 import type {
   CastDifference,
   DefectLineAbsence,
 } from './comparison-difference.ts';
-import {
-  firstDifference,
-  NO_DIFFERENCE,
-} from './compare-first-difference.ts';
-import {
-  compareSessionTexts,
-} from './compare-session-texts.ts';
 import {
   applyMasks,
   COMPARISON_MASKS,
@@ -32,8 +28,9 @@ import {
   comparableSession,
   formatDifference,
 } from './comparison-session.ts';
-import type {
-  ScenarioDefectLine,
+import {
+  hasDeclaredSessionLines,
+  type ScenarioDefectLine,
 } from './scenario-defect-lines.ts';
 import {
   isUnknownRecord,
@@ -50,6 +47,16 @@ export type CastComparison = {
   readonly absentDefectLines: readonly DefectLineAbsence[];
   readonly report: string;
 };
+
+/**
+ Sentinel returned by the difference finder when both texts match.
+
+ Its description names what the value stands for so a stray log line still
+ reads clearly.
+ */
+const NO_DIFFERENCE: unique symbol = Symbol(
+  'both texts have the same line',
+);
 
 /**
  Sorts object keys recursively so header JSON compares deterministically.
@@ -247,6 +254,62 @@ function comparableHeader({
 }
 
 /**
+ Finds the first differing line between two texts.
+
+ @param leftText - first text
+ 
+ @param rightText - second text
+ 
+ @param region - region name reported with the difference
+
+ @returns the first difference, or {@link NO_DIFFERENCE} when both texts match
+ */
+function firstDifference({
+  leftText,
+  rightText,
+  region,
+}: {
+  readonly leftText: string;
+  readonly rightText: string;
+  readonly region: 'header' | 'session';
+},): CastDifference | typeof NO_DIFFERENCE {
+  /**
+   Lines of the first text.
+   */
+  const leftLines = leftText.split('\n',);
+  /**
+   Lines of the second text.
+   */
+  const rightLines = rightText.split('\n',);
+  /**
+   Number of lines to compare, the longer text's line count.
+   */
+  const lineCount = Math.max(
+    leftLines.length,
+    rightLines.length,
+  );
+  for (let index = 0; index < lineCount; index += 1) {
+    /**
+     Line of the first text at this position.
+     */
+    const leftLine = leftLines[index] ?? '';
+    /**
+     Line of the second text at this position.
+     */
+    const rightLine = rightLines[index] ?? '';
+    if (leftLine !== rightLine) {
+      return {
+        region,
+        line: index + 1,
+        left: leftLine,
+        right: rightLine,
+      };
+    }
+  }
+  return NO_DIFFERENCE;
+}
+
+/**
  Compares two casts with the declared masks.
 
  @param left - first cast text
@@ -347,14 +410,32 @@ export function compareCasts({
     masks,
   },);
   /**
-   Session comparison with declared line rules applied.
+   Session comparison result, using declared lines when the scenario declared any.
    */
-  const sessionComparison = compareSessionTexts({
-    leftText: sessionLeft,
-    rightText: sessionRight,
+  const sessionComparison = hasDeclaredSessionLines({
     ...unorderedLines === undefined ? {} : { unorderedLines, },
     ...knownDefectLines === undefined ? {} : { knownDefectLines, },
-  },);
+  },)
+    ? compareSessionLinesWithDeclaredLines({
+      leftText: sessionLeft,
+      rightText: sessionRight,
+      ...unorderedLines === undefined ? {} : { unorderedLines, },
+      ...knownDefectLines === undefined ? {} : { knownDefectLines, },
+    },)
+    : {
+      differences: (function orderedSessionDifferences(): readonly CastDifference[] {
+        /**
+         First differing session line, when the sessions differ.
+         */
+        const sessionDifference = firstDifference({
+          leftText: sessionLeft,
+          rightText: sessionRight,
+          region: 'session',
+        },);
+        return sessionDifference === NO_DIFFERENCE ? [] : [sessionDifference,];
+      })(),
+      absentDefectLines: [],
+    };
   differences.push(...sessionComparison.differences,);
   /**
    Known-defect lines absent in the right side, when the session rule allowed them.

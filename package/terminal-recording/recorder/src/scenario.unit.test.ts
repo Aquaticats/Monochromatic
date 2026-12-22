@@ -624,58 +624,6 @@ await describe({
           },
         },),
         it({
-          name: 'keeps embedded known-defect declarations and refuses a non-boolean flag',
-          fn: async () => {
-            /**
-             Scenario declaring a known-defect line that may land inside another line.
-             */
-            const scenario = validateScenario({
-              name: 'embedded-defect',
-              title: 'Embedded defect',
-              knownDefectLines: [
-                {
-                  issue: 7_174,
-                  text: 'logger file sink: fallback',
-                  maxOccurrences: 1,
-                  embedded: true,
-                },
-              ],
-              steps: [{ kind: 'waitForExit', },],
-            },);
-            expect(scenario.knownDefectLines,).toEqual([
-              {
-                issue: 7_174,
-                text: 'logger file sink: fallback',
-                maxOccurrences: 1,
-                embedded: true,
-              },
-            ],);
-            /**
-             Failure message for a non-boolean embedded flag.
-             */
-            let failure = '';
-            try {
-              validateScenario({
-                name: 'bad-embedded',
-                title: 'Bad embedded',
-                knownDefectLines: [
-                  {
-                    issue: 7_174,
-                    text: 'logger file sink: fallback',
-                    maxOccurrences: 1,
-                    embedded: 'yes',
-                  },
-                ],
-                steps: [{ kind: 'waitForExit', },],
-              },);
-            }
-            catch (error) {
-              failure = caughtValueText(error,);
-            }
-            expect(failure,).toContain('"embedded" must be a boolean',);
-          },
-        },),
-        it({
           name: 'names the viewing pace defaults in milliseconds',
           fn: async () => {
             expect(DEFAULT_TYPE_CHARACTER_INTERVAL_MS,).toBeLessThan(
