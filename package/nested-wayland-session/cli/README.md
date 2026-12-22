@@ -63,6 +63,8 @@ A plain-language overview is in
    and can ask a window to close.
 - Reports the cursor shape the app shows,
    and the accessibility tree it publishes.
+- Starts a real Orca screen reader in an isolated session when `--screen-reader orca` is given,
+   and records what it speaks for tests to assert on.
 - Moves the pointer without pressing anything,
    so the app sees real hover (enter,
    motion,
@@ -1660,6 +1662,9 @@ Without `--accessibility` it answers `err no accessibility service (start with -
 
 The tree is the toolkit's own,
 so the labels a screen reader would speak are what `a11y` shows.
+It reads each object's `Name` with `org.freedesktop.DBus.Properties.Get` rather than `GetAll`,
+because Qt 6 does not answer `GetAll` for `org.a11y.atspi.Accessible` and returns an error for it,
+while Slint and GTK 4 answer both.
 Against the desktop music player on its first page,
 `a11y` returned 65 objects:
 the window frame,
@@ -2288,8 +2293,24 @@ At run time the task needs `orca` 51 (with its GSettings schema),
 `dbus-daemon`,
 `at-spi2-core`,
 and `speech-dispatcher`.
-The `test` task runs a real Orca with a `zenity` GTK 4 dialog and asserts that its title and focused
-button are spoken and that the dialog has a focused widget.
+The real-Orca tests cover GTK 4,
+Slint,
+and Qt 6 apps:
+
+- `zenity --question` supplies the GTK 4 dialog.
+- `slint-viewer` runs `tests/fixtures/slint_browser_picker.slint`,
+  a small picker fixture built from the browser selector's `package/browser-selector/desktop-app/ui/picker.slint`.
+  Its controls are Slint `FocusScope`s under accessible buttons,
+  so `Tab` moves Slint's focus and the focused button is exposed to Orca.
+- `qml6` runs `tests/fixtures/qt_browser_picker.qml`,
+  a Qt Quick Controls window with two buttons,
+  built from the minimal QML shape of `package/file-manager/variant-qt/qml/main.qml`.
+  It needs `qml6` from `qt6-declarative` and the Wayland platform plugin from `qt6-wayland`.
+
+Each toolkit test asserts that Orca speaks the window title and the focused control,
+that the accessibility tree has a focused widget,
+and that a `Tab` key pressed through the session's `key` command makes Orca speak the next control
+and then the first control again.
 
 ## Changes in 0.6.2
 
