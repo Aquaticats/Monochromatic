@@ -69,6 +69,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SetWindowLongPtrW,
     SetWindowPos,
     SystemParametersInfoW,
+    WS_EX_APPWINDOW,
     WS_EX_NOACTIVATE,
     WS_EX_TOOLWINDOW,
 };
@@ -538,14 +539,24 @@ fn apply_no_activate_style(handle: HWND) {
     // const toolWindow = WS_EX_TOOLWINDOW;
     // ```
     let tool_window = WS_EX_TOOLWINDOW as isize;
-    // What: Combine the old style with both new bits.
-    // Why: Other winit window styles must stay intact.
+    // What: Convert the app-window bit to the platform integer width.
+    // Why: Winit sets it for normal windows and it asks the taskbar to show a
+    //      button, which this pop-up must not have.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const newStyle = oldStyle | noActivate | toolWindow;
+    // const appWindow = WS_EX_APPWINDOW;
     // ```
-    let new_style = old_style | no_activate | tool_window;
+    let app_window = WS_EX_APPWINDOW as isize;
+    // What: Combine the old style without the app-window bit with both new bits.
+    // Why: The window stays out of the taskbar and never activates while other
+    //      winit styles stay intact.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const newStyle = (oldStyle & ~appWindow) | noActivate | toolWindow;
+    // ```
+    let new_style = (old_style & !app_window) | no_activate | tool_window;
     // What: Write the combined style back to the window.
     // Why: The click-activation change takes effect from this call onward.
     // Gotcha: This is an unsafe foreign call; the value is a style bit mask.
