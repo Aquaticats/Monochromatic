@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "name": "stdout-is-returned",
+      "accepted": true,
+      "result": "true\n"
+    },
+    {
+      "name": "cwd-override",
+      "accepted": false,
+      "error": {
+        "name": "FixtureCommandError",
+        "message": "/usr/bin/git rev-parse --show-toplevel exited 128\nfatal: not a git repository (or any parent up to mount point /)\nStopping at filesystem boundary (GIT_DISCOVERY_ACROSS_FILESYSTEM not set).\n"
+      }
+    },
+    {
+      "name": "nonzero-exit-is-rejected",
+      "accepted": false,
+      "error": {
+        "name": "FixtureCommandError",
+        "message": "/usr/bin/git rev-parse --verify refs/heads/missing exited 128\nfatal: Needed a single revision\n"
+      }
+    },
+    {
+      "name": "configure-writes-sequential-pairs",
+      "accepted": true,
+      "result": [
+        "core.repositoryformatversion=0",
+        "core.filemode=true",
+        "core.bare=false",
+        "core.logallrefupdates=true",
+        "core.autocrlf=false",
+        "user.name=e2e",
+        "user.signingkey=/tmp/fake key.pub"
+      ]
+    },
+    {
+      "name": "configure-invalid-key-is-rejected",
+      "accepted": false,
+      "error": {
+        "name": "FixtureCommandError",
+        "message": "/usr/bin/git config bad key value exited 2\nerror: key does not contain a section: bad key\n"
+      }
+    }
+  ]
+}

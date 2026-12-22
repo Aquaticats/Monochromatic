@@ -1,0 +1,29 @@
+{
+  "request": {
+    "operation": "repairLibraryTestFiles",
+    "base": "repair-lifted-up",
+    "childRequest": {
+      "library": "fix-packages-after-copying-a-folder"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "names": [
+        "a_library_test_file_tests",
+        "a_lifted_library_test_file_tests"
+      ],
+      "programPaths": [
+        {
+          "file": "repair/a_library_test_file_tests.rs",
+          "path": "crate::foundation::a_program_module::AThing"
+        },
+        {
+          "file": "package/fix-packages-after-copying-a-folder/core-rust/src/a_lifted_library_test_file_tests.rs",
+          "path": "monochromatic_git_policy_cli::foundation::a_program_module::AThing"
+        }
+      ],
+      "testFiles": 2
+    }
+  }
+}

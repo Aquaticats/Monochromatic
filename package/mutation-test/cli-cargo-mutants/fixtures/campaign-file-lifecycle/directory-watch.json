@@ -1,0 +1,93 @@
+{
+  "suite": "directory change watch",
+  "source": "package/mutation-test/cli-cargo-mutants/src/directory-watch.ts",
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "reports-created-file",
+      "operation": "watchDirectoryChanges",
+      "setup": {
+        "dirs": [
+          "watch"
+        ]
+      },
+      "input": {
+        "directory": "<root>/watch",
+        "scenario": "created",
+        "timeoutMs": 10000
+      },
+      "expected": {
+        "value": "changed",
+        "files": {
+          "<root>/watch/slot-1.owner.1": "x"
+        },
+        "dirs": [
+          "<root>/watch"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "stays-quiet",
+      "operation": "watchDirectoryChanges",
+      "setup": {
+        "dirs": [
+          "watch"
+        ]
+      },
+      "input": {
+        "directory": "<root>/watch",
+        "scenario": "quiet",
+        "timeoutMs": 300
+      },
+      "expected": {
+        "value": "quiet",
+        "files": {},
+        "dirs": [
+          "<root>/watch"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "silent-after-close",
+      "operation": "watchDirectoryChanges",
+      "setup": {
+        "dirs": [
+          "watch"
+        ]
+      },
+      "input": {
+        "directory": "<root>/watch",
+        "scenario": "closed",
+        "timeoutMs": 300
+      },
+      "expected": {
+        "value": "quiet",
+        "files": {
+          "<root>/watch/slot-1.owner.1": "x"
+        },
+        "dirs": [
+          "<root>/watch"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "missing-directory-silent",
+      "operation": "watchDirectoryChanges",
+      "setup": {},
+      "input": {
+        "directory": "<root>/missing",
+        "scenario": "missing",
+        "timeoutMs": 300
+      },
+      "expected": {
+        "value": "quiet",
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    }
+  ]
+}

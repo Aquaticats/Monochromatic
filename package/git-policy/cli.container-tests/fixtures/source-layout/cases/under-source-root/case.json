@@ -1,0 +1,13 @@
+{
+  "request": {
+    "operation": "underSourceRoot",
+    "childRequest": {
+      "sourceFolder": "native",
+      "path": "the_lock/mod.rs"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": "native/the_lock/mod.rs"
+  }
+}

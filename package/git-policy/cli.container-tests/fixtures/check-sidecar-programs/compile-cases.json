@@ -1,0 +1,305 @@
+{
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-sidecar-compile-check.ts",
+    "package/git-policy/cli/bin/native-sidecar-lock-check.ts",
+    "package/git-policy/cli/bin/native-sidecar-lock-check-the-lock-reading.ts",
+    "package/git-policy/cli/bin/native-verification-process.ts"
+  ],
+  "nodeVersion": "v26.15.1",
+  "normalizedFields": [
+    "The disposable fixture root path is replaced by <fixture> in stdout, stderr, invocation cwd and invocation arguments.",
+    "For an uncaught entrypoint refusal, stderr keeps only the error first line (<name>: <message>); the Node code frame, stack frames and version banner are omitted.",
+    "Invocation records are keyed by the directory name cargo ran in, so concurrent sidecar calls have no order."
+  ],
+  "standin": "A temporary Node program named cargo replayed each recorded outcome and recorded cwd and argv. It is not committed.",
+  "cases": [
+    {
+      "id": "compile-refusal-line-progress-then-error",
+      "operation": "compileRefusalLine",
+      "input": {
+        "output": "    Checking git-policy-cli-fuzz v0.0.0 (/repo/package/git-policy/cli.fuzz)\nerror[E0063]: missing field `commit_correction` in initializer of `FindingEvent`\nerror: could not compile `git-policy-cli-fuzz` (lib) due to 1 previous error\n"
+      },
+      "expected": {
+        "value": "error[E0063]: missing field `commit_correction` in initializer of `FindingEvent`"
+      }
+    },
+    {
+      "id": "compile-refusal-line-fallback-last-line",
+      "operation": "compileRefusalLine",
+      "input": {
+        "output": "\nBlocking waiting for file lock on build directory\n"
+      },
+      "expected": {
+        "value": "Blocking waiting for file lock on build directory"
+      }
+    },
+    {
+      "id": "compile-refusal-line-empty",
+      "operation": "compileRefusalLine",
+      "input": {
+        "output": ""
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "id": "compile-refusal-line-blank-only",
+      "operation": "compileRefusalLine",
+      "input": {
+        "output": "\n \t\n"
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "id": "compile-refusal-line-leading-whitespace-error",
+      "operation": "compileRefusalLine",
+      "input": {
+        "output": "  error: refused  \nwarning: later\n"
+      },
+      "expected": {
+        "value": "error: refused"
+      }
+    },
+    {
+      "id": "compile-refusal-line-first-of-several-errors",
+      "operation": "compileRefusalLine",
+      "input": {
+        "output": "error: one\nerror: two\n"
+      },
+      "expected": {
+        "value": "error: one"
+      }
+    },
+    {
+      "id": "describe-compile-problem-repository-package-path",
+      "operation": "describeCompileProblem",
+      "input": {
+        "problem": {
+          "sidecar": "cli.fuzz",
+          "directory": "/repo/package/git-policy/cli.fuzz",
+          "refusal": "error[E0063]: missing field `commit_correction` in initializer of `FindingEvent`"
+        }
+      },
+      "expected": {
+        "value": "cli.fuzz: no longer compiles against the types this package publishes\n  error[E0063]: missing field `commit_correction` in initializer of `FindingEvent`\nRun `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lint.types` to see the whole compile."
+      }
+    },
+    {
+      "id": "describe-compile-problem-directory-outside-package",
+      "operation": "describeCompileProblem",
+      "input": {
+        "problem": {
+          "sidecar": "cli.fuzz",
+          "directory": "/elsewhere/cli.fuzz",
+          "refusal": "error: could not compile `cli-fuzz`"
+        }
+      },
+      "expected": {
+        "value": "cli.fuzz: no longer compiles against the types this package publishes\n  error: could not compile `cli-fuzz`\nRun `pants --no-pantsd export-codegen //package/cli.fuzz:lint.types` to see the whole compile."
+      }
+    },
+    {
+      "id": "compile-refusal-success-is-empty",
+      "operation": "compileRefusal",
+      "tree": "one-sidecar",
+      "plan": {
+        "cli.fuzz": {
+          "status": 0,
+          "stdout": "",
+          "stderr": "    Checking cli-fuzz v0.1.0\n"
+        }
+      },
+      "expected": {
+        "value": "",
+        "invocations": {
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "compile-refusal-first-error-line",
+      "operation": "compileRefusal",
+      "tree": "one-broken-sidecar",
+      "plan": {
+        "cli.fuzz": {
+          "status": 101,
+          "stdout": "",
+          "stderr": "warning: progress\nerror[E0063]: missing field\n"
+        }
+      },
+      "expected": {
+        "value": "error[E0063]: missing field",
+        "invocations": {
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "compile-refusal-fallback-line",
+      "operation": "compileRefusal",
+      "tree": "one-broken-sidecar",
+      "plan": {
+        "cli.fuzz": {
+          "status": 101,
+          "stdout": "",
+          "stderr": "\nBlocking waiting for file lock on build directory\n"
+        }
+      },
+      "expected": {
+        "value": "Blocking waiting for file lock on build directory",
+        "invocations": {
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "compile-refusal-silent-status",
+      "operation": "compileRefusal",
+      "tree": "one-broken-sidecar",
+      "plan": {
+        "cli.fuzz": {
+          "status": 101,
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "value": "cargo ended without printing an error line: status 101, signal none",
+        "invocations": {
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "compile-refusal-silent-signal",
+      "operation": "compileRefusal",
+      "tree": "one-broken-sidecar",
+      "plan": {
+        "cli.fuzz": {
+          "status": null,
+          "signal": "SIGTERM",
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "value": "cargo ended without printing an error line: status none, signal SIGTERM",
+        "invocations": {
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "sidecar-compile-problems-no-sidecars",
+      "operation": "sidecarCompileProblems",
+      "tree": "no-sidecars",
+      "plan": {},
+      "expected": {
+        "value": [],
+        "invocations": {}
+      }
+    },
+    {
+      "id": "sidecar-compile-problems-green-sidecar",
+      "operation": "sidecarCompileProblems",
+      "tree": "one-sidecar",
+      "plan": {
+        "cli.fuzz": {
+          "status": 0,
+          "stdout": "",
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "value": [],
+        "invocations": {
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "sidecar-compile-problems-broken-sidecar",
+      "operation": "sidecarCompileProblems",
+      "tree": "one-broken-sidecar",
+      "plan": {
+        "cli.fuzz": {
+          "status": 101,
+          "stdout": "",
+          "stderr": "    Checking cli-fuzz\nerror[E0063]: missing field `commit_correction` in initializer of `FindingEvent`\n"
+        }
+      },
+      "expected": {
+        "value": [
+          {
+            "sidecar": "cli.fuzz",
+            "directory": "<fixture>/package/git-policy/cli.fuzz",
+            "refusal": "error[E0063]: missing field `commit_correction` in initializer of `FindingEvent`"
+          }
+        ],
+        "invocations": {
+          "cli.fuzz": {
+            "cwd": "<fixture>/package/git-policy/cli.fuzz",
+            "args": [
+              "check",
+              "--all-targets",
+              "--locked",
+              "--offline"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

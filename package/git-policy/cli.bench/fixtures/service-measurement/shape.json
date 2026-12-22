@@ -1,0 +1,284 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-perf-shape.ts"
+  ],
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "files-zero",
+      "operation": "sampleEditsOfError",
+      "input": {
+        "files": "0",
+        "added": null,
+        "shaped": false,
+        "tracked": 30
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "--files must be a positive integer"
+        }
+      }
+    },
+    {
+      "id": "files-fraction",
+      "operation": "sampleEditsOfError",
+      "input": {
+        "files": "1.5",
+        "added": null,
+        "shaped": false,
+        "tracked": 30
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "--files must be a positive integer"
+        }
+      }
+    },
+    {
+      "id": "files-text",
+      "operation": "sampleEditsOfError",
+      "input": {
+        "files": "abc",
+        "added": null,
+        "shaped": false,
+        "tracked": 30
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "--files must be a positive integer"
+        }
+      }
+    },
+    {
+      "id": "files-non-integer-text",
+      "operation": "sampleEditsOfError",
+      "input": {
+        "files": "2x",
+        "added": null,
+        "shaped": false,
+        "tracked": 30
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "--files must be a positive integer"
+        }
+      }
+    },
+    {
+      "id": "added-negative",
+      "operation": "sampleEditsOfError",
+      "input": {
+        "files": null,
+        "added": "-1",
+        "shaped": false,
+        "tracked": 30
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "--new-files must be a non-negative integer"
+        }
+      }
+    },
+    {
+      "id": "added-fraction",
+      "operation": "sampleEditsOfError",
+      "input": {
+        "files": null,
+        "added": "1.5",
+        "shaped": false,
+        "tracked": 30
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "--new-files must be a non-negative integer"
+        }
+      }
+    },
+    {
+      "id": "added-text",
+      "operation": "sampleEditsOfError",
+      "input": {
+        "files": "1",
+        "added": "abc",
+        "shaped": false,
+        "tracked": 30
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "--new-files must be a non-negative integer"
+        }
+      }
+    },
+    {
+      "id": "files-fewer-than-asked",
+      "operation": "sampleEditsOfError",
+      "input": {
+        "files": "31",
+        "added": null,
+        "shaped": false,
+        "tracked": 30
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "the repository tracks 30 text files, fewer than the 31 asked for"
+        }
+      }
+    },
+    {
+      "id": "paths-default-one-file",
+      "operation": "sampleEditsOfPaths",
+      "input": {
+        "files": null,
+        "added": null,
+        "shaped": false,
+        "sample": 3
+      },
+      "expected": {
+        "value": [
+          "file-0.txt"
+        ]
+      }
+    },
+    {
+      "id": "paths-default-shaped",
+      "operation": "sampleEditsOfPaths",
+      "input": {
+        "files": null,
+        "added": null,
+        "shaped": true,
+        "sample": 3
+      },
+      "expected": {
+        "value": [
+          "README.md"
+        ]
+      }
+    },
+    {
+      "id": "paths-two-files",
+      "operation": "sampleEditsOfPaths",
+      "input": {
+        "files": "2",
+        "added": null,
+        "shaped": false,
+        "sample": 0
+      },
+      "expected": {
+        "value": [
+          "file-0.txt",
+          "file-1.txt"
+        ]
+      }
+    },
+    {
+      "id": "paths-added-files",
+      "operation": "sampleEditsOfPaths",
+      "input": {
+        "files": "2",
+        "added": "2",
+        "shaped": false,
+        "sample": 3
+      },
+      "expected": {
+        "value": [
+          "file-0.txt",
+          "file-1.txt",
+          "perf-added-3-0.txt",
+          "perf-added-3-1.txt"
+        ]
+      }
+    },
+    {
+      "id": "prepare-edits-adds-rules-and-stages-new",
+      "operation": "sampleEditsOfPrepare",
+      "input": {
+        "files": "2",
+        "added": "1",
+        "changeRules": true,
+        "sample": 4,
+        "random": 0.5
+      },
+      "expected": {
+        "value": {
+          "status": " M file-0.txt\n M file-1.txt\nA  perf-added-4-0.txt\n?? forbidden-strings.append.local.txt\n",
+          "files": {
+            "file-0.txt": "content 0\nedit 4 0.5\n",
+            "file-1.txt": "content 1\nedit 4 0.5\n",
+            "forbidden-strings.append.local.txt": "# rules change of sample 4\n",
+            "perf-added-4-0.txt": "new perf-added-4-0.txt\n"
+          }
+        }
+      }
+    },
+    {
+      "id": "evict-cache-commands",
+      "operation": "evictRepositoryCache",
+      "input": null,
+      "expected": {
+        "value": [
+          [
+            "if=<root>/dd-repo/.git/objects/pack/pack-test.pack",
+            "iflag=nocache",
+            "count=0",
+            "status=none"
+          ],
+          [
+            "if=<root>/dd-repo/.git/index",
+            "iflag=nocache",
+            "count=0",
+            "status=none"
+          ],
+          [
+            "if=<root>/dd-repo/.git/packed-refs",
+            "iflag=nocache",
+            "count=0",
+            "status=none"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "shaped-repository-refuses-remotes",
+      "operation": "shapedRepository",
+      "input": {
+        "hasRemotes": true
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "the shape repository <root>/shape-remote has remotes (origin); remove them before it is copied"
+        }
+      }
+    },
+    {
+      "id": "shaped-repository-copies-hooks-and-refreshes",
+      "operation": "shapedRepository",
+      "input": {
+        "hooks": true
+      },
+      "expected": {
+        "value": {
+          "directory": "<root>/shaped-copy",
+          "hookNames": [
+            "post-commit",
+            "pre-push"
+          ],
+          "copiedHooks": {
+            "post-commit": "post-commit\n",
+            "pre-push": "pre-push\n"
+          },
+          "untrackedCache": "true",
+          "status": ""
+        }
+      }
+    }
+  ]
+}

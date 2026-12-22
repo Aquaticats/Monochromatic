@@ -1,0 +1,28 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      [
+        "src/lib.rs",
+        "pub mod native;\n"
+      ],
+      [
+        "src/native/lock/first.rs",
+        "pub struct First;\n"
+      ],
+      [
+        "src/native/lock/first_tests.rs",
+        "#[test]\nfn one() {}\n"
+      ],
+      [
+        "src/native/lock/mod.rs",
+        "pub mod first;\npub mod first_tests;\n"
+      ]
+    ]
+  },
+  "name": "source-texts-of",
+  "request": {
+    "base": "files-base",
+    "operation": "source-texts-of"
+  }
+}

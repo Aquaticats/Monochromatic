@@ -1,0 +1,37 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "fields": [],
+      "text": "pub(super) fn moved_only() {}\n",
+      "widened": []
+    }
+  },
+  "name": "widened-text-moved-sources-other-old-folder",
+  "request": {
+    "base": "empty",
+    "folderOf": {
+      "src/native/reader_folder/reader.rs": "reader_folder"
+    },
+    "movedSources": [
+      "split_folder/beta.rs"
+    ],
+    "oldSourceText": {
+      "src/native/reader_folder/reader.rs": "pub fn r() { moved_only(); }\n",
+      "src/native/split_folder/beta.rs": "pub(super) fn moved_only() {}\n"
+    },
+    "operation": "widenedTextOf",
+    "placement": {
+      "crate": "cli",
+      "module": "beta",
+      "modulePath": "target_two",
+      "rule": "fixture row",
+      "source": "native/split_folder/beta.rs",
+      "target": "native/target_two/beta.rs",
+      "targetFolder": "target_two",
+      "targetModule": "beta"
+    },
+    "source": "src/native/split_folder/beta.rs",
+    "text": "pub(super) fn moved_only() {}\n"
+  }
+}

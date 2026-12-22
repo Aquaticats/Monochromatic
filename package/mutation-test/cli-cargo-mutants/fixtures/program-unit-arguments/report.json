@@ -1,0 +1,109 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/report.ts",
+  "cases": [
+    {
+      "id": "formatStartLine:started",
+      "function": "formatStartLine",
+      "input": {
+        "unit": "u",
+        "status": 0,
+        "stderr": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": "u: started"
+      }
+    },
+    {
+      "id": "formatStartLine:trimmed error",
+      "function": "formatStartLine",
+      "input": {
+        "unit": "u",
+        "status": 1,
+        "stderr": "boom\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "u: boom"
+      }
+    },
+    {
+      "id": "formatStartLine:status fallback",
+      "function": "formatStartLine",
+      "input": {
+        "unit": "u",
+        "status": 1,
+        "stderr": ""
+      },
+      "expected": {
+        "ok": true,
+        "value": "u: systemd-run ended with status 1"
+      }
+    },
+    {
+      "id": "formatStartLine:whitespace fallback",
+      "function": "formatStartLine",
+      "input": {
+        "unit": "u",
+        "status": 7,
+        "stderr": " \t\n"
+      },
+      "expected": {
+        "ok": true,
+        "value": "u: systemd-run ended with status 7"
+      }
+    },
+    {
+      "id": "formatStartLine:unicode trim",
+      "function": "formatStartLine",
+      "input": {
+        "unit": "u",
+        "status": 2,
+        "stderr": " boom "
+      },
+      "expected": {
+        "ok": true,
+        "value": "u: boom"
+      }
+    },
+    {
+      "id": "formatWaitHint:two units",
+      "function": "formatWaitHint",
+      "input": {
+        "units": [
+          "a",
+          "b"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "wait with: systemctl --user is-active a b"
+      }
+    },
+    {
+      "id": "formatWaitHint:one unit",
+      "function": "formatWaitHint",
+      "input": {
+        "units": [
+          "a"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "wait with: systemctl --user is-active a"
+      }
+    },
+    {
+      "id": "formatWaitHint:empty list",
+      "function": "formatWaitHint",
+      "input": {
+        "units": []
+      },
+      "expected": {
+        "ok": true,
+        "value": "wait with: systemctl --user is-active "
+      }
+    }
+  ]
+}

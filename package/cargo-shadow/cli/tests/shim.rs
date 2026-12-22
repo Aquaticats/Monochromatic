@@ -3012,6 +3012,192 @@ fn build_dir_seen_by_cargo(
         .to_string();
 }
 
+/// How long a command whose manifest is a pipe is given to answer before the control calls it a hang.
+/// Why:
+/// A healthy stand-in answers in milliseconds,
+/// and the defect under test waits for a writer that never comes,
+/// so ten seconds lets a loaded machine finish and fails before the suite waits on the pipe.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIFO_ANSWER_BOUND = 10_000;
+/// ```
+const FIFO_ANSWER_BOUND: Duration = Duration::from_secs(10);
+
+/// What:
+/// `make_fifo(path)` makes one named pipe at `path` with no reader and no writer.
+/// Why:
+/// Only a pipe with no writer is the shape a plain read waits on forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const makeFifo = (path: string) => execFileSync('mkfifo', [path]);
+/// ```
+fn make_fifo(path: &Path) {
+    // What: `mknodat` makes one special entry in the folder `CWD` names, and `FileType::Fifo` asks for a named pipe.
+    // Why: a pipe with no writer is what a blocking read waits on forever.
+    rustix::fs::mknodat(
+        rustix::fs::CWD,
+        path,
+        rustix::fs::FileType::Fifo,
+        rustix::fs::Mode::from_raw_mode(0o600),
+        0,
+    )
+    .expect("a pipe at the name");
+}
+
+/// What:
+/// `run_with_keyed_build` configures the fixture's Cargo home to key build folders under `base` and runs one command
+/// through the shadow within `bound`.
+/// Why:
+/// Both the affected pipe and the unaffected regular and linked manifests need the same disposable home,
+/// stand-in cargo and deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runWithKeyedBuild = (world: World, base: string, args: string[], toolchain: string, bound: number): SpawnSyncReturns | undefined => { ... };
+/// ```
+fn run_with_keyed_build(
+    world: &World,
+    base: &Path,
+    arguments: &[&str],
+    toolchain: &str,
+    bound: Duration,
+) -> Option<Output> {
+    let home: PathBuf = world.shadow_directory.join("cargo-home");
+    std::fs::create_dir_all(&home).expect("cargo home");
+    std::fs::write(
+        home.join("config.toml"),
+        format!(
+            "[build]\nbuild-dir = \"{}/{{workspace-path-hash}}\"\n",
+            base.display()
+        ),
+    )
+    .expect("config");
+    let disposable_home: PathBuf = world.shadow_directory.join("home");
+    let runtime: PathBuf = world.shadow_directory.join("runtime");
+    std::fs::create_dir_all(&disposable_home).expect("disposable home");
+    std::fs::create_dir_all(&runtime).expect("runtime directory");
+    let mut command: Command = shadow_command(world);
+    command
+        .args(arguments)
+        .current_dir(world.repository.join(CRATE_DIR))
+        .env(
+            "PATH",
+            path_of(&[&world.shadow_directory, &world.fake_directory]),
+        )
+        .env("HOME", &disposable_home)
+        .env("XDG_RUNTIME_DIR", &runtime)
+        .env_remove("CARGO_BUILD_BUILD_DIR")
+        .env("RUSTUP_TOOLCHAIN", toolchain)
+        .env("FAKE_PRINT_BUILD_DIR", "1")
+        .env("FAKE_CARGO_LOG", &world.log);
+    return output_within(&mut command, bound);
+}
+
+/// What:
+/// `build_dir_line(output)` is the line the stand-in cargo printed for `CARGO_BUILD_BUILD_DIR`.
+/// Why:
+/// The controls read the keyed folder from this one line the stand-in wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const buildDirLine = (output: Output): string => output.stdout.split('\n').find(line => line.startsWith('build-dir=')) ?? 'no line';
+/// ```
+fn build_dir_line(output: &Output) -> String {
+    return String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .find(|line| {
+            return line.starts_with("build-dir=");
+        })
+        .unwrap_or("no line")
+        .to_string();
+}
+
+#[test]
+fn a_pipe_at_the_manifest_does_not_hold_a_pass_through_and_keys_no_folder() {
+    let world = make_world();
+    let manifest: PathBuf = world.repository.join(CRATE_DIR).join("Cargo.toml");
+    std::fs::remove_file(&manifest).expect("regular manifest");
+    make_fifo(&manifest);
+    let base: PathBuf = world.shadow_directory.join("build-base");
+    let output: Output = run_with_keyed_build(
+        &world,
+        &base,
+        &["--version"],
+        "nightly-2026-12-22",
+        FIFO_ANSWER_BOUND,
+    )
+    .expect("the shadow waited for a writer on the pipe at Cargo.toml");
+    let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert_eq!(output.status.code(), Some(0), "{stdout}\n{stderr}");
+    assert!(
+        stdout.contains(&format!("{FAKE_MARKER} --version")),
+        "{stdout}\n{stderr}"
+    );
+    assert_eq!(build_dir_line(&output), "build-dir=unset", "{stdout}");
+    assert!(
+        !base.exists(),
+        "a pipe at the manifest is no workspace, so no keyed folder is created"
+    );
+}
+
+#[test]
+fn keyed_folders_still_follow_a_linked_manifest_and_skip_a_missing_one() {
+    let world = make_world();
+    let manifest: PathBuf = world.repository.join(CRATE_DIR).join("Cargo.toml");
+    let real: PathBuf = world.shadow_directory.join("real-manifest.toml");
+    std::fs::write(
+        &real,
+        "[package]\nname = \"y\"\nversion = \"0.1.0\"\n\n[workspace]\n",
+    )
+    .expect("manifest");
+    std::fs::remove_file(&manifest).expect("regular manifest");
+    symlink(&real, &manifest).expect("manifest link");
+    let linked_base: PathBuf = world.shadow_directory.join("linked-base");
+    let linked: Output = run_with_keyed_build(
+        &world,
+        &linked_base,
+        &["--version"],
+        "nightly-2026-12-22",
+        FIFO_ANSWER_BOUND,
+    )
+    .expect("the shadow waited on a linked regular manifest");
+    let linked_line: String = build_dir_line(&linked);
+    assert!(
+        linked_line.starts_with(&format!(
+            "build-dir={}/toolchain/nightly-2026-12-22/",
+            linked_base.display()
+        )),
+        "{linked_line}"
+    );
+    let linked_folder: PathBuf =
+        PathBuf::from(linked_line.strip_prefix("build-dir=").expect("the prefix"));
+    let ledger: String = std::fs::read_to_string(linked_folder.join(".cargo-shadow-workspace"))
+        .expect("the ledger of the linked manifest's keyed folder");
+    assert!(ledger.trim_end().ends_with(CRATE_DIR), "{ledger}");
+    std::fs::remove_file(&manifest).expect("linked manifest");
+    let missing_base: PathBuf = world.shadow_directory.join("missing-base");
+    let missing: Output = run_with_keyed_build(
+        &world,
+        &missing_base,
+        &["--version"],
+        "nightly-2026-12-22",
+        FIFO_ANSWER_BOUND,
+    )
+    .expect("the shadow waited on a missing manifest");
+    assert_eq!(
+        build_dir_line(&missing),
+        "build-dir=unset",
+        "a missing manifest names no workspace"
+    );
+    assert!(
+        !missing_base.exists(),
+        "a missing manifest creates no keyed folder"
+    );
+}
+
 #[test]
 fn a_host_run_under_a_known_toolchain_gets_a_folder_keyed_by_toolchain_and_leaves_a_ledger() {
     let world = make_world();
@@ -3187,4 +3373,34 @@ fn a_start_that_spends_the_discovery_s_bound_stops_the_command_and_leaves_the_lo
         "the discovery did not ask the start through the slice that a job stands on: {asks_of_the_call:?}"
     );
     println!("the call refused after {took:?}");
+}
+
+/// A refusal to enter the private namespace affects only resolving commands.
+/// Use an inert stand-in for unshare so this control needs no mount operation.
+#[test]
+fn metadata_without_dependency_resolution_does_not_need_a_private_cargo_home() {
+    let world = make_world();
+    write_lock(&world, "version = 4\n");
+    symlink("/usr/bin/false", world.fake_directory.join("unshare")).expect("inert unshare");
+    let state = world.fake_directory.join("private");
+    std::fs::create_dir(&state).expect("the run's private folder");
+    let run = |args: &[&str]| {
+        return shadow_command(&world)
+            .env_clear()
+            .env("HOME", world.shadow_directory.as_path())
+            .env("CARGO_HOME", world.shadow_directory.join("cargo-home"))
+            .env("CARGO_SHADOW_PRIVATE_CARGO_STATE", &state)
+            .env("FAKE_CARGO_LOG", &world.log)
+            .env("PATH", path_of(&[&world.shadow_directory, &world.fake_directory]))
+            .current_dir(world.repository.join(CRATE_DIR))
+            .args(args)
+            .output()
+            .expect("run shadow with private state");
+    };
+    let resolving = run(&["metadata", "--offline"]);
+    assert!(!resolving.status.success(), "the resolving command needs the namespace");
+    assert!(log_lines(&world).is_empty(), "the refusal came before running the tool");
+    let independent = run(&["metadata", "--offline", "--no-deps"]);
+    assert!(independent.status.success(), "{}", String::from_utf8_lossy(&independent.stderr));
+    assert_eq!(log_lines(&world), ["metadata --offline --no-deps"]);
 }

@@ -1,0 +1,21 @@
+{
+  "request": {
+    "operation": "programCrate",
+    "childRequest": {
+      "dataCrates": [
+        "cli",
+        "safe-file-saving"
+      ],
+      "lifts": {
+        "lifted": [],
+        "folded": [
+          "safe-file-saving"
+        ]
+      }
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": "cli"
+  }
+}

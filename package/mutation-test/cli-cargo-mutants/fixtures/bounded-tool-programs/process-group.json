@@ -1,0 +1,26 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/fixture-process-group.ts",
+  "cases": [
+    {
+      "id": "killGroup reports true for a live process group and false once it is gone",
+      "input": {
+        "action": "kill-live-group-then-again"
+      },
+      "expected": {
+        "killLive": true,
+        "killGone": false
+      }
+    },
+    {
+      "id": "a program run in a fixture ends with the process that started it even when that process is killed without warning, and so do the programs it started",
+      "input": {
+        "action": "kill-owner-process-group-watch"
+      },
+      "expected": {
+        "descendantSeen": true,
+        "descendantGone": true
+      }
+    }
+  ]
+}

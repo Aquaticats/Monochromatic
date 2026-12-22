@@ -35,6 +35,7 @@ import { join, } from 'node:path';
 
 import {
   BACKENDS,
+  IncompleteListingError,
   createTool,
   destroyTool,
   execTool,
@@ -964,6 +965,21 @@ await describe({
             const response = await listTool.handler({ backend: FAKE_BACKEND_KIND, },);
 
             expect(firstText(response,),).toBe('No VMs found.',);
+          },
+        },),
+        it({
+          name: 'returns readable machines with an error status when the provider response was incomplete',
+          fn: async ctx => {
+            const failure = new IncompleteListingError({
+              machines: [{ name: 'dev-01', state: 'running', },],
+              unavailable: 'one region',
+            },);
+            ctx.sinon.stub(fakeBackend, 'list',).rejects(failure,);
+            const response = await listTool.handler({ backend: FAKE_BACKEND_KIND, },);
+            expect(response.isError,).toBe(true,);
+            expect(firstText(response,),).toContain('listing incomplete',);
+            expect(firstText(response,),).toContain('dev-01: running',);
+            expect(firstText(response,),).not.toContain('No VMs found',);
           },
         },),
         it({

@@ -10,9 +10,14 @@
  */
 
 import {
+  mkdir,
   readFile,
+  writeFile,
 } from 'node:fs/promises';
-import { dirname, } from 'node:path';
+import {
+  dirname,
+  resolve,
+} from 'node:path';
 import {
   fileURLToPath,
 } from 'node:url';
@@ -24,10 +29,19 @@ import {
   type ContainerCommand,
   type ParsedCommand,
   type RecordCommand,
+  type ReplayCommand,
 } from './cli-arguments.ts';
 import {
   compareCasts,
 } from './compare.ts';
+import {
+  updateRecordingsIssue,
+} from './recordings-issue.ts';
+import {
+  describeReplayResult,
+  replayRecordings,
+  replayReportHasProblems,
+} from './recordings-replay.ts';
 import {
   runScenarioInContainer,
 } from './container-run.ts';
@@ -53,6 +67,7 @@ const HELP_LINES: readonly string[] = [
   '',
   'Usage:',
   '  terminal-recorder record <scenario.ts> --cli <built-cli> --name <command> --out <asset/readme/name.cast> [--image <image>] [--staging-root <folder>]',
+  '  terminal-recorder replay [package-folder...] [--report <file>] [--update-issue]',
   '  terminal-recorder compare <left.cast> <right.cast>',
   '  terminal-recorder scan <cast...>',
   '',
@@ -66,6 +81,10 @@ const HELP_LINES: readonly string[] = [
   '  --out <path>           output path in a package asset/readme/ folder',
   '  --image <image>        recording image, default localhost/monochromatic/terminal-recording:latest',
   '  --staging-root <dir>   parent folder for the temporary staging folder',
+  '',
+  'Replay rebuilds each package program, replays every scenario and reports',
+  'changed or unreplayable recordings; no package folder means all packages.',
+  'With --update-issue it opens, updates or closes the weekly GitHub issue.',
   '',
   'Compare prints a match or the first differing line; exit 1 means changed.',
   'Scan prints findings without the matched value; exit 1 means private data.',
@@ -104,6 +123,81 @@ async function runRecord(command: RecordCommand,): Promise<number> {
   console.log(`recorded: ${result.castPath}`,);
   console.log(`image: ${result.imageReference}`,);
   return 0;
+}
+
+/**
+ Runs `replay`.
+
+ @param command - parsed replay command
+
+ @returns 0 when all match or the issue was updated, 1 on problems otherwise
+ */
+async function runReplay(command: ReplayCommand,): Promise<number> {
+  /**
+   Report produced by replaying the selected recordings.
+   */
+  const report = await replayRecordings({
+    repositoryRoot: process.cwd(),
+    packagePaths: command.packagePaths,
+    recorderBundlePath: import.meta.filename,
+  },);
+  for (const result of report.results) {
+    if (result.kind === 'match')
+      console.log(describeReplayResult(result,),);
+    else
+      console.error(describeReplayResult(result,),);
+  }
+  if (command.reportPath !== undefined) {
+    /**
+     Absolute path of the JSON report file.
+     */
+    const reportPath = resolve(command.reportPath,);
+    await mkdir(
+      dirname(reportPath,),
+      { recursive: true, },
+    );
+    await writeFile(
+      reportPath,
+      `${JSON.stringify(
+        report,
+        null,
+        2,
+      )}\n`,
+      'utf8',
+    );
+    console.log(`report: ${reportPath}`,);
+  }
+  if (command.updateIssue) {
+    /**
+     Workflow token used to update the recordings issue.
+     */
+    const token = process.env
+      .GITHUB_TOKEN
+      ?? '';
+    /**
+     Repository name in owner/name form.
+     */
+    const repository = process.env
+      .GITHUB_REPOSITORY
+      ?? '';
+    /**
+     GitHub API base URL named by the runner, when present.
+     */
+    const apiBaseUrl = process.env
+      .GITHUB_API_URL;
+    /**
+     Result of opening, updating or closing the issue.
+     */
+    const update = await updateRecordingsIssue({
+      report,
+      repository,
+      token,
+      ...apiBaseUrl === undefined ? {} : { apiBaseUrl, },
+    },);
+    console.log(`issue: ${update.action}${update.issueNumber === undefined ? '' : ` #${String(update.issueNumber,)}`}`,);
+    return 0;
+  }
+  return replayReportHasProblems(report,) ? 1 : 0;
 }
 
 /**
@@ -246,6 +340,8 @@ export async function runCli(argv: readonly string[],): Promise<number> {
     }
     if (command.command === 'record')
       return await runRecord(command,);
+    if (command.command === 'replay')
+      return await runReplay(command,);
     if (command.command === 'compare')
       return await runCompare(command,);
     if (command.command === 'scan')

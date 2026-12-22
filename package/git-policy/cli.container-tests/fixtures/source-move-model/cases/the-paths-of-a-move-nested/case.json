@@ -1,0 +1,201 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "carried": [
+        {
+          "from": "nested",
+          "pathUnderSrc": "native/nested_parent/nested",
+          "to": [
+            "src/native/target_two/"
+          ],
+          "under": [
+            "src/native/nested_parent/nested/nested_module.rs",
+            "native/nested_parent/nested/nested_module.rs"
+          ]
+        }
+      ],
+      "childFolders": [
+        "nested"
+      ],
+      "declaredPairs": [],
+      "folderOf": {
+        "src/native/nested_parent/nested/nested_module.rs": "target_two"
+      },
+      "folderPaths": {
+        "target_two": "native/target_two"
+      },
+      "group": {
+        "libraries": {},
+        "rows": {
+          "cli/another_group_folder": {
+            "crate": "cli",
+            "folder": "another_group_folder",
+            "stands_under": "a_group",
+            "why": "The fixture puts it in the group."
+          },
+          "cli/group_folder": {
+            "crate": "cli",
+            "folder": "group_folder",
+            "stands_under": "a_group",
+            "why": "The fixture puts it in the group."
+          },
+          "cli/target_folder": {
+            "crate": "cli",
+            "folder": "target_folder",
+            "stands_under": "target_folder",
+            "what_it_holds": "The fixture target folder holds modules.",
+            "why": "The fixture keeps it as an entry."
+          },
+          "cli/target_one": {
+            "crate": "cli",
+            "folder": "target_one",
+            "stands_under": "target_one",
+            "why": "The fixture keeps it as an entry."
+          },
+          "cli/target_two": {
+            "crate": "cli",
+            "folder": "target_two",
+            "stands_under": "target_two",
+            "why": "The fixture keeps it as an entry."
+          }
+        },
+        "shelves": {
+          "a_group": {
+            "children": [
+              "group_folder",
+              "another_group_folder"
+            ],
+            "kind": "group",
+            "purpose": "The fixture group of two folders."
+          },
+          "target_folder": {
+            "children": [
+              "target_folder"
+            ],
+            "kind": "entry",
+            "purpose": "The fixture target_folder entry."
+          },
+          "target_one": {
+            "children": [
+              "target_one"
+            ],
+            "kind": "entry",
+            "purpose": "The fixture target_one entry."
+          },
+          "target_two": {
+            "children": [
+              "target_two"
+            ],
+            "kind": "entry",
+            "purpose": "The fixture target_two entry."
+          }
+        }
+      },
+      "levelTake": false,
+      "modulePaths": {
+        "target_two": "target_two"
+      },
+      "newPathOf": {
+        "src/native/nested_parent/nested/nested_module.rs": "src/native/target_two/nested_module.rs"
+      },
+      "oldFolder": "nested_parent",
+      "paths": [
+        {
+          "from": "src/native/nested_parent/nested/nested_module.rs",
+          "to": "src/native/target_two/nested_module.rs"
+        },
+        {
+          "from": "native/nested_parent/nested/nested_module.rs",
+          "to": "native/target_two/nested_module.rs"
+        },
+        {
+          "aListOfEveryTargetFolder": true,
+          "aWholePath": true,
+          "from": "src/native/nested_parent/nested/",
+          "to": "src/native/target_two/"
+        }
+      ],
+      "placementMoved": [
+        {
+          "from": "src/native/nested_parent/nested/nested_module.rs",
+          "to": "src/native/target_two/nested_module.rs"
+        }
+      ],
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "nested_module",
+          "modulePath": "target_two",
+          "rule": "the planning data's row for this module",
+          "source": "native/nested_parent/nested/nested_module.rs",
+          "target": "native/target_two/nested_module.rs",
+          "targetFolder": "target_two",
+          "targetModule": "nested_module"
+        }
+      ],
+      "reexports": [],
+      "removed": [],
+      "sourceRoot": "native",
+      "splitIndexes": [],
+      "theFolderGoes": true
+    }
+  },
+  "name": "the-paths-of-a-move-nested",
+  "request": {
+    "boundaryAnswers": {
+      "carried": [
+        {
+          "from": "nested",
+          "pathUnderSrc": "native/nested_parent/nested",
+          "to": [
+            "src/native/target_two/"
+          ],
+          "under": [
+            "src/native/nested_parent/nested/nested_module.rs",
+            "native/nested_parent/nested/nested_module.rs"
+          ]
+        }
+      ],
+      "childFolders": [
+        "nested"
+      ],
+      "declaredPairs": [],
+      "reexports": [],
+      "rewritePaths": [
+        {
+          "from": "src/native/nested_parent/nested/nested_module.rs",
+          "to": "src/native/target_two/nested_module.rs"
+        },
+        {
+          "from": "native/nested_parent/nested/nested_module.rs",
+          "to": "native/target_two/nested_module.rs"
+        },
+        {
+          "aListOfEveryTargetFolder": true,
+          "aWholePath": true,
+          "from": "src/native/nested_parent/nested/",
+          "to": "src/native/target_two/"
+        }
+      ]
+    },
+    "layout": {
+      "edition": "2024",
+      "programCrate": "cli",
+      "sourceFolder": "native"
+    },
+    "levelTake": false,
+    "mode": "whole",
+    "operation": "the-paths-of-a-move",
+    "options": {
+      "crateRoot": "<crate>",
+      "dataPath": "data.json",
+      "decidedPath": "decided",
+      "dryRun": false,
+      "repositoryRoot": "<crate>",
+      "sourceFolder": "native/nested_parent",
+      "targetTreeFilesPath": "doc/target-tree.md"
+    },
+    "sourceFolder": "native/nested_parent"
+  }
+}

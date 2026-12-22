@@ -1,0 +1,46 @@
+{
+  "shelves": {
+    "a_group_of_two_folders": {
+      "kind": "group",
+      "purpose": "Two fixture folders that do one job, and the folder a folded crate joins.",
+      "children": [
+        "the_first_folder",
+        "the_folded_folder",
+        "the_second_folder"
+      ]
+    },
+    "the_entry_folder": {
+      "kind": "entry",
+      "purpose": "One fixture folder that does a job of its own.",
+      "children": [
+        "the_entry_folder"
+      ]
+    },
+    "the_decided_folder": {
+      "kind": "entry",
+      "purpose": "One fixture folder that only a decided row sends a file to.",
+      "children": [
+        "the_decided_folder"
+      ]
+    }
+  },
+  "libraries": {
+    "a-fixture-library": {
+      "spelled_as": "a_fixture_library",
+      "stands": "lifted",
+      "holds_target_folders": true,
+      "why": "The fixture lifts this library later and its one folder stands under its name until then."
+    },
+    "a-folded-fixture": {
+      "spelled_as": "a_folded_fixture",
+      "stands": "folded into the program",
+      "holds_target_folders": true,
+      "why": "The fixture folds this crate into the program and its one folder joins a shelf of the program."
+    }
+  },
+  "target_folders": {
+    "cli/bad": {
+      "crate": "cli"
+    }
+  }
+}

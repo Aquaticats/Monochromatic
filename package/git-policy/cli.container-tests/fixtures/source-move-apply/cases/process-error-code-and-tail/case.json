@@ -1,0 +1,19 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": {
+      "exitCode": 7,
+      "tail": "a\nb\nc\nd"
+    }
+  },
+  "input": {
+    "caught": {
+      "code": 7,
+      "stderr": "c\nd",
+      "stdout": "a\nb"
+    }
+  },
+  "name": "process-error-code-and-tail",
+  "operation": "processErrorText"
+}

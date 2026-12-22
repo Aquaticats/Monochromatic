@@ -1,0 +1,4349 @@
+{
+  "install-success": {
+    "input": {
+      "argv": [
+        "--image",
+        "localhost/git-policy-native-test:capture",
+        "--older-wrapper",
+        "/opt/fake/older-wrapper",
+        "--candidate-wrapper",
+        "/opt/fake/candidate-wrapper"
+      ],
+      "scenario": "success",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [
+        [
+          "run",
+          "--detach",
+          "--name",
+          "<container>",
+          "--user=0",
+          "--memory=8g",
+          "--cpus=2",
+          "--pids-limit=1024",
+          "--network=none",
+          "--systemd=always",
+          "--security-opt=label=disable",
+          "--mount=type=bind,source=<scratch>/machine-id-<container>,destination=/etc/machine-id,readonly",
+          "--entrypoint=/usr/lib/systemd/systemd",
+          "localhost/git-policy-native-test:capture"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl is-system-running || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /run/user/0/systemd/user /opt/release-a /opt/release-b /opt/release-seed\nchmod 700 /run/user/0\nulimit -n 65536\n/usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus /usr/lib/systemd/systemd --user >/run/user/0/user-manager.log 2>&1 &\nfor _ in $(seq 1 200); do [ -S /run/user/0/systemd/private ] && break; sleep 0.1; done\nsystemctl --user is-system-running --wait 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "i=0\nwhile [ \"$i\" -lt 200 ]; do\n  busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \\\n    StartTransientUnit \"ssa(sv)a(sa(sv))\" \"bulk-$i.service\" replace 3 Type s oneshot RemainAfterExit b true \\\n    ExecStart \"a(sasb)\" 1 /bin/true 1 /bin/true 0 0 >/dev/null 2>&1 || true\n  i=$((i+1))\ndone\nsystemctl --user daemon-reload\nsystemctl --user list-units --all --no-legend --no-pager | wc -l"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-old"
+        ],
+        [
+          "cp",
+          "/opt/fake/older-wrapper",
+          "<container>:/opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-a"
+        ],
+        [
+          "cp",
+          "/opt/fake/candidate-wrapper",
+          "<container>:/opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "readlink /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program 2>/dev/null || echo 'no program pointer'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -rf /opt/release-old"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "date +%s"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\ninstall\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'install' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nsecond-worktree\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'second-worktree' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 2>/dev/null | grep -E 'monochromatic-git-policy-cli@|started release=' || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -f /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/*.units-the-manager-read"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-a\\n' > a.txt\n/opt/release-a/git add a.txt\n{ /opt/release-a/git commit --message 'window-a' -- a.txt; echo \"status=$?\"; } > /run/user/0/window-a.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-b\\n' > b.txt\n/opt/release-a/git add b.txt\n{ /opt/release-a/git commit --message 'window-b' -- b.txt; echo \"status=$?\"; } > /run/user/0/window-b.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-a.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-a.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-b.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-b.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 --unit 'monochromatic-git-policy-cli@*' 2>/dev/null | grep -E 'started release=|retire requested|203/EXEC|start-limit|exiting reason' | tail -n 30"
+        ],
+        [
+          "rm",
+          "--force",
+          "<container>"
+        ]
+      ],
+      "errors": [],
+      "files": {
+        "opt/release-a/git": "fake wrapper executable\n",
+        "opt/release-old/git": "fake wrapper executable\n",
+        "run/user/0/window-a.out": "[main abc1234] window-a\n 1 file changed\nstatus=0\n",
+        "run/user/0/window-b.out": "[main abc1234] window-b\n 1 file changed\nstatus=0\n"
+      },
+      "lines": [
+        "machine <container>: holding 201 units, so a reload of it costs what a loaded host's costs",
+        "the program pointer the older release's texts name: /opt/release-old/git",
+        "the installing command: [main abc1234] install |  1 file changed | status=0",
+        "every instance started again by the manager: monochromatic-git-policy-cli@work-one.service; monochromatic-git-policy-cli@work-two.service;  2 active",
+        "the second worktree's next commit: [main abc1234] second-worktree |  1 file changed | status=0",
+        "starts of a wrapper service this run made: 2",
+        "starts that failed at the EXEC step: 0",
+        "units that reached the start limit: 0",
+        "units the manager left failed: none",
+        "the pair of commits at once: 0 and 0; commits 2 to 4 (2 added)",
+        "every unit's starts and endings:\n2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success",
+        "THE PROOF PASSED: the instance the older release loaded started as this release, and the pair of commits each landed once"
+      ],
+      "ok": true
+    }
+  },
+  "install-default-candidate": {
+    "input": {
+      "argv": [
+        "--image",
+        "localhost/git-policy-native-test:capture",
+        "--older-wrapper",
+        "/opt/fake/older-wrapper"
+      ],
+      "scenario": "success",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [
+        [
+          "run",
+          "--detach",
+          "--name",
+          "<container>",
+          "--user=0",
+          "--memory=8g",
+          "--cpus=2",
+          "--pids-limit=1024",
+          "--network=none",
+          "--systemd=always",
+          "--security-opt=label=disable",
+          "--mount=type=bind,source=<scratch>/machine-id-<container>,destination=/etc/machine-id,readonly",
+          "--entrypoint=/usr/lib/systemd/systemd",
+          "localhost/git-policy-native-test:capture"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl is-system-running || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /run/user/0/systemd/user /opt/release-a /opt/release-b /opt/release-seed\nchmod 700 /run/user/0\nulimit -n 65536\n/usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus /usr/lib/systemd/systemd --user >/run/user/0/user-manager.log 2>&1 &\nfor _ in $(seq 1 200); do [ -S /run/user/0/systemd/private ] && break; sleep 0.1; done\nsystemctl --user is-system-running --wait 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "i=0\nwhile [ \"$i\" -lt 200 ]; do\n  busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \\\n    StartTransientUnit \"ssa(sv)a(sa(sv))\" \"bulk-$i.service\" replace 3 Type s oneshot RemainAfterExit b true \\\n    ExecStart \"a(sasb)\" 1 /bin/true 1 /bin/true 0 0 >/dev/null 2>&1 || true\n  i=$((i+1))\ndone\nsystemctl --user daemon-reload\nsystemctl --user list-units --all --no-legend --no-pager | wc -l"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-old"
+        ],
+        [
+          "cp",
+          "/opt/fake/older-wrapper",
+          "<container>:/opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-a"
+        ],
+        [
+          "cp",
+          "/opt/fake/candidate-wrapper",
+          "<container>:/opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "readlink /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program 2>/dev/null || echo 'no program pointer'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -rf /opt/release-old"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "date +%s"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\ninstall\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'install' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nsecond-worktree\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'second-worktree' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 2>/dev/null | grep -E 'monochromatic-git-policy-cli@|started release=' || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -f /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/*.units-the-manager-read"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-a\\n' > a.txt\n/opt/release-a/git add a.txt\n{ /opt/release-a/git commit --message 'window-a' -- a.txt; echo \"status=$?\"; } > /run/user/0/window-a.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-b\\n' > b.txt\n/opt/release-a/git add b.txt\n{ /opt/release-a/git commit --message 'window-b' -- b.txt; echo \"status=$?\"; } > /run/user/0/window-b.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-a.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-a.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-b.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-b.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 --unit 'monochromatic-git-policy-cli@*' 2>/dev/null | grep -E 'started release=|retire requested|203/EXEC|start-limit|exiting reason' | tail -n 30"
+        ],
+        [
+          "rm",
+          "--force",
+          "<container>"
+        ]
+      ],
+      "errors": [],
+      "files": {
+        "opt/release-a/git": "fake wrapper executable\n",
+        "opt/release-old/git": "fake wrapper executable\n",
+        "run/user/0/window-a.out": "[main abc1234] window-a\n 1 file changed\nstatus=0\n",
+        "run/user/0/window-b.out": "[main abc1234] window-b\n 1 file changed\nstatus=0\n"
+      },
+      "lines": [
+        "machine <container>: holding 201 units, so a reload of it costs what a loaded host's costs",
+        "the program pointer the older release's texts name: /opt/release-old/git",
+        "the installing command: [main abc1234] install |  1 file changed | status=0",
+        "every instance started again by the manager: monochromatic-git-policy-cli@work-one.service; monochromatic-git-policy-cli@work-two.service;  2 active",
+        "the second worktree's next commit: [main abc1234] second-worktree |  1 file changed | status=0",
+        "starts of a wrapper service this run made: 2",
+        "starts that failed at the EXEC step: 0",
+        "units that reached the start limit: 0",
+        "units the manager left failed: none",
+        "the pair of commits at once: 0 and 0; commits 2 to 4 (2 added)",
+        "every unit's starts and endings:\n2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success",
+        "THE PROOF PASSED: the instance the older release loaded started as this release, and the pair of commits each landed once"
+      ],
+      "ok": true
+    }
+  },
+  "install-missing-options": {
+    "input": {
+      "argv": [],
+      "scenario": "success",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [],
+      "error": {
+        "message": "Usage: node bin/service-manager-install-proof.ts --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]",
+        "name": "NativeVerificationError"
+      },
+      "errors": [],
+      "files": {},
+      "lines": [],
+      "ok": false
+    }
+  },
+  "install-no-starts": {
+    "input": {
+      "argv": [
+        "--image",
+        "localhost/git-policy-native-test:capture",
+        "--older-wrapper",
+        "/opt/fake/older-wrapper",
+        "--candidate-wrapper",
+        "/opt/fake/candidate-wrapper"
+      ],
+      "scenario": "no-starts",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [
+        [
+          "run",
+          "--detach",
+          "--name",
+          "<container>",
+          "--user=0",
+          "--memory=8g",
+          "--cpus=2",
+          "--pids-limit=1024",
+          "--network=none",
+          "--systemd=always",
+          "--security-opt=label=disable",
+          "--mount=type=bind,source=<scratch>/machine-id-<container>,destination=/etc/machine-id,readonly",
+          "--entrypoint=/usr/lib/systemd/systemd",
+          "localhost/git-policy-native-test:capture"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl is-system-running || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /run/user/0/systemd/user /opt/release-a /opt/release-b /opt/release-seed\nchmod 700 /run/user/0\nulimit -n 65536\n/usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus /usr/lib/systemd/systemd --user >/run/user/0/user-manager.log 2>&1 &\nfor _ in $(seq 1 200); do [ -S /run/user/0/systemd/private ] && break; sleep 0.1; done\nsystemctl --user is-system-running --wait 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "i=0\nwhile [ \"$i\" -lt 200 ]; do\n  busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \\\n    StartTransientUnit \"ssa(sv)a(sa(sv))\" \"bulk-$i.service\" replace 3 Type s oneshot RemainAfterExit b true \\\n    ExecStart \"a(sasb)\" 1 /bin/true 1 /bin/true 0 0 >/dev/null 2>&1 || true\n  i=$((i+1))\ndone\nsystemctl --user daemon-reload\nsystemctl --user list-units --all --no-legend --no-pager | wc -l"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-old"
+        ],
+        [
+          "cp",
+          "/opt/fake/older-wrapper",
+          "<container>:/opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-a"
+        ],
+        [
+          "cp",
+          "/opt/fake/candidate-wrapper",
+          "<container>:/opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "readlink /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program 2>/dev/null || echo 'no program pointer'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -rf /opt/release-old"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "date +%s"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\ninstall\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'install' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nsecond-worktree\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'second-worktree' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 2>/dev/null | grep -E 'monochromatic-git-policy-cli@|started release=' || true"
+        ],
+        [
+          "rm",
+          "--force",
+          "<container>"
+        ]
+      ],
+      "error": {
+        "message": "the journal this run read holds no start of a wrapper service",
+        "name": "NativeVerificationError"
+      },
+      "errors": [],
+      "files": {
+        "opt/release-a/git": "fake wrapper executable\n",
+        "opt/release-old/git": "fake wrapper executable\n"
+      },
+      "lines": [
+        "machine <container>: holding 201 units, so a reload of it costs what a loaded host's costs",
+        "the program pointer the older release's texts name: /opt/release-old/git",
+        "the installing command: [main abc1234] install |  1 file changed | status=0",
+        "every instance started again by the manager: monochromatic-git-policy-cli@work-one.service; monochromatic-git-policy-cli@work-two.service;  2 active",
+        "the second worktree's next commit: [main abc1234] second-worktree |  1 file changed | status=0",
+        "starts of a wrapper service this run made: 0",
+        "starts that failed at the EXEC step: 0",
+        "units that reached the start limit: 0"
+      ],
+      "ok": false
+    }
+  },
+  "install-exec-failure": {
+    "input": {
+      "argv": [
+        "--image",
+        "localhost/git-policy-native-test:capture",
+        "--older-wrapper",
+        "/opt/fake/older-wrapper",
+        "--candidate-wrapper",
+        "/opt/fake/candidate-wrapper"
+      ],
+      "scenario": "exec-failure",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [
+        [
+          "run",
+          "--detach",
+          "--name",
+          "<container>",
+          "--user=0",
+          "--memory=8g",
+          "--cpus=2",
+          "--pids-limit=1024",
+          "--network=none",
+          "--systemd=always",
+          "--security-opt=label=disable",
+          "--mount=type=bind,source=<scratch>/machine-id-<container>,destination=/etc/machine-id,readonly",
+          "--entrypoint=/usr/lib/systemd/systemd",
+          "localhost/git-policy-native-test:capture"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl is-system-running || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /run/user/0/systemd/user /opt/release-a /opt/release-b /opt/release-seed\nchmod 700 /run/user/0\nulimit -n 65536\n/usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus /usr/lib/systemd/systemd --user >/run/user/0/user-manager.log 2>&1 &\nfor _ in $(seq 1 200); do [ -S /run/user/0/systemd/private ] && break; sleep 0.1; done\nsystemctl --user is-system-running --wait 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "i=0\nwhile [ \"$i\" -lt 200 ]; do\n  busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \\\n    StartTransientUnit \"ssa(sv)a(sa(sv))\" \"bulk-$i.service\" replace 3 Type s oneshot RemainAfterExit b true \\\n    ExecStart \"a(sasb)\" 1 /bin/true 1 /bin/true 0 0 >/dev/null 2>&1 || true\n  i=$((i+1))\ndone\nsystemctl --user daemon-reload\nsystemctl --user list-units --all --no-legend --no-pager | wc -l"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-old"
+        ],
+        [
+          "cp",
+          "/opt/fake/older-wrapper",
+          "<container>:/opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-a"
+        ],
+        [
+          "cp",
+          "/opt/fake/candidate-wrapper",
+          "<container>:/opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "readlink /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program 2>/dev/null || echo 'no program pointer'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -rf /opt/release-old"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "date +%s"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\ninstall\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'install' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nsecond-worktree\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'second-worktree' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 2>/dev/null | grep -E 'monochromatic-git-policy-cli@|started release=' || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -f /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/*.units-the-manager-read"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-a\\n' > a.txt\n/opt/release-a/git add a.txt\n{ /opt/release-a/git commit --message 'window-a' -- a.txt; echo \"status=$?\"; } > /run/user/0/window-a.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-b\\n' > b.txt\n/opt/release-a/git add b.txt\n{ /opt/release-a/git commit --message 'window-b' -- b.txt; echo \"status=$?\"; } > /run/user/0/window-b.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-a.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-a.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-b.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-b.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 --unit 'monochromatic-git-policy-cli@*' 2>/dev/null | grep -E 'started release=|retire requested|203/EXEC|start-limit|exiting reason' | tail -n 30"
+        ],
+        [
+          "rm",
+          "--force",
+          "<container>"
+        ]
+      ],
+      "error": {
+        "message": "THE PROOF FAILED: the manager failed 1 start(s) at the EXEC step",
+        "name": "NativeVerificationError"
+      },
+      "errors": [],
+      "files": {
+        "opt/release-a/git": "fake wrapper executable\n",
+        "opt/release-old/git": "fake wrapper executable\n",
+        "run/user/0/window-a.out": "[main abc1234] window-a\n 1 file changed\nstatus=0\n",
+        "run/user/0/window-b.out": "[main abc1234] window-b\n 1 file changed\nstatus=0\n"
+      },
+      "lines": [
+        "machine <container>: holding 201 units, so a reload of it costs what a loaded host's costs",
+        "the program pointer the older release's texts name: /opt/release-old/git",
+        "the installing command: [main abc1234] install |  1 file changed | status=0",
+        "every instance started again by the manager: monochromatic-git-policy-cli@work-one.service; monochromatic-git-policy-cli@work-two.service;  2 active",
+        "the second worktree's next commit: [main abc1234] second-worktree |  1 file changed | status=0",
+        "starts of a wrapper service this run made: 1",
+        "starts that failed at the EXEC step: 1",
+        "units that reached the start limit: 0",
+        "units the manager left failed: none",
+        "the pair of commits at once: 0 and 0; commits 2 to 4 (2 added)",
+        "every unit's starts and endings:\n2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success"
+      ],
+      "ok": false
+    }
+  },
+  "install-start-limit": {
+    "input": {
+      "argv": [
+        "--image",
+        "localhost/git-policy-native-test:capture",
+        "--older-wrapper",
+        "/opt/fake/older-wrapper",
+        "--candidate-wrapper",
+        "/opt/fake/candidate-wrapper"
+      ],
+      "scenario": "start-limit",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [
+        [
+          "run",
+          "--detach",
+          "--name",
+          "<container>",
+          "--user=0",
+          "--memory=8g",
+          "--cpus=2",
+          "--pids-limit=1024",
+          "--network=none",
+          "--systemd=always",
+          "--security-opt=label=disable",
+          "--mount=type=bind,source=<scratch>/machine-id-<container>,destination=/etc/machine-id,readonly",
+          "--entrypoint=/usr/lib/systemd/systemd",
+          "localhost/git-policy-native-test:capture"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl is-system-running || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /run/user/0/systemd/user /opt/release-a /opt/release-b /opt/release-seed\nchmod 700 /run/user/0\nulimit -n 65536\n/usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus /usr/lib/systemd/systemd --user >/run/user/0/user-manager.log 2>&1 &\nfor _ in $(seq 1 200); do [ -S /run/user/0/systemd/private ] && break; sleep 0.1; done\nsystemctl --user is-system-running --wait 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "i=0\nwhile [ \"$i\" -lt 200 ]; do\n  busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \\\n    StartTransientUnit \"ssa(sv)a(sa(sv))\" \"bulk-$i.service\" replace 3 Type s oneshot RemainAfterExit b true \\\n    ExecStart \"a(sasb)\" 1 /bin/true 1 /bin/true 0 0 >/dev/null 2>&1 || true\n  i=$((i+1))\ndone\nsystemctl --user daemon-reload\nsystemctl --user list-units --all --no-legend --no-pager | wc -l"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-old"
+        ],
+        [
+          "cp",
+          "/opt/fake/older-wrapper",
+          "<container>:/opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-a"
+        ],
+        [
+          "cp",
+          "/opt/fake/candidate-wrapper",
+          "<container>:/opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "readlink /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program 2>/dev/null || echo 'no program pointer'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -rf /opt/release-old"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "date +%s"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\ninstall\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'install' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nsecond-worktree\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'second-worktree' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 2>/dev/null | grep -E 'monochromatic-git-policy-cli@|started release=' || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -f /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/*.units-the-manager-read"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-a\\n' > a.txt\n/opt/release-a/git add a.txt\n{ /opt/release-a/git commit --message 'window-a' -- a.txt; echo \"status=$?\"; } > /run/user/0/window-a.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-b\\n' > b.txt\n/opt/release-a/git add b.txt\n{ /opt/release-a/git commit --message 'window-b' -- b.txt; echo \"status=$?\"; } > /run/user/0/window-b.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-a.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-a.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-b.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-b.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 --unit 'monochromatic-git-policy-cli@*' 2>/dev/null | grep -E 'started release=|retire requested|203/EXEC|start-limit|exiting reason' | tail -n 30"
+        ],
+        [
+          "rm",
+          "--force",
+          "<container>"
+        ]
+      ],
+      "error": {
+        "message": "THE PROOF FAILED: a wrapper unit reached the start limit",
+        "name": "NativeVerificationError"
+      },
+      "errors": [],
+      "files": {
+        "opt/release-a/git": "fake wrapper executable\n",
+        "opt/release-old/git": "fake wrapper executable\n",
+        "run/user/0/window-a.out": "[main abc1234] window-a\n 1 file changed\nstatus=0\n",
+        "run/user/0/window-b.out": "[main abc1234] window-b\n 1 file changed\nstatus=0\n"
+      },
+      "lines": [
+        "machine <container>: holding 201 units, so a reload of it costs what a loaded host's costs",
+        "the program pointer the older release's texts name: /opt/release-old/git",
+        "the installing command: [main abc1234] install |  1 file changed | status=0",
+        "every instance started again by the manager: monochromatic-git-policy-cli@work-one.service; monochromatic-git-policy-cli@work-two.service;  2 active",
+        "the second worktree's next commit: [main abc1234] second-worktree |  1 file changed | status=0",
+        "starts of a wrapper service this run made: 1",
+        "starts that failed at the EXEC step: 0",
+        "units that reached the start limit: 1",
+        "units the manager left failed: none",
+        "the pair of commits at once: 0 and 0; commits 2 to 4 (2 added)",
+        "every unit's starts and endings:\n2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success"
+      ],
+      "ok": false
+    }
+  },
+  "install-install-commit-fails": {
+    "input": {
+      "argv": [
+        "--image",
+        "localhost/git-policy-native-test:capture",
+        "--older-wrapper",
+        "/opt/fake/older-wrapper",
+        "--candidate-wrapper",
+        "/opt/fake/candidate-wrapper"
+      ],
+      "scenario": "install-commit-fails",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [
+        [
+          "run",
+          "--detach",
+          "--name",
+          "<container>",
+          "--user=0",
+          "--memory=8g",
+          "--cpus=2",
+          "--pids-limit=1024",
+          "--network=none",
+          "--systemd=always",
+          "--security-opt=label=disable",
+          "--mount=type=bind,source=<scratch>/machine-id-<container>,destination=/etc/machine-id,readonly",
+          "--entrypoint=/usr/lib/systemd/systemd",
+          "localhost/git-policy-native-test:capture"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl is-system-running || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /run/user/0/systemd/user /opt/release-a /opt/release-b /opt/release-seed\nchmod 700 /run/user/0\nulimit -n 65536\n/usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus /usr/lib/systemd/systemd --user >/run/user/0/user-manager.log 2>&1 &\nfor _ in $(seq 1 200); do [ -S /run/user/0/systemd/private ] && break; sleep 0.1; done\nsystemctl --user is-system-running --wait 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "i=0\nwhile [ \"$i\" -lt 200 ]; do\n  busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \\\n    StartTransientUnit \"ssa(sv)a(sa(sv))\" \"bulk-$i.service\" replace 3 Type s oneshot RemainAfterExit b true \\\n    ExecStart \"a(sasb)\" 1 /bin/true 1 /bin/true 0 0 >/dev/null 2>&1 || true\n  i=$((i+1))\ndone\nsystemctl --user daemon-reload\nsystemctl --user list-units --all --no-legend --no-pager | wc -l"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-old"
+        ],
+        [
+          "cp",
+          "/opt/fake/older-wrapper",
+          "<container>:/opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-a"
+        ],
+        [
+          "cp",
+          "/opt/fake/candidate-wrapper",
+          "<container>:/opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "readlink /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program 2>/dev/null || echo 'no program pointer'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -rf /opt/release-old"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "date +%s"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\ninstall\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'install' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nsecond-worktree\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'second-worktree' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 2>/dev/null | grep -E 'monochromatic-git-policy-cli@|started release=' || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -f /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/*.units-the-manager-read"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-a\\n' > a.txt\n/opt/release-a/git add a.txt\n{ /opt/release-a/git commit --message 'window-a' -- a.txt; echo \"status=$?\"; } > /run/user/0/window-a.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-b\\n' > b.txt\n/opt/release-a/git add b.txt\n{ /opt/release-a/git commit --message 'window-b' -- b.txt; echo \"status=$?\"; } > /run/user/0/window-b.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-a.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-a.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-b.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-b.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 --unit 'monochromatic-git-policy-cli@*' 2>/dev/null | grep -E 'started release=|retire requested|203/EXEC|start-limit|exiting reason' | tail -n 30"
+        ],
+        [
+          "rm",
+          "--force",
+          "<container>"
+        ]
+      ],
+      "error": {
+        "message": "THE PROOF FAILED: the installing command did not land: [main abc1234] install\n 1 file changed\nstatus=1",
+        "name": "NativeVerificationError"
+      },
+      "errors": [],
+      "files": {
+        "opt/release-a/git": "fake wrapper executable\n",
+        "opt/release-old/git": "fake wrapper executable\n",
+        "run/user/0/window-a.out": "[main abc1234] window-a\n 1 file changed\nstatus=0\n",
+        "run/user/0/window-b.out": "[main abc1234] window-b\n 1 file changed\nstatus=0\n"
+      },
+      "lines": [
+        "machine <container>: holding 201 units, so a reload of it costs what a loaded host's costs",
+        "the program pointer the older release's texts name: /opt/release-old/git",
+        "the installing command: [main abc1234] install |  1 file changed | status=1",
+        "every instance started again by the manager: monochromatic-git-policy-cli@work-one.service; monochromatic-git-policy-cli@work-two.service;  2 active",
+        "the second worktree's next commit: [main abc1234] second-worktree |  1 file changed | status=0",
+        "starts of a wrapper service this run made: 2",
+        "starts that failed at the EXEC step: 0",
+        "units that reached the start limit: 0",
+        "units the manager left failed: none",
+        "the pair of commits at once: 0 and 0; commits 2 to 4 (2 added)",
+        "every unit's starts and endings:\n2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success"
+      ],
+      "ok": false
+    }
+  },
+  "install-second-commit-fails": {
+    "input": {
+      "argv": [
+        "--image",
+        "localhost/git-policy-native-test:capture",
+        "--older-wrapper",
+        "/opt/fake/older-wrapper",
+        "--candidate-wrapper",
+        "/opt/fake/candidate-wrapper"
+      ],
+      "scenario": "second-commit-fails",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [
+        [
+          "run",
+          "--detach",
+          "--name",
+          "<container>",
+          "--user=0",
+          "--memory=8g",
+          "--cpus=2",
+          "--pids-limit=1024",
+          "--network=none",
+          "--systemd=always",
+          "--security-opt=label=disable",
+          "--mount=type=bind,source=<scratch>/machine-id-<container>,destination=/etc/machine-id,readonly",
+          "--entrypoint=/usr/lib/systemd/systemd",
+          "localhost/git-policy-native-test:capture"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl is-system-running || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /run/user/0/systemd/user /opt/release-a /opt/release-b /opt/release-seed\nchmod 700 /run/user/0\nulimit -n 65536\n/usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus /usr/lib/systemd/systemd --user >/run/user/0/user-manager.log 2>&1 &\nfor _ in $(seq 1 200); do [ -S /run/user/0/systemd/private ] && break; sleep 0.1; done\nsystemctl --user is-system-running --wait 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "i=0\nwhile [ \"$i\" -lt 200 ]; do\n  busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \\\n    StartTransientUnit \"ssa(sv)a(sa(sv))\" \"bulk-$i.service\" replace 3 Type s oneshot RemainAfterExit b true \\\n    ExecStart \"a(sasb)\" 1 /bin/true 1 /bin/true 0 0 >/dev/null 2>&1 || true\n  i=$((i+1))\ndone\nsystemctl --user daemon-reload\nsystemctl --user list-units --all --no-legend --no-pager | wc -l"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-old"
+        ],
+        [
+          "cp",
+          "/opt/fake/older-wrapper",
+          "<container>:/opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-a"
+        ],
+        [
+          "cp",
+          "/opt/fake/candidate-wrapper",
+          "<container>:/opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "readlink /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program 2>/dev/null || echo 'no program pointer'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -rf /opt/release-old"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "date +%s"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\ninstall\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'install' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nsecond-worktree\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'second-worktree' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 2>/dev/null | grep -E 'monochromatic-git-policy-cli@|started release=' || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -f /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/*.units-the-manager-read"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-a\\n' > a.txt\n/opt/release-a/git add a.txt\n{ /opt/release-a/git commit --message 'window-a' -- a.txt; echo \"status=$?\"; } > /run/user/0/window-a.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-b\\n' > b.txt\n/opt/release-a/git add b.txt\n{ /opt/release-a/git commit --message 'window-b' -- b.txt; echo \"status=$?\"; } > /run/user/0/window-b.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-a.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-a.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-b.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-b.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 --unit 'monochromatic-git-policy-cli@*' 2>/dev/null | grep -E 'started release=|retire requested|203/EXEC|start-limit|exiting reason' | tail -n 30"
+        ],
+        [
+          "rm",
+          "--force",
+          "<container>"
+        ]
+      ],
+      "error": {
+        "message": "THE PROOF FAILED: the second worktree's commit did not land: [main abc1234] second-worktree\n 1 file changed\nstatus=1",
+        "name": "NativeVerificationError"
+      },
+      "errors": [],
+      "files": {
+        "opt/release-a/git": "fake wrapper executable\n",
+        "opt/release-old/git": "fake wrapper executable\n",
+        "run/user/0/window-a.out": "[main abc1234] window-a\n 1 file changed\nstatus=0\n",
+        "run/user/0/window-b.out": "[main abc1234] window-b\n 1 file changed\nstatus=0\n"
+      },
+      "lines": [
+        "machine <container>: holding 201 units, so a reload of it costs what a loaded host's costs",
+        "the program pointer the older release's texts name: /opt/release-old/git",
+        "the installing command: [main abc1234] install |  1 file changed | status=0",
+        "every instance started again by the manager: monochromatic-git-policy-cli@work-one.service; monochromatic-git-policy-cli@work-two.service;  2 active",
+        "the second worktree's next commit: [main abc1234] second-worktree |  1 file changed | status=1",
+        "starts of a wrapper service this run made: 2",
+        "starts that failed at the EXEC step: 0",
+        "units that reached the start limit: 0",
+        "units the manager left failed: none",
+        "the pair of commits at once: 0 and 0; commits 2 to 4 (2 added)",
+        "every unit's starts and endings:\n2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success"
+      ],
+      "ok": false
+    }
+  },
+  "install-failed-before": {
+    "input": {
+      "argv": [
+        "--image",
+        "localhost/git-policy-native-test:capture",
+        "--older-wrapper",
+        "/opt/fake/older-wrapper",
+        "--candidate-wrapper",
+        "/opt/fake/candidate-wrapper"
+      ],
+      "scenario": "failed-before",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [
+        [
+          "run",
+          "--detach",
+          "--name",
+          "<container>",
+          "--user=0",
+          "--memory=8g",
+          "--cpus=2",
+          "--pids-limit=1024",
+          "--network=none",
+          "--systemd=always",
+          "--security-opt=label=disable",
+          "--mount=type=bind,source=<scratch>/machine-id-<container>,destination=/etc/machine-id,readonly",
+          "--entrypoint=/usr/lib/systemd/systemd",
+          "localhost/git-policy-native-test:capture"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl is-system-running || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /run/user/0/systemd/user /opt/release-a /opt/release-b /opt/release-seed\nchmod 700 /run/user/0\nulimit -n 65536\n/usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus /usr/lib/systemd/systemd --user >/run/user/0/user-manager.log 2>&1 &\nfor _ in $(seq 1 200); do [ -S /run/user/0/systemd/private ] && break; sleep 0.1; done\nsystemctl --user is-system-running --wait 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "i=0\nwhile [ \"$i\" -lt 200 ]; do\n  busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \\\n    StartTransientUnit \"ssa(sv)a(sa(sv))\" \"bulk-$i.service\" replace 3 Type s oneshot RemainAfterExit b true \\\n    ExecStart \"a(sasb)\" 1 /bin/true 1 /bin/true 0 0 >/dev/null 2>&1 || true\n  i=$((i+1))\ndone\nsystemctl --user daemon-reload\nsystemctl --user list-units --all --no-legend --no-pager | wc -l"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-old"
+        ],
+        [
+          "cp",
+          "/opt/fake/older-wrapper",
+          "<container>:/opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-a"
+        ],
+        [
+          "cp",
+          "/opt/fake/candidate-wrapper",
+          "<container>:/opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "readlink /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program 2>/dev/null || echo 'no program pointer'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -rf /opt/release-old"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "date +%s"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\ninstall\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'install' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nsecond-worktree\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'second-worktree' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 2>/dev/null | grep -E 'monochromatic-git-policy-cli@|started release=' || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -f /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/*.units-the-manager-read"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-a\\n' > a.txt\n/opt/release-a/git add a.txt\n{ /opt/release-a/git commit --message 'window-a' -- a.txt; echo \"status=$?\"; } > /run/user/0/window-a.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-b\\n' > b.txt\n/opt/release-a/git add b.txt\n{ /opt/release-a/git commit --message 'window-b' -- b.txt; echo \"status=$?\"; } > /run/user/0/window-b.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-a.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-a.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-b.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-b.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 --unit 'monochromatic-git-policy-cli@*' 2>/dev/null | grep -E 'started release=|retire requested|203/EXEC|start-limit|exiting reason' | tail -n 30"
+        ],
+        [
+          "rm",
+          "--force",
+          "<container>"
+        ]
+      ],
+      "error": {
+        "message": "THE PROOF FAILED: the manager left monochromatic-git-policy-cli@work-two.service failed; after the pair the manager left monochromatic-git-policy-cli@work-two.service failed",
+        "name": "NativeVerificationError"
+      },
+      "errors": [],
+      "files": {
+        "opt/release-a/git": "fake wrapper executable\n",
+        "opt/release-old/git": "fake wrapper executable\n",
+        "run/user/0/window-a.out": "[main abc1234] window-a\n 1 file changed\nstatus=0\n",
+        "run/user/0/window-b.out": "[main abc1234] window-b\n 1 file changed\nstatus=0\n"
+      },
+      "lines": [
+        "machine <container>: holding 201 units, so a reload of it costs what a loaded host's costs",
+        "the program pointer the older release's texts name: /opt/release-old/git",
+        "the installing command: [main abc1234] install |  1 file changed | status=0",
+        "every instance started again by the manager: monochromatic-git-policy-cli@work-one.service; monochromatic-git-policy-cli@work-two.service;  2 active",
+        "the second worktree's next commit: [main abc1234] second-worktree |  1 file changed | status=0",
+        "starts of a wrapper service this run made: 2",
+        "starts that failed at the EXEC step: 0",
+        "units that reached the start limit: 0",
+        "units the manager left failed: monochromatic-git-policy-cli@work-two.service",
+        "the pair of commits at once: 0 and 0; commits 2 to 4 (2 added)",
+        "every unit's starts and endings:\n2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success"
+      ],
+      "ok": false
+    }
+  },
+  "install-failed-after": {
+    "input": {
+      "argv": [
+        "--image",
+        "localhost/git-policy-native-test:capture",
+        "--older-wrapper",
+        "/opt/fake/older-wrapper",
+        "--candidate-wrapper",
+        "/opt/fake/candidate-wrapper"
+      ],
+      "scenario": "failed-after",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [
+        [
+          "run",
+          "--detach",
+          "--name",
+          "<container>",
+          "--user=0",
+          "--memory=8g",
+          "--cpus=2",
+          "--pids-limit=1024",
+          "--network=none",
+          "--systemd=always",
+          "--security-opt=label=disable",
+          "--mount=type=bind,source=<scratch>/machine-id-<container>,destination=/etc/machine-id,readonly",
+          "--entrypoint=/usr/lib/systemd/systemd",
+          "localhost/git-policy-native-test:capture"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl is-system-running || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /run/user/0/systemd/user /opt/release-a /opt/release-b /opt/release-seed\nchmod 700 /run/user/0\nulimit -n 65536\n/usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus /usr/lib/systemd/systemd --user >/run/user/0/user-manager.log 2>&1 &\nfor _ in $(seq 1 200); do [ -S /run/user/0/systemd/private ] && break; sleep 0.1; done\nsystemctl --user is-system-running --wait 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "i=0\nwhile [ \"$i\" -lt 200 ]; do\n  busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \\\n    StartTransientUnit \"ssa(sv)a(sa(sv))\" \"bulk-$i.service\" replace 3 Type s oneshot RemainAfterExit b true \\\n    ExecStart \"a(sasb)\" 1 /bin/true 1 /bin/true 0 0 >/dev/null 2>&1 || true\n  i=$((i+1))\ndone\nsystemctl --user daemon-reload\nsystemctl --user list-units --all --no-legend --no-pager | wc -l"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-old"
+        ],
+        [
+          "cp",
+          "/opt/fake/older-wrapper",
+          "<container>:/opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-a"
+        ],
+        [
+          "cp",
+          "/opt/fake/candidate-wrapper",
+          "<container>:/opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "readlink /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program 2>/dev/null || echo 'no program pointer'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -rf /opt/release-old"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "date +%s"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\ninstall\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'install' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nsecond-worktree\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'second-worktree' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 2>/dev/null | grep -E 'monochromatic-git-policy-cli@|started release=' || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -f /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/*.units-the-manager-read"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-a\\n' > a.txt\n/opt/release-a/git add a.txt\n{ /opt/release-a/git commit --message 'window-a' -- a.txt; echo \"status=$?\"; } > /run/user/0/window-a.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-b\\n' > b.txt\n/opt/release-a/git add b.txt\n{ /opt/release-a/git commit --message 'window-b' -- b.txt; echo \"status=$?\"; } > /run/user/0/window-b.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-a.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-a.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-b.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-b.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 --unit 'monochromatic-git-policy-cli@*' 2>/dev/null | grep -E 'started release=|retire requested|203/EXEC|start-limit|exiting reason' | tail -n 30"
+        ],
+        [
+          "rm",
+          "--force",
+          "<container>"
+        ]
+      ],
+      "error": {
+        "message": "THE PROOF FAILED: after the pair the manager left monochromatic-git-policy-cli@work-two.service failed",
+        "name": "NativeVerificationError"
+      },
+      "errors": [],
+      "files": {
+        "opt/release-a/git": "fake wrapper executable\n",
+        "opt/release-old/git": "fake wrapper executable\n",
+        "run/user/0/window-a.out": "[main abc1234] window-a\n 1 file changed\nstatus=0\n",
+        "run/user/0/window-b.out": "[main abc1234] window-b\n 1 file changed\nstatus=0\n"
+      },
+      "lines": [
+        "machine <container>: holding 201 units, so a reload of it costs what a loaded host's costs",
+        "the program pointer the older release's texts name: /opt/release-old/git",
+        "the installing command: [main abc1234] install |  1 file changed | status=0",
+        "every instance started again by the manager: monochromatic-git-policy-cli@work-one.service; monochromatic-git-policy-cli@work-two.service;  2 active",
+        "the second worktree's next commit: [main abc1234] second-worktree |  1 file changed | status=0",
+        "starts of a wrapper service this run made: 2",
+        "starts that failed at the EXEC step: 0",
+        "units that reached the start limit: 0",
+        "units the manager left failed: none",
+        "the pair of commits at once: 0 and 0; commits 2 to 4 (2 added)",
+        "every unit's starts and endings:\n2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success"
+      ],
+      "ok": false
+    }
+  },
+  "install-added-wrong": {
+    "input": {
+      "argv": [
+        "--image",
+        "localhost/git-policy-native-test:capture",
+        "--older-wrapper",
+        "/opt/fake/older-wrapper",
+        "--candidate-wrapper",
+        "/opt/fake/candidate-wrapper"
+      ],
+      "scenario": "added-wrong",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [
+        [
+          "run",
+          "--detach",
+          "--name",
+          "<container>",
+          "--user=0",
+          "--memory=8g",
+          "--cpus=2",
+          "--pids-limit=1024",
+          "--network=none",
+          "--systemd=always",
+          "--security-opt=label=disable",
+          "--mount=type=bind,source=<scratch>/machine-id-<container>,destination=/etc/machine-id,readonly",
+          "--entrypoint=/usr/lib/systemd/systemd",
+          "localhost/git-policy-native-test:capture"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl is-system-running || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /run/user/0/systemd/user /opt/release-a /opt/release-b /opt/release-seed\nchmod 700 /run/user/0\nulimit -n 65536\n/usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus /usr/lib/systemd/systemd --user >/run/user/0/user-manager.log 2>&1 &\nfor _ in $(seq 1 200); do [ -S /run/user/0/systemd/private ] && break; sleep 0.1; done\nsystemctl --user is-system-running --wait 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "i=0\nwhile [ \"$i\" -lt 200 ]; do\n  busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \\\n    StartTransientUnit \"ssa(sv)a(sa(sv))\" \"bulk-$i.service\" replace 3 Type s oneshot RemainAfterExit b true \\\n    ExecStart \"a(sasb)\" 1 /bin/true 1 /bin/true 0 0 >/dev/null 2>&1 || true\n  i=$((i+1))\ndone\nsystemctl --user daemon-reload\nsystemctl --user list-units --all --no-legend --no-pager | wc -l"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-old"
+        ],
+        [
+          "cp",
+          "/opt/fake/older-wrapper",
+          "<container>:/opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-a"
+        ],
+        [
+          "cp",
+          "/opt/fake/candidate-wrapper",
+          "<container>:/opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "readlink /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program 2>/dev/null || echo 'no program pointer'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -rf /opt/release-old"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "date +%s"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\ninstall\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'install' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nsecond-worktree\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'second-worktree' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 2>/dev/null | grep -E 'monochromatic-git-policy-cli@|started release=' || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -f /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/*.units-the-manager-read"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-a\\n' > a.txt\n/opt/release-a/git add a.txt\n{ /opt/release-a/git commit --message 'window-a' -- a.txt; echo \"status=$?\"; } > /run/user/0/window-a.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-b\\n' > b.txt\n/opt/release-a/git add b.txt\n{ /opt/release-a/git commit --message 'window-b' -- b.txt; echo \"status=$?\"; } > /run/user/0/window-b.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-a.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-a.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-b.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-b.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 --unit 'monochromatic-git-policy-cli@*' 2>/dev/null | grep -E 'started release=|retire requested|203/EXEC|start-limit|exiting reason' | tail -n 30"
+        ],
+        [
+          "rm",
+          "--force",
+          "<container>"
+        ]
+      ],
+      "error": {
+        "message": "THE PROOF FAILED: the pair added 3 commits, not two",
+        "name": "NativeVerificationError"
+      },
+      "errors": [],
+      "files": {
+        "opt/release-a/git": "fake wrapper executable\n",
+        "opt/release-old/git": "fake wrapper executable\n",
+        "run/user/0/window-a.out": "[main abc1234] window-a\n 1 file changed\nstatus=0\n",
+        "run/user/0/window-b.out": "[main abc1234] window-b\n 1 file changed\nstatus=0\n"
+      },
+      "lines": [
+        "machine <container>: holding 201 units, so a reload of it costs what a loaded host's costs",
+        "the program pointer the older release's texts name: /opt/release-old/git",
+        "the installing command: [main abc1234] install |  1 file changed | status=0",
+        "every instance started again by the manager: monochromatic-git-policy-cli@work-one.service; monochromatic-git-policy-cli@work-two.service;  2 active",
+        "the second worktree's next commit: [main abc1234] second-worktree |  1 file changed | status=0",
+        "starts of a wrapper service this run made: 2",
+        "starts that failed at the EXEC step: 0",
+        "units that reached the start limit: 0",
+        "units the manager left failed: none",
+        "the pair of commits at once: 0 and 0; commits 2 to 5 (3 added)",
+        "every unit's starts and endings:\n2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success"
+      ],
+      "ok": false
+    }
+  },
+  "install-background-first-fails": {
+    "input": {
+      "argv": [
+        "--image",
+        "localhost/git-policy-native-test:capture",
+        "--older-wrapper",
+        "/opt/fake/older-wrapper",
+        "--candidate-wrapper",
+        "/opt/fake/candidate-wrapper"
+      ],
+      "scenario": "background-fail",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [
+        [
+          "run",
+          "--detach",
+          "--name",
+          "<container>",
+          "--user=0",
+          "--memory=8g",
+          "--cpus=2",
+          "--pids-limit=1024",
+          "--network=none",
+          "--systemd=always",
+          "--security-opt=label=disable",
+          "--mount=type=bind,source=<scratch>/machine-id-<container>,destination=/etc/machine-id,readonly",
+          "--entrypoint=/usr/lib/systemd/systemd",
+          "localhost/git-policy-native-test:capture"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl is-system-running || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /run/user/0/systemd/user /opt/release-a /opt/release-b /opt/release-seed\nchmod 700 /run/user/0\nulimit -n 65536\n/usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus /usr/lib/systemd/systemd --user >/run/user/0/user-manager.log 2>&1 &\nfor _ in $(seq 1 200); do [ -S /run/user/0/systemd/private ] && break; sleep 0.1; done\nsystemctl --user is-system-running --wait 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "i=0\nwhile [ \"$i\" -lt 200 ]; do\n  busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \\\n    StartTransientUnit \"ssa(sv)a(sa(sv))\" \"bulk-$i.service\" replace 3 Type s oneshot RemainAfterExit b true \\\n    ExecStart \"a(sasb)\" 1 /bin/true 1 /bin/true 0 0 >/dev/null 2>&1 || true\n  i=$((i+1))\ndone\nsystemctl --user daemon-reload\nsystemctl --user list-units --all --no-legend --no-pager | wc -l"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-old"
+        ],
+        [
+          "cp",
+          "/opt/fake/older-wrapper",
+          "<container>:/opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-a"
+        ],
+        [
+          "cp",
+          "/opt/fake/candidate-wrapper",
+          "<container>:/opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "readlink /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program 2>/dev/null || echo 'no program pointer'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -rf /opt/release-old"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "date +%s"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\ninstall\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'install' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nsecond-worktree\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'second-worktree' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 2>/dev/null | grep -E 'monochromatic-git-policy-cli@|started release=' || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -f /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/*.units-the-manager-read"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-a\\n' > a.txt\n/opt/release-a/git add a.txt\n{ /opt/release-a/git commit --message 'window-a' -- a.txt; echo \"status=$?\"; } > /run/user/0/window-a.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-b\\n' > b.txt\n/opt/release-a/git add b.txt\n{ /opt/release-a/git commit --message 'window-b' -- b.txt; echo \"status=$?\"; } > /run/user/0/window-b.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-a.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-a.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-b.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-b.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 --unit 'monochromatic-git-policy-cli@*' 2>/dev/null | grep -E 'started release=|retire requested|203/EXEC|start-limit|exiting reason' | tail -n 30"
+        ],
+        [
+          "rm",
+          "--force",
+          "<container>"
+        ]
+      ],
+      "error": {
+        "message": "THE PROOF FAILED: the concurrent commit window-a did not land: [main abc1234] window-a |  1 file changed | status=1",
+        "name": "NativeVerificationError"
+      },
+      "errors": [],
+      "files": {
+        "opt/release-a/git": "fake wrapper executable\n",
+        "opt/release-old/git": "fake wrapper executable\n",
+        "run/user/0/window-a.out": "[main abc1234] window-a\n 1 file changed\nstatus=1\n",
+        "run/user/0/window-b.out": "[main abc1234] window-b\n 1 file changed\nstatus=0\n"
+      },
+      "lines": [
+        "machine <container>: holding 201 units, so a reload of it costs what a loaded host's costs",
+        "the program pointer the older release's texts name: /opt/release-old/git",
+        "the installing command: [main abc1234] install |  1 file changed | status=0",
+        "every instance started again by the manager: monochromatic-git-policy-cli@work-one.service; monochromatic-git-policy-cli@work-two.service;  2 active",
+        "the second worktree's next commit: [main abc1234] second-worktree |  1 file changed | status=0",
+        "starts of a wrapper service this run made: 2",
+        "starts that failed at the EXEC step: 0",
+        "units that reached the start limit: 0",
+        "units the manager left failed: none",
+        "the pair of commits at once: 1 and 0; commits 2 to 4 (2 added)",
+        "every unit's starts and endings:\n2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success"
+      ],
+      "ok": false
+    }
+  },
+  "install-background-second-fails": {
+    "input": {
+      "argv": [
+        "--image",
+        "localhost/git-policy-native-test:capture",
+        "--older-wrapper",
+        "/opt/fake/older-wrapper",
+        "--candidate-wrapper",
+        "/opt/fake/candidate-wrapper"
+      ],
+      "scenario": "background-second-fail",
+      "envCandidate": "/opt/fake/candidate-wrapper"
+    },
+    "expected": {
+      "commands": [
+        [
+          "run",
+          "--detach",
+          "--name",
+          "<container>",
+          "--user=0",
+          "--memory=8g",
+          "--cpus=2",
+          "--pids-limit=1024",
+          "--network=none",
+          "--systemd=always",
+          "--security-opt=label=disable",
+          "--mount=type=bind,source=<scratch>/machine-id-<container>,destination=/etc/machine-id,readonly",
+          "--entrypoint=/usr/lib/systemd/systemd",
+          "localhost/git-policy-native-test:capture"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl is-system-running || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /run/user/0/systemd/user /opt/release-a /opt/release-b /opt/release-seed\nchmod 700 /run/user/0\nulimit -n 65536\n/usr/sbin/dbus-daemon --session --address=unix:path=/run/user/0/bus --nofork --nopidfile --syslog-only --fork\nDBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus /usr/lib/systemd/systemd --user >/run/user/0/user-manager.log 2>&1 &\nfor _ in $(seq 1 200); do [ -S /run/user/0/systemd/private ] && break; sleep 0.1; done\nsystemctl --user is-system-running --wait 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "i=0\nwhile [ \"$i\" -lt 200 ]; do\n  busctl --user call org.freedesktop.systemd1 /org/freedesktop/systemd1 org.freedesktop.systemd1.Manager \\\n    StartTransientUnit \"ssa(sv)a(sa(sv))\" \"bulk-$i.service\" replace 3 Type s oneshot RemainAfterExit b true \\\n    ExecStart \"a(sasb)\" 1 /bin/true 1 /bin/true 0 0 >/dev/null 2>&1 || true\n  i=$((i+1))\ndone\nsystemctl --user daemon-reload\nsystemctl --user list-units --all --no-legend --no-pager | wc -l"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-old"
+        ],
+        [
+          "cp",
+          "/opt/fake/older-wrapper",
+          "<container>:/opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-old/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /opt/release-a"
+        ],
+        [
+          "cp",
+          "/opt/fake/candidate-wrapper",
+          "<container>:/opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "chmod +x /opt/release-a/git"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "mkdir --parents /work\nchown 0:0 /work\nrm -rf /work/one /work/two\nmkdir --parents /work/one\ncd /work/one\n/usr/bin/git init --quiet --initial-branch=main .\n/usr/bin/git config user.email a@example.invalid\n/usr/bin/git config user.name 'a person'\nprintf \"base\\n\" > a.txt\n/usr/bin/git add a.txt\n/usr/bin/git commit --quiet --message base\ncd /work/one && /usr/bin/git worktree add --quiet --detach /work/two"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nseed\\n' > a.txt\n/opt/release-old/git add a.txt\nset +e; /opt/release-old/git commit --message 'seed' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "readlink /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/service-program 2>/dev/null || echo 'no program pointer'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -rf /opt/release-old"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "date +%s"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\ninstall\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'install' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user restart 'monochromatic-git-policy-cli@*' 2>&1 | tail -n 3; sleep 2; systemctl --user is-active 'monochromatic-git-policy-cli@*' 2>&1 | sort | uniq -c"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/two\nprintf 'base\\nsecond-worktree\\n' > a.txt\n/opt/release-a/git add a.txt\nset +e; /opt/release-a/git commit --message 'second-worktree' -- a.txt 2>&1 | tail -n 2; echo \"status=${PIPESTATUS[0]}\""
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 2>/dev/null | grep -E 'monochromatic-git-policy-cli@|started release=' || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "rm -f /run/user/0/systemd/user/monochromatic-git-policy-cli-worktree-notes/*.units-the-manager-read"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-a\\n' > a.txt\n/opt/release-a/git add a.txt\n{ /opt/release-a/git commit --message 'window-a' -- a.txt; echo \"status=$?\"; } > /run/user/0/window-a.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one\nprintf 'base\\nwindow-b\\n' > b.txt\n/opt/release-a/git add b.txt\n{ /opt/release-a/git commit --message 'window-b' -- b.txt; echo \"status=$?\"; } > /run/user/0/window-b.out 2>&1 & echo started"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-a.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-a.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "set +e\nfor _ in $(seq 1 2400); do\n  grep --quiet '^status=' /run/user/0/window-b.out 2>/dev/null && break\n  sleep 0.05\ndone\ntail -n 3 /run/user/0/window-b.out 2>/dev/null || true"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "cd /work/one && /usr/bin/git rev-list --count HEAD"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "systemctl --user list-units --state=failed --all --plain --no-legend --no-pager 2>/dev/null | awk '{print $1}'"
+        ],
+        [
+          "exec",
+          "--user=0",
+          "--env=XDG_RUNTIME_DIR=/run/user/0",
+          "--env=HOME=/root",
+          "--env=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/0/bus",
+          "<container>",
+          "/bin/sh",
+          "-ec",
+          "journalctl --no-pager --output=short-iso --since=@1760000000 --unit 'monochromatic-git-policy-cli@*' 2>/dev/null | grep -E 'started release=|retire requested|203/EXEC|start-limit|exiting reason' | tail -n 30"
+        ],
+        [
+          "rm",
+          "--force",
+          "<container>"
+        ]
+      ],
+      "error": {
+        "message": "THE PROOF FAILED: the concurrent commit window-b did not land: [main abc1234] window-b |  1 file changed | status=1",
+        "name": "NativeVerificationError"
+      },
+      "errors": [],
+      "files": {
+        "opt/release-a/git": "fake wrapper executable\n",
+        "opt/release-old/git": "fake wrapper executable\n",
+        "run/user/0/window-a.out": "[main abc1234] window-a\n 1 file changed\nstatus=0\n",
+        "run/user/0/window-b.out": "[main abc1234] window-b\n 1 file changed\nstatus=1\n"
+      },
+      "lines": [
+        "machine <container>: holding 201 units, so a reload of it costs what a loaded host's costs",
+        "the program pointer the older release's texts name: /opt/release-old/git",
+        "the installing command: [main abc1234] install |  1 file changed | status=0",
+        "every instance started again by the manager: monochromatic-git-policy-cli@work-one.service; monochromatic-git-policy-cli@work-two.service;  2 active",
+        "the second worktree's next commit: [main abc1234] second-worktree |  1 file changed | status=0",
+        "starts of a wrapper service this run made: 2",
+        "starts that failed at the EXEC step: 0",
+        "units that reached the start limit: 0",
+        "units the manager left failed: none",
+        "the pair of commits at once: 0 and 1; commits 2 to 4 (2 added)",
+        "every unit's starts and endings:\n2026-11-13T00:00:01+0000 machine monochromatic-git-policy-cli@work-one.service: started release=0.6.1-alpha.21\n2026-11-13T00:00:02+0000 machine monochromatic-git-policy-cli@work-two.service: exiting reason=success"
+      ],
+      "ok": false
+    }
+  }
+}

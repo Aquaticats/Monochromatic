@@ -1,0 +1,21 @@
+{
+  "request": {
+    "operation": "packagesOf",
+    "childRequest": {
+      "files": [
+        "package/a/core-rust/**/*.rs",
+        "package/a/core-rust/other.rs",
+        "other/a/core-rust/x",
+        "package//core-rust/x",
+        "package/b/core-rust/src/**/*.rs"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      "a",
+      "b"
+    ]
+  }
+}

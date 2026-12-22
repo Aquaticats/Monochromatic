@@ -1,0 +1,52 @@
+{
+  "about": "Exported constants of the gate manifest, evidence directory, fixture root, image tag and gate path modules.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-manifest.ts",
+    "package/git-policy/cli/bin/native-gate-manifest-writer.ts",
+    "package/git-policy/cli/bin/native-gate-run-manifest.ts",
+    "package/git-policy/cli/bin/native-gate-run-containers.ts",
+    "package/git-policy/cli/bin/native-gate-container-identity.ts",
+    "package/git-policy/cli/bin/native-gate-evidence-directory.ts",
+    "package/git-policy/cli/bin/native-gate-fixture-root.ts",
+    "package/git-policy/cli/bin/native-gate-image-tag.ts",
+    "package/git-policy/cli/bin/native-gate-paths.ts",
+    "package/git-policy/cli/bin/native-gate-error.ts"
+  ],
+  "normalizedFields": [],
+  "values": {
+    "gateEvidenceLinePrefix": "Native wrapper verification evidence: ",
+    "gatePeakRoles": [
+      "suite",
+      "clippy"
+    ],
+    "gateFixtureRoot": "/work/package/git-policy/cli/target/gate-fixtures",
+    "gateFixtureRootSize": "768m",
+    "gateFixtureRootMode": "1777",
+    "gateFixtureRootMountOptions": "rw,size=768m,mode=1777",
+    "gateFixtureRootVariable": "CLI_GIT_TEST_ROOT",
+    "nativeTestImageRepository": "localhost/git-policy-native-test",
+    "gateImageTagVariable": "GIT_POLICY_NATIVE_IMAGE_TAG",
+    "defaultGateImageTag": "development",
+    "gitDeadlineMilliseconds": 600000,
+    "gitProgram": "git",
+    "promptlessGitSettings": {
+      "GIT_ASKPASS": "",
+      "GIT_TERMINAL_PROMPT": "0"
+    },
+    "gateWorktreesFolderSegments": [
+      ".claude",
+      "worktrees"
+    ],
+    "defaultGateWorktreeName": "gate-wrapper-next-alpha",
+    "gateLogFolderSegments": [
+      "temp",
+      "agent",
+      "gate"
+    ],
+    "repositoryEnvironmentVariable": "GIT_POLICY_GATE_REPOSITORY",
+    "logDirectoryEnvironmentVariable": "GIT_POLICY_GATE_LOG_DIRECTORY",
+    "gateWorktreeEnvironmentVariable": "GIT_POLICY_GATE_WORKTREE",
+    "checkoutMarkerName": ".git"
+  }
+}

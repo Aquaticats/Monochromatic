@@ -1,0 +1,43 @@
+{
+  "expected": {
+    "ok": true,
+    "value": null
+  },
+  "name": "refuse-collisions-two-indexes-allowed",
+  "request": {
+    "answer": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "target_one",
+          "rule": "fixture row",
+          "source": "native/folder_a/mod.rs",
+          "target": "native/target_one/mod.rs",
+          "targetFolder": "target_one",
+          "targetModule": "mod"
+        },
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "target_one",
+          "rule": "fixture row",
+          "source": "native/folder_b/mod.rs",
+          "target": "native/target_one/mod.rs",
+          "targetFolder": "target_one",
+          "targetModule": "mod"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "target_one"
+      ]
+    },
+    "base": "empty",
+    "operation": "refuseCollisions"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      {
+        "item": "a_function",
+        "line": 1
+      },
+      {
+        "item": "a_scoped_function",
+        "line": 2
+      },
+      {
+        "item": "an_async_function",
+        "line": 3
+      },
+      {
+        "item": "an_unsafe_function",
+        "line": 4
+      },
+      {
+        "item": "A_CONSTANT",
+        "line": 5
+      },
+      {
+        "item": "A_STATIC",
+        "line": 6
+      },
+      {
+        "item": "AnAlias",
+        "line": 7
+      },
+      {
+        "item": "AStruct",
+        "line": 8
+      },
+      {
+        "item": "AnEnum",
+        "line": 9
+      },
+      {
+        "item": "ATrait",
+        "line": 10
+      },
+      {
+        "item": "AUnion",
+        "line": 11
+      },
+      {
+        "item": "a_module",
+        "line": 12
+      },
+      {
+        "item": "a_macro",
+        "line": 13
+      },
+      {
+        "item": "an_extern_function",
+        "line": 14
+      },
+      {
+        "item": "already_crate",
+        "line": 15
+      },
+      {
+        "item": "indented_function",
+        "line": 19
+      }
+    ]
+  },
+  "name": "narrow-items-all-shapes",
+  "request": {
+    "base": "empty",
+    "operation": "narrowItemsOf",
+    "text": "pub(super) fn a_function() {}\npub(in crate::split_folder) fn a_scoped_function() {}\npub(super) async fn an_async_function() {}\npub(super) unsafe fn an_unsafe_function() {}\npub(super) const A_CONSTANT: u8 = 1;\npub(super) static A_STATIC: u8 = 1;\npub(super) type AnAlias = u8;\npub(super) struct AStruct;\npub(super) enum AnEnum { One }\npub(super) trait ATrait {}\npub(super) union AUnion { x: u8 }\npub(super) mod a_module;\npub(super) macro_rules! a_macro { () => {} }\npub(super) unsafe extern \"C\" fn an_extern_function() {}\npub(crate) fn already_crate() {}\npub fn already_public() {}\npub(super) use crate::x;\npub(super)\n    pub(super) fn indented_function() {}\npub(super)fn no_space_after_visibility() {}"
+  }
+}

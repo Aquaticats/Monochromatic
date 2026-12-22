@@ -1,0 +1,18 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      ".hidden",
+      "a.txt",
+      "link",
+      "middle",
+      "z.txt"
+    ]
+  },
+  "name": "entry-names-sorted",
+  "request": {
+    "base": "links",
+    "folder": "src/native/entry_names",
+    "operation": "entryNamesOf"
+  }
+}

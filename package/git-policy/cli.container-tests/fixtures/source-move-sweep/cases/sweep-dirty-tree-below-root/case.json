@@ -1,0 +1,99 @@
+{
+  "name": "sweep-dirty-tree-below-root",
+  "command": "sweep",
+  "base": "main",
+  "args": [
+    "--dry-run"
+  ],
+  "env": {
+    "FIXTURE_GIT_ONLY_AT_ROOT": "1",
+    "FIXTURE_GIT_TREE_STATUS": " M src/native/first_folder/first_module.rs\n"
+  },
+  "cwdMode": "src/native",
+  "script": {
+    "layout": {
+      "programCrate": "cli",
+      "sourceFolder": "native",
+      "edition": "2024"
+    },
+    "placements": {
+      "native/first_folder": {
+        "placements": [
+          {
+            "source": "native/first_folder/first_module.rs",
+            "module": "first_module",
+            "target": "native/first_target/first_module.rs",
+            "targetModule": "first_module",
+            "targetFolder": "first_target",
+            "modulePath": "first_target",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "first_target"
+        ]
+      },
+      "native/second_folder": {
+        "placements": [
+          {
+            "source": "native/second_folder/second_module.rs",
+            "module": "second_module",
+            "target": "native/second_target/second_module.rs",
+            "targetModule": "second_module",
+            "targetFolder": "second_target",
+            "modulePath": "second_target",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "second_target"
+        ]
+      },
+      "native/kept_folder": {
+        "placements": [
+          {
+            "source": "native/kept_folder/kept_module.rs",
+            "module": "kept_module",
+            "target": "native/kept_folder/kept_module.rs",
+            "targetModule": "kept_module",
+            "targetFolder": "kept_folder",
+            "modulePath": "kept_folder",
+            "crate": "cli",
+            "rule": "the planning data's row for this module"
+          }
+        ],
+        "refused": [],
+        "splitIndexes": [],
+        "removedIndexes": [],
+        "retiredIndexTopDocs": [],
+        "reportedTargetFolders": [],
+        "targetFolders": [
+          "kept_folder"
+        ]
+      }
+    },
+    "moveResults": {},
+    "dirtyRefusals": {
+      "native/first_folder": "the tree holds 1 paths with changes against HEAD, or files Git does not track, under 'src/native, layout-allow-list/folder-rule.txt, layout-allow-list/file-rule.txt', and a move read from it may pass over a folder a kill left half moved: src/native/first_folder/first_module.rs,  and the two commands that put the tree back are below, and following them discards every uncommitted change and every untracked file under those paths, a person's own work included: git restore --source=HEAD --staged --worktree -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git clean --force -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git status --porcelain -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt lists every path.",
+      "native/kept_folder": "the tree holds 1 paths with changes against HEAD, or files Git does not track, under 'src/native, layout-allow-list/folder-rule.txt, layout-allow-list/file-rule.txt', and a move read from it may pass over a folder a kill left half moved: src/native/first_folder/first_module.rs,  and the two commands that put the tree back are below, and following them discards every uncommitted change and every untracked file under those paths, a person's own work included: git restore --source=HEAD --staged --worktree -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git clean --force -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git status --porcelain -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt lists every path.",
+      "native/second_folder": "the tree holds 1 paths with changes against HEAD, or files Git does not track, under 'src/native, layout-allow-list/folder-rule.txt, layout-allow-list/file-rule.txt', and a move read from it may pass over a folder a kill left half moved: src/native/first_folder/first_module.rs,  and the two commands that put the tree back are below, and following them discards every uncommitted change and every untracked file under those paths, a person's own work included: git restore --source=HEAD --staged --worktree -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git clean --force -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git status --porcelain -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt lists every path."
+    }
+  },
+  "expected": {
+    "status": 1,
+    "stdout": "native-move-every-source-folder: dry run of every folder the data places, in the order the plan's \"Move order\" gives\nREFUSED native/first_folder: the tree holds 1 paths with changes against HEAD, or files Git does not track, under 'src/native, layout-allow-list/folder-rule.txt, layout-allow-list/file-rule.txt', and a move read from it may pass over a folder a kill left half moved: src/native/first_folder/first_module.rs,  and the two commands that put the tree back are below, and following them discards every uncommitted change and every untracked file under those paths, a person's own work included: git restore --source=HEAD --staged --worktree -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git clean --force -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git status --porcelain -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt lists every path.\nREFUSED native/kept_folder: the tree holds 1 paths with changes against HEAD, or files Git does not track, under 'src/native, layout-allow-list/folder-rule.txt, layout-allow-list/file-rule.txt', and a move read from it may pass over a folder a kill left half moved: src/native/first_folder/first_module.rs,  and the two commands that put the tree back are below, and following them discards every uncommitted change and every untracked file under those paths, a person's own work included: git restore --source=HEAD --staged --worktree -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git clean --force -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git status --porcelain -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt lists every path.\nREFUSED native/second_folder: the tree holds 1 paths with changes against HEAD, or files Git does not track, under 'src/native, layout-allow-list/folder-rule.txt, layout-allow-list/file-rule.txt', and a move read from it may pass over a folder a kill left half moved: src/native/first_folder/first_module.rs,  and the two commands that put the tree back are below, and following them discards every uncommitted change and every untracked file under those paths, a person's own work included: git restore --source=HEAD --staged --worktree -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git clean --force -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt; git status --porcelain -- src/native layout-allow-list/folder-rule.txt layout-allow-list/file-rule.txt lists every path.\nfolders: 0 read, 3 refused, 0 already at their target, 0 not in this crate, 0 left, 0 unnamed\nplacements: 0 placed, 0 refused\n",
+    "stderr": ""
+  }
+}

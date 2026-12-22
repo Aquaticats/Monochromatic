@@ -95,6 +95,14 @@ run_shell_command(
     workdir=".",
 )
 
+# Check an affected nextest selection without rerunning unrelated process controls.
+run_shell_command(
+    name="test.filter",
+    command="exec cargo nextest run --release --locked \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+)
+
 # task //package/pnpm-shadow/cli:test
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(

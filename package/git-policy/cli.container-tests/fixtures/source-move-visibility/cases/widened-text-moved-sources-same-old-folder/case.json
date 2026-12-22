@@ -1,0 +1,48 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "fields": [],
+      "text": "pub(crate) fn moved_reached() {}\n",
+      "widened": [
+        {
+          "file": "src/native/split_folder/beta.rs",
+          "folder": "target_one",
+          "item": "moved_reached",
+          "line": 1,
+          "usedBy": "src/native/split_folder/alpha.rs"
+        }
+      ]
+    }
+  },
+  "name": "widened-text-moved-sources-same-old-folder",
+  "request": {
+    "base": "empty",
+    "folderOf": {
+      "src/native/reader_folder/reader.rs": "reader_folder",
+      "src/native/split_folder/alpha.rs": "target_one"
+    },
+    "movedSources": [
+      "split_folder/beta.rs",
+      "split_folder/alpha.rs"
+    ],
+    "oldSourceText": {
+      "src/native/reader_folder/reader.rs": "pub fn r() { moved_reached(); }\n",
+      "src/native/split_folder/alpha.rs": "pub fn a() { moved_reached(); }\n",
+      "src/native/split_folder/beta.rs": "pub(super) fn moved_reached() {}\n"
+    },
+    "operation": "widenedTextOf",
+    "placement": {
+      "crate": "cli",
+      "module": "beta",
+      "modulePath": "target_two",
+      "rule": "fixture row",
+      "source": "native/split_folder/beta.rs",
+      "target": "native/target_two/beta.rs",
+      "targetFolder": "target_two",
+      "targetModule": "beta"
+    },
+    "source": "src/native/split_folder/beta.rs",
+    "text": "pub(super) fn moved_reached() {}\n"
+  }
+}

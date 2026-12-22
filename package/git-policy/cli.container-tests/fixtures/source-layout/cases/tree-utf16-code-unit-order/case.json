@@ -1,0 +1,24 @@
+{
+  "request": {
+    "operation": "sourceTreeFiles",
+    "tree": {
+      "files": [
+        "𐀀.rs",
+        ".rs",
+        "B.rs",
+        "a.rs",
+        "folder/z.rs"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      "<root>/B.rs",
+      "<root>/a.rs",
+      "<root>/folder/z.rs",
+      "<root>/𐀀.rs",
+      "<root>/.rs"
+    ]
+  }
+}

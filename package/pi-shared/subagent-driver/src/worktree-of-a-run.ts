@@ -21,6 +21,7 @@ import {
   quietWindowsOf,
 } from './quiet-windows-of-the-git-wrapper.ts';
 import { errorCodeOf, } from './error-code-of.ts';
+import { readinessOfExistingWorktree, } from './readiness-of-an-existing-worktree.ts';
 
 /**
  The code the operating system gives a path that is not there.
@@ -218,7 +219,11 @@ export async function branchExists({
 }
 
 /**
- Makes a run's worktree, unless it is already there.
+ Makes a run's worktree, unless it is already there and proved ready.
+
+ A worktree already standing at the path is left exactly as it is, and is accepted only when its `.git` is an ordinary file, the
+ intended checkout lists it as a registered worktree on `branch`, its Git answers agree with that checkout, it is on `branch`, and
+ a checkout is present. Its edits do not matter to that proof, and no worktree is added, removed or changed on that path.
 
  A branch this call creates starts at `base`, which is a commit or a branch: a fix for a reviewed branch starts at that branch, and
  a review starts at the commit it reviews. A branch that already exists keeps its own commits, so `base` does not move it: the
@@ -243,7 +248,8 @@ export async function branchExists({
 
  @returns what was done, in words for a reader
 
- @throws WorktreeFolderOccupiedError when the path holds a folder that is no worktree and nothing was deleted to make room
+ @throws WorktreeFolderOccupiedError when the path holds a folder that is no worktree, or a worktree this launch cannot prove is
+ ready on the requested branch, and nothing was added, deleted, removed or overwritten to make room
 
  @throws GitCommandFailedError when git refused to make the worktree, or showed no sign of work for a window
 
@@ -271,6 +277,20 @@ export async function makeWorktree({
     worktree,
     '.git',
   ),)) {
+    /**
+     Whether the worktree standing there is proved to be the intended checkout's registered worktree on the requested branch.
+     */
+    const readiness = await readinessOfExistingWorktree({
+      git,
+      checkoutFolder,
+      worktree,
+      branch,
+    },);
+    if (!readiness.ready) {
+      throw new WorktreeFolderOccupiedError(
+        `${worktree} is there and is not a proved worktree of ${checkoutFolder} on branch ${branch}: ${readiness.problem}. It was left as it is; this launch added, removed and overwrote nothing there.`,
+      );
+    }
     return 'worktree: already there';
   }
   if (await isThere(worktree,)) {

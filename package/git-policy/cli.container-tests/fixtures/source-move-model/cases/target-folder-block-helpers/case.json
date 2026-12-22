@@ -1,0 +1,95 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "merged": [
+        "//! Standing.\n",
+        "//! Standing.\n\npub mod alpha;\n",
+        "//! Standing.\n\npub mod alpha;\npub use alpha::alpha;\n",
+        "\n\npub mod alpha;\n"
+      ],
+      "names": [
+        [
+          "alpha.rs",
+          "beta.rs"
+        ],
+        []
+      ],
+      "sentences": [
+        "The alpha module of the fixture.",
+        "",
+        ""
+      ]
+    }
+  },
+  "name": "target-folder-block-helpers",
+  "request": {
+    "blocks": {
+      "main": {
+        "files": [
+          {
+            "name": "alpha.rs",
+            "sentence": "The alpha module of the fixture."
+          },
+          {
+            "name": "beta.rs",
+            "sentence": ""
+          }
+        ],
+        "jobSentence": "The fixture folder.",
+        "usesRow": [
+          "native/source_folder",
+          "native/target_one"
+        ]
+      }
+    },
+    "merged": [
+      {
+        "carried": [],
+        "standing": "//! Standing.\n"
+      },
+      {
+        "carried": [
+          "pub mod alpha;"
+        ],
+        "standing": "//! Standing.\n"
+      },
+      {
+        "carried": [
+          "pub mod alpha;",
+          "pub use alpha::alpha;"
+        ],
+        "standing": "//! Standing.\n\n"
+      },
+      {
+        "carried": [
+          "pub mod alpha;"
+        ],
+        "standing": ""
+      }
+    ],
+    "nameQueries": [
+      {
+        "block": "main"
+      },
+      {
+        "block": null
+      }
+    ],
+    "operation": "target-folder-block-helpers",
+    "sentenceQueries": [
+      {
+        "block": "main",
+        "name": "alpha.rs"
+      },
+      {
+        "block": "main",
+        "name": "missing.rs"
+      },
+      {
+        "block": null,
+        "name": "alpha.rs"
+      }
+    ]
+  }
+}

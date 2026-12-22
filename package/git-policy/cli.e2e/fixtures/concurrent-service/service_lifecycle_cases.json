@@ -1,0 +1,2066 @@
+{
+  "sourceCommit": "5f58fa190e2fb2d4ac805d07f60001d7ca83aab9",
+  "lifecycle": {
+    "initial": {
+      "runtime": "<runtime>",
+      "runtimeMatches": true,
+      "hasExited": true,
+      "log": "",
+      "pid": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "the scenario has no running commit service"
+        }
+      }
+    },
+    "bind": {
+      "instance": "90040ef3d96599c9662611da1ed03592",
+      "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+      "pid": "<pid1>",
+      "hasExited": false,
+      "log": "--- service process <pid1> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n",
+      "listening": true,
+      "events": [
+        {
+          "event": "start",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        }
+      ]
+    },
+    "ensureRunningWhileRunning": {
+      "samePid": true,
+      "sameLog": true,
+      "sameEvents": true
+    },
+    "stalled": {
+      "stopped": true,
+      "hasExited": false,
+      "listening": true
+    },
+    "resumed": {
+      "stopped": false,
+      "hasExited": false,
+      "listening": true
+    },
+    "killed": {
+      "hasExited": true,
+      "listening": false,
+      "socketFileExists": true,
+      "pid": "<pid1>",
+      "log": "--- service process <pid1> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n",
+      "events": [
+        {
+          "event": "start",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        }
+      ]
+    },
+    "restarted": {
+      "pid": "<pid2>",
+      "hasExited": false,
+      "listening": true,
+      "log": "--- service process <pid1> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid2> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n",
+      "events": [
+        {
+          "event": "start",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        }
+      ]
+    },
+    "restartedWithFault": {
+      "pid": "<pid3>",
+      "hasExited": false,
+      "listening": true,
+      "log": "--- service process <pid1> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid2> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid3> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\ncontext-service: fault=after-ref\n",
+      "events": [
+        {
+          "event": "start",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "stop",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        }
+      ]
+    },
+    "restartedWithoutFault": {
+      "pid": "<pid4>",
+      "hasExited": false,
+      "listening": true,
+      "log": "--- service process <pid1> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid2> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid3> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\ncontext-service: fault=after-ref\n--- service process <pid4> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n",
+      "events": [
+        {
+          "event": "start",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "stop",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "stop",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid4>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid4>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        }
+      ]
+    },
+    "restartAfterExit": {
+      "pid": "<pid5>",
+      "differsFromKilled": true,
+      "hasExited": false,
+      "listening": true,
+      "log": "--- service process <pid1> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid2> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid3> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\ncontext-service: fault=after-ref\n--- service process <pid4> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid5> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n",
+      "events": [
+        {
+          "event": "start",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "stop",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "stop",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid4>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid4>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid5>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid5>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        }
+      ]
+    },
+    "ensureRunningAfterExit": {
+      "pid": "<pid6>",
+      "hasExited": false,
+      "listening": true,
+      "log": "--- service process <pid1> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid2> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid3> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\ncontext-service: fault=after-ref\n--- service process <pid4> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid5> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid6> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n",
+      "events": [
+        {
+          "event": "start",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "stop",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "stop",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid4>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid4>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid5>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid5>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid6>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid6>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        }
+      ]
+    },
+    "disposed": {
+      "hasExited": true,
+      "listening": false,
+      "log": "--- service process <pid1> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid2> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid3> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\ncontext-service: fault=after-ref\n--- service process <pid4> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid5> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n--- service process <pid6> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\n",
+      "events": [
+        {
+          "event": "start",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid1>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "stop",
+          "pid": "<pid2>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "stop",
+          "pid": "<pid3>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": "after-ref",
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid4>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid4>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid5>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid5>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "start",
+          "pid": "<pid6>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "listening",
+          "pid": "<pid6>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        },
+        {
+          "event": "stop",
+          "pid": "<pid6>",
+          "words": [
+            "monochromatic-git-policy-cli",
+            "service",
+            "run"
+          ],
+          "journal": "<root>/service/journal",
+          "git": "/usr/bin/git",
+          "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+          "instance": "90040ef3d96599c9662611da1ed03592",
+          "fault": null,
+          "env": [
+            [
+              "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+              "<root>/records"
+            ],
+            [
+              "HOME",
+              "<root>/home"
+            ],
+            [
+              "PATH",
+              "/usr/bin:/bin"
+            ]
+          ]
+        }
+      ]
+    },
+    "afterDisposeRestartAfterExit": {
+      "samePid": true,
+      "sameLog": true,
+      "sameEvents": true
+    }
+  },
+  "startupFailure": {
+    "runtime": "<runtime>",
+    "bind": {
+      "ok": false,
+      "error": {
+        "name": "Error",
+        "message": "the commit service did not listen at <runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock: --- service process <pid1> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\ncontext-service: refusing start\n"
+      }
+    },
+    "pid": "<pid1>",
+    "hasExited": true,
+    "log": "--- service process <pid1> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\ncontext-service: refusing start\n",
+    "events": [
+      {
+        "event": "start",
+        "pid": "<pid1>",
+        "words": [
+          "monochromatic-git-policy-cli",
+          "service",
+          "run"
+        ],
+        "journal": "<root>/service/journal",
+        "git": "/usr/bin/git",
+        "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+        "instance": "90040ef3d96599c9662611da1ed03592",
+        "fault": null,
+        "env": [
+          [
+            "CONCURRENT_SERVICE_HELPER_FAIL_START",
+            "1"
+          ],
+          [
+            "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+            "<root>/records"
+          ],
+          [
+            "HOME",
+            "<root>/home"
+          ],
+          [
+            "PATH",
+            "/usr/bin:/bin"
+          ]
+        ]
+      }
+    ]
+  },
+  "initialFault": {
+    "runtime": "<runtime>",
+    "pid": "<pid1>",
+    "hasExited": false,
+    "listening": true,
+    "log": "--- service process <pid1> ---\ncontext-service: started instance=90040ef3d96599c9662611da1ed03592 journal=<root>/service/journal git=/usr/bin/git socket=<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock\ncontext-service: fault=after-intent\n",
+    "events": [
+      {
+        "event": "start",
+        "pid": "<pid1>",
+        "words": [
+          "monochromatic-git-policy-cli",
+          "service",
+          "run"
+        ],
+        "journal": "<root>/service/journal",
+        "git": "/usr/bin/git",
+        "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+        "instance": "90040ef3d96599c9662611da1ed03592",
+        "fault": "after-intent",
+        "env": [
+          [
+            "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+            "<root>/records"
+          ],
+          [
+            "HOME",
+            "<root>/home"
+          ],
+          [
+            "PATH",
+            "/usr/bin:/bin"
+          ]
+        ]
+      },
+      {
+        "event": "listening",
+        "pid": "<pid1>",
+        "words": [
+          "monochromatic-git-policy-cli",
+          "service",
+          "run"
+        ],
+        "journal": "<root>/service/journal",
+        "git": "/usr/bin/git",
+        "socket": "<runtime>/monochromatic-git-policy-cli/90040ef3d96599c9662611da1ed03592.sock",
+        "instance": "90040ef3d96599c9662611da1ed03592",
+        "fault": "after-intent",
+        "env": [
+          [
+            "CONCURRENT_SERVICE_HELPER_RECORD_DIR",
+            "<root>/records"
+          ],
+          [
+            "HOME",
+            "<root>/home"
+          ],
+          [
+            "PATH",
+            "/usr/bin:/bin"
+          ]
+        ]
+      }
+    ],
+    "disposedHasExited": true
+  }
+}

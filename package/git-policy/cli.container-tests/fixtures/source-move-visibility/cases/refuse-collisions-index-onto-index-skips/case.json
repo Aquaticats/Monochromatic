@@ -1,0 +1,33 @@
+{
+  "expected": {
+    "ok": true,
+    "value": null
+  },
+  "name": "refuse-collisions-index-onto-index-skips",
+  "request": {
+    "answer": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "target_one",
+          "rule": "fixture row",
+          "source": "native/source_folder/mod.rs",
+          "target": "native/target_one/mod.rs",
+          "targetFolder": "target_one",
+          "targetModule": "mod"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "target_one"
+      ]
+    },
+    "base": "links",
+    "operation": "refuseCollisions"
+  }
+}

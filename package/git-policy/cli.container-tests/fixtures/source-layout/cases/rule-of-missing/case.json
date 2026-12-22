@@ -1,0 +1,16 @@
+{
+  "request": {
+    "operation": "ruleOf",
+    "childRequest": {
+      "rules": {},
+      "code": "rust/folder-uses-links"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "allow": "",
+      "severity": ""
+    }
+  }
+}

@@ -11,10 +11,11 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
+import { IncompleteListingError, } from '../../incomplete-listing.ts';
 import { machineFolderLeftover, } from '../../leftover-removal.ts';
 import { cloudLeftoverNames, } from '../cloud-machine-folder.ts';
 import type { Leftover, } from '../types.ts';
-import { listMvmServers, } from './api-resources.ts';
+import { readLabelledServers, } from './labelled-server-listing.ts';
 
 /**
  Names the folders under this host's `vms` directory that no Hetzner server is
@@ -28,8 +29,28 @@ import { listMvmServers, } from './api-resources.ts';
  ```
  */
 export async function hetznerLeftovers(): Promise<readonly Leftover[]> {
+  /**
+   Listing every server, read with the same verification a sweep uses; a
+   partial listing could call a live machine's folder a leftover, so it refuses
+   before any folder is named.
+   */
+  const listing = await readLabelledServers({ use: 'lifecycle', },);
+  /**
+   Verified servers and the reason the listing was incomplete, when it was.
+   */
+  const {
+    incomplete,
+    servers,
+    unavailable,
+  } = listing;
+  if (incomplete) {
+    throw new IncompleteListingError({
+      machines: [],
+      unavailable,
+    },);
+  }
   return (await cloudLeftoverNames({
-    machines: (await listMvmServers()).map(function unprefixed(server,): string {
+    machines: servers.map(function unprefixed(server,): string {
       return server.name
         .startsWith(VM_PREFIX,)
         ? server.name

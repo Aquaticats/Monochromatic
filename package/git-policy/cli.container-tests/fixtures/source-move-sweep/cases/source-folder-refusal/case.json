@@ -1,0 +1,28 @@
+{
+  "name": "source-folder-refusal",
+  "command": "source-folder",
+  "base": "main",
+  "args": [
+    "--source-folder",
+    "native/first_folder"
+  ],
+  "env": {},
+  "cwdMode": "root",
+  "script": {
+    "layout": {
+      "programCrate": "cli",
+      "sourceFolder": "native",
+      "edition": "2024"
+    },
+    "folderResult": {
+      "kind": "refusal",
+      "message": "'native/first_folder/lonely_module.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/",
+      "errorName": "SourceFolderMoveRefusalError"
+    }
+  },
+  "expected": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "native-move-source-folder: 'native/first_folder/lonely_module.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/\n"
+  }
+}

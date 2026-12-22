@@ -1,0 +1,1159 @@
+{
+  "about": "Passing planted-control records found across campaign directories, with mismatched, torn and incomplete records rejected.",
+  "captureRevision": "392d0f685a746ea3f5407dd1d0f78d623cc1c1",
+  "sources": [
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-outcome.ts",
+      "sha256": "717041d58bf3feea5619f211754872ee4ad31881d21f3596d2a9882fac22da1d",
+      "bytes": 4035
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-proof.ts",
+      "sha256": "2344a83cfe14a2c502b6d3a53206b4294df0fb62f15364cb251131ae342b2067",
+      "bytes": 9223
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-obligation.ts",
+      "sha256": "ea2edf3d8e48f00ab1917e41c3a19460cc9c099d19fb7bb62a64dae8b7cfcdb1",
+      "bytes": 13298
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-key-parts.ts",
+      "sha256": "6027f3630b125b29cfd6822f616b3031a28017e5e0bb21d31d8f784f60ab167f",
+      "bytes": 1458
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-record.ts",
+      "sha256": "8859eaea6c993c64954af7fa08bbc7e4ae9c8fcf42b01298293e78de56dd0798",
+      "bytes": 7710
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-manifest.ts",
+      "sha256": "2fb391d905f0462422f3c314e92d192e359d874ce3e2d67b8de75e06f13683f4",
+      "bytes": 13388
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-ensure.ts",
+      "sha256": "3320e7277cf3245262caad370e749ef75c24472a4842ec3b1dbca26190d7e266",
+      "bytes": 8652
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-harness.ts",
+      "sha256": "050a4d77fefb0d52c8eee052b5f1c2050fd91a1934874d27abd0db3200549bd1",
+      "bytes": 3171
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-unit.ts",
+      "sha256": "36fb528c50c11c8a24bd263f19e98fd27ec8884ca6ef06def2be4b58f9af1391",
+      "bytes": 2492
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls-units.ts",
+      "sha256": "ffea1a9f0533fb9011834c224bc99246eee9df847e56bcfbfb4fa6934ce37033",
+      "bytes": 3540
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-planted-controls.ts",
+      "sha256": "9fa5b90b64493b371e4dea0a140b5bd54a0b35e5d055ca9be5693875ff060b9a",
+      "bytes": 9452
+    }
+  ],
+  "normalizedFields": [
+    "<root> replaces the disposable root path in recorded paths and stdout lines.",
+    "Captured stdout lines are sorted because the reference checks directories concurrently.",
+    "Diagnostic stderr lines written directly by reused limit and record readers are omitted."
+  ],
+  "cases": [
+    {
+      "name": "names the record of a campaign whose controls passed on the asked image",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [
+          "<root>/evidence/native-mutation-one/planted-controls-passed.json"
+        ],
+        "stdout": []
+      }
+    },
+    {
+      "name": "finds the record of a two-pass campaign in its pass-1 directory",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/pass-1/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [
+          "<root>/evidence/native-mutation-one/pass-1/planted-controls-passed.json"
+        ],
+        "stdout": []
+      }
+    },
+    {
+      "name": "accepts a campaign with more memory and more processes than the record",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "3g",
+          "pidsLimit": 1024
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [
+          "<root>/evidence/native-mutation-one/planted-controls-passed.json"
+        ],
+        "stdout": []
+      }
+    },
+    {
+      "name": "refuses a campaign with less memory than the record",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "1g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": [
+          "Planted-controls record <root>/evidence/native-mutation-one/planted-controls-passed.json passed on this image at --memory 2g --pids-limit 512, but this campaign runs at --memory 1g --pids-limit 512; with less than the controls had, a failure may be the limit and not the removed guard, so the controls run."
+        ]
+      }
+    },
+    {
+      "name": "refuses a campaign with fewer processes than the record",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 128
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": [
+          "Planted-controls record <root>/evidence/native-mutation-one/planted-controls-passed.json passed on this image at --memory 2g --pids-limit 512, but this campaign runs at --memory 2g --pids-limit 128; with less than the controls had, a failure may be the limit and not the removed guard, so the controls run."
+        ]
+      }
+    },
+    {
+      "name": "refuses a record of another image",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": []
+      }
+    },
+    {
+      "name": "refuses a record made for a table with a control removed",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\"],\"controlsSha256\":\"e6f81548e6cc87af4d16566728cfd2c1bb75f7cf380a70afc77692a874520d1c\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": [
+          "Planted-controls record <root>/evidence/native-mutation-one/planted-controls-passed.json passed on this image, but for another set of controls than the ones this campaign has, so the controls run."
+        ]
+      }
+    },
+    {
+      "name": "accepts the record for the smaller table it names",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\"],\"controlsSha256\":\"e6f81548e6cc87af4d16566728cfd2c1bb75f7cf380a70afc77692a874520d1c\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [
+          "<root>/evidence/native-mutation-one/planted-controls-passed.json"
+        ],
+        "stdout": []
+      }
+    },
+    {
+      "name": "refuses a record edited after it was made",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if edited {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": [
+          "Planted-controls record <root>/evidence/native-mutation-one/planted-controls-passed.json passed on this image, but for another set of controls than the ones this campaign has, so the controls run."
+        ]
+      }
+    },
+    {
+      "name": "refuses a record of the same control names whose text was edited",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if true {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": [
+          "Planted-controls record <root>/evidence/native-mutation-one/planted-controls-passed.json passed on this image, but for another set of controls than the ones this campaign has, so the controls run."
+        ]
+      }
+    },
+    {
+      "name": "refuses a record whose digest matches but whose names differ",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": [
+          "Planted-controls record <root>/evidence/native-mutation-one/planted-controls-passed.json passed on this image, but for another set of controls than the ones this campaign has, so the controls run."
+        ]
+      }
+    },
+    {
+      "name": "refuses a record without the passed flag, unreadable limits, torn and array records",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-a-unflagged/planted-controls-passed.json": "{\"plantedControls\":false,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}",
+          "evidence/native-mutation-b-limits/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}",
+          "evidence/native-mutation-c-torn/planted-controls-passed.json": "{\"plantedControls\": tr",
+          "evidence/native-mutation-d-array/planted-controls-passed.json": "[]"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": [
+          "Planted-controls record <root>/evidence/native-mutation-b-limits/planted-controls-passed.json passed on this image but does not record its memory and process limits, so it is not used as proof."
+        ]
+      }
+    },
+    {
+      "name": "refuses a record made by another identity of the runner and judge",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-b"
+      },
+      "expected": {
+        "result": [],
+        "stdout": [
+          "Planted-controls record <root>/evidence/native-mutation-one/planted-controls-passed.json passed on this image, but another version of the code that runs and judges the controls made it (or it records none), so the controls run."
+        ]
+      }
+    },
+    {
+      "name": "refuses a record with no harness identity",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-older/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": [
+          "Planted-controls record <root>/evidence/native-mutation-older/planted-controls-passed.json passed on this image, but another version of the code that runs and judges the controls made it (or it records none), so the controls run."
+        ]
+      }
+    },
+    {
+      "name": "sets aside a non-text controls entry and still finds another record",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-a-bad/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[{\"toString\":null},\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}",
+          "evidence/native-mutation-b-good/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [
+          "<root>/evidence/native-mutation-b-good/planted-controls-passed.json"
+        ],
+        "stdout": [
+          "Planted-controls record <root>/evidence/native-mutation-a-bad/planted-controls-passed.json passed on this image, but for another set of controls than the ones this campaign has, so the controls run."
+        ]
+      }
+    },
+    {
+      "name": "refuses unlimited, zero and repeated limits",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-bad-0/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=-1\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}",
+          "evidence/native-mutation-bad-1/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=0\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}",
+          "evidence/native-mutation-bad-2/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=0\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}",
+          "evidence/native-mutation-bad-3/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=1g\",\"--memory\",\"4g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}",
+          "evidence/native-mutation-bad-4/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=128\",\"--pids-limit=1024\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": [
+          "Planted-controls record <root>/evidence/native-mutation-bad-0/planted-controls-passed.json passed on this image but does not record its memory and process limits, so it is not used as proof.",
+          "Planted-controls record <root>/evidence/native-mutation-bad-1/planted-controls-passed.json passed on this image but does not record its memory and process limits, so it is not used as proof.",
+          "Planted-controls record <root>/evidence/native-mutation-bad-2/planted-controls-passed.json passed on this image but does not record its memory and process limits, so it is not used as proof.",
+          "Planted-controls record <root>/evidence/native-mutation-bad-3/planted-controls-passed.json passed on this image but does not record its memory and process limits, so it is not used as proof.",
+          "Planted-controls record <root>/evidence/native-mutation-bad-4/planted-controls-passed.json passed on this image but does not record its memory and process limits, so it is not used as proof."
+        ]
+      }
+    },
+    {
+      "name": "ignores a record outside campaign directories",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-gate/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": []
+      }
+    },
+    {
+      "name": "finds the passing record among campaigns without one",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-a-empty/.keep": "",
+          "evidence/native-mutation-b-passed/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [
+          "<root>/evidence/native-mutation-b-passed/planted-controls-passed.json"
+        ],
+        "stdout": []
+      }
+    },
+    {
+      "name": "finds the first proving record in name order",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-b/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}",
+          "evidence/native-mutation-a/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [
+          "<root>/evidence/native-mutation-a/planted-controls-passed.json"
+        ],
+        "stdout": []
+      }
+    },
+    {
+      "name": "prefers the campaign root record over its pass-1 record",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-a/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}",
+          "evidence/native-mutation-a/pass-1/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [
+          "<root>/evidence/native-mutation-a/planted-controls-passed.json"
+        ],
+        "stdout": []
+      }
+    },
+    {
+      "name": "accepts equal limits in another unit and the full written argument set",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--rm\",\"--init\",\"--network=none\",\"--memory=2048m\",\"--cpus=2\",\"--pids-limit=512\",\"--blkio-weight=10\",\"--cgroup-conf=io.weight=10\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [
+          "<root>/evidence/native-mutation-one/planted-controls-passed.json"
+        ],
+        "stdout": []
+      }
+    },
+    {
+      "name": "refuses an unwritten argument in the recorded limits",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\",\"--foo=bar\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": [
+          "Planted-controls record <root>/evidence/native-mutation-one/planted-controls-passed.json passed on this image but does not record its memory and process limits, so it is not used as proof."
+        ]
+      }
+    },
+    {
+      "name": "no matching record returns nothing",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/.keep": ""
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": []
+      }
+    },
+    {
+      "name": "missing evidence root returns nothing",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [],
+        "files": {},
+        "evidenceRoot": "missing",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "result": [],
+        "stdout": []
+      }
+    },
+    {
+      "name": "evidence root that is a file rejects",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [],
+        "files": {
+          "evidence-file": "x"
+        },
+        "evidenceRoot": "evidence-file",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOTDIR",
+          "message": "ENOTDIR: <runtime-error>"
+        },
+        "stdout": []
+      }
+    },
+    {
+      "name": "invalid campaign memory rejects when a record reaches the limit comparison",
+      "operation": "passing-planted-controls",
+      "input": {
+        "directories": [
+          "evidence"
+        ],
+        "files": {
+          "evidence/native-mutation-one/planted-controls-passed.json": "{\"plantedControls\":true,\"image\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"limits\":[\"--init\",\"--memory=2g\",\"--pids-limit=512\"],\"controls\":[\"first guard\",\"second guard\"],\"controlsSha256\":\"731dfea06ab9c5566c1345ef7fdf61764456cb64376027518651252f7b663ef3\",\"harnessId\":\"harness-a\"}"
+        },
+        "evidenceRoot": "evidence",
+        "evidencePrefix": "native-mutation-",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "two",
+          "pidsLimit": 512
+        },
+        "controls": [
+          {
+            "name": "first guard",
+            "file": "src/native/a.rs",
+            "from": "if guard {",
+            "to": "if false {",
+            "failing": "a::tests::first"
+          },
+          {
+            "name": "second guard",
+            "file": "src/native/b.rs",
+            "from": "if other {",
+            "to": "if false {",
+            "failing": "b::tests::second"
+          }
+        ],
+        "harness": "harness-a"
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "two is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        },
+        "stdout": []
+      }
+    }
+  ]
+}

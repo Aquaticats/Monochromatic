@@ -1,0 +1,159 @@
+{
+  "about": "The profile word parser and build bounds of native-build-fresh-steps.ts.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-build-fresh.ts",
+    "package/git-policy/cli/bin/native-build-fresh-steps.ts",
+    "package/git-policy/cli/bin/native-build-fresh-workspace.ts"
+  ],
+  "recordKind": "pure-command-options-and-bounds",
+  "normalizedFields": [],
+  "constants": {
+    "metadataDeadlineMilliseconds": 60000,
+    "buildDeadlineMilliseconds": 1800000,
+    "defaultBinName": "monochromatic-git-policy-cli",
+    "profileDirectories": {
+      "dev": "debug",
+      "release": "release"
+    },
+    "nativeBuildFreshErrorName": "NativeBuildFreshError"
+  },
+  "cases": [
+    {
+      "name": "accepted-no-words",
+      "operation": "profile-of-words",
+      "input": {
+        "words": []
+      },
+      "expected": {
+        "ok": true,
+        "value": "dev"
+      }
+    },
+    {
+      "name": "accepted-one-release",
+      "operation": "profile-of-words",
+      "input": {
+        "words": [
+          "--release"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "release"
+      }
+    },
+    {
+      "name": "accepted-repeated-release",
+      "operation": "profile-of-words",
+      "input": {
+        "words": [
+          "--release",
+          "--release"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "release"
+      }
+    },
+    {
+      "name": "rejected-unknown-word",
+      "operation": "profile-of-words",
+      "input": {
+        "words": [
+          "--bins"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "this step knows no word --bins; it takes --release and nothing else"
+        }
+      }
+    },
+    {
+      "name": "rejected-release-then-unknown",
+      "operation": "profile-of-words",
+      "input": {
+        "words": [
+          "--release",
+          "--bins"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "this step knows no word --bins; it takes --release and nothing else"
+        }
+      }
+    },
+    {
+      "name": "rejected-unknown-then-release",
+      "operation": "profile-of-words",
+      "input": {
+        "words": [
+          "--bins",
+          "--release"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "this step knows no word --bins; it takes --release and nothing else"
+        }
+      }
+    },
+    {
+      "name": "rejected-positional-word",
+      "operation": "profile-of-words",
+      "input": {
+        "words": [
+          "word"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "this step knows no word word; it takes --release and nothing else"
+        }
+      }
+    },
+    {
+      "name": "rejected-release-with-value",
+      "operation": "profile-of-words",
+      "input": {
+        "words": [
+          "--release=true"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "this step knows no word --release=true; it takes --release and nothing else"
+        }
+      }
+    },
+    {
+      "name": "rejected-separator",
+      "operation": "profile-of-words",
+      "input": {
+        "words": [
+          "--"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "this step knows no word --; it takes --release and nothing else"
+        }
+      }
+    }
+  ]
+}

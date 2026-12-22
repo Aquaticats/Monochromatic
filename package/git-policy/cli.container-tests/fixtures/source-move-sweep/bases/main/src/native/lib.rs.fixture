@@ -1,0 +1,3 @@
+//! The fixture's crate root.
+pub mod first_folder;
+pub mod second_folder;

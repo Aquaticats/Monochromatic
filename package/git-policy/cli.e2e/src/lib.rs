@@ -48,6 +48,83 @@ pub mod seeded_random;
 pub mod seeded_schedule;
 
 /// What:
+///  Declares the scenario service configuration records and constants.
+/// Why:
+///  The lifecycle and its helpers share one mode word list, fault variable, timing and supplied inputs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { SERVICE_MODE_WORDS } from './service-launch-fixture.ts';
+/// ```
+pub mod concurrent_service_model;
+
+/// What:
+///  Computes the deterministic runtime, socket, journal and instance paths.
+/// Why:
+///  The scenario service and its controls must name one worktree and one directory the way TypeScript does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { scenarioRuntimeDirectory, instanceOf } from './service-fixture.ts';
+/// ```
+pub mod concurrent_service_paths;
+
+/// What:
+///  Probes the service socket and classifies absent connection failures.
+/// Why:
+///  Launch polls listening while lifecycle controls distinguish refusal from real errors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isAbsent, listening } from './service-connection-fixture.ts';
+/// ```
+pub mod concurrent_service_connection;
+
+/// What:
+///  Builds the service arguments, environment and shared-supervisor launch.
+/// Why:
+///  The lifecycle delegates the supplied wrapper, Git path, fault switch and stderr capture to one module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnService } from './service-launch-fixture.ts';
+/// ```
+pub mod concurrent_service_launch;
+
+/// What:
+///  Holds the process records, log captures, exit notices and lockable lifecycle state.
+/// Why:
+///  The service lifecycle shares these typed records between sync reads and background exit waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const current = { child, log: '', ended, disposed: false };
+/// ```
+pub mod concurrent_service_state;
+
+/// What:
+///  Implements the scenario commit service lifecycle over the real launched helper.
+/// Why:
+///  Scenarios need bind, stall, resume, kill, restart, ensureRunning and disposal with shared logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startScenarioService } from './service-fixture.ts';
+/// ```
+pub mod concurrent_service;
+
+/// What:
+///  Adds the stall, resume, kill, stop and wait-for-exit methods to the scenario service.
+/// Why:
+///  Signals travel through pinned pidfds and waits carry the configured stop deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// service.stall(); service.resume(); await service.kill();
+/// ```
+pub mod concurrent_service_signals;
+
+/// What:
 ///  Declares the JavaScript number rules shared by the trace parsers and the limit check.
 /// Why:
 ///  The reference implementation reads counts and sizes through `Number` and `Number.isSafeInteger`.
@@ -436,3 +513,644 @@ pub mod commit_helper_editor_that_marks_two_points;
 /// // from './hooks-ignored-fixture.ts'
 /// ```
 pub mod commit_helper_hooks_ignored;
+
+/// What:
+///  The public boundary of the concurrent suite's child-process runner and marker helpers.
+/// Why:
+///  Scenario modules import command records,
+///  running handles,
+///  run helpers,
+///  active-group cleanup and marker waits from one module path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { startProcess } from './process-fixture.ts';
+/// ```
+pub mod concurrent_process;
+
+/// What:
+///  The command record and failure text shared by the concurrent process runner.
+/// Why:
+///  The public boundary re-exports these types and internal modules build commands from them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CommandSpec = Readonly<{ command: string; args: readonly string[]; cwd: string; env: NodeJS.ProcessEnv; input?: string }>;
+/// ```
+pub(crate) mod concurrent_process_command;
+
+/// What:
+///  The process-wide registry of unsettled process groups and the group kill helper.
+/// Why:
+///  `killActiveGroups` stops every group the suite started when a scenario times out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const activeGroups = new Set<() => void>();
+/// ```
+pub(crate) mod concurrent_process_active_groups;
+
+/// What:
+///  The captured child result and the one-shot settlement state shared by waiters.
+/// Why:
+///  `outcome()` and marker waits read the same settlement result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outcome = (async function settle() { ... })();
+/// ```
+pub(crate) mod concurrent_process_settlement;
+
+/// What:
+///  The starting function,
+///  running handle and settlement capture of the concurrent process runner.
+/// Why:
+///  It starts one command through the shared supervisor in its own process group.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// startProcess(spec);
+/// ```
+pub(crate) mod concurrent_process_start;
+
+/// What:
+///  The run helpers over the concurrent process runner.
+/// Why:
+///  `runProcess`,
+///  `runChecked` and `runBytes` share one captured result and error message shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// runChecked(spec); runBytes(spec); runProcess(spec);
+/// ```
+pub(crate) mod concurrent_process_commands;
+
+/// What:
+///  The marker file and optional text helpers for scenario waits.
+/// Why:
+///  Hook barriers wait for markers and logs that may not exist yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// waitForMarker({ path, timeoutMs, isSettled });
+/// ```
+pub(crate) mod concurrent_process_markers;
+
+/// What:
+///  The scenario repository option and ready-repository records.
+/// Why:
+///  Setup and workloads read one typed field set with TypeScript's field names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './repository-model-fixture.ts'
+/// ```
+pub mod concurrent_repository_model;
+
+/// What:
+///  The exact repository command record and async runner trait.
+/// Why:
+///  Repository setup crosses the injected command runner boundary without shell text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './process-fixture.ts': CommandSpec and runChecked
+/// ```
+pub mod concurrent_repository_command;
+
+/// What:
+///  Wrapper selection parsing and ELF executable verification.
+/// Why:
+///  The suite must place and verify the native wrapper that shadows real Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './wrapper-selection-fixture.ts'
+/// ```
+pub mod concurrent_repository_wrapper_selection;
+
+/// What:
+///  Real Git execution and sequential configuration writers.
+/// Why:
+///  Fixture setup bypasses the wrapper for bootstrap and observation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './real-git-fixture.ts'
+/// ```
+pub mod concurrent_repository_real_git;
+
+/// What:
+///  Seeded remote and repository creation with signing and config hooks.
+/// Why:
+///  Scenario setup materialises exact seed files and requested extras.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './repository-setup-fixture.ts'
+/// ```
+pub mod concurrent_repository_setup;
+
+/// What:
+///  Creation of a ready scenario repository with injectable service and helpers.
+/// Why:
+///  One call assembles paths, environments and options for a scenario workload.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './repository-fixture.ts'
+/// ```
+pub mod concurrent_repository_fixture;
+
+/// What:
+///  The typed process boundary for the concurrent worker fixtures.
+/// Why:
+///  Worker starts,
+///  settlement,
+///  kills and checked reads go through one trait with a shared-supervisor implementation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './process-fixture.ts'
+/// ```
+pub mod concurrent_worker_process;
+
+/// What:
+///  The production process boundary built on the shared supervisor.
+/// Why:
+///  The worker's real starts,
+///  queries and kills use the repository's process library through the typed trait.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // process-fixture.ts implementation
+/// ```
+pub mod concurrent_worker_supervised_process;
+
+/// What:
+///  The typed repository metadata the concurrent worker fixtures read.
+/// Why:
+///  Worker code depends on the seven fields it uses instead of a sibling scenario model.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // ScenarioRepository fields used by worker-fixture.ts
+/// ```
+pub mod concurrent_worker_repository;
+
+/// What:
+///  The editor options that drive a worker commit attempt.
+/// Why:
+///  The worker consumes the captured editor helper's arguments and environment map.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './editor-attempt-fixture.ts'
+/// ```
+pub mod concurrent_worker_editor_attempt;
+
+/// What:
+///  Worktree writes and reads,
+///  index entry capture and attempt tokens.
+/// Why:
+///  The concurrent worker records worktree intent and captures selected content before launch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './worker-fixture.ts'
+/// ```
+pub mod concurrent_worker_worktree;
+
+/// What:
+///  Commit attempt launch,
+///  settlement with ledger updates and auxiliary wrapper commands.
+/// Why:
+///  The concurrent suite records every commit attempt and auxiliary wrapper command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './worker-fixture.ts'
+/// ```
+pub mod concurrent_worker_attempt_launch;
+
+/// What:
+///  Starting a foreign real-Git commit that bypasses the wrapper.
+/// Why:
+///  The suite injects a real-Git commit that holds the index lock through its editor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './foreign-commit-fixture.ts'
+/// ```
+pub mod concurrent_worker_foreign_commit;
+
+/// What:
+///  Shared fixture reading and recording stand-ins for the concurrent worker tests.
+/// Why:
+///  The launch,
+///  foreign commit and worktree sidecar tests read the same captured references.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // test-only fixture helpers
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_worker_test_support;
+
+/// What:
+///  The recording process stand-in for the concurrent worker launch tests.
+/// Why:
+///  Captured launch cases need deterministic exits,
+///  held starts and refusal without a wrapper service.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // recording process stand-in
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_worker_recording_process;
+
+/// What:
+///  Construction of the recording process stand-in from one captured case.
+/// Why:
+///  Launch and foreign tests parse fixture head answers and responses in one place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // recording stand-in configured from a captured case
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_worker_recording_input;
+
+/// What:
+///  Replay of captured foreign commit cases against the recording stand-in.
+/// Why:
+///  The foreign commit test checks arguments,
+///  environments and ledger records from one shared assertion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // foreign commit fixture assertions
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_worker_foreign_replay;
+
+/// What:
+///  The repository boundary and typed reads used by concurrent observation.
+/// Why:
+///  Observation modules depend on one typed seam instead of concrete Git and service ports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { ScenarioRepository } from './repository-fixture.ts';
+/// ```
+pub mod concurrent_observations_repository_reads;
+
+/// What:
+///  Leftover references and entries,
+///  staged index differences and amends of published history.
+/// Why:
+///  Run observation reports transaction state,
+///  index drift and non-fast-forward history from real Git facts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { findLeftovers, findStagedDifferences, findAmendedPublished } from './observation-fixture-the-observations.ts';
+/// ```
+pub mod concurrent_observations_the_observations;
+
+/// What:
+///  Attempt contents,
+///  acceptable merges,
+///  later captures and settled push-record counts.
+/// Why:
+///  Attempt observation measures landed bytes against captured and merged content.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { acceptableContents, laterCaptureContents, settledPushRecords } from './observation-attempt-fixture-the-attempt-parts.ts';
+/// ```
+pub mod concurrent_observations_attempt_fixture_the_attempt_parts;
+
+/// What:
+///  One attempt observation from its ledger record,
+///  history and hook checks.
+/// Why:
+///  Each attempt's landings,
+///  event contract and rejection surfacing feed the run observation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { observeAttempt } from './observation-attempt-fixture.ts';
+/// ```
+pub mod concurrent_observations_attempt_fixture;
+
+/// What:
+///  The complete observation of one scenario run.
+/// Why:
+///  It assembles settled work,
+///  attempts,
+///  auxiliaries,
+///  worktree,
+///  staged,
+///  leftover and fsck records for the invariant checker.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { observeRun } from './observation-fixture.ts';
+/// ```
+pub mod concurrent_observations_observation_fixture;
+
+/// What:
+///  Test-only typed loading of the concurrent observation fixture corpus.
+/// Why:
+///  Observation controls share one parser for captured reads,
+///  inputs and expected values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(readFileSync('fixtures/concurrent-observations/observation_cases.json', 'utf8'))
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_observations_fixture_cases;
+
+/// What:
+///  Test-only replay of sibling leftover classification and push-rejection checks.
+/// Why:
+///  The read trait supplies those sibling checks to the observation fixture controls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { classifyLeftovers } from './leftover-fixture.ts';
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_observations_fixture_pure_reads;
+
+/// What:
+///  Test-only replay of the observation read trait over captured fixture reads.
+/// Why:
+///  Observation logic runs against the durable TypeScript corpus without starting Git or services.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// new FixtureReads(case.reads)
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_observations_fixture_reads;
+
+/// What:
+///  Typed readers for the concurrent-leftovers reference fixtures.
+/// Why:
+///  The captured TypeScript cases are the durable oracle for the leftover,
+///  connection and barrier controls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.parse(await readFile('fixtures/concurrent-leftovers/leftover_cases.json', 'utf8'))
+/// ```
+pub mod concurrent_leftovers_fixture;
+
+/// What:
+///  Classifies leftover Git administration state into exact root identities.
+/// Why:
+///  The observation reports specific leftovers such as `.git/index.lock`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { classifyLeftovers } from './leftover-fixture.ts';
+/// ```
+pub mod concurrent_leftovers;
+
+/// What:
+///  Ages abandoned commit scratch trees and waits for their collection.
+/// Why:
+///  The scenario dates killed client trees past the production grace before the sweep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ageAbandonedScratchTrees, waitForScratchTreesCollected } from './leftover-fixture.ts';
+/// ```
+pub mod concurrent_leftovers_scratch_age;
+
+/// What:
+///  Observes a wrapper client's open socket while it waits for the commit service.
+/// Why:
+///  An open socket proves preparation ended without a program running inside the wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdsSocket, waitForConnection } from './client-connection-fixture.ts';
+/// ```
+pub mod concurrent_leftovers_connection;
+
+/// What:
+///  Arms and releases hook barriers and waits for markers or settlement.
+/// Why:
+///  Scenarios pin interleavings with the same marker files the helpers use.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { holdAt, releaseAt, reached, settleWithin } from './barrier-fixture.ts';
+/// ```
+pub mod concurrent_leftovers_barrier;
+
+/// What:
+///  Git version comparison and replay plumbing skip decisions.
+/// Why:
+///  Catalog metadata drives which scenarios run on the Git under test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './git-version-fixture.ts'
+/// ```
+pub mod concurrent_catalog_git_version;
+
+/// What:
+///  Scenario outcome predicates,
+///  expectations and amend landing verdicts.
+/// Why:
+///  The runner and workloads accept landing,
+///  conflicts,
+///  bounded retries and prunes by these pure rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-outcome-fixture.ts' and './scenario-expectation-fixture.ts'
+/// ```
+pub mod concurrent_catalog_scenario_outcome;
+
+/// What:
+///  Scenario catalog entry types,
+///  context and run constants.
+/// Why:
+///  Metadata stays separate from workload and repository dispatch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-model-fixture-the-scenario-types.ts'
+/// ```
+pub mod concurrent_catalog_scenario_types;
+
+/// What:
+///  The real concurrent scenario catalog and filter validation.
+/// Why:
+///  Names and metadata are committed data checked against saved reports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-catalog-fixture.ts'
+/// ```
+pub mod concurrent_catalog_scenario_catalog;
+
+/// What:
+///  The typed runtime seam and clock used by the scenario lifecycle.
+/// Why:
+///  Repository,
+///  service and workload behavior stays behind one trait for deterministic controls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // scenario runtime and clock interfaces
+/// ```
+pub mod concurrent_catalog_scenario_runtime;
+
+/// What:
+///  Scenario result builders for success and failure report fields.
+/// Why:
+///  Duration rounding,
+///  error results and failed attempt notes stay shared and deterministic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // scenario result builders
+/// ```
+pub mod concurrent_catalog_scenario_results;
+
+/// What:
+///  The typed runtime seam and scenario lifecycle runner.
+/// Why:
+///  Timeout,
+///  observation,
+///  verdict and report fields live here while workloads stay injected.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-model-fixture.ts'
+/// ```
+pub mod concurrent_catalog_scenario_lifecycle;
+
+/// What:
+///  Queued-attempt expectations and start helper.
+/// Why:
+///  Frozen-service interleavings check which commits connected before resuming.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './scenario-queue-fixture.ts'
+/// ```
+pub mod concurrent_catalog_scenario_queue;
+
+/// What:
+///  Saved report verification against the concurrent catalog.
+/// Why:
+///  Missing,
+///  duplicate and skip-mismatched rows are refused without workload dispatch.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // saved seed report comparison
+/// ```
+pub mod concurrent_catalog_report_verification;
+
+/// What:
+///  The concurrent suite consumer entry and helper functions.
+/// Why:
+///  The executable binding supplies a concrete workload runner and reads terminal report text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // from './concurrent-e2e-consumer.ts'
+/// ```
+pub mod concurrent_catalog_consumer;
+
+/// What:
+///  The real-Git read target and the minimal runner trait.
+/// Why:
+///  Observation runs real Git by absolute path with an isolated complete environment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RealGitTarget } from './real-git-fixture.ts';
+/// ```
+pub mod concurrent_git_read_target;
+
+/// What:
+///  Read-only real-Git history,
+///  tree,
+///  ancestry,
+///  chain and merge queries.
+/// Why:
+///  Observation and landed scope checks read actual commits and blob bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { changedPaths, firstParentChain, isAncestor, mergeOnto, readHistory, stateOf, treeBytes } from './git-read-fixture.ts';
+/// ```
+pub mod concurrent_git_read_history;
+
+/// What:
+///  Landed commit lookup by the attempt token in a commit message.
+/// Why:
+///  Editor and kill scenarios ask which commit carries an attempt token.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { landedCommit } from './landed-commit-fixture.ts';
+/// ```
+pub mod concurrent_git_read_landed_commit;
+
+/// What:
+///  Whether an auto-push rejection reached the person.
+/// Why:
+///  Observation checks the attempt stderr and later wrapped command stderr.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { rejectionReachedPerson } from './push-rejection-fixture.ts';
+/// ```
+pub mod concurrent_git_read_push_rejection;
+
+/// What:
+///  Show service push failure notices to one wrapped command.
+/// Why:
+///  A refused push notice reaches a later wrapped command's stderr.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { showPushNotices } from './push-notice-fixture.ts';
+/// ```
+pub mod concurrent_git_read_push_notice;
+
+/// What:
+///  Test-only materialization of the captured Git read repository recipe.
+/// Why:
+///  Real Git read cases run against one deterministic disposable repository with symbolic commit names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fixture recipe builder for fixtures/concurrent-git-read/git-read-cases.json
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_git_read_test_repository;
+
+/// What:
+///  Test-only repository recipe materialization for the captured Git read fixtures.
+/// Why:
+///  The materializer builds the captured history and environment through the shared watched runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fixture recipe builder for fixtures/concurrent-git-read/git-read-cases.json
+/// ```
+#[cfg(test)]
+pub(crate) mod concurrent_git_read_test_repository_recipe;

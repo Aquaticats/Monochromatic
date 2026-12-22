@@ -1,0 +1,964 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      "use crate::the_first::first::First;\n// src/the_first/first.rs\n",
+      "use crate::running_every_check_in_order::fixing_markdown_in_process::policy_running_every_check_in_order::{A};\n",
+      "use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate::gate_verdict::LiveGate;\n",
+      "let inside = super::super::the_module::stands();\n",
+      "use crate::the_moved::the_gaps as the_ledger;\nfn read() { the_ledger::note(); }\n",
+      "const THE_LIST: &str = include_str!(\"../source_guard/items_nameable_from_outside_release.txt\");\n",
+      "const A = old/x; const B = new/; const C = old_extra/; const D = \"old/x\";\n",
+      "src/source_folder/a.rs src/source_folder/ list\n",
+      "src/source_folder/a.rs src/the_first/, src/the_second/ list\n",
+      "use crate::moved::first::First; use crate::lock::second::Second; src/moved/first.rs src/lock/second.rs\n",
+      "use crate::the_first::declared_name::Declared;\n",
+      "use crate::the_first::Item; const A = `the_first`;\n",
+      "use crate::the_first::Item; const A = `source_folder`;\n",
+      "// café src/the_first/first.rs\nconst RAW: &str = r#\"src/the_first/first.rs\"#;\nconst BYTES: &[u8] = b\"src/the_first/first.rs\";\n#[path = \"declared_file.rs\"]\nmod declared;\n",
+      "const TABLE: &str = include_str!(\n    \"../app/table.json\"\n);\n",
+      "#[path = \"../other_target/held_tests.rs\"]\nmod held_record_tests;\n",
+      "use crate::source_folder::{first::First, declared_file::Declared};\n"
+    ]
+  },
+  "name": "rewrite-text",
+  "request": {
+    "inputs": [
+      {
+        "bareFolder": true,
+        "folder": "source_folder",
+        "paths": [
+          {
+            "from": "src/source_folder/declared_file.rs",
+            "to": "src/the_first/declared_file.rs"
+          },
+          {
+            "from": "source_folder/declared_file.rs",
+            "to": "the_first/declared_file.rs"
+          },
+          {
+            "from": "src/source_folder/second.rs",
+            "to": "src/the_second/second.rs"
+          },
+          {
+            "from": "src/source_folder/first.rs",
+            "to": "src/the_first/first.rs"
+          },
+          {
+            "from": "src/source_folder/mod.rs",
+            "to": "src/the_first/mod.rs"
+          },
+          {
+            "from": "source_folder/second.rs",
+            "to": "the_second/second.rs"
+          },
+          {
+            "from": "source_folder/first.rs",
+            "to": "the_first/first.rs"
+          },
+          {
+            "from": "source_folder/mod.rs",
+            "to": "the_first/mod.rs"
+          },
+          {
+            "aListOfEveryTargetFolder": true,
+            "aWholePath": true,
+            "from": "src/source_folder/",
+            "to": "src/the_first/, src/the_second/"
+          }
+        ],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_second",
+            "rule": "row",
+            "shelf": "the_second",
+            "source": "source_folder/second.rs",
+            "target": "the_second/second.rs",
+            "targetFolder": "the_second",
+            "targetModule": "second"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/mod.rs",
+            "target": "the_first/mod.rs",
+            "targetFolder": "the_first",
+            "targetModule": "mod"
+          },
+          {
+            "crate": "cli",
+            "module": "declared_file",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/declared_file.rs",
+            "target": "the_first/declared_file.rs",
+            "targetFolder": "the_first",
+            "targetModule": "declared_file"
+          }
+        ],
+        "reexports": [
+          {
+            "from": "crate::source_folder::",
+            "to": "crate::the_first::"
+          },
+          {
+            "from": "source_folder::",
+            "to": "the_first::"
+          }
+        ],
+        "text": "use crate::source_folder::first::First;\n// src/source_folder/first.rs\n"
+      },
+      {
+        "bareFolder": true,
+        "folder": "markdown",
+        "paths": [],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "policy_markdown",
+            "modulePath": "running_every_check_in_order::fixing_markdown_in_process",
+            "rule": "row",
+            "shelf": "running_every_check_in_order",
+            "source": "markdown/policy_markdown.rs",
+            "target": "running_every_check_in_order/fixing_markdown_in_process/policy_running_every_check_in_order.rs",
+            "targetFolder": "fixing_markdown_in_process",
+            "targetModule": "policy_running_every_check_in_order"
+          }
+        ],
+        "reexports": [
+          {
+            "from": "crate::markdown::",
+            "to": "crate::running_every_check_in_order::fixing_markdown_in_process::"
+          },
+          {
+            "from": "markdown::",
+            "to": "running_every_check_in_order::fixing_markdown_in_process::"
+          }
+        ],
+        "text": "use crate::markdown::policy_markdown::{A};\n"
+      },
+      {
+        "bareFolder": true,
+        "folder": "the_zfs_kernel_gate",
+        "paths": [],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "gate_verdict",
+            "modulePath": "the_parts_that_run_as_root_and_the_scans_they_make::the_zfs_kernel_gate",
+            "rule": "row",
+            "shelf": "the_parts_that_run_as_root_and_the_scans_they_make",
+            "source": "the_zfs_kernel_gate/gate_verdict.rs",
+            "target": "the_parts_that_run_as_root_and_the_scans_they_make/the_zfs_kernel_gate/gate_verdict.rs",
+            "targetFolder": "the_zfs_kernel_gate",
+            "targetModule": "gate_verdict"
+          }
+        ],
+        "text": "use crate::the_zfs_kernel_gate::gate_verdict::LiveGate;\n"
+      },
+      {
+        "bareFolder": true,
+        "folder": "the_folder",
+        "paths": [],
+        "placements": [],
+        "superRewrites": [
+          {
+            "from": "super::the_module",
+            "to": "crate::the_shelf::the_target::the_module"
+          }
+        ],
+        "text": "let inside = super::super::the_module::stands();\n"
+      },
+      {
+        "bareFolder": true,
+        "folder": "the_folder",
+        "paths": [],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "the_ledger",
+            "modulePath": "the_moved",
+            "rule": "row",
+            "source": "the_folder/the_ledger.rs",
+            "target": "the_moved/the_gaps.rs",
+            "targetFolder": "the_moved",
+            "targetModule": "the_gaps"
+          }
+        ],
+        "text": "use crate::the_folder::the_ledger;\nfn read() { the_ledger::note(); }\n",
+        "theFolderGoes": false
+      },
+      {
+        "bareFolder": true,
+        "folder": "source_guard",
+        "paths": [
+          {
+            "from": "source_guard/",
+            "to": "checking_the_source_tree_against_the_rules/"
+          }
+        ],
+        "placements": [],
+        "text": "const THE_LIST: &str = include_str!(\"../source_guard/items_nameable_from_outside_release.txt\");\n"
+      },
+      {
+        "bareFolder": true,
+        "folder": "old",
+        "paths": [
+          {
+            "aWholePath": true,
+            "from": "old/",
+            "to": "new/"
+          }
+        ],
+        "placements": [],
+        "text": "const A = old/x; const B = old/; const C = old_extra/; const D = \"old/x\";\n"
+      },
+      {
+        "bareFolder": true,
+        "folder": "source_folder",
+        "namesEveryTargetFolder": false,
+        "paths": [
+          {
+            "aListOfEveryTargetFolder": true,
+            "aWholePath": true,
+            "from": "src/source_folder/",
+            "to": "src/the_first/, src/the_second/"
+          }
+        ],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_second",
+            "rule": "row",
+            "shelf": "the_second",
+            "source": "source_folder/second.rs",
+            "target": "the_second/second.rs",
+            "targetFolder": "the_second",
+            "targetModule": "second"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/mod.rs",
+            "target": "the_first/mod.rs",
+            "targetFolder": "the_first",
+            "targetModule": "mod"
+          },
+          {
+            "crate": "cli",
+            "module": "declared_file",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/declared_file.rs",
+            "target": "the_first/declared_file.rs",
+            "targetFolder": "the_first",
+            "targetModule": "declared_file"
+          }
+        ],
+        "text": "src/source_folder/a.rs src/source_folder/ list\n"
+      },
+      {
+        "bareFolder": true,
+        "folder": "source_folder",
+        "namesEveryTargetFolder": true,
+        "paths": [
+          {
+            "aListOfEveryTargetFolder": true,
+            "aWholePath": true,
+            "from": "src/source_folder/",
+            "to": "src/the_first/, src/the_second/"
+          }
+        ],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_second",
+            "rule": "row",
+            "shelf": "the_second",
+            "source": "source_folder/second.rs",
+            "target": "the_second/second.rs",
+            "targetFolder": "the_second",
+            "targetModule": "second"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/mod.rs",
+            "target": "the_first/mod.rs",
+            "targetFolder": "the_first",
+            "targetModule": "mod"
+          },
+          {
+            "crate": "cli",
+            "module": "declared_file",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/declared_file.rs",
+            "target": "the_first/declared_file.rs",
+            "targetFolder": "the_first",
+            "targetModule": "declared_file"
+          }
+        ],
+        "text": "src/source_folder/a.rs src/source_folder/ list\n"
+      },
+      {
+        "bareFolder": true,
+        "folder": "lock",
+        "paths": [
+          {
+            "from": "src/lock/second.rs",
+            "to": "src/lock/second.rs"
+          },
+          {
+            "from": "src/lock/first.rs",
+            "to": "src/moved/first.rs"
+          },
+          {
+            "from": "lock/second.rs",
+            "to": "lock/second.rs"
+          },
+          {
+            "from": "lock/first.rs",
+            "to": "moved/first.rs"
+          }
+        ],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "moved",
+            "rule": "row",
+            "shelf": "group",
+            "source": "lock/first.rs",
+            "target": "moved/first.rs",
+            "targetFolder": "moved",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "lock",
+            "rule": "row",
+            "source": "lock/second.rs",
+            "target": "lock/second.rs",
+            "targetFolder": "lock",
+            "targetModule": "second"
+          }
+        ],
+        "text": "use crate::lock::first::First; use crate::lock::second::Second; src/lock/first.rs src/lock/second.rs\n",
+        "theFolderGoes": false
+      },
+      {
+        "bareFolder": true,
+        "declaredPairs": [
+          {
+            "from": "source_folder::declared_name",
+            "to": "the_first::declared_name"
+          }
+        ],
+        "folder": "source_folder",
+        "paths": [
+          {
+            "from": "src/source_folder/declared_file.rs",
+            "to": "src/the_first/declared_file.rs"
+          },
+          {
+            "from": "source_folder/declared_file.rs",
+            "to": "the_first/declared_file.rs"
+          },
+          {
+            "from": "src/source_folder/second.rs",
+            "to": "src/the_second/second.rs"
+          },
+          {
+            "from": "src/source_folder/first.rs",
+            "to": "src/the_first/first.rs"
+          },
+          {
+            "from": "src/source_folder/mod.rs",
+            "to": "src/the_first/mod.rs"
+          },
+          {
+            "from": "source_folder/second.rs",
+            "to": "the_second/second.rs"
+          },
+          {
+            "from": "source_folder/first.rs",
+            "to": "the_first/first.rs"
+          },
+          {
+            "from": "source_folder/mod.rs",
+            "to": "the_first/mod.rs"
+          },
+          {
+            "aListOfEveryTargetFolder": true,
+            "aWholePath": true,
+            "from": "src/source_folder/",
+            "to": "src/the_first/, src/the_second/"
+          }
+        ],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_second",
+            "rule": "row",
+            "shelf": "the_second",
+            "source": "source_folder/second.rs",
+            "target": "the_second/second.rs",
+            "targetFolder": "the_second",
+            "targetModule": "second"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/mod.rs",
+            "target": "the_first/mod.rs",
+            "targetFolder": "the_first",
+            "targetModule": "mod"
+          },
+          {
+            "crate": "cli",
+            "module": "declared_file",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/declared_file.rs",
+            "target": "the_first/declared_file.rs",
+            "targetFolder": "the_first",
+            "targetModule": "declared_file"
+          }
+        ],
+        "text": "use crate::source_folder::declared_name::Declared;\n"
+      },
+      {
+        "bareFolder": true,
+        "folder": "source_folder",
+        "paths": [
+          {
+            "from": "src/source_folder/second.rs",
+            "to": "src/the_first/second.rs"
+          },
+          {
+            "from": "src/source_folder/first.rs",
+            "to": "src/the_first/first.rs"
+          },
+          {
+            "from": "source_folder/second.rs",
+            "to": "the_first/second.rs"
+          },
+          {
+            "from": "source_folder/first.rs",
+            "to": "the_first/first.rs"
+          },
+          {
+            "aListOfEveryTargetFolder": true,
+            "aWholePath": true,
+            "from": "src/source_folder/",
+            "to": "src/the_first/"
+          },
+          {
+            "aWholePath": true,
+            "from": "source_folder/",
+            "to": "the_first/"
+          }
+        ],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/second.rs",
+            "target": "the_first/second.rs",
+            "targetFolder": "the_first",
+            "targetModule": "second"
+          }
+        ],
+        "text": "use crate::source_folder::Item; const A = `source_folder`;\n"
+      },
+      {
+        "bareFolder": false,
+        "folder": "source_folder",
+        "paths": [
+          {
+            "from": "src/source_folder/second.rs",
+            "to": "src/the_first/second.rs"
+          },
+          {
+            "from": "src/source_folder/first.rs",
+            "to": "src/the_first/first.rs"
+          },
+          {
+            "from": "source_folder/second.rs",
+            "to": "the_first/second.rs"
+          },
+          {
+            "from": "source_folder/first.rs",
+            "to": "the_first/first.rs"
+          },
+          {
+            "aListOfEveryTargetFolder": true,
+            "aWholePath": true,
+            "from": "src/source_folder/",
+            "to": "src/the_first/"
+          },
+          {
+            "aWholePath": true,
+            "from": "source_folder/",
+            "to": "the_first/"
+          }
+        ],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/second.rs",
+            "target": "the_first/second.rs",
+            "targetFolder": "the_first",
+            "targetModule": "second"
+          }
+        ],
+        "text": "use crate::source_folder::Item; const A = `source_folder`;\n"
+      },
+      {
+        "bareFolder": true,
+        "declaredPairs": [
+          {
+            "from": "source_folder::declared_name",
+            "to": "the_first::declared_name"
+          }
+        ],
+        "folder": "source_folder",
+        "paths": [
+          {
+            "from": "src/source_folder/declared_file.rs",
+            "to": "src/the_first/declared_file.rs"
+          },
+          {
+            "from": "source_folder/declared_file.rs",
+            "to": "the_first/declared_file.rs"
+          },
+          {
+            "from": "src/source_folder/second.rs",
+            "to": "src/the_second/second.rs"
+          },
+          {
+            "from": "src/source_folder/first.rs",
+            "to": "src/the_first/first.rs"
+          },
+          {
+            "from": "src/source_folder/mod.rs",
+            "to": "src/the_first/mod.rs"
+          },
+          {
+            "from": "source_folder/second.rs",
+            "to": "the_second/second.rs"
+          },
+          {
+            "from": "source_folder/first.rs",
+            "to": "the_first/first.rs"
+          },
+          {
+            "from": "source_folder/mod.rs",
+            "to": "the_first/mod.rs"
+          },
+          {
+            "aListOfEveryTargetFolder": true,
+            "aWholePath": true,
+            "from": "src/source_folder/",
+            "to": "src/the_first/, src/the_second/"
+          }
+        ],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_second",
+            "rule": "row",
+            "shelf": "the_second",
+            "source": "source_folder/second.rs",
+            "target": "the_second/second.rs",
+            "targetFolder": "the_second",
+            "targetModule": "second"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/mod.rs",
+            "target": "the_first/mod.rs",
+            "targetFolder": "the_first",
+            "targetModule": "mod"
+          },
+          {
+            "crate": "cli",
+            "module": "declared_file",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/declared_file.rs",
+            "target": "the_first/declared_file.rs",
+            "targetFolder": "the_first",
+            "targetModule": "declared_file"
+          }
+        ],
+        "text": "// café src/source_folder/first.rs\nconst RAW: &str = r#\"src/source_folder/first.rs\"#;\nconst BYTES: &[u8] = b\"src/source_folder/first.rs\";\n#[path = \"declared_file.rs\"]\nmod declared;\n"
+      },
+      {
+        "bareFolder": true,
+        "folder": "source_folder",
+        "includes": [
+          [
+            "table.json",
+            "../app/table.json"
+          ]
+        ],
+        "paths": [
+          {
+            "from": "src/source_folder/declared_file.rs",
+            "to": "src/the_first/declared_file.rs"
+          },
+          {
+            "from": "source_folder/declared_file.rs",
+            "to": "the_first/declared_file.rs"
+          },
+          {
+            "from": "src/source_folder/second.rs",
+            "to": "src/the_second/second.rs"
+          },
+          {
+            "from": "src/source_folder/first.rs",
+            "to": "src/the_first/first.rs"
+          },
+          {
+            "from": "src/source_folder/mod.rs",
+            "to": "src/the_first/mod.rs"
+          },
+          {
+            "from": "source_folder/second.rs",
+            "to": "the_second/second.rs"
+          },
+          {
+            "from": "source_folder/first.rs",
+            "to": "the_first/first.rs"
+          },
+          {
+            "from": "source_folder/mod.rs",
+            "to": "the_first/mod.rs"
+          },
+          {
+            "aListOfEveryTargetFolder": true,
+            "aWholePath": true,
+            "from": "src/source_folder/",
+            "to": "src/the_first/, src/the_second/"
+          }
+        ],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_second",
+            "rule": "row",
+            "shelf": "the_second",
+            "source": "source_folder/second.rs",
+            "target": "the_second/second.rs",
+            "targetFolder": "the_second",
+            "targetModule": "second"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/mod.rs",
+            "target": "the_first/mod.rs",
+            "targetFolder": "the_first",
+            "targetModule": "mod"
+          },
+          {
+            "crate": "cli",
+            "module": "declared_file",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/declared_file.rs",
+            "target": "the_first/declared_file.rs",
+            "targetFolder": "the_first",
+            "targetModule": "declared_file"
+          }
+        ],
+        "text": "const TABLE: &str = include_str!(\n    \"table.json\"\n);\n"
+      },
+      {
+        "bareFolder": true,
+        "folder": "lock",
+        "pathAttributes": [
+          {
+            "from": "#[path = \"held_tests.rs\"]",
+            "to": "#[path = \"../other_target/held_tests.rs\"]"
+          },
+          {
+            "from": "#[path = \"speller.rs\"]",
+            "to": "#[path = \"../../shelf/target/speller.rs\"]"
+          }
+        ],
+        "paths": [],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "owner",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/owner.rs",
+            "target": "groups/owner_target/owner.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "owner"
+          },
+          {
+            "crate": "cli",
+            "module": "held_tests",
+            "modulePath": "groups::other_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/held_tests.rs",
+            "target": "groups/other_target/held_tests.rs",
+            "targetFolder": "other_target",
+            "targetModule": "held_tests"
+          },
+          {
+            "crate": "cli",
+            "module": "same",
+            "modulePath": "groups::owner_target",
+            "rule": "row",
+            "shelf": "groups",
+            "source": "native/lock/same.rs",
+            "target": "groups/owner_target/same.rs",
+            "targetFolder": "owner_target",
+            "targetModule": "same"
+          },
+          {
+            "crate": "cli",
+            "module": "speller",
+            "modulePath": "shelf::target",
+            "rule": "row",
+            "shelf": "shelf",
+            "source": "native/lock/speller.rs",
+            "target": "shelf/target/speller.rs",
+            "targetFolder": "target",
+            "targetModule": "speller"
+          }
+        ],
+        "text": "#[path = \"held_tests.rs\"]\nmod held_record_tests;\n"
+      },
+      {
+        "bareFolder": true,
+        "bracedUses": [],
+        "folder": "source_folder",
+        "paths": [
+          {
+            "from": "src/source_folder/declared_file.rs",
+            "to": "src/the_first/declared_file.rs"
+          },
+          {
+            "from": "source_folder/declared_file.rs",
+            "to": "the_first/declared_file.rs"
+          },
+          {
+            "from": "src/source_folder/second.rs",
+            "to": "src/the_second/second.rs"
+          },
+          {
+            "from": "src/source_folder/first.rs",
+            "to": "src/the_first/first.rs"
+          },
+          {
+            "from": "src/source_folder/mod.rs",
+            "to": "src/the_first/mod.rs"
+          },
+          {
+            "from": "source_folder/second.rs",
+            "to": "the_second/second.rs"
+          },
+          {
+            "from": "source_folder/first.rs",
+            "to": "the_first/first.rs"
+          },
+          {
+            "from": "source_folder/mod.rs",
+            "to": "the_first/mod.rs"
+          },
+          {
+            "aListOfEveryTargetFolder": true,
+            "aWholePath": true,
+            "from": "src/source_folder/",
+            "to": "src/the_first/, src/the_second/"
+          }
+        ],
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "first",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/first.rs",
+            "target": "the_first/first.rs",
+            "targetFolder": "the_first",
+            "targetModule": "first"
+          },
+          {
+            "crate": "cli",
+            "module": "second",
+            "modulePath": "the_second",
+            "rule": "row",
+            "shelf": "the_second",
+            "source": "source_folder/second.rs",
+            "target": "the_second/second.rs",
+            "targetFolder": "the_second",
+            "targetModule": "second"
+          },
+          {
+            "crate": "cli",
+            "module": "mod",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/mod.rs",
+            "target": "the_first/mod.rs",
+            "targetFolder": "the_first",
+            "targetModule": "mod"
+          },
+          {
+            "crate": "cli",
+            "module": "declared_file",
+            "modulePath": "the_first",
+            "rule": "row",
+            "shelf": "the_first",
+            "source": "source_folder/declared_file.rs",
+            "target": "the_first/declared_file.rs",
+            "targetFolder": "the_first",
+            "targetModule": "declared_file"
+          }
+        ],
+        "text": "use crate::source_folder::{first::First, declared_file::Declared};\n"
+      }
+    ],
+    "operation": "rewrite-text"
+  }
+}

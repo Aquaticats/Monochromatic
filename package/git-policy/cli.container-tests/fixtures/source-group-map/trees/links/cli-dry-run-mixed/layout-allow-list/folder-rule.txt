@@ -1,0 +1,9 @@
+# a fixture list for a dry run
+uses src/native/alpha -> src/native/beta
+uses src/native/beta -> src/native/alpha
+missing-link src/native/alpha -> src/native/beta
+missing-link src/native/gamma -> src/native/delta
+missing-link src/native/team/one -> src/native/team
+missing-link src/native/iota -> src/native/kappa
+missing-link src/native/lambda -> src/native/lambda
+summary-missing src/native/household src/native/neighbour

@@ -1,0 +1,123 @@
+{
+  "wrapperBins": {
+    "native": "/opt/native/bin"
+  },
+  "parse": [
+    {
+      "text": "",
+      "accepted": true,
+      "result": "native"
+    },
+    {
+      "text": "native",
+      "accepted": true,
+      "result": "native"
+    },
+    {
+      "text": "Native",
+      "accepted": false,
+      "error": {
+        "name": "WrapperSelectionError",
+        "message": "E2E_WRAPPER \"Native\" is not native (empty selects native; the TypeScript wrapper is retired)",
+        "isWrapperSelectionError": true
+      }
+    },
+    {
+      "text": "incumbent",
+      "accepted": false,
+      "error": {
+        "name": "WrapperSelectionError",
+        "message": "E2E_WRAPPER \"incumbent\" is not native (empty selects native; the TypeScript wrapper is retired)",
+        "isWrapperSelectionError": true
+      }
+    },
+    {
+      "text": "shell",
+      "accepted": false,
+      "error": {
+        "name": "WrapperSelectionError",
+        "message": "E2E_WRAPPER \"shell\" is not native (empty selects native; the TypeScript wrapper is retired)",
+        "isWrapperSelectionError": true
+      }
+    },
+    {
+      "text": " native",
+      "accepted": false,
+      "error": {
+        "name": "WrapperSelectionError",
+        "message": "E2E_WRAPPER \" native\" is not native (empty selects native; the TypeScript wrapper is retired)",
+        "isWrapperSelectionError": true
+      }
+    },
+    {
+      "text": "native ",
+      "accepted": false,
+      "error": {
+        "name": "WrapperSelectionError",
+        "message": "E2E_WRAPPER \"native \" is not native (empty selects native; the TypeScript wrapper is retired)",
+        "isWrapperSelectionError": true
+      }
+    },
+    {
+      "text": "\"quoted\"",
+      "accepted": false,
+      "error": {
+        "name": "WrapperSelectionError",
+        "message": "E2E_WRAPPER \"\\\"quoted\\\"\" is not native (empty selects native; the TypeScript wrapper is retired)",
+        "isWrapperSelectionError": true
+      }
+    },
+    {
+      "text": "with space",
+      "accepted": false,
+      "error": {
+        "name": "WrapperSelectionError",
+        "message": "E2E_WRAPPER \"with space\" is not native (empty selects native; the TypeScript wrapper is retired)",
+        "isWrapperSelectionError": true
+      }
+    },
+    {
+      "text": "line\nbreak",
+      "accepted": false,
+      "error": {
+        "name": "WrapperSelectionError",
+        "message": "E2E_WRAPPER \"line\\nbreak\" is not native (empty selects native; the TypeScript wrapper is retired)",
+        "isWrapperSelectionError": true
+      }
+    }
+  ],
+  "verify": [
+    {
+      "name": "elf",
+      "accepted": true,
+      "result": "wrapper=native <root>/elf/git (ELF executable)"
+    },
+    {
+      "name": "script",
+      "accepted": false,
+      "error": {
+        "name": "WrapperSelectionError",
+        "message": "E2E_WRAPPER selects native, but <root>/script/git is not an ELF executable",
+        "isWrapperSelectionError": true
+      }
+    },
+    {
+      "name": "absent",
+      "accepted": false,
+      "error": {
+        "name": "WrapperSelectionError",
+        "message": "E2E_WRAPPER selected a wrapper, but <root>/empty/git cannot be read: Error: ENOENT: no such file or directory, open '<root>/empty/git'",
+        "isWrapperSelectionError": true
+      }
+    },
+    {
+      "name": "directory",
+      "accepted": false,
+      "error": {
+        "name": "WrapperSelectionError",
+        "message": "E2E_WRAPPER selected a wrapper, but <root>/directory/git cannot be read: Error: EISDIR: illegal operation on a directory, read",
+        "isWrapperSelectionError": true
+      }
+    }
+  ]
+}

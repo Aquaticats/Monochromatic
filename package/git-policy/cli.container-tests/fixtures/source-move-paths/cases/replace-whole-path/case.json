@@ -1,0 +1,55 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      "super::a_names",
+      "include_str!(\"../source_guard/x.txt\")",
+      "src/target/a.rs src/another/lock/a.rs",
+      "crate::super::the_module::x crate::shelf::the_module::y super::super::the_module::z",
+      "crate::z::w; z::w;",
+      "super::fs_other super::fs_beneath_names",
+      "checking/ \"source_guard/\" checking/x"
+    ]
+  },
+  "name": "replace-whole-path",
+  "request": {
+    "inputs": [
+      {
+        "from": "super::a",
+        "text": "super::a_names",
+        "to": "super::b"
+      },
+      {
+        "from": "source_guard/",
+        "text": "include_str!(\"../source_guard/x.txt\")",
+        "to": "checking/"
+      },
+      {
+        "from": "src/lock/a.rs",
+        "text": "src/lock/a.rs src/another/lock/a.rs",
+        "to": "src/target/a.rs"
+      },
+      {
+        "from": "super::the_module",
+        "text": "crate::super::the_module::x super::the_module::y super::super::the_module::z",
+        "to": "crate::shelf::the_module"
+      },
+      {
+        "from": "x::y",
+        "text": "crate::x::y; x::y;",
+        "to": "z::w"
+      },
+      {
+        "from": "super::fs_beneath",
+        "text": "super::fs_beneath super::fs_beneath_names",
+        "to": "super::fs_other"
+      },
+      {
+        "from": "source_guard/",
+        "text": "source_guard/ \"source_guard/\" source_guard/x",
+        "to": "checking/"
+      }
+    ],
+    "operation": "replace-whole-path"
+  }
+}

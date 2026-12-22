@@ -5,22 +5,6 @@
  */
 
 /**
- The fake `gh`: records its calls and answers like an empty tracker.
- */
-export const FAKE_GH: string = `#!/usr/bin/env node
-const { appendFileSync, readFileSync } = require('node:fs');
-const stdin = process.stdin.isTTY ? '' : readFileSync(0, 'utf8');
-const names = ['GIT_ASKPASS', 'GIT_TERMINAL_PROMPT', 'GH_PROMPT_DISABLED'];
-const environment = Object.fromEntries(names.map((name) => [name, process.env[name] === undefined ? '(unset)' : process.env[name]]));
-appendFileSync(process.env.FIXTURE_GH_LOG, JSON.stringify({ args: process.argv.slice(2), stdin, environment }) + '\\n');
-const exitCode = Number(process.env.FIXTURE_GH_EXIT ?? '0');
-if (exitCode !== 0) { process.stderr.write('error connecting to api.github.com\\n'); process.exit(exitCode); }
-const verb = process.argv[3];
-if (verb === 'list') process.stdout.write('[]');
-if (verb === 'create') process.stdout.write('https://github.com/example/fixture/issues/1\\n');
-`;
-
-/**
  The fake `cargo-shadow`: its `update` moves zbus in the two crates' locks, as the real update did on 2026-11-07, and its
  `install` reconciles the slint version each lock holds with the floor its manifest names.
 

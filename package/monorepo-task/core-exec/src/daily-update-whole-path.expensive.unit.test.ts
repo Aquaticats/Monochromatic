@@ -74,6 +74,10 @@ await describe({
         expect(creates.length,).toBe(1,);
         const [create,] = creates;
         expect(create?.args,).toContain('needs-triage',);
+        for (const request of result.ghCalls) {
+          if (request.args[0] === 'issue')
+            expect(request.environment.GH_REPO,).toBe('github.com/example/fixture',);
+        }
         expect(create?.args.join(' ',),).toContain('package/a/broken-crate',);
         expect(create?.stdin,).toContain('package/a/broken-crate',);
         expect(create?.stdin,).not.toContain('package/c/red-crate',);

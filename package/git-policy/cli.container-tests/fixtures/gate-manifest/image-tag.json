@@ -1,0 +1,103 @@
+{
+  "about": "gateImageTagOf and launcherImageArguments name the gate image repository and tag from the environment.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-image-tag.ts"
+  ],
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "accepted-default-development-tag",
+      "operation": "gate-image-tag-of",
+      "input": {
+        "environment": {}
+      },
+      "expected": "development"
+    },
+    {
+      "name": "accepted-custom-tag",
+      "operation": "gate-image-tag-of",
+      "input": {
+        "environment": {
+          "GIT_POLICY_NATIVE_IMAGE_TAG": "coordinator-tokio-062"
+        }
+      },
+      "expected": "coordinator-tokio-062"
+    },
+    {
+      "name": "accepted-empty-tag-is-kept",
+      "operation": "gate-image-tag-of",
+      "input": {
+        "environment": {
+          "GIT_POLICY_NATIVE_IMAGE_TAG": ""
+        }
+      },
+      "expected": ""
+    },
+    {
+      "name": "accepted-launcher-image-arguments-default",
+      "operation": "launcher-image-arguments",
+      "input": {
+        "environment": {}
+      },
+      "expected": {
+        "arguments": [
+          "--image-repository",
+          "localhost/git-policy-native-test",
+          "--from-tag",
+          "development"
+        ],
+        "parsed": {
+          "imageRepository": "localhost/git-policy-native-test",
+          "fromTag": "development"
+        }
+      }
+    },
+    {
+      "name": "accepted-launcher-image-arguments-custom",
+      "operation": "launcher-image-arguments",
+      "input": {
+        "environment": {
+          "GIT_POLICY_NATIVE_IMAGE_TAG": "mine"
+        }
+      },
+      "expected": {
+        "arguments": [
+          "--image-repository",
+          "localhost/git-policy-native-test",
+          "--from-tag",
+          "mine"
+        ],
+        "parsed": {
+          "imageRepository": "localhost/git-policy-native-test",
+          "fromTag": "mine"
+        }
+      }
+    },
+    {
+      "name": "accepted-later-person-from-tag-wins",
+      "operation": "launcher-image-arguments",
+      "input": {
+        "environment": {},
+        "personArguments": [
+          "--from-tag",
+          "older-gate",
+          "w5",
+          "a.rs"
+        ]
+      },
+      "expected": {
+        "arguments": [
+          "--image-repository",
+          "localhost/git-policy-native-test",
+          "--from-tag",
+          "development"
+        ],
+        "parsed": {
+          "imageRepository": "localhost/git-policy-native-test",
+          "fromTag": "older-gate"
+        }
+      }
+    }
+  ]
+}

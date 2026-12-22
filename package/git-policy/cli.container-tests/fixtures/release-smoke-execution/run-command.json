@@ -1,0 +1,218 @@
+{
+  "about": "function cases reference cases captured from the TypeScript release smoke execution modules.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": {
+    "package/git-policy/cli/bin/native-release-smoke.ts": "b5a983545bf5a132daad2f931f8064550612c6b78495c6358a74a88bbc2570a7",
+    "package/git-policy/cli/bin/native-release-smoke-run.ts": "9432a163f13e8d62a07e0effa73e1470495a15e772172a54b93a0cd8671bbc5c",
+    "package/git-policy/cli/bin/native-release-host-control-requirements.ts": "e3bf0046bf7c7fb801e0a01dbcd06906ae5b3cffe96f55f67ad636b5e5bf4eaf",
+    "package/git-policy/cli/bin/native-release-host-control-run.ts": "fcc24ff58bb2e111873037ad688421c11730b584fdbda49b7cf697a5ee4e5d95",
+    "package/git-policy/cli/bin/native-release-host-controls.ts": "9a4162b66513de69cef3a29d5baadd27b9a072b7273b71b7bf01eeba51427e59",
+    "package/git-policy/cli/bin/release-archive-for-tests.ts": "97a2cc7361c5d022868ad0d953c9b8e1222d036dd0585f3e400cab33a5c85e8b"
+  },
+  "recordKind": "function cases",
+  "normalizedFields": [
+    "The fixture program is a disposable stand-in and is not committed; its behavior and the captured outcome are the fixture.",
+    "Cases whose names start with capture-limit record stream lengths and the first and last two characters instead of the whole stream.",
+    "The disposable fixture root path is replaced with <work-root>."
+  ],
+  "captureLimitBytes": 16777216,
+  "cases": [
+    {
+      "name": "success-both-streams",
+      "input": {
+        "programKind": "fixture",
+        "args": [],
+        "deadlineMilliseconds": 2000,
+        "behavior": {
+          "stdout": "out\n",
+          "stderr": "err\n"
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "out\n",
+        "stderr": "err\n",
+        "timedOut": false
+      }
+    },
+    {
+      "name": "nonzero-exit",
+      "input": {
+        "programKind": "fixture",
+        "args": [],
+        "deadlineMilliseconds": 2000,
+        "behavior": {
+          "stdout": "out\n",
+          "stderr": "err\n",
+          "status": 7
+        }
+      },
+      "expected": {
+        "status": 7,
+        "stdout": "out\n",
+        "stderr": "err\n",
+        "timedOut": false
+      }
+    },
+    {
+      "name": "environment-replaces-inherited",
+      "input": {
+        "programKind": "env-printer",
+        "args": [],
+        "deadlineMilliseconds": 2000,
+        "environment": {
+          "SMOKE_EXECUTION_VALUE": "kept"
+        },
+        "behavior": {
+          "printEnv": [
+            "SMOKE_EXECUTION_VALUE",
+            "SMOKE_EXECUTION_INHERITED_SENTINEL"
+          ]
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdout": "SMOKE_EXECUTION_VALUE=kept\nSMOKE_EXECUTION_INHERITED_SENTINEL=absent\n",
+        "stderr": "",
+        "timedOut": false
+      }
+    },
+    {
+      "name": "start-refusal-missing",
+      "input": {
+        "programKind": "missing",
+        "args": [],
+        "deadlineMilliseconds": 1000,
+        "behavior": {}
+      },
+      "expected": {
+        "status": -1,
+        "stdout": "",
+        "stderr": "",
+        "timedOut": false,
+        "problem": "spawn <work-root>/command-run/no-such-program ENOENT"
+      }
+    },
+    {
+      "name": "start-refusal-not-executable",
+      "input": {
+        "programKind": "not-executable",
+        "args": [],
+        "deadlineMilliseconds": 1000,
+        "behavior": {}
+      },
+      "expected": {
+        "status": -1,
+        "stdout": "",
+        "stderr": "",
+        "timedOut": false,
+        "problem": "spawn <work-root>/command-run/bin/not-executable EACCES"
+      }
+    },
+    {
+      "name": "deadline-partial-output",
+      "input": {
+        "programKind": "fixture",
+        "args": [],
+        "deadlineMilliseconds": 200,
+        "behavior": {
+          "stdout": "started\n",
+          "stderr": "err\n",
+          "sleepMs": 10000
+        }
+      },
+      "expected": {
+        "status": -1,
+        "stdout": "started\n",
+        "stderr": "err\n",
+        "timedOut": true
+      }
+    },
+    {
+      "name": "deadline-no-output",
+      "input": {
+        "programKind": "fixture",
+        "args": [],
+        "deadlineMilliseconds": 200,
+        "behavior": {
+          "sleepMs": 10000
+        }
+      },
+      "expected": {
+        "status": -1,
+        "stdout": "",
+        "stderr": "",
+        "timedOut": true
+      }
+    },
+    {
+      "name": "capture-limit-exact",
+      "input": {
+        "programKind": "fixture",
+        "args": [],
+        "deadlineMilliseconds": 5000,
+        "behavior": {
+          "hugeBytes": 16777216,
+          "fill": "x"
+        }
+      },
+      "expected": {
+        "status": 0,
+        "stdoutLength": 16777216,
+        "stdoutPrefix": "xx",
+        "stdoutSuffix": "xx",
+        "stderrLength": 0,
+        "stderrPrefix": "",
+        "stderrSuffix": "",
+        "timedOut": false
+      }
+    },
+    {
+      "name": "capture-limit-exceeded-stdout",
+      "input": {
+        "programKind": "fixture",
+        "args": [],
+        "deadlineMilliseconds": 5000,
+        "behavior": {
+          "hugeBytes": 16777217,
+          "fill": "x"
+        }
+      },
+      "expected": {
+        "status": -1,
+        "stdoutLength": 16777216,
+        "stdoutPrefix": "xx",
+        "stdoutSuffix": "xx",
+        "stderrLength": 0,
+        "stderrPrefix": "",
+        "stderrSuffix": "",
+        "timedOut": false,
+        "problem": "stdout maxBuffer length exceeded"
+      }
+    },
+    {
+      "name": "capture-limit-exceeded-stderr",
+      "input": {
+        "programKind": "fixture",
+        "args": [],
+        "deadlineMilliseconds": 5000,
+        "behavior": {
+          "hugeBytes": 16777217,
+          "fill": "y",
+          "hugeStream": "stderr"
+        }
+      },
+      "expected": {
+        "status": -1,
+        "stdoutLength": 0,
+        "stdoutPrefix": "",
+        "stdoutSuffix": "",
+        "stderrLength": 16777216,
+        "stderrPrefix": "yy",
+        "stderrSuffix": "yy",
+        "timedOut": false,
+        "problem": "stderr maxBuffer length exceeded"
+      }
+    }
+  ]
+}

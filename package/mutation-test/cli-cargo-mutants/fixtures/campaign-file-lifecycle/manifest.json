@@ -1,0 +1,164 @@
+{
+  "suite": "campaign file lifecycle",
+  "sourceRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "nodeVersion": "v26.15.1",
+  "sourceFiles": [
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/campaign-files.ts",
+      "sha256": "91215b4258247d44ee3f498a7f7317e3adea0b7d9638c272a719063e4aeb800d",
+      "bytes": 10701
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/campaign-lock.ts",
+      "sha256": "141ca6df7003c1a616a8eadc5bad1eae596a6572ae691dd8b84617586619ea9a",
+      "bytes": 6252
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/campaign-attempt.ts",
+      "sha256": "f185c1946985ab56c560776377fabcb432c17aabd1cffedda32d1a7395762777",
+      "bytes": 7731
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/claim-files.ts",
+      "sha256": "6bf67c376ed1e25de9564d4f5c89b8b60a874e176d3064059d7ecf23c1cb28a3",
+      "bytes": 9155
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/owner-claim.ts",
+      "sha256": "00255fbcec9ec5fd18d7e351ad925dc7b820efe7b3d876d41e2e37130ee12318",
+      "bytes": 13851
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/directory-watch.ts",
+      "sha256": "0a84e771153b9781d393ca85804f7345d798f3fe7f16431d2da0d4e866725e2e",
+      "bytes": 2874
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/fs-guards.ts",
+      "sha256": "eaf9e12851cf6f55e20a3732d84f9005787f78f6aa867942c2021fdf2c315bb0",
+      "bytes": 719
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/sync-written-path.ts",
+      "sha256": "d3f7ac0fd2e5a263ae039bcf168399a9bb921a416ec5c5e371aace980647f1a1",
+      "bytes": 2164
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/legacy-flock.ts",
+      "sha256": "f640fca2d3b10b8291b8622b934211ce58cf59548c83cc38145bb0dd7c495771",
+      "bytes": 16492
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/claim-record.ts",
+      "sha256": "df71b2609b19068596a256c1128bc3df102a81dff1c3d502c55ed3f45936b99b",
+      "bytes": 6356
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/process-identity.ts",
+      "sha256": "8461e5f9c357fc52326bc3034d2f1c54c90dbacadc3546f9e88185c251afce8d",
+      "bytes": 11751
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/claim-liveness.ts",
+      "sha256": "46dfd045c50b30742c166aa290df6d03e7783ebecb9d06d04d60f69294445a9f",
+      "bytes": 5214
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/campaign-ledger.ts",
+      "sha256": "79ed6ce02806891be3bc86807c638c62b9c7c0f712cb4f23f3e39a045e46db61",
+      "bytes": 12717
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/campaign-protocol.ts",
+      "sha256": "f13e665fdbc4781e1d1cd88b0d8945ce0784b2d6c92a4b7c21c3e5111e824f09",
+      "bytes": 1061
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/error.ts",
+      "sha256": "61109bf532a224ad2fabceb0c27dcb7d4402493daa31d31fdd551b9e2dfc0586",
+      "bytes": 499
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/run-program.ts",
+      "sha256": "0aeafdb8df9f9431dd1acd0526a356a38c9156dfed4d30474fda42a82bdd093d",
+      "bytes": 3622
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/campaign-files.unit.test.ts",
+      "sha256": "73a26968dec0bcacc308a3c40e4b4f4f791d4dacec98f8a2fd45308cd91cfd43",
+      "bytes": 7716
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/campaign-lock.unit.test.ts",
+      "sha256": "2a67153454ce2c6af23d063374320efd9d120367dda7bc61a101599b4161752e",
+      "bytes": 9200
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/claim-sync.unit.test.ts",
+      "sha256": "68507a8ea4da519ba21963799ac9cdf5d85c5acc61e81bb2888f3c0ebc7c571b",
+      "bytes": 8021
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/owner-claim.unit.test.ts",
+      "sha256": "e2078ff03ffcd38ff3ed0f60cc754441a2125e08c887d5ff4ae69a0c89f346e6",
+      "bytes": 20606
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/directory-watch.unit.test.ts",
+      "sha256": "1b006cf511d63b8700f20a64daa2b70d492d3c290f180d9c3fd76fb0fed96c34",
+      "bytes": 3265
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/campaign-baseline.unit.test.ts",
+      "sha256": "a386f62fc5e7132ba2454e37a68f0fa09399d5038890fed4e446d8d00dd95c52",
+      "bytes": 6532
+    },
+    {
+      "path": "package/mutation-test/cli-cargo-mutants/src/claim-test-support.ts",
+      "sha256": "f77f69174d8ad7b6f350be60277c87dc8821b82d3f589b4440cb30518ccdccff",
+      "bytes": 7491
+    }
+  ],
+  "fixtureFiles": [
+    {
+      "file": "campaign-files.json",
+      "sha256": "1a402bbbc04e1127326fb27dd59d7e36f031183fec834fcbf2b5b320189cfad3",
+      "bytes": 15461
+    },
+    {
+      "file": "fs-guards.json",
+      "sha256": "22f9487e3869a6860f051e2cc6cf9651869ee25e3357347d04beb26c537c979b",
+      "bytes": 3592
+    },
+    {
+      "file": "sync-written-path.json",
+      "sha256": "99d3d56230e717e3275cd7416f38a653c55f778f22d5002266936ac236848ae8",
+      "bytes": 3559
+    },
+    {
+      "file": "claim-files.json",
+      "sha256": "50ca3055b0fd2817e55450ab29abd5fa3540c90a0ade3ba06549947041e2c738",
+      "bytes": 11749
+    },
+    {
+      "file": "owner-claim.json",
+      "sha256": "006edfc618b7a513ef194a677d0fcfcc8b2b2de3319cbbdd124dd6ea53a252c7",
+      "bytes": 13397
+    },
+    {
+      "file": "campaign-lock.json",
+      "sha256": "e4f2b04758b4cd130f7ad02d6b64e2d225e60ac5b228a3cefeba8ac3646185ab",
+      "bytes": 5675
+    },
+    {
+      "file": "directory-watch.json",
+      "sha256": "a7e73d8b9ad8298de1cee0c9506762f5bd8538fa5ed207936ef59f077287aeac",
+      "bytes": 1952
+    },
+    {
+      "file": "campaign-attempt.json",
+      "sha256": "ea9a8013be4f936b754eb6e9fb1a15bcd2fc451af59f5eae9fd836ca13ae6fd8",
+      "bytes": 14036
+    }
+  ]
+}

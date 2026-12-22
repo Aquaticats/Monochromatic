@@ -1,0 +1,29 @@
+{
+  "name": "cli-unreadable-line-error",
+  "topic": "links",
+  "request": {
+    "operation": "link.cli",
+    "write": true,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "stdout": "",
+    "stderr": "native-write-uses-links: layout-allow-list/folder-rule.txt line 1 holds `missing-link src/native/alpha`, which is not the shape a line of this list takes: missing-link <folder> -> <target>, with the words separated by one space.\n",
+    "exitCode": 1,
+    "after": {
+      "layout-allow-list/folder-rule.txt": {
+        "kind": "file",
+        "text": "missing-link src/native/alpha\n"
+      },
+      "src/native/alpha/alpha.rs": {
+        "kind": "file",
+        "text": "// A source file of the fixture crate.\n"
+      },
+      "src/native/beta/beta.rs": {
+        "kind": "file",
+        "text": "// A source file of the fixture crate.\n"
+      }
+    }
+  }
+}

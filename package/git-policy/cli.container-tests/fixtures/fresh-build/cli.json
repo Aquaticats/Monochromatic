@@ -1,0 +1,129 @@
+{
+  "about": "The native-build-fresh.ts command line refused before any build starts.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": [
+    "package/git-policy/cli/bin/native-build-fresh.ts",
+    "package/git-policy/cli/bin/native-build-fresh-steps.ts",
+    "package/git-policy/cli/bin/native-build-fresh-workspace.ts"
+  ],
+  "recordKind": "command-line-rejection",
+  "normalizedFields": [
+    "disposable root in output is written <root>"
+  ],
+  "cases": [
+    {
+      "name": "rejected-unknown-word",
+      "operation": "cli-words",
+      "input": {
+        "args": [
+          "--bins"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "this step knows no word --bins; it takes --release and nothing else\n"
+      }
+    },
+    {
+      "name": "rejected-positional-word",
+      "operation": "cli-words",
+      "input": {
+        "args": [
+          "word"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "this step knows no word word; it takes --release and nothing else\n"
+      }
+    },
+    {
+      "name": "rejected-release-then-unknown",
+      "operation": "cli-words",
+      "input": {
+        "args": [
+          "--release",
+          "--bins"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "this step knows no word --bins; it takes --release and nothing else\n"
+      }
+    },
+    {
+      "name": "rejected-unknown-then-release",
+      "operation": "cli-words",
+      "input": {
+        "args": [
+          "--bins",
+          "--release"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "this step knows no word --bins; it takes --release and nothing else\n"
+      }
+    },
+    {
+      "name": "rejected-help-word",
+      "operation": "cli-words",
+      "input": {
+        "args": [
+          "--help"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "this step knows no word --help; it takes --release and nothing else\n"
+      }
+    },
+    {
+      "name": "rejected-short-word",
+      "operation": "cli-words",
+      "input": {
+        "args": [
+          "-r"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "this step knows no word -r; it takes --release and nothing else\n"
+      }
+    },
+    {
+      "name": "rejected-separator",
+      "operation": "cli-words",
+      "input": {
+        "args": [
+          "--"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "this step knows no word --; it takes --release and nothing else\n"
+      }
+    },
+    {
+      "name": "rejected-release-with-value",
+      "operation": "cli-words",
+      "input": {
+        "args": [
+          "--release=true"
+        ]
+      },
+      "expected": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "this step knows no word --release=true; it takes --release and nothing else\n"
+      }
+    }
+  ]
+}

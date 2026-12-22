@@ -1,0 +1,113 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-perf.ts"
+  ],
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "cli-missing-binary",
+      "operation": "programRejection",
+      "input": {
+        "arguments": []
+      },
+      "expected": {
+        "value": {
+          "exitCode": 1,
+          "stdout": "",
+          "errorMessage": "Error: --binary <path to the release monochromatic-git-policy-cli> is required"
+        }
+      }
+    },
+    {
+      "id": "cli-samples-too-small",
+      "operation": "programRejection",
+      "input": {
+        "arguments": [
+          "--binary",
+          "<binary>",
+          "--samples",
+          "4"
+        ]
+      },
+      "expected": {
+        "value": {
+          "exitCode": 1,
+          "stdout": "",
+          "errorMessage": "Error: --samples must be an integer of at least 5"
+        }
+      }
+    },
+    {
+      "id": "cli-output-directory-missing",
+      "operation": "programRejection",
+      "input": {
+        "arguments": [
+          "--binary",
+          "<binary>",
+          "--samples",
+          "5",
+          "--output",
+          "/nonexistent-output-directory-for-measure-git/report.json"
+        ]
+      },
+      "expected": {
+        "value": {
+          "exitCode": 1,
+          "stdout": "",
+          "errorMessage": "Error: the directory of --output does not exist: /nonexistent-output-directory-for-measure-git"
+        }
+      }
+    },
+    {
+      "id": "cli-no-scenario-run-writes-report",
+      "operation": "programNoScenario",
+      "input": {
+        "samples": 5,
+        "only": "__none__"
+      },
+      "expected": {
+        "value": {
+          "exitCode": 0,
+          "stdout": "",
+          "stderr": "",
+          "document": {
+            "schemaVersion": 3,
+            "date": "2026-01-02T03:04:05.678Z",
+            "binary": "<binary>",
+            "samplesPerScenario": 5,
+            "forwardedBoundMilliseconds": 2000,
+            "commitDeltaBoundMilliseconds": 5000,
+            "commitDeltaNativeFactor": 2,
+            "platform": "linux",
+            "failures": [],
+            "report": [],
+            "evidence": {
+              "commitTiming": {
+                "commit-service": [],
+                "commit-signed-service": []
+              },
+              "serviceLandings": []
+            }
+          },
+          "documentText": "{\n  \"schemaVersion\": 3,\n  \"date\": \"2026-01-02T03:04:05.678Z\",\n  \"binary\": \"<binary>\",\n  \"samplesPerScenario\": 5,\n  \"forwardedBoundMilliseconds\": 2000,\n  \"commitDeltaBoundMilliseconds\": 5000,\n  \"commitDeltaNativeFactor\": 2,\n  \"platform\": \"linux\",\n  \"failures\": [],\n  \"report\": [],\n  \"evidence\": {\n    \"commitTiming\": {\n      \"commit-service\": [],\n      \"commit-signed-service\": []\n    },\n    \"serviceLandings\": []\n  }\n}\n"
+        }
+      }
+    },
+    {
+      "id": "cli-commit-service-stand-in-run",
+      "operation": "programCommitScenario",
+      "input": {
+        "samples": 5,
+        "only": "commit-service"
+      },
+      "expected": {
+        "value": {
+          "exitCode": 0,
+          "stdout": "commit-service          direct median 51.0 ms  wrapped median 61.0 ms  added median 10.0 ms  added p95 10.0 ms  paired delta median 10.0 ms  p95 10.0 ms  max 10.0 ms\n",
+          "stderr": "",
+          "documentText": "{\n  \"schemaVersion\": 3,\n  \"date\": \"2026-01-02T03:04:05.678Z\",\n  \"binary\": \"<binary>\",\n  \"samplesPerScenario\": 5,\n  \"forwardedBoundMilliseconds\": 2000,\n  \"commitDeltaBoundMilliseconds\": 5000,\n  \"commitDeltaNativeFactor\": 2,\n  \"platform\": \"linux\",\n  \"failures\": [],\n  \"report\": [\n    {\n      \"scenario\": \"commit-service\",\n      \"kind\": \"commit\",\n      \"direct\": {\n        \"median\": 51,\n        \"p95\": 91,\n        \"medianAbsoluteDeviation\": 30\n      },\n      \"wrapped\": {\n        \"median\": 61,\n        \"p95\": 101,\n        \"medianAbsoluteDeviation\": 30\n      },\n      \"addedMedianMilliseconds\": 10,\n      \"addedP95Milliseconds\": 10,\n      \"pairedDelta\": {\n        \"median\": 10,\n        \"p95\": 10,\n        \"maximum\": 10\n      },\n      \"pairedRounds\": [\n        {\n          \"round\": 0,\n          \"direct\": 11,\n          \"wrapped\": 21\n        },\n        {\n          \"round\": 1,\n          \"direct\": 41,\n          \"wrapped\": 31\n        },\n        {\n          \"round\": 2,\n          \"direct\": 51,\n          \"wrapped\": 61\n        },\n        {\n          \"round\": 3,\n          \"direct\": 81,\n          \"wrapped\": 71\n        },\n        {\n          \"round\": 4,\n          \"direct\": 91,\n          \"wrapped\": 101\n        }\n      ],\n      \"rawDirect\": [\n        11,\n        41,\n        51,\n        81,\n        91\n      ],\n      \"rawWrapped\": [\n        21,\n        31,\n        61,\n        71,\n        101\n      ],\n      \"rawPairedDeltas\": [\n        10,\n        -10,\n        10,\n        -10,\n        10\n      ]\n    }\n  ],\n  \"evidence\": {\n    \"commitTiming\": {\n      \"commit-service\": [\n        {\n          \"phase\": \"wrapped\",\n          \"sample\": 0\n        },\n        {\n          \"phase\": \"wrapped\",\n          \"sample\": 1\n        },\n        {\n          \"phase\": \"wrapped\",\n          \"sample\": 2\n        },\n        {\n          \"phase\": \"wrapped\",\n          \"sample\": 3\n        },\n        {\n          \"phase\": \"wrapped\",\n          \"sample\": 4\n        }\n      ],\n      \"commit-signed-service\": []\n    },\n    \"serviceLandings\": [\n      \"answered request=service-stand-in\"\n    ]\n  }\n}\n"
+        }
+      }
+    }
+  ]
+}

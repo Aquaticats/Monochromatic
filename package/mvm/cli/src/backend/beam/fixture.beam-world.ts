@@ -53,6 +53,11 @@ export type WorldMachine = {
  */
 export type BeamWorld = {
   readonly machines: Readonly<Record<string, WorldMachine>>;
+  /**
+   Extra raw rows the stand-in appends to `vm list`, letting a case plant a
+   malformed or foreign row without changing the typed machine records.
+   */
+  readonly extraListRows?: readonly unknown[];
   readonly templates?: Readonly<Record<string, boolean>>;
   readonly fileContents?: Readonly<Record<string, string>>;
   readonly unavailableTiers?: readonly string[];

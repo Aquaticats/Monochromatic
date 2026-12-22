@@ -1,0 +1,149 @@
+/**
+ Replaying one committed scenario into cast text without touching the
+ committed `.cast` file.
+
+ The replay uses the same recording environment, scenario validation and
+ private-data scan as a recording, but keeps the cast in its staging folder and
+ returns its text for comparison.
+ */
+
+import {
+  readFile,
+  rm,
+} from 'node:fs/promises';
+import {
+  basename,
+  resolve,
+} from 'node:path';
+
+import {
+  createPodmanRecordingEnvironment,
+  type RecordingEnvironment,
+} from './environment.ts';
+import {
+  assertNoPrivateData,
+  type PrivateDataScanOptions,
+} from './private-data-scan.ts';
+import {
+  createRecordingStagingFolder,
+  defaultPrivateDataScanOptions,
+  loadScenarioFile,
+} from './record.ts';
+
+/**
+ What one scenario replay needs.
+ */
+export type ReplayScenarioRequest = {
+  readonly scenarioFilePath: string;
+  readonly committedCastPath: string;
+  readonly cliExecutablePath: string;
+  readonly commandName: string;
+  readonly recorderBundlePath: string;
+  readonly stagingRoot?: string;
+  readonly environment?: RecordingEnvironment;
+  readonly scanOptions?: PrivateDataScanOptions;
+};
+
+/**
+ Replays one scenario in a throwaway environment and returns its scanned cast
+ text without writing the committed cast.
+
+ @param request - scenario, built CLI and environment options
+
+ @returns cast text produced by the replay
+
+ @throws ScenarioError when the scenario cannot be loaded or is invalid
+
+ @throws RecordingEnvironmentError when the replay container fails
+
+ @throws PrivateDataError when the replay cast holds private data
+
+ @example
+ ```ts
+ const text = await replayScenarioToCastText({
+   scenarioFilePath: 'package/demo/asset/readme/demo.scenario.ts',
+   committedCastPath: 'package/demo/asset/readme/demo.cast',
+   cliExecutablePath: 'package/demo/dist/final/node/cli.mjs',
+   commandName: 'demo',
+   recorderBundlePath: 'package/terminal-recording/recorder/dist/final/node/cli.mjs',
+ });
+ ```
+ */
+export async function replayScenarioToCastText(
+  request: ReplayScenarioRequest,
+): Promise<string> {
+  /**
+   Absolute path of the committed scenario file.
+   */
+  const scenarioFilePath = resolve(request.scenarioFilePath,);
+  /**
+   Absolute path of the built CLI staged as the recorded command.
+   */
+  const cliExecutablePath = resolve(request.cliExecutablePath,);
+  /**
+   Name of the staged cast file.
+   */
+  const castFileName = basename(request.committedCastPath,);
+  /**
+   Validated scenario loaded from the committed module.
+   */
+  const scenario = await loadScenarioFile(scenarioFilePath,);
+  /**
+   Temporary host folder holding staged inputs and the replay cast.
+   */
+  const stagingDirectory = await createRecordingStagingFolder(request.stagingRoot,);
+  /**
+   Environment that records the scenario into the staging folder.
+   */
+  const environment = request.environment
+    ?? createPodmanRecordingEnvironment();
+  try {
+    /**
+     Environment result naming the staged cast file.
+     */
+    const result = await environment.recordScenario({
+      scenario,
+      scenarioFilePath,
+      cliExecutablePath,
+      commandName: request.commandName,
+      castFileName,
+      stagingDirectory,
+      recorderBundlePath: resolve(request.recorderBundlePath,),
+    },);
+    /**
+     Raw cast text written by the replay environment.
+     */
+    const castText = await readFile(
+      result.castPath,
+      'utf8',
+    );
+    /**
+     Scan options applied to the replay cast.
+     */
+    const scanOptions = request.scanOptions
+      ?? await defaultPrivateDataScanOptions();
+    assertNoPrivateData({
+      text: castText,
+      options: scanOptions,
+      sourceName: castFileName,
+    },);
+    await rm(
+      stagingDirectory,
+      {
+        recursive: true,
+        force: true,
+      },
+    );
+    return castText;
+  }
+  catch (error) {
+    await rm(
+      stagingDirectory,
+      {
+        recursive: true,
+        force: true,
+      },
+    );
+    throw error;
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "folderAfterTheMove": [
+        "src/reader_folder",
+        "src/reader_folder",
+        "src/native/reader_folder",
+        "src/native/reader_folder"
+      ],
+      "lastSegment": [
+        "lock",
+        "c.rs",
+        "",
+        "",
+        "x"
+      ],
+      "modulePrefixOf": [
+        "a_group::the_lock",
+        "the_lock",
+        ""
+      ],
+      "targetFolderPaths": [
+        {
+          "other": "other",
+          "the_lock": "a_group/the_lock"
+        }
+      ],
+      "targetsOf": [
+        [
+          "alpha",
+          "zeta"
+        ]
+      ],
+      "withoutLevel": [
+        "a_group/a_folder/x.rs",
+        "src/x/y.rs",
+        "other/x",
+        "src/x.rs"
+      ]
+    }
+  },
+  "name": "path-of-each-move",
+  "request": {
+    "folderAfterTheMove": [
+      {
+        "levelTake": true,
+        "path": "src/native/reader_folder",
+        "sourceRoot": "native"
+      },
+      {
+        "levelTake": true,
+        "path": "native/reader_folder",
+        "sourceRoot": "native"
+      },
+      {
+        "levelTake": false,
+        "path": "src/native/reader_folder",
+        "sourceRoot": "native"
+      },
+      {
+        "levelTake": false,
+        "path": "native/reader_folder",
+        "sourceRoot": "native"
+      }
+    ],
+    "lastSegment": [
+      "lock",
+      "a/b/c.rs",
+      "",
+      "a/",
+      "/x"
+    ],
+    "modulePrefixOf": [
+      "a_group/the_lock",
+      "the_lock",
+      ""
+    ],
+    "operation": "path-of-each-move",
+    "targetFolderPaths": [
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the planning data's row for this module",
+            "source": "native/source_folder/alpha.rs",
+            "target": "a_group/the_lock/index.rs",
+            "targetFolder": "the_lock",
+            "targetModule": "alpha"
+          },
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the planning data's row for this module",
+            "source": "native/source_folder/alpha.rs",
+            "target": "other/x.rs",
+            "targetFolder": "other",
+            "targetModule": "alpha"
+          },
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the planning data's row for this module",
+            "source": "native/source_folder/alpha.rs",
+            "target": "a_group/the_lock/second.rs",
+            "targetFolder": "the_lock",
+            "targetModule": "alpha"
+          }
+        ]
+      }
+    ],
+    "targetsOf": [
+      {
+        "placements": [
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the planning data's row for this module",
+            "source": "native/source_folder/alpha.rs",
+            "target": "native/target_folder/alpha.rs",
+            "targetFolder": "zeta",
+            "targetModule": "alpha"
+          },
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the planning data's row for this module",
+            "source": "native/source_folder/alpha.rs",
+            "target": "native/target_folder/alpha.rs",
+            "targetFolder": "alpha",
+            "targetModule": "alpha"
+          },
+          {
+            "crate": "cli",
+            "module": "alpha",
+            "modulePath": "target_folder",
+            "rule": "the planning data's row for this module",
+            "source": "native/source_folder/alpha.rs",
+            "target": "native/target_folder/alpha.rs",
+            "targetFolder": "zeta",
+            "targetModule": "alpha"
+          }
+        ]
+      }
+    ],
+    "withoutLevel": [
+      {
+        "path": "native/a_group/a_folder/x.rs",
+        "sourceRoot": "native"
+      },
+      {
+        "path": "src/native/x/y.rs",
+        "sourceRoot": "native"
+      },
+      {
+        "path": "other/x",
+        "sourceRoot": "native"
+      },
+      {
+        "path": "src/x.rs",
+        "sourceRoot": ""
+      }
+    ]
+  }
+}

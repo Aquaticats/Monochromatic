@@ -1,0 +1,21 @@
+{
+  "name": "cli-missing-allow-list",
+  "topic": "links",
+  "request": {
+    "operation": "link.cli",
+    "write": false,
+    "allowList": null
+  },
+  "links": [],
+  "expected": {
+    "stdout": "",
+    "stderr": "native-write-uses-links: the allow list <root>/layout-allow-list/folder-rule.txt cannot be read: <os-error>\n",
+    "exitCode": 1,
+    "after": {
+      "src/native/a/a.rs": {
+        "kind": "file",
+        "text": "// A source file of the fixture crate.\n"
+      }
+    }
+  }
+}

@@ -1,0 +1,303 @@
+{
+  "source": [
+    "package/git-policy/cli/bin/native-perf-git.ts"
+  ],
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "strace-arguments-no-calls",
+      "operation": "straceArguments",
+      "input": {
+        "output": "sample.strace",
+        "traceCalls": null
+      },
+      "expected": {
+        "value": [
+          "--follow-forks",
+          "--absolute-timestamps=unix,precision:us",
+          "--syscall-times",
+          "--decode-fds=path",
+          "--string-limit=160",
+          "--output",
+          "sample.strace",
+          "--"
+        ]
+      }
+    },
+    {
+      "id": "strace-arguments-calls",
+      "operation": "straceArguments",
+      "input": {
+        "output": "sample.strace",
+        "traceCalls": "execve,fsync,rename"
+      },
+      "expected": {
+        "value": [
+          "--trace=execve,fsync,rename",
+          "--seccomp-bpf",
+          "--follow-forks",
+          "--absolute-timestamps=unix,precision:us",
+          "--syscall-times",
+          "--decode-fds=path",
+          "--string-limit=160",
+          "--output",
+          "sample.strace",
+          "--"
+        ]
+      }
+    },
+    {
+      "id": "environment-direct",
+      "operation": "environment",
+      "input": {
+        "root": "/scratch/root",
+        "wrapped": false
+      },
+      "expected": {
+        "value": {
+          "PATH": "/usr/bin:/bin:/scratch/root/tools",
+          "HOME": "/scratch/root/home",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "GIT_CONFIG_GLOBAL": "/nonexistent-global-config",
+          "GIT_AUTHOR_NAME": "Perf",
+          "GIT_AUTHOR_EMAIL": "perf@example.invalid",
+          "GIT_COMMITTER_NAME": "Perf",
+          "GIT_COMMITTER_EMAIL": "perf@example.invalid"
+        }
+      }
+    },
+    {
+      "id": "environment-wrapped-without-runtime",
+      "operation": "environment",
+      "input": {
+        "root": "/scratch/root",
+        "wrapped": true
+      },
+      "expected": {
+        "value": {
+          "PATH": "/scratch/root/bin:/usr/bin:/bin:/scratch/root/tools",
+          "HOME": "/scratch/root/home",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "GIT_CONFIG_GLOBAL": "/nonexistent-global-config",
+          "GIT_AUTHOR_NAME": "Perf",
+          "GIT_AUTHOR_EMAIL": "perf@example.invalid",
+          "GIT_COMMITTER_NAME": "Perf",
+          "GIT_COMMITTER_EMAIL": "perf@example.invalid"
+        }
+      }
+    },
+    {
+      "id": "environment-wrapped-with-runtime",
+      "operation": "environment",
+      "input": {
+        "root": "/scratch/root",
+        "wrapped": true,
+        "runtime": "/runtime/rt"
+      },
+      "expected": {
+        "value": {
+          "XDG_RUNTIME_DIR": "/runtime/rt",
+          "PATH": "/scratch/root/bin:/usr/bin:/bin:/scratch/root/tools",
+          "HOME": "/scratch/root/home",
+          "GIT_CONFIG_NOSYSTEM": "1",
+          "GIT_CONFIG_GLOBAL": "/nonexistent-global-config",
+          "GIT_AUTHOR_NAME": "Perf",
+          "GIT_AUTHOR_EMAIL": "perf@example.invalid",
+          "GIT_COMMITTER_NAME": "Perf",
+          "GIT_COMMITTER_EMAIL": "perf@example.invalid"
+        }
+      }
+    },
+    {
+      "id": "repository-thirty-files",
+      "operation": "repository",
+      "input": {
+        "name": "repo"
+      },
+      "expected": {
+        "value": {
+          "directory": "<root>/repo",
+          "trackedNames": [
+            "file-0.txt",
+            "file-1.txt",
+            "file-10.txt",
+            "file-11.txt",
+            "file-12.txt",
+            "file-13.txt",
+            "file-14.txt",
+            "file-15.txt",
+            "file-16.txt",
+            "file-17.txt",
+            "file-18.txt",
+            "file-19.txt",
+            "file-2.txt",
+            "file-20.txt",
+            "file-21.txt",
+            "file-22.txt",
+            "file-23.txt",
+            "file-24.txt",
+            "file-25.txt",
+            "file-26.txt",
+            "file-27.txt",
+            "file-28.txt",
+            "file-29.txt",
+            "file-3.txt",
+            "file-4.txt",
+            "file-5.txt",
+            "file-6.txt",
+            "file-7.txt",
+            "file-8.txt",
+            "file-9.txt"
+          ],
+          "trackedContents": {
+            "file-0.txt": "content 0\n",
+            "file-1.txt": "content 1\n",
+            "file-10.txt": "content 10\n",
+            "file-11.txt": "content 11\n",
+            "file-12.txt": "content 12\n",
+            "file-13.txt": "content 13\n",
+            "file-14.txt": "content 14\n",
+            "file-15.txt": "content 15\n",
+            "file-16.txt": "content 16\n",
+            "file-17.txt": "content 17\n",
+            "file-18.txt": "content 18\n",
+            "file-19.txt": "content 19\n",
+            "file-2.txt": "content 2\n",
+            "file-20.txt": "content 20\n",
+            "file-21.txt": "content 21\n",
+            "file-22.txt": "content 22\n",
+            "file-23.txt": "content 23\n",
+            "file-24.txt": "content 24\n",
+            "file-25.txt": "content 25\n",
+            "file-26.txt": "content 26\n",
+            "file-27.txt": "content 27\n",
+            "file-28.txt": "content 28\n",
+            "file-29.txt": "content 29\n",
+            "file-3.txt": "content 3\n",
+            "file-4.txt": "content 4\n",
+            "file-5.txt": "content 5\n",
+            "file-6.txt": "content 6\n",
+            "file-7.txt": "content 7\n",
+            "file-8.txt": "content 8\n",
+            "file-9.txt": "content 9\n"
+          },
+          "commitSubject": "base\n"
+        }
+      }
+    },
+    {
+      "id": "setup-fails-with-git-stderr",
+      "operation": "setup",
+      "input": {
+        "arguments": [
+          "rev-parse",
+          "--verify",
+          "refs/heads/missing"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "message": "git rev-parse --verify refs/heads/missing failed in <root>/repo: fatal: Needed a single revision\n"
+        }
+      }
+    },
+    {
+      "id": "enable-ssh-signing-config",
+      "operation": "enableSshSigning",
+      "input": null,
+      "expected": {
+        "value": [
+          [
+            "gpg.format",
+            "ssh"
+          ],
+          [
+            "user.signingkey",
+            "<root>/signing-key"
+          ],
+          [
+            "gpg.ssh.allowedsignersfile",
+            "<root>/allowed-signers"
+          ],
+          [
+            "commit.gpgsign",
+            "true"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "timed-direct-success",
+      "operation": "timed",
+      "input": {
+        "wrapped": false,
+        "arguments": [
+          "rev-parse",
+          "HEAD"
+        ],
+        "trace": false
+      },
+      "expected": {
+        "value": {
+          "elapsed": 1500.5,
+          "status": 0,
+          "stderr": ""
+        }
+      }
+    },
+    {
+      "id": "timed-wrapped-failure",
+      "operation": "timed",
+      "input": {
+        "wrapped": true,
+        "arguments": [
+          "status",
+          "--porcelain"
+        ],
+        "trace": false
+      },
+      "expected": {
+        "value": {
+          "elapsed": 1500.5,
+          "status": 7,
+          "stderr": "wrapped says no\n"
+        }
+      }
+    },
+    {
+      "id": "timed-traced-wrapped",
+      "operation": "timed",
+      "input": {
+        "wrapped": true,
+        "arguments": [
+          "rev-parse",
+          "--short",
+          "HEAD"
+        ],
+        "trace": true
+      },
+      "expected": {
+        "value": {
+          "elapsed": 22.25,
+          "status": 0,
+          "stderr": "",
+          "traceArguments": [
+            "--follow-forks",
+            "--absolute-timestamps=unix,precision:us",
+            "--syscall-times",
+            "--decode-fds=path",
+            "--string-limit=160",
+            "--output",
+            "<root>/sample.strace",
+            "--",
+            "<root>/bin/git",
+            "rev-parse",
+            "--short",
+            "HEAD"
+          ]
+        }
+      }
+    }
+  ]
+}

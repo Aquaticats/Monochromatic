@@ -14,16 +14,18 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
+import { IncompleteListingError, } from '../../incomplete-listing.ts';
+import type { VmInfo, } from '../../list.ts';
 import {
   DESTROY_TIMEOUT_MS,
   gcloudDestroyPollMs,
   LIST_TIMEOUT_MS,
   SETTLED_GONE_READS,
 } from './config.ts';
+import { readMachinesFromListAnswer, } from './instance-list-records.ts';
 import {
   disksFromListAnswer,
   machineTypesFromListAnswer,
-  machinesFromListAnswer,
 } from './records.ts';
 import {
   runGcloud,
@@ -48,6 +50,31 @@ export type GcloudLog = {
 //region Reading the listings
 
 /**
+ Safe words naming an incomplete machine listing without any machine name,
+ identifier, provider text or credential.
+ */
+export const INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE = 'every instance record in the selected zones';
+
+/**
+ One readable Google Cloud machine as a display row.
+
+ @param machine - machine read from Google Cloud's listing
+
+ @returns the display row without mvm's name prefix
+ */
+function displayRowOfMachine(machine: GcloudMachine,): VmInfo {
+  return {
+    name: machine.fullName
+      .startsWith(VM_PREFIX,)
+      ? machine.fullName
+        .slice(VM_PREFIX.length,)
+      : machine.fullName,
+    region: machine.region,
+    state: machine.status,
+  };
+}
+
+/**
  The `--zones` argument naming the zones one listing command reads.
 
  @param zones - ordered zone names
@@ -64,6 +91,54 @@ function zonesArgument(zones: readonly string[],): string {
 }
 
 /**
+ Every readable mvm-owned Google Cloud machine and every row failure from one
+ `gcloud compute instances list` call across the selected zones.
+
+ @param project - the project the command runs in
+
+ @param zones - zones to search
+
+ @param deadlineMs - milliseconds the listing command may take
+
+ @returns the readable machines and the failures of owned or unidentifiable rows
+
+ @throws Error when the command fails, does not answer in time, or prints
+ something other than the JSON list mvm reads
+
+ @example
+ ```ts
+ const read = await readGcloudMachines({ project, zones });
+ ```
+ */
+export async function readGcloudMachines({
+  project,
+  zones,
+  deadlineMs = LIST_TIMEOUT_MS,
+}: {
+  readonly project: GcloudProject;
+  readonly zones: readonly string[];
+  readonly deadlineMs?: number;
+},): Promise<Awaited<ReturnType<typeof readMachinesFromListAnswer>>> {
+  /**
+   What the instances listing answered.
+   */
+  const answer = await runGcloud({
+    args: [
+      'compute',
+      'instances',
+      'list',
+      ...project.projectArgs,
+      zonesArgument(zones,),
+    ],
+    deadlineMs,
+  },);
+  return readMachinesFromListAnswer({
+    answer,
+    project: project.id,
+  },);
+}
+
+/**
  Every mvm-owned Google Cloud machine, read from one `gcloud compute instances
  list` call across the selected zones.
 
@@ -75,8 +150,11 @@ function zonesArgument(zones: readonly string[],): string {
 
  @returns every machine whose name begins mvm's prefix
 
- @throws Error when the command fails, does not answer in time, or prints
- something other than the JSON list mvm reads
+ @throws Error when the command fails, does not answer in time, prints
+ something other than the JSON list mvm reads, or no owned machine could be read
+
+ @throws IncompleteListingError when readable machines stand beside an owned or
+ unidentifiable record that could not be read
 
  @example
  ```ts
@@ -93,22 +171,31 @@ export async function listGcloudMachines({
   readonly deadlineMs?: number;
 },): Promise<readonly GcloudMachine[]> {
   /**
-   What the instances listing answered.
+   Readable machines and row failures of the listing.
    */
-  const answer = await runGcloud({
-    args: [
-      'compute',
-      'instances',
-      'list',
-      ...project.projectArgs,
-      zonesArgument(zones,),
-    ],
+  const {
+    machines,
+    problems,
+  } = await readGcloudMachines({
     deadlineMs,
+    project,
+    zones,
   },);
-  return machinesFromListAnswer({
-    answer,
-    project: project.id,
-  },);
+  if (problems.length > 0) {
+    if (machines.length === 0) {
+      /**
+       First failing record when no owned machine was readable.
+       */
+      const [firstProblem,] = problems;
+      if (firstProblem !== undefined)
+        throw firstProblem;
+    }
+    throw new IncompleteListingError({
+      machines: machines.map(displayRowOfMachine,),
+      unavailable: INCOMPLETE_GCLOUD_MACHINE_LISTING_UNAVAILABLE,
+    },);
+  }
+  return machines;
 }
 
 /**

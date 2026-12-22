@@ -1,0 +1,34 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "rev-parse",
+          "HEAD"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "ok": true,
+    "value": "abc123"
+  },
+  "input": {
+    "args": [
+      "rev-parse",
+      "HEAD"
+    ],
+    "gitAnswers": [
+      {
+        "match": [
+          "rev-parse",
+          "HEAD"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "  abc123  \n"
+      }
+    ]
+  },
+  "name": "git-command-trims-output",
+  "operation": "gitCommand"
+}

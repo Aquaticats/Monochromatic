@@ -1,0 +1,21 @@
+{
+  "expected": {
+    "ok": true,
+    "value": [
+      "items_nameable_from_outside_release.txt",
+      "lock/first.rs",
+      "lock/first_tests.rs",
+      "lock/mod.rs",
+      "lock/table.json",
+      "lock/word_merge_corpus/data.json",
+      "notes.txt",
+      "page.md"
+    ]
+  },
+  "name": "every-entry-under",
+  "request": {
+    "base": "files-base",
+    "folder": "src/native",
+    "operation": "every-entry-under"
+  }
+}

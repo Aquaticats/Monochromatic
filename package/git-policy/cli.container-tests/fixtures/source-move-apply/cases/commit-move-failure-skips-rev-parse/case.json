@@ -1,0 +1,39 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "commit",
+          "--message",
+          "move old",
+          "--",
+          "package/git-policy/cli/src/a.rs"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "error": {
+      "message": "git commit --message move old -- package/git-policy/cli/src/a.rs exited 1: commit refused",
+      "name": "Error"
+    },
+    "ok": false
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "commit"
+        ],
+        "status": 1,
+        "stderr": "commit refused",
+        "stdout": ""
+      }
+    ],
+    "message": "move old",
+    "paths": [
+      "package/git-policy/cli/src/a.rs"
+    ]
+  },
+  "name": "commit-move-failure-skips-rev-parse",
+  "operation": "commitMove"
+}

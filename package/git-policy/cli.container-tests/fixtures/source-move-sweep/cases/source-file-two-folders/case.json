@@ -1,0 +1,19 @@
+{
+  "name": "source-file-two-folders",
+  "command": "source-file",
+  "base": "main",
+  "args": [
+    "--file",
+    "native/first_folder/first_module.rs",
+    "--file",
+    "native/second_folder/second_module.rs"
+  ],
+  "env": {},
+  "cwdMode": "root",
+  "script": {},
+  "expected": {
+    "status": 1,
+    "stdout": "",
+    "stderr": "native-move-source-file: --file names files of two folders ('native/first_folder' and 'native/second_folder'), and a run moves one folder's files in one commit\n"
+  }
+}

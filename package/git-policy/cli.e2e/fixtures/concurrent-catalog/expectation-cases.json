@@ -1,0 +1,395 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "85db6933b9cea4b57b989086b173863b1d87cc92",
+    "files": [
+      "package/git-policy/cli/e2e/scenario-expectation-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-outcome-fixture.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [],
+    "note": "Fixed attempt records are passed to the TypeScript allSucceeded and landedOrConflicted helpers with no normalization."
+  },
+  "cases": [
+    {
+      "id": "empty",
+      "attempts": [],
+      "allSucceeded": {
+        "name": "all-commits-succeed",
+        "holds": true,
+        "detail": ""
+      },
+      "landedOrConflicted": {
+        "name": "all-commits-succeed",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "id": "one-success",
+      "attempts": [
+        {
+          "label": "a",
+          "token": "a-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      ],
+      "allSucceeded": {
+        "name": "all-commits-succeed",
+        "holds": true,
+        "detail": ""
+      },
+      "landedOrConflicted": {
+        "name": "all-commits-succeed",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "id": "two-success-lines",
+      "attempts": [
+        {
+          "label": "a",
+          "token": "a-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "line one\nline two\nline three\n",
+            "stderr": "\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        {
+          "label": "b",
+          "token": "b-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      ],
+      "allSucceeded": {
+        "name": "all-commits-succeed",
+        "holds": true,
+        "detail": ""
+      },
+      "landedOrConflicted": {
+        "name": "all-commits-succeed",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "id": "failures-last-two-lines",
+      "attempts": [
+        {
+          "label": "a",
+          "token": "a-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 1,
+            "stdout": "out0\nout1\nout2\n",
+            "stderr": "err0\nerr1\nerr2\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        {
+          "label": "b",
+          "token": "b-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 2,
+            "stdout": "",
+            "stderr": "single\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        {
+          "label": "c",
+          "token": "c-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 128,
+            "stdout": "x",
+            "stderr": "y",
+            "durationMs": 1
+          },
+          "killed": true,
+          "requiresRemote": false
+        }
+      ],
+      "allSucceeded": {
+        "name": "all-commits-succeed",
+        "holds": false,
+        "detail": "a exited 1: err1 | err2; stdout: out1 | out2; b exited 2: single; stdout: ; c exited 128: y; stdout: x"
+      },
+      "landedOrConflicted": {
+        "name": "all-commits-succeed",
+        "holds": false,
+        "detail": "a exited 1: err1 | err2; stdout: out1 | out2; b exited 2: single; stdout: ; c exited 128: y; stdout: x"
+      }
+    },
+    {
+      "id": "accepted-outcomes-for-landed-or-conflicted",
+      "attempts": [
+        {
+          "label": "ok",
+          "token": "ok-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 0,
+            "stdout": "",
+            "stderr": "",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        {
+          "label": "conflict",
+          "token": "conflict-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": "{\"type\":\"core-finding\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"... `shared.txt` ...\"}\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        {
+          "label": "already",
+          "token": "already-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": "{\"type\":\"core-finding\",\"code\":\"concurrent-commit/already-committed\",\"message\":\"... `shared.txt` ...\"}\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        },
+        {
+          "label": "branch",
+          "token": "branch-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": "The branch main changed 3 times while this commit was being prepared, so it was not made. Run the commit again.\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      ],
+      "allSucceeded": {
+        "name": "all-commits-succeed",
+        "holds": false,
+        "detail": "conflict exited 1: {\"type\":\"core-finding\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"... `shared.txt` ...\"}; stdout: ; already exited 1: {\"type\":\"core-finding\",\"code\":\"concurrent-commit/already-committed\",\"message\":\"... `shared.txt` ...\"}; stdout: ; branch exited 1: The branch main changed 3 times while this commit was being prepared, so it was not made. Run the commit again.; stdout: "
+      },
+      "landedOrConflicted": {
+        "name": "all-commits-succeed",
+        "holds": true,
+        "detail": ""
+      }
+    },
+    {
+      "id": "pruned-is-not-accepted-by-landed-or-conflicted",
+      "attempts": [
+        {
+          "label": "pruned",
+          "token": "pruned-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": "The files of this commit were removed from the repository while the commit was being made, so it was not made.\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      ],
+      "allSucceeded": {
+        "name": "all-commits-succeed",
+        "holds": false,
+        "detail": "pruned exited 1: The files of this commit were removed from the repository while the commit was being made, so it was not made.; stdout: "
+      },
+      "landedOrConflicted": {
+        "name": "all-commits-succeed",
+        "holds": false,
+        "detail": "pruned exited 1: The files of this commit were removed from the repository while the commit was being made, so it was not made.; stdout: "
+      }
+    },
+    {
+      "id": "conflict-without-selected-path-still-fails",
+      "attempts": [
+        {
+          "label": "conflict",
+          "token": "conflict-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 1,
+            "stdout": "",
+            "stderr": "{\"type\":\"core-finding\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"... `other.txt` ...\"}\n",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      ],
+      "allSucceeded": {
+        "name": "all-commits-succeed",
+        "holds": false,
+        "detail": "conflict exited 1: {\"type\":\"core-finding\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"... `other.txt` ...\"}; stdout: "
+      },
+      "landedOrConflicted": {
+        "name": "all-commits-succeed",
+        "holds": false,
+        "detail": "conflict exited 1: {\"type\":\"core-finding\",\"code\":\"concurrent-commit/replay-conflict\",\"message\":\"... `other.txt` ...\"}; stdout: "
+      }
+    },
+    {
+      "id": "failure-with-unicode-whitespace",
+      "attempts": [
+        {
+          "label": "u",
+          "token": "u-token",
+          "mode": "explicit",
+          "selectedPaths": [
+            "shared.txt"
+          ],
+          "captured": [],
+          "startedAt": 0,
+          "headBefore": "0000000000000000000000000000000000000000",
+          "expectedBranch": "main",
+          "outcome": {
+            "exitCode": 3,
+            "stdout": " a\nb ",
+            "stderr": " one\ntwo",
+            "durationMs": 1
+          },
+          "killed": false,
+          "requiresRemote": false
+        }
+      ],
+      "allSucceeded": {
+        "name": "all-commits-succeed",
+        "holds": false,
+        "detail": "u exited 3: one | two; stdout: a | b"
+      },
+      "landedOrConflicted": {
+        "name": "all-commits-succeed",
+        "holds": false,
+        "detail": "u exited 3: one | two; stdout: a | b"
+      }
+    }
+  ]
+}

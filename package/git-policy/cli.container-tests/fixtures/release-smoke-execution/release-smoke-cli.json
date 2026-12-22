@@ -1,0 +1,379 @@
+{
+  "about": "command cases reference cases captured from the TypeScript release smoke execution modules.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sources": {
+    "package/git-policy/cli/bin/native-release-smoke.ts": "b5a983545bf5a132daad2f931f8064550612c6b78495c6358a74a88bbc2570a7",
+    "package/git-policy/cli/bin/native-release-smoke-run.ts": "9432a163f13e8d62a07e0effa73e1470495a15e772172a54b93a0cd8671bbc5c",
+    "package/git-policy/cli/bin/native-release-host-control-requirements.ts": "e3bf0046bf7c7fb801e0a01dbcd06906ae5b3cffe96f55f67ad636b5e5bf4eaf",
+    "package/git-policy/cli/bin/native-release-host-control-run.ts": "fcc24ff58bb2e111873037ad688421c11730b584fdbda49b7cf697a5ee4e5d95",
+    "package/git-policy/cli/bin/native-release-host-controls.ts": "9a4162b66513de69cef3a29d5baadd27b9a072b7273b71b7bf01eeba51427e59",
+    "package/git-policy/cli/bin/release-archive-for-tests.ts": "97a2cc7361c5d022868ad0d953c9b8e1222d036dd0585f3e400cab33a5c85e8b"
+  },
+  "recordKind": "command cases",
+  "normalizedFields": [
+    "The disposable fixture root path is replaced with <work-root> in captured output, and <case-root> in argv inputs is replaced by each case folder.",
+    "The stand-in wrapper is a disposable program and is not committed; its answers are fixture input.",
+    "Only the runner temp folder state is recorded for leftovers; each case starts with an empty owner-only runner temp folder."
+  ],
+  "cases": [
+    {
+      "name": "misuse-no-args",
+      "input": {
+        "argv": [],
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        }
+      },
+      "expected": {
+        "exitCode": 2,
+        "signal": null,
+        "stdout": "",
+        "stderr": "name one of --binary and --archive, and one only\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]\n",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "misuse-unknown-option",
+      "input": {
+        "argv": [
+          "--exe",
+          "/w/bin/x"
+        ],
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        }
+      },
+      "expected": {
+        "exitCode": 2,
+        "signal": null,
+        "stdout": "",
+        "stderr": "Unknown option '--exe'\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]\n",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "misuse-both-ways",
+      "input": {
+        "argv": [
+          "--binary",
+          "/a",
+          "--archive",
+          "/b"
+        ],
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        }
+      },
+      "expected": {
+        "exitCode": 2,
+        "signal": null,
+        "stdout": "",
+        "stderr": "name one of --binary and --archive, and one only\nusage: native-release-smoke.ts (--binary <path> | --archive <path>) [--version <release>]\n",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "missing-binary",
+      "input": {
+        "argv": [
+          "--binary",
+          "<case-root>/missing/cli"
+        ],
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "",
+        "stderr": "the smoke step was handed <work-root>/cli/missing-binary/missing/cli, which is not a file: a release archive holds one executable, and the build step leaves it at the path the step names\n",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "good-binary",
+      "input": {
+        "argv": [
+          "--binary",
+          "<work-root>/cli/bin/monochromatic-git-policy-cli"
+        ],
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "signal": null,
+        "stdout": "ok: the wrapper answers --help with its own command\nok: a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes\nok: the words monochromatic-git-policy-cli zfs-root answer --version as the root modes\n",
+        "stderr": "",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "good-binary-with-version",
+      "input": {
+        "argv": [
+          "--binary",
+          "<work-root>/cli/bin/monochromatic-git-policy-cli",
+          "--version",
+          "0.6.1-alpha.55"
+        ],
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "signal": null,
+        "stdout": "ok: the wrapper answers --help with its own command\nok: a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes\nok: the words monochromatic-git-policy-cli zfs-root answer --version as the root modes\n",
+        "stderr": "",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "good-binary-stderr-answers",
+      "input": {
+        "argv": [
+          "--binary",
+          "<work-root>/cli/bin/monochromatic-git-policy-cli"
+        ],
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stderr",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        }
+      },
+      "expected": {
+        "exitCode": 0,
+        "signal": null,
+        "stdout": "ok: the wrapper answers --help with its own command\nok: a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes\nok: the words monochromatic-git-policy-cli zfs-root answer --version as the root modes\n",
+        "stderr": "",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "wrong-help-line",
+      "input": {
+        "argv": [
+          "--binary",
+          "<work-root>/cli/bin/monochromatic-git-policy-cli"
+        ],
+        "answers": {
+          "helpLine": "Usage: monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "ok: a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes\nok: the words monochromatic-git-policy-cli zfs-root answer --version as the root modes\n",
+        "stderr": "the wrapper answers --help with its own command: printed no line starting \"Usage: git monochromatic-git-policy-cli\": Usage: monochromatic-git-policy-cli <command> [options]\n",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "help-nonzero",
+      "input": {
+        "argv": [
+          "--binary",
+          "<work-root>/cli/bin/monochromatic-git-policy-cli"
+        ],
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 1,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "ok: a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes\nok: the words monochromatic-git-policy-cli zfs-root answer --version as the root modes\n",
+        "stderr": "the wrapper answers --help with its own command: exited with status 1: Usage: git monochromatic-git-policy-cli <command> [options]\n",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "wrong-release-version",
+      "input": {
+        "argv": [
+          "--binary",
+          "<work-root>/cli/bin/monochromatic-git-policy-cli",
+          "--version",
+          "0.6.1-alpha.55"
+        ],
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release"
+        }
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "ok: the wrapper answers --help with its own command\n",
+        "stderr": "a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes: printed no line equal to \"monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\": monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release\nthe words monochromatic-git-policy-cli zfs-root answer --version as the root modes: printed no line equal to \"monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55\": monochromatic-git-policy-cli zfs-root 0.0.0-not-the-release\n",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "good-archive",
+      "input": {
+        "argv": [
+          "--archive",
+          "<case-root>/dist/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz",
+          "--version",
+          "0.6.1-alpha.55"
+        ],
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "setupName": "good-archive"
+      },
+      "expected": {
+        "exitCode": 0,
+        "signal": null,
+        "stdout": "ok: the wrapper answers --help with its own command\nok: a start named history_event-mount_git_worktree_clone_datasets answers --version as the root modes\nok: the words monochromatic-git-policy-cli zfs-root answer --version as the root modes\n",
+        "stderr": "",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "archive-no-executable",
+      "input": {
+        "argv": [
+          "--archive",
+          "<case-root>/dist/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz"
+        ],
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "setupName": "archive-without-executable"
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "",
+        "stderr": "the archive <work-root>/cli/archive-no-executable/dist/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz holds no monochromatic-git-policy-cli: a release of this crate carries that one executable beside its README, and an archive without it fails every install that does not compile\n",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    },
+    {
+      "name": "archive-not-a-gzip",
+      "input": {
+        "argv": [
+          "--archive",
+          "<case-root>/dist/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz"
+        ],
+        "answers": {
+          "helpLine": "Usage: git monochromatic-git-policy-cli <command> [options]",
+          "helpStatus": 0,
+          "lineStream": "stdout",
+          "zedletVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55",
+          "rootModeVersionLine": "monochromatic-git-policy-cli zfs-root 0.6.1-alpha.55"
+        },
+        "setupName": "raw-not-archive"
+      },
+      "expected": {
+        "exitCode": 1,
+        "signal": null,
+        "stdout": "",
+        "stderr": "the archive <work-root>/cli/archive-not-a-gzip/dist/monochromatic-git-policy-cli-0.6.1-alpha.55-x86_64-unknown-linux-gnu.tar.gz could not be unpacked (tar exited with status 2): gzip: stdin: not in gzip format\ntar: Child returned status 1\ntar: Error is not recoverable: exiting now\n",
+        "runnerTemp": {
+          "exists": true,
+          "mode": "700",
+          "entries": []
+        }
+      }
+    }
+  ]
+}

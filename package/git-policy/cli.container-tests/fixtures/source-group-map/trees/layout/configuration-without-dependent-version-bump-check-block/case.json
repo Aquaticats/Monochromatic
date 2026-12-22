@@ -1,0 +1,38 @@
+{
+  "name": "configuration-without-dependent-version-bump-check-block",
+  "topic": "layout",
+  "request": {
+    "operation": "layout.layoutBlocksReadingOf",
+    "covered": null
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "covered": [
+        {
+          "block": "layout-disposable-test-folders",
+          "job": "disposable-test-folders"
+        },
+        {
+          "block": "layout-parallel-work-within-a-budget",
+          "job": "parallel-work-within-a-budget"
+        },
+        {
+          "block": "layout-starting-and-watching-programs",
+          "job": "starting-and-watching-programs"
+        },
+        {
+          "block": "layout-fix-packages-after-copying-a-folder",
+          "job": "fix-packages-after-copying-a-folder"
+        }
+      ],
+      "faults": [
+        {
+          "block": "monochromatic-lint.config.jsonc",
+          "message": "The package dependent-version-bump-check is named among the packages this project has covered, and no block of monochromatic-lint.config.jsonc of the shape \"layout-<job>\" covers package/dependent-version-bump-check/core-rust/**/*.rs with the two allow lists beside its crate."
+        }
+      ]
+    }
+  }
+}

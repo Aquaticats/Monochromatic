@@ -1,0 +1,25 @@
+{
+  "request": {
+    "operation": "sourceTreeFiles",
+    "tree": {
+      "files": [
+        "a.rs",
+        "nested/under_it.rs"
+      ],
+      "symlinks": [
+        {
+          "path": "loop",
+          "target": ".",
+          "kind": "dir"
+        }
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      "<root>/a.rs",
+      "<root>/nested/under_it.rs"
+    ]
+  }
+}

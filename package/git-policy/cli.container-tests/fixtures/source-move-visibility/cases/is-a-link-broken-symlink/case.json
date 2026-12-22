@@ -1,0 +1,12 @@
+{
+  "expected": {
+    "ok": true,
+    "value": true
+  },
+  "name": "is-a-link-broken-symlink",
+  "request": {
+    "base": "links",
+    "operation": "isALink",
+    "path": "src/native/broken_link"
+  }
+}

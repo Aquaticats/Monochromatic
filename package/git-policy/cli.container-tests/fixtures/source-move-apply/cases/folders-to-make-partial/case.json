@@ -1,0 +1,22 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": [
+      "src/a/b"
+    ]
+  },
+  "input": {
+    "path": "src/a/b/c",
+    "tree": {
+      "dirs": [
+        "src"
+      ],
+      "files": {
+        "src/a/existing.txt": "x\n"
+      }
+    }
+  },
+  "name": "folders-to-make-partial",
+  "operation": "foldersToMake"
+}

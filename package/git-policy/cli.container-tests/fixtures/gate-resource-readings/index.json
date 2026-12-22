@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "about": "Captured TypeScript behavior of the gate container resource readings for issue 6360.",
+  "captureCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "sourceFiles": [
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-cgroup-memory.ts",
+      "bytes": 14048,
+      "sha256": "095748c7ff1f8a35a414443cebf76a74f898691f3a7cbc916a01a62258a11975"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-memory.ts",
+      "bytes": 10667,
+      "sha256": "0aeb825af4733cddb3077ea71fef26f53d2b5cca7c9021466c729bec911318fe"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-peaks.ts",
+      "bytes": 6945,
+      "sha256": "2ffa86997ddf42acc7fb267149ca38bd4b12e4333384808896efcca1850240eb"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-peaks-the-peak-reading.ts",
+      "bytes": 10153,
+      "sha256": "cef0eabaf7de6748a124a9f497c7eb8125096d9ba497abf037cb024b2cf3c93b"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-processes.ts",
+      "bytes": 9334,
+      "sha256": "941ecabf4d382f5c0cc4ab4207e6cea795747a577ee11d904882ad0e79d35c44"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-evidence-directory.ts",
+      "bytes": 5323,
+      "sha256": "8161486b2dffafd6b32c502ac2db4d3d45eac4c805ac575a99e92243ce2d7dd5"
+    },
+    {
+      "path": "package/git-policy/cli/bin/cgroup-whole-readings.ts",
+      "bytes": 5639,
+      "sha256": "52e4d83cff0d4745e96b8c3e0a5c8bed07695efa613c28c9943c89f07fef401b"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-arguments.ts",
+      "bytes": 14127,
+      "sha256": "8c45494475298f0864a1ed36a6be80c9498f99fc1bdfedd5d94bd2f2804ed66f"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-identity.ts",
+      "bytes": 8572,
+      "sha256": "3092a416b8acff4a881ebb0c8004b54b8c26626bd4f39aa4eced3adf0d98d330"
+    }
+  ],
+  "sourceTestFiles": [
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-memory.unit.test.ts",
+      "bytes": 19570,
+      "sha256": "292195961e6885f3720a7c40e3cca26e0c693d9c6716286078035ae76c47a68c"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-peaks.unit.test.ts",
+      "bytes": 17459,
+      "sha256": "3a2b11a49ebd33f12502ce8dc3548a0a5a4390e9f890cbfe04f9503a59268fd6"
+    },
+    {
+      "path": "package/git-policy/cli/bin/native-gate-container-processes.unit.test.ts",
+      "bytes": 4162,
+      "sha256": "7a9406feb61994ef28f61af66d83dd3b23674459e26afd8da20cf8858cc57025"
+    }
+  ],
+  "fixtures": [
+    {
+      "path": "cases.json",
+      "bytes": 85089,
+      "sha256": "e7177d1b789079b4859ab2a220d7436cdda75e49780cb62b4ec72ebf7dba8db9"
+    }
+  ],
+  "normalizedFields": [
+    "Disposable fixture directory paths are recorded as <case-dir>.",
+    "Sample readAt timestamps are recorded as <read-at> after checking ISO 8601 millisecond form.",
+    "Inert child process numbers are recorded as {{HELD_PID}} and their resident set sizes as <POSITIVE_RSS> after checking they are positive.",
+    "A poll log offset subtracts the disposable case directory byte length when the log text names that directory.",
+    "Recorded CLI rejection stderr keeps only whether the usage line is present; Node stack paths are not recorded."
+  ]
+}

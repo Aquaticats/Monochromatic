@@ -104,6 +104,7 @@ const SERVER = {
   name: 'mvm-dev',
   status: 'running',
   public_net: { ipv4: { ip: '203.0.113.7', }, },
+  server_type: { architecture: 'x86', cores: 2, memory: 8, },
   labels: { mvm: 'true', },
 };
 

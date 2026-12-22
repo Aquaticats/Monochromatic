@@ -1,0 +1,204 @@
+//! What:
+//!  Pure controls for executed-unit parsing,
+//!  Containerfiles,
+//!  base image level detection,
+//!  vendored configuration,
+//!  capture bounds and the verified nextest cache seam.
+//! Why:
+//!  These guards have no container side effects and are checked directly
+//!  beside the captured end-to-end cases.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // assert.equal(executedUnitsIn(text), value);
+//! ```
+
+use git_policy_cli_container_tests::fuzz_command_base_image::{
+    FixedBaseImageLoader,
+    detect_cachyos_level,
+    resolve_base_image,
+};
+use git_policy_cli_container_tests::fuzz_command_containerfile::{
+    build_image_containerfile_text,
+    run_image_containerfile_text,
+    vendored_config,
+};
+use git_policy_cli_container_tests::fuzz_command_error::FuzzCommandError;
+use git_policy_cli_container_tests::fuzz_command_nextest::{
+    NextestSnapshot,
+    VerifiedNextestSnapshot,
+};
+use git_policy_cli_container_tests::fuzz_command_output::BufferedOutput;
+use git_policy_cli_container_tests::fuzz_command_process::{
+    CAPTURE_LIMIT_BYTES,
+    capture_exceeds_limit,
+};
+use git_policy_cli_container_tests::fuzz_command_run::executed_units_in;
+use git_policy_cli_container_tests::fuzz_command_runtime::FuzzCommandRuntime;
+use crate::fuzz_command_support::normalize::normalize_stream_ending;
+use crate::fuzz_command_support::{
+    environment_for,
+    load_fixture,
+    make_project,
+};
+use serde_json::Value;
+use std::path::Path;
+
+#[test]
+fn executed_units_matches_captured_cases() {
+    let fixture: Value = load_fixture();
+    let cases = fixture["executedUnitsCases"]
+        .as_array()
+        .expect("executed units cases");
+    assert!(!cases.is_empty());
+    for case in cases {
+        let text: &str = case["text"].as_str().expect("case text");
+        let expected: f64 = case["value"].as_f64().expect("case numeric value");
+        assert_eq!(executed_units_in(text), expected, "text {text:?}");
+    }
+}
+
+#[test]
+fn generated_containerfiles_match_capture() {
+    let fixture: Value = load_fixture();
+    let texts = fixture["containerfileTexts"]
+        .as_array()
+        .expect("containerfile texts");
+    assert_eq!(texts.len(), 2);
+    assert_eq!(
+        build_image_containerfile_text(),
+        texts[0].as_str().expect("build Containerfile")
+    );
+    assert_eq!(
+        run_image_containerfile_text(),
+        texts[1].as_str().expect("run Containerfile")
+    );
+}
+
+#[test]
+fn base_image_level_detection_covers_each_loader_shape() {
+    let v4 = detect_cachyos_level(
+        "  x86-64-v4 (supported, searched)\n  x86-64-v3 (supported, searched)\n",
+    );
+    assert_eq!(v4.image, "docker.io/cachyos/cachyos-v4:latest");
+    assert_eq!(v4.kind, "cachyos-v4");
+    let v3 = detect_cachyos_level(
+        "  x86-64-v4 (search path: /lib64/glibc-hwcaps/x86-64-v4)\n  x86-64-v3 (supported, searched)\n",
+    );
+    assert_eq!(v3.image, "docker.io/cachyos/cachyos-v3:latest");
+    assert_eq!(
+        v3.reason,
+        "the loader reports x86-64-v3 (supported, searched) and not x86-64-v4"
+    );
+    let plain_levels = detect_cachyos_level("  x86-64-v2 (supported, searched)\n");
+    assert_eq!(
+        plain_levels.image,
+        "docker.io/cachyos/cachyos:latest"
+    );
+    assert_eq!(
+        plain_levels.reason,
+        "the loader lists x86-64 levels but reports neither v4 nor v3 as supported and searched"
+    );
+    let plain_none = detect_cachyos_level("loader help without levels\n");
+    assert_eq!(
+        plain_none.reason,
+        "the loader printed no x86-64 level lines"
+    );
+}
+
+#[test]
+fn vendored_config_rewrites_host_vendor_path_and_refuses_missing_mapping() {
+    let output = "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = \"/fixture/context/vendor\"\n";
+    let config = vendored_config(Path::new("/fixture/context"), output)
+        .expect("matching vendor output is rewritten");
+    assert!(config.contains("directory = \"/work/vendor\""));
+    assert!(!config.contains("/fixture/context/vendor"));
+    let missing = vendored_config(
+        Path::new("/fixture/context"),
+        "no directory line\n",
+    );
+    match missing {
+        Err(error) => {
+            assert_eq!(error.name(), "NativeVerificationError");
+            assert_eq!(
+                error.message(),
+                "Cargo vendor did not emit the expected source directory mapping."
+            );
+        }
+        Ok(_) => panic!("missing mapping must be refused"),
+    }
+}
+
+#[test]
+fn capture_limit_boundary_and_overflow_flag() {
+    assert!(!capture_exceeds_limit(
+        CAPTURE_LIMIT_BYTES,
+        CAPTURE_LIMIT_BYTES
+    ));
+    assert!(capture_exceeds_limit(
+        CAPTURE_LIMIT_BYTES + 1,
+        CAPTURE_LIMIT_BYTES
+    ));
+    assert!(capture_exceeds_limit(
+        CAPTURE_LIMIT_BYTES,
+        CAPTURE_LIMIT_BYTES + 1
+    ));
+}
+
+#[test]
+fn nextest_missing_cache_refuses_through_the_missing_downloader_seam() {
+    let project = make_project("nextest-missing");
+    let environment = environment_for(&project, &Value::Null);
+    let mut output = BufferedOutput::default();
+    let mut runtime = FuzzCommandRuntime {
+        environment: &environment,
+        working_directory: project.source.as_path(),
+        output: &mut output,
+    };
+    let context = project.root.join("context");
+    std::fs::create_dir_all(&context).expect("context exists");
+    let snapshot = VerifiedNextestSnapshot::production();
+    let result = snapshot.copy_nextest(&mut runtime, context.as_path());
+    match result {
+        Err(FuzzCommandError::MissingNextestDownloader {
+            version,
+            url,
+        }) => {
+            assert_eq!(version, "0.9.148");
+            assert!(url.contains("cargo-nextest-0.9.148"));
+        }
+        other => panic!("missing cache must report the missing downloader: {other:?}"),
+    }
+}
+
+#[test]
+fn base_image_resolution_refuses_non_x64_without_alpine_variant() {
+    let project = make_project("arch-refusal");
+    let environment = environment_for(&project, &Value::Null);
+    let mut output = BufferedOutput::default();
+    let mut runtime = FuzzCommandRuntime {
+        environment: &environment,
+        working_directory: project.source.as_path(),
+        output: &mut output,
+    };
+    let loader = FixedBaseImageLoader {
+        report: Ok(String::from("  x86-64-v4 (supported, searched)\n")),
+    };
+    let refused = resolve_base_image(&mut runtime, "git-policy-cli-fuzz", "arm64", false, &loader);
+    match refused {
+        Err(error) => {
+            assert_eq!(error.name(), "NoAlpineVariantError");
+            assert!(error.message().contains("has no Alpine variant"));
+        }
+        Ok(_) => panic!("non-x64 host without Alpine variant must be refused"),
+    }
+    let chosen = resolve_base_image(&mut runtime, "git-policy-cli-fuzz", "x64", false, &loader)
+        .expect("x64 resolves with the fixed loader");
+    assert_eq!(chosen.image, "docker.io/cachyos/cachyos-v4:latest");
+}
+
+#[test]
+fn normalized_stream_helpers_keep_expected_edges() {
+    assert_eq!(normalize_stream_ending("line\n\n"), "line");
+    assert_eq!(normalize_stream_ending(""), "");
+}

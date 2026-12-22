@@ -1,0 +1,6575 @@
+{
+  "schemaVersion": 1,
+  "about": "Recorded TypeScript behavior of the native-rented-branch printed lines, masking, settings, task, worktree, branching, landing, cleanup, step and main orchestration.",
+  "captureCommit": "9f34c2218c4869e9604c78d8e259c06ed90975a5",
+  "sourceFiles": [
+    "package/git-policy/cli/bin/native-rented-branch.ts",
+    "package/git-policy/cli/bin/native-rented-branch-branching.ts",
+    "package/git-policy/cli/bin/native-rented-branch-cleanup.ts",
+    "package/git-policy/cli/bin/native-rented-branch-landing.ts",
+    "package/git-policy/cli/bin/native-rented-branch-lines.ts",
+    "package/git-policy/cli/bin/native-rented-branch-mask.ts",
+    "package/git-policy/cli/bin/native-rented-branch-settings.ts",
+    "package/git-policy/cli/bin/native-rented-branch-step.ts",
+    "package/git-policy/cli/bin/native-rented-branch-task.ts",
+    "package/git-policy/cli/bin/native-rented-branch-worktree.ts"
+  ],
+  "sourceTestFiles": [
+    "package/git-policy/cli/bin/native-rented-branch.unit.test.ts",
+    "package/git-policy/cli/bin/native-rented-branch-lines.unit.test.ts",
+    "package/git-policy/cli/bin/native-rented-branch-mask.unit.test.ts",
+    "package/git-policy/cli/bin/native-rented-branch-settings.unit.test.ts"
+  ],
+  "normalizedFields": [
+    "disposable fixture root paths are replaced with <root>",
+    "disposable bare origin paths are replaced with <bare> where they appear",
+    "the running Node executable path in landing command words is replaced with <node>",
+    "timestamps in printed lines come from fake clocks and TZ=UTC",
+    "the two-machine main case records action-to-slot mapping sorted instead of concurrent line order",
+    "settings JSON parse and regular-expression compile error details are recorded as <runtime-error>"
+  ],
+  "cases": [
+    {
+      "id": "lines/pythonListReprOf-empty",
+      "group": "lines",
+      "sourceTest": "writes Python string and list representations",
+      "operation": "pythonListReprOf",
+      "input": {
+        "items": []
+      },
+      "expected": "[]"
+    },
+    {
+      "id": "lines/pythonListReprOf-plain",
+      "group": "lines",
+      "sourceTest": "writes Python string and list representations",
+      "operation": "pythonListReprOf",
+      "input": {
+        "items": [
+          "a",
+          "b"
+        ]
+      },
+      "expected": "['a', 'b']"
+    },
+    {
+      "id": "lines/pythonListReprOf-quote",
+      "group": "lines",
+      "sourceTest": "writes Python string and list representations",
+      "operation": "pythonListReprOf",
+      "input": {
+        "items": [
+          "it's"
+        ]
+      },
+      "expected": "[\"it's\"]"
+    },
+    {
+      "id": "lines/pythonListReprOf-escapes",
+      "group": "lines",
+      "sourceTest": "writes Python string and list representations",
+      "operation": "pythonListReprOf",
+      "input": {
+        "items": [
+          "a\\b\nc\rd\te",
+          "both'and\""
+        ]
+      },
+      "expected": "['a\\\\b\\nc\\rd\\te', 'both\\'and\"']"
+    },
+    {
+      "id": "lines/redMessageOf-check",
+      "group": "lines",
+      "sourceTest": "prints the red sentence with Python tuple literals",
+      "operation": "redMessageOf",
+      "input": {
+        "red": [
+          {
+            "what": "check",
+            "words": []
+          }
+        ]
+      },
+      "expected": "NOT LANDED, red at Beam: [('check',)]"
+    },
+    {
+      "id": "lines/redMessageOf-test-empty-word",
+      "group": "lines",
+      "sourceTest": "prints the red sentence with Python tuple literals",
+      "operation": "redMessageOf",
+      "input": {
+        "red": [
+          {
+            "what": "test",
+            "words": [
+              ""
+            ]
+          }
+        ]
+      },
+      "expected": "NOT LANDED, red at Beam: [('test', '')]"
+    },
+    {
+      "id": "lines/redMessageOf-several",
+      "group": "lines",
+      "sourceTest": "prints the red sentence with Python tuple literals",
+      "operation": "redMessageOf",
+      "input": {
+        "red": [
+          {
+            "what": "check",
+            "words": []
+          },
+          {
+            "what": "test:binary",
+            "words": [
+              "a::",
+              "b"
+            ]
+          }
+        ]
+      },
+      "expected": "NOT LANDED, red at Beam: [('check',), ('test:binary', 'a::', 'b')]"
+    },
+    {
+      "id": "lines/timeTextOf-epoch",
+      "group": "lines",
+      "sourceTest": "writes the local clock time as hours, minutes and seconds",
+      "operation": "timeTextOf",
+      "input": {
+        "epochMs": 0
+      },
+      "expected": "00:00:00"
+    },
+    {
+      "id": "lines/timeTextOf-date",
+      "group": "lines",
+      "sourceTest": "writes the local clock time as hours, minutes and seconds",
+      "operation": "timeTextOf",
+      "input": {
+        "epochMs": 1767258307000
+      },
+      "expected": "09:05:07"
+    },
+    {
+      "id": "lines/timeTextOf-padding",
+      "group": "lines",
+      "sourceTest": "writes the local clock time as hours, minutes and seconds",
+      "operation": "timeTextOf",
+      "input": {
+        "epochMs": 1767229323000
+      },
+      "expected": "01:02:03"
+    },
+    {
+      "id": "lines/stepLineOf-green",
+      "group": "lines",
+      "sourceTest": "writes a green check line with the scratch script spacing and no summary",
+      "operation": "stepLineOf",
+      "input": {
+        "time": "09:05:07",
+        "machine": "r1",
+        "what": "check",
+        "filterWords": [],
+        "status": 0,
+        "seconds": 12,
+        "summaryLines": [],
+        "failed": [],
+        "newFailed": []
+      },
+      "expected": "09:05:07 r1 check | exit 0 after 12 s |   []"
+    },
+    {
+      "id": "lines/stepLineOf-empty-filter-and-summary",
+      "group": "lines",
+      "sourceTest": "keeps an empty filter word as its own empty field and shows the summary list",
+      "operation": "stepLineOf",
+      "input": {
+        "time": "09:05:07",
+        "machine": "r2",
+        "what": "test",
+        "filterWords": [
+          ""
+        ],
+        "status": 0,
+        "seconds": 5,
+        "summaryLines": [
+          "Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped"
+        ],
+        "failed": [],
+        "newFailed": []
+      },
+      "expected": "09:05:07 r2 test  | exit 0 after 5 s | ['Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped']  []"
+    },
+    {
+      "id": "lines/stepLineOf-known-failures",
+      "group": "lines",
+      "sourceTest": "names the known failure count and prints the new failed names",
+      "operation": "stepLineOf",
+      "input": {
+        "time": "09:05:07",
+        "machine": "r2",
+        "what": "test:binary",
+        "filterWords": [
+          "a::"
+        ],
+        "status": 100,
+        "seconds": 9,
+        "summaryLines": [
+          "Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped"
+        ],
+        "failed": [
+          "a::x",
+          "a::y"
+        ],
+        "newFailed": [
+          "a::y"
+        ]
+      },
+      "expected": "09:05:07 r2 test:binary a:: | exit 100 after 9 s | ['Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped'] failed and known: 1 ['a::y']"
+    },
+    {
+      "id": "lines/stepLineOf-more-than-eight-failures",
+      "group": "lines",
+      "sourceTest": "truncates the new failed names to eight",
+      "operation": "stepLineOf",
+      "input": {
+        "time": "00:00:00",
+        "machine": "r2",
+        "what": "test",
+        "filterWords": [],
+        "status": 100,
+        "seconds": 1,
+        "summaryLines": [],
+        "failed": [
+          "a0",
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "a7",
+          "a8",
+          "a9"
+        ],
+        "newFailed": [
+          "a0",
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5",
+          "a6",
+          "a7",
+          "a8",
+          "a9"
+        ]
+      },
+      "expected": "00:00:00 r2 test | exit 100 after 1 s |  failed and known: 0 ['a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7']"
+    },
+    {
+      "id": "lines/errorExcerptOf-empty",
+      "group": "lines",
+      "sourceTest": "keeps error and refusal lines cut to the scratch width and last part",
+      "operation": "errorExcerptOf",
+      "input": {
+        "text": ""
+      },
+      "expected": ""
+    },
+    {
+      "id": "lines/errorExcerptOf-filtered",
+      "group": "lines",
+      "sourceTest": "keeps error and refusal lines cut to the scratch width and last part",
+      "operation": "errorExcerptOf",
+      "input": {
+        "text": "error: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\nordinary line\nrefusal here\n"
+      },
+      "expected": "error: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\nrefusal here"
+    },
+    {
+      "id": "lines/errorExcerptOf-tail",
+      "group": "lines",
+      "sourceTest": "keeps error and refusal lines cut to the scratch width and last part",
+      "operation": "errorExcerptOf",
+      "input": {
+        "text": "error: 0BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 1BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 2BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 3BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 4BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 5BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 6BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 7BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 8BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 9BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 10BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 11BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      },
+      "expected": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 5BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 6BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 7BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 8BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 9BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 10BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\nerror: 11BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+    },
+    {
+      "id": "lines/landingSummaryOf-filtered",
+      "group": "lines",
+      "sourceTest": "filters a landing log to exit, verdict and error lines and keeps its tail",
+      "operation": "landingSummaryOf",
+      "input": {
+        "text": "bundles exit 0 \nordinary line\nRED one check\nLANDED fix/topic\n"
+      },
+      "expected": "bundles exit 0 \nRED one check\nLANDED fix/topic\n"
+    },
+    {
+      "id": "lines/landingSummaryOf-cut",
+      "group": "lines",
+      "sourceTest": "filters a landing log to exit, verdict and error lines and keeps its tail",
+      "operation": "landingSummaryOf",
+      "input": {
+        "text": "LANDED CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC\n"
+      },
+      "expected": "LANDED CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"
+    },
+    {
+      "id": "lines/landingSummaryOf-tail",
+      "group": "lines",
+      "sourceTest": "filters a landing log to exit, verdict and error lines and keeps its tail",
+      "operation": "landingSummaryOf",
+      "input": {
+        "text": "0 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n1 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n2 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n3 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n4 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n5 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n6 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n7 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n8 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n9 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n10 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n11 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n12 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n13 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n14 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n15 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n16 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n17 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n18 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n19 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n20 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n21 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n22 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n23 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n24 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n25 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n26 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n27 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n28 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n29 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n"
+      },
+      "expected": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n18 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n19 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n20 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n21 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n22 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n23 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n24 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n25 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n26 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n27 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n28 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n29 exit 0 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\n"
+    },
+    {
+      "id": "lines/landingSummaryOf-no-trailing-newline",
+      "group": "lines",
+      "sourceTest": "keeps a final line without an ending",
+      "operation": "landingSummaryOf",
+      "input": {
+        "text": "first exit 0\nlast LANDED fix/topic"
+      },
+      "expected": "first exit 0\nlast LANDED fix/topic"
+    },
+    {
+      "id": "mask/maskMachineText-values",
+      "group": "mask",
+      "sourceTest": "masks terminal colours, both prefixes, mvm-prefixed names, addresses and identifiers",
+      "operation": "maskMachineText",
+      "input": {
+        "text": "\u001b[31mqa-r1\u001b[0m and qb-r2 and mvm-qa-r1\nan address 10.20.30.40 and an id 12345678-1234-1234-1234-123456789abc\na long id 0123456789abcdef0123456789abcdef and another round zc-r1\n",
+        "letters": "qa",
+        "testLetters": "qb"
+      },
+      "expected": "<machine> and <machine> and <machine>\nan address <address> and an id <id>\na long id <id> and another round zc-r1\n"
+    },
+    {
+      "id": "mask/failedTestNamesOf-nextest",
+      "group": "mask",
+      "sourceTest": "reads every failed, timed out and signalled test name once and sorted",
+      "operation": "failedTestNamesOf",
+      "input": {
+        "text": "        FAIL [   0.500s] (2/2) monochromatic-git-policy-cli a_module::tests::a_failing_control\n        FAIL [   0.500s] (2/2) monochromatic-git-policy-cli a_module::tests::a_failing_control\n     TIMEOUT [ 300.006s] (1/1) monochromatic-git-policy-cli::native_binary long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet\n  SIGTERM [   0.015s] (10048/13770) monochromatic-git-policy-cli worktree_clone_forced_removal::the_stops_the_act_makes::tests::a_stop_that_is_refused_ends_the_units_tasks_and_says_which_happened\n        PASS [   0.002s] (1654/1685) monochromatic-git-policy-cli::native_binary a_pass\n"
+      },
+      "expected": [
+        "a_module::tests::a_failing_control",
+        "long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet",
+        "worktree_clone_forced_removal::the_stops_the_act_makes::tests::a_stop_that_is_refused_ends_the_units_tasks_and_says_which_happened"
+      ]
+    },
+    {
+      "id": "mask/failedTestNamesOf-empty",
+      "group": "mask",
+      "sourceTest": "reads no names from passing output",
+      "operation": "failedTestNamesOf",
+      "input": {
+        "text": "        PASS [   0.002s] (1654/1685) monochromatic-git-policy-cli::native_binary a_pass"
+      },
+      "expected": []
+    },
+    {
+      "id": "mask/newFailedTestNamesOf-known",
+      "group": "mask",
+      "sourceTest": "excuses every failed name a known pattern matches",
+      "operation": "newFailedTestNamesOf",
+      "input": {
+        "failed": [
+          "a::b",
+          "c::d"
+        ],
+        "known": [
+          "^a::",
+          "never"
+        ]
+      },
+      "expected": [
+        "c::d"
+      ]
+    },
+    {
+      "id": "mask/newFailedTestNamesOf-empty-known",
+      "group": "mask",
+      "sourceTest": "keeps every name when nothing is known",
+      "operation": "newFailedTestNamesOf",
+      "input": {
+        "failed": [
+          "a::b",
+          "c::d"
+        ],
+        "known": []
+      },
+      "expected": [
+        "a::b",
+        "c::d"
+      ]
+    },
+    {
+      "id": "mask/summaryLinesOf-lines",
+      "group": "mask",
+      "sourceTest": "reads every summary sentence from its word to its line end",
+      "operation": "summaryLinesOf",
+      "input": {
+        "text": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\nSummary] asking Git failed\n"
+      },
+      "expected": [
+        "Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped",
+        "Summary] asking Git failed"
+      ]
+    },
+    {
+      "id": "mask/stepIsBad-green-check",
+      "group": "mask",
+      "sourceTest": "judges a step red by the scratch rule: new failure, no failure line, or no tests run",
+      "operation": "stepIsBad",
+      "input": {
+        "what": "check",
+        "status": 0,
+        "failed": [],
+        "newFailed": [],
+        "text": ""
+      },
+      "expected": false
+    },
+    {
+      "id": "mask/stepIsBad-red-new-failure",
+      "group": "mask",
+      "sourceTest": "judges a step red by the scratch rule: new failure, no failure line, or no tests run",
+      "operation": "stepIsBad",
+      "input": {
+        "what": "check",
+        "status": 1,
+        "failed": [
+          "a::b"
+        ],
+        "newFailed": [
+          "a::b"
+        ],
+        "text": ""
+      },
+      "expected": true
+    },
+    {
+      "id": "mask/stepIsBad-red-no-failure-line",
+      "group": "mask",
+      "sourceTest": "judges a step red by the scratch rule: new failure, no failure line, or no tests run",
+      "operation": "stepIsBad",
+      "input": {
+        "what": "check",
+        "status": 1,
+        "failed": [],
+        "newFailed": [],
+        "text": "error: failed\n"
+      },
+      "expected": true
+    },
+    {
+      "id": "mask/stepIsBad-green-test",
+      "group": "mask",
+      "sourceTest": "judges a step red by the scratch rule: new failure, no failure line, or no tests run",
+      "operation": "stepIsBad",
+      "input": {
+        "what": "test",
+        "status": 0,
+        "failed": [],
+        "newFailed": [],
+        "text": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped"
+      },
+      "expected": false
+    },
+    {
+      "id": "mask/stepIsBad-red-no-tests",
+      "group": "mask",
+      "sourceTest": "judges a step red by the scratch rule: new failure, no failure line, or no tests run",
+      "operation": "stepIsBad",
+      "input": {
+        "what": "test",
+        "status": 0,
+        "failed": [],
+        "newFailed": [],
+        "text": "     Summary [   0.001s] 0 tests run: 0 passed, 1453 skipped"
+      },
+      "expected": true
+    },
+    {
+      "id": "mask/stepIsBad-green-known-failure",
+      "group": "mask",
+      "sourceTest": "judges a step red by the scratch rule: new failure, no failure line, or no tests run",
+      "operation": "stepIsBad",
+      "input": {
+        "what": "test:binary",
+        "status": 100,
+        "failed": [
+          "a::b"
+        ],
+        "newFailed": [],
+        "text": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped"
+      },
+      "expected": false
+    },
+    {
+      "id": "mask/stepIsBad-red-test-no-summary",
+      "group": "mask",
+      "sourceTest": "judges a step red by the scratch rule: new failure, no failure line, or no tests run",
+      "operation": "stepIsBad",
+      "input": {
+        "what": "test:binary",
+        "status": 0,
+        "failed": [],
+        "newFailed": [],
+        "text": "nothing ran\n"
+      },
+      "expected": true
+    },
+    {
+      "id": "settings/defaults",
+      "group": "settings",
+      "sourceTest": "reads the scratch shape and gives its optional fields the scratch defaults",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\"}\n",
+        "relativePath": "settings/settings-1.json"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "branch": "fix/topic",
+          "letters": "qa",
+          "lettersForTests": "qb",
+          "library": [
+            ""
+          ],
+          "program": [
+            ""
+          ],
+          "known": [],
+          "land": [
+            "land-topic.json"
+          ],
+          "lints": [
+            "check",
+            "clippy"
+          ],
+          "mergeMain": true,
+          "oneMachine": false
+        }
+      }
+    },
+    {
+      "id": "settings/full",
+      "group": "settings",
+      "sourceTest": "reads a list of landing files, compiled known patterns and the optional booleans",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":[\"one.json\",\"two.json\"],\"known\":[\"^a::\",\"flaky$\"],\"lints\":[\"clippy\"],\"merge main\":false,\"one machine\":true}\n",
+        "relativePath": "settings/settings-2.json"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "branch": "fix/topic",
+          "letters": "qa",
+          "lettersForTests": "qb",
+          "library": [
+            ""
+          ],
+          "program": [
+            ""
+          ],
+          "known": [
+            {
+              "source": "^a::",
+              "flags": "u"
+            },
+            {
+              "source": "flaky$",
+              "flags": "u"
+            }
+          ],
+          "land": [
+            "one.json",
+            "two.json"
+          ],
+          "lints": [
+            "clippy"
+          ],
+          "mergeMain": false,
+          "oneMachine": true
+        }
+      }
+    },
+    {
+      "id": "settings/letters-uppercase",
+      "group": "settings",
+      "sourceTest": "refuses letters that are not two lowercase Latin letters",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"QA\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\"}\n",
+        "relativePath": "settings/settings-3.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'letters' and 'letters for the tests' to each be two lowercase Latin letters"
+        }
+      }
+    },
+    {
+      "id": "settings/letters-short",
+      "group": "settings",
+      "sourceTest": "refuses letters that are not two lowercase Latin letters",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"q\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\"}\n",
+        "relativePath": "settings/settings-4.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'letters' and 'letters for the tests' to each be two lowercase Latin letters"
+        }
+      }
+    },
+    {
+      "id": "settings/letters-long",
+      "group": "settings",
+      "sourceTest": "refuses letters that are not two lowercase Latin letters",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qaa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\"}\n",
+        "relativePath": "settings/settings-5.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'letters' and 'letters for the tests' to each be two lowercase Latin letters"
+        }
+      }
+    },
+    {
+      "id": "settings/test-letters-not-lowercase",
+      "group": "settings",
+      "sourceTest": "refuses test letters that are not two lowercase Latin letters",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qB\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\"}\n",
+        "relativePath": "settings/settings-6.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'letters' and 'letters for the tests' to each be two lowercase Latin letters"
+        }
+      }
+    },
+    {
+      "id": "settings/same-letters",
+      "group": "settings",
+      "sourceTest": "refuses two prefixes that are the same",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qa\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\"}\n",
+        "relativePath": "settings/settings-7.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'letters' and 'letters for the tests' to differ: one prefix holds one machine at a time"
+        }
+      }
+    },
+    {
+      "id": "settings/array",
+      "group": "settings",
+      "sourceTest": "refuses a JSON file that is not one object",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "[]\n",
+        "relativePath": "settings/settings-8.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file '<root>/settings/settings-8.json' needs one JSON object"
+        }
+      }
+    },
+    {
+      "id": "settings/null",
+      "group": "settings",
+      "sourceTest": "refuses a JSON file that is not one object",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "null\n",
+        "relativePath": "settings/settings-9.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file '<root>/settings/settings-9.json' needs one JSON object"
+        }
+      }
+    },
+    {
+      "id": "settings/broken-json",
+      "group": "settings",
+      "sourceTest": "refuses a file that is not JSON and one that cannot be read",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{ not json",
+        "relativePath": "settings/settings-10.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file '<root>/settings/settings-10.json' is not JSON: <runtime-error>"
+        }
+      }
+    },
+    {
+      "id": "settings/unreadable",
+      "group": "settings",
+      "sourceTest": "refuses a file that is not JSON and one that cannot be read",
+      "operation": "branchSettingsOf",
+      "input": {
+        "exists": false,
+        "relativePath": "settings/settings-11.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file '<root>/settings/settings-11.json' could not be read: ENOENT: no such file or directory, open '<root>/settings/settings-11.json'"
+        }
+      }
+    },
+    {
+      "id": "settings/missing-branch",
+      "group": "settings",
+      "sourceTest": "refuses a missing branch, a bad land field and a bad boolean",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\"}\n",
+        "relativePath": "settings/settings-12.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs a text field 'branch' and holds undefined"
+        }
+      }
+    },
+    {
+      "id": "settings/empty-branch",
+      "group": "settings",
+      "sourceTest": "refuses an empty branch name",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\"}\n",
+        "relativePath": "settings/settings-13.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file names no branch"
+        }
+      }
+    },
+    {
+      "id": "settings/missing-letters",
+      "group": "settings",
+      "sourceTest": "refuses a missing text field",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\"}\n",
+        "relativePath": "settings/settings-14.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs a text field 'letters' and holds undefined"
+        }
+      }
+    },
+    {
+      "id": "settings/bad-land-number",
+      "group": "settings",
+      "sourceTest": "refuses a missing branch, a bad land field and a bad boolean",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":4}\n",
+        "relativePath": "settings/settings-15.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'land' to name one landing settings file or a list of them"
+        }
+      }
+    },
+    {
+      "id": "settings/bad-land-list",
+      "group": "settings",
+      "sourceTest": "refuses a land list holding a non-text value",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":[\"one.json\",4]}\n",
+        "relativePath": "settings/settings-16.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'land' to name one landing settings file or a list of them"
+        }
+      }
+    },
+    {
+      "id": "settings/bad-boolean",
+      "group": "settings",
+      "sourceTest": "refuses a missing branch, a bad land field and a bad boolean",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\",\"merge main\":\"yes\"}\n",
+        "relativePath": "settings/settings-17.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'merge main' to be true or false"
+        }
+      }
+    },
+    {
+      "id": "settings/bad-one-machine",
+      "group": "settings",
+      "sourceTest": "refuses a one machine field that is not a boolean",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\",\"one machine\":1}\n",
+        "relativePath": "settings/settings-18.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'one machine' to be true or false"
+        }
+      }
+    },
+    {
+      "id": "settings/bad-known-list",
+      "group": "settings",
+      "sourceTest": "refuses a known field that is not a list of texts",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\",\"known\":\"^a::\"}\n",
+        "relativePath": "settings/settings-19.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'known' to be a list of texts"
+        }
+      }
+    },
+    {
+      "id": "settings/bad-known-entry",
+      "group": "settings",
+      "sourceTest": "refuses a known list holding a non-text value",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\",\"known\":[\"^a::\",4]}\n",
+        "relativePath": "settings/settings-20.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'known' to be a list of texts"
+        }
+      }
+    },
+    {
+      "id": "settings/bad-known-pattern",
+      "group": "settings",
+      "sourceTest": "refuses a known pattern that is not a regular expression",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\",\"known\":[\"[\"]}\n",
+        "relativePath": "settings/settings-21.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file's known pattern \"[\" is not a regular expression: <runtime-error>"
+        }
+      }
+    },
+    {
+      "id": "settings/bad-library",
+      "group": "settings",
+      "sourceTest": "refuses a library field that is not a list of texts",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[4],\"program\":[\"\"],\"land\":\"land-topic.json\"}\n",
+        "relativePath": "settings/settings-22.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'library' to be a list of texts"
+        }
+      }
+    },
+    {
+      "id": "settings/bad-program",
+      "group": "settings",
+      "sourceTest": "refuses a program field that is not a list of texts",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":\"a\",\"land\":\"land-topic.json\"}\n",
+        "relativePath": "settings/settings-23.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'program' to be a list of texts"
+        }
+      }
+    },
+    {
+      "id": "settings/bad-lints",
+      "group": "settings",
+      "sourceTest": "refuses a lints field that is not a list of texts",
+      "operation": "branchSettingsOf",
+      "input": {
+        "content": "{\"branch\":\"fix/topic\",\"letters\":\"qa\",\"letters for the tests\":\"qb\",\"library\":[\"\"],\"program\":[\"\"],\"land\":\"land-topic.json\",\"lints\":[4]}\n",
+        "relativePath": "settings/settings-24.json"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the settings file needs 'lints' to be a list of texts"
+        }
+      }
+    },
+    {
+      "id": "settings/areTwoLowerCaseLetters-two",
+      "group": "settings",
+      "sourceTest": "checks the two-letter shape with its own scan",
+      "operation": "areTwoLowerCaseLetters",
+      "input": {
+        "text": "ab"
+      },
+      "expected": true
+    },
+    {
+      "id": "settings/areTwoLowerCaseLetters-uppercase",
+      "group": "settings",
+      "sourceTest": "checks the two-letter shape with its own scan",
+      "operation": "areTwoLowerCaseLetters",
+      "input": {
+        "text": "aZ"
+      },
+      "expected": false
+    },
+    {
+      "id": "settings/areTwoLowerCaseLetters-three",
+      "group": "settings",
+      "sourceTest": "checks the two-letter shape with its own scan",
+      "operation": "areTwoLowerCaseLetters",
+      "input": {
+        "text": "abc"
+      },
+      "expected": false
+    },
+    {
+      "id": "settings/areTwoLowerCaseLetters-one",
+      "group": "settings",
+      "sourceTest": "checks the two-letter shape with its own scan",
+      "operation": "areTwoLowerCaseLetters",
+      "input": {
+        "text": "a"
+      },
+      "expected": false
+    },
+    {
+      "id": "settings/areTwoLowerCaseLetters-empty",
+      "group": "settings",
+      "sourceTest": "checks the two-letter shape with its own scan",
+      "operation": "areTwoLowerCaseLetters",
+      "input": {
+        "text": ""
+      },
+      "expected": false
+    },
+    {
+      "id": "settings/areTwoLowerCaseLetters-symbol",
+      "group": "settings",
+      "sourceTest": "checks the two-letter shape with its own scan",
+      "operation": "areTwoLowerCaseLetters",
+      "input": {
+        "text": "a-"
+      },
+      "expected": false
+    },
+    {
+      "id": "task/scriptActionOf-test-binary",
+      "group": "task",
+      "sourceTest": "maps test:binary to test-binary and leaves the other actions alone",
+      "operation": "scriptActionOf",
+      "input": {
+        "action": "test:binary"
+      },
+      "expected": "test-binary"
+    },
+    {
+      "id": "task/scriptActionOf-test",
+      "group": "task",
+      "sourceTest": "maps test:binary to test-binary and leaves the other actions alone",
+      "operation": "scriptActionOf",
+      "input": {
+        "action": "test"
+      },
+      "expected": "test"
+    },
+    {
+      "id": "task/scriptActionOf-check",
+      "group": "task",
+      "sourceTest": "maps test:binary to test-binary and leaves the other actions alone",
+      "operation": "scriptActionOf",
+      "input": {
+        "action": "check"
+      },
+      "expected": "check"
+    },
+    {
+      "id": "task/stepNameSlugOf-test-binary",
+      "group": "task",
+      "sourceTest": "builds the scratch script's log file name from letters, slot, action and filters",
+      "operation": "stepNameSlugOf",
+      "input": {
+        "action": "test:binary"
+      },
+      "expected": "test-binary"
+    },
+    {
+      "id": "task/stepNameSlugOf-check",
+      "group": "task",
+      "sourceTest": "builds the scratch script's log file name from letters, slot, action and filters",
+      "operation": "stepNameSlugOf",
+      "input": {
+        "action": "check"
+      },
+      "expected": "check"
+    },
+    {
+      "id": "task/filterSlugOf-uppercase",
+      "group": "task",
+      "sourceTest": "builds the scratch script's log file name from letters, slot, action and filters",
+      "operation": "filterSlugOf",
+      "input": {
+        "filterWords": [
+          "A::b"
+        ]
+      },
+      "expected": "-b"
+    },
+    {
+      "id": "task/filterSlugOf-long",
+      "group": "task",
+      "sourceTest": "truncates a filter slug to sixty characters",
+      "operation": "filterSlugOf",
+      "input": {
+        "filterWords": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      "expected": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "id": "task/stepLogNameOf-empty-filter",
+      "group": "task",
+      "sourceTest": "builds the scratch script's log file name from letters, slot, action and filters",
+      "operation": "stepLogNameOf",
+      "input": {
+        "backendKind": "ovh",
+        "letters": "qa",
+        "slot": "r2",
+        "action": "test",
+        "filterWords": [
+          ""
+        ]
+      },
+      "expected": "ovh-qa-r2-test-.log"
+    },
+    {
+      "id": "task/stepLogNameOf-binary",
+      "group": "task",
+      "sourceTest": "builds the scratch script's log file name from letters, slot, action and filters",
+      "operation": "stepLogNameOf",
+      "input": {
+        "backendKind": "beam",
+        "letters": "ab",
+        "slot": "r1",
+        "action": "test:binary",
+        "filterWords": [
+          "a::b"
+        ]
+      },
+      "expected": "beam-ab-r1-test-binary-a-b.log"
+    },
+    {
+      "id": "task/account-full-quota",
+      "group": "task",
+      "sourceTest": "reads the account-full test from quota words and from the create log tail",
+      "operation": "accountIsFullOf",
+      "input": {
+        "text": "the provider said: quota exceeded\n",
+        "logContent": null,
+        "logMode": "file"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "id": "task/account-full-processors",
+      "group": "task",
+      "sourceTest": "reads the account-full test from quota words and from the create log tail",
+      "operation": "accountIsFullOf",
+      "input": {
+        "text": "processors are all in use\n",
+        "logContent": null,
+        "logMode": "file"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "id": "task/account-full-create-log",
+      "group": "task",
+      "sourceTest": "reads the account-full test from quota words and from the create log tail",
+      "operation": "accountIsFullOf",
+      "input": {
+        "text": "step failed, see mvm-create.log\n",
+        "logContent": "one\ntwo\ncreate step exited 1\n",
+        "logMode": "file"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "id": "task/account-full-create-log-failed",
+      "group": "task",
+      "sourceTest": "reads the account-full test from quota words and from the create log tail",
+      "operation": "accountIsFullOf",
+      "input": {
+        "text": "step failed, see mvm-create.log\n",
+        "logContent": "failed: disk full\nthree\n",
+        "logMode": "file"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "id": "task/account-full-not-named",
+      "group": "task",
+      "sourceTest": "reads the account-full test from quota words and from the create log tail",
+      "operation": "accountIsFullOf",
+      "input": {
+        "text": "nothing about the log\n",
+        "logContent": "x\n",
+        "logMode": "file"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "id": "task/account-full-missing-log",
+      "group": "task",
+      "sourceTest": "reads a missing create log as no extra lines and propagates another read error",
+      "operation": "accountIsFullOf",
+      "input": {
+        "text": "create step exited 1 mvm-create.log\n",
+        "logContent": "create step exited 1\n",
+        "logMode": "file"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "id": "task/account-full-missing-error",
+      "group": "task",
+      "sourceTest": "reads a missing create log as no extra lines and propagates another read error",
+      "operation": "accountIsFullOf",
+      "input": {
+        "text": "create step exited 1 mvm-create.log\n",
+        "logContent": null,
+        "logMode": "missing-error"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "id": "task/account-full-other-error",
+      "group": "task",
+      "sourceTest": "reads a missing create log as no extra lines and propagates another read error",
+      "operation": "accountIsFullOf",
+      "input": {
+        "text": "mvm-create.log\n",
+        "logContent": null,
+        "logMode": "other-error"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "permission denied"
+        }
+      }
+    },
+    {
+      "id": "task/account-full-injected-tail",
+      "group": "task",
+      "sourceTest": "reads the account-full test from quota words and from the create log tail",
+      "operation": "accountIsFullOf",
+      "input": {
+        "text": "step failed, see mvm-create.log\n",
+        "logContent": "one\ntwo\ncreate step exited 1\n",
+        "logMode": "injected"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "id": "worktree/worktreeBlocksOf-two-blocks",
+      "group": "worktree",
+      "sourceTest": "splits worktree blocks in their own order",
+      "operation": "worktreeBlocksOf",
+      "input": {
+        "text": "worktree /w\nHEAD abc\n\nworktree /v\n"
+      },
+      "expected": [
+        [
+          "worktree /w",
+          "HEAD abc"
+        ],
+        [
+          "worktree /v"
+        ]
+      ]
+    },
+    {
+      "id": "worktree/worktreeBlocksOf-empty",
+      "group": "worktree",
+      "sourceTest": "splits worktree blocks in their own order",
+      "operation": "worktreeBlocksOf",
+      "input": {
+        "text": ""
+      },
+      "expected": []
+    },
+    {
+      "id": "worktree/worktreeBlocksOf-trailing-blank",
+      "group": "worktree",
+      "sourceTest": "splits worktree blocks in their own order",
+      "operation": "worktreeBlocksOf",
+      "input": {
+        "text": "worktree /w\nHEAD abc\n\n\n"
+      },
+      "expected": [
+        [
+          "worktree /w",
+          "HEAD abc"
+        ]
+      ]
+    },
+    {
+      "id": "worktree/worktreeBlocksOf-no-path-line",
+      "group": "worktree",
+      "sourceTest": "splits worktree blocks in their own order",
+      "operation": "worktreeBlocksOf",
+      "input": {
+        "text": "HEAD abc\n"
+      },
+      "expected": [
+        [
+          "HEAD abc"
+        ]
+      ]
+    },
+    {
+      "id": "worktree/mainCheckoutOf-success",
+      "group": "worktree",
+      "sourceTest": "reads the main checkout from the first worktree block",
+      "operation": "mainCheckoutOf",
+      "input": {
+        "root": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /w\nHEAD abc\n\nworktree /v\nbranch refs/heads/topic\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "/w",
+        "calls": [
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "worktree/mainCheckoutOf-failure",
+      "group": "worktree",
+      "sourceTest": "refuses a worktree listing that failed",
+      "operation": "mainCheckoutOf",
+      "input": {
+        "root": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 1,
+            "stderr": "fatal: not a repository\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "git worktree list --porcelain failed at '<root>/repo': fatal: not a repository"
+        },
+        "calls": [
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "worktree/mainCheckoutOf-no-worktree",
+      "group": "worktree",
+      "sourceTest": "refuses a listing with no worktree block",
+      "operation": "mainCheckoutOf",
+      "input": {
+        "root": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": ""
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "git worktree list --porcelain at '<root>/repo' named no worktree"
+        },
+        "calls": [
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "worktree/mainCheckoutOf-no-path",
+      "group": "worktree",
+      "sourceTest": "refuses the first block when it names no worktree path",
+      "operation": "mainCheckoutOf",
+      "input": {
+        "root": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "HEAD abc\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "git worktree list --porcelain at '<root>/repo' named no worktree path"
+        },
+        "calls": [
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "worktree/standingWorktreeOf-found",
+      "group": "worktree",
+      "sourceTest": "finds the worktree that checks out the branch",
+      "operation": "standingWorktreeOf",
+      "input": {
+        "repositoryRoot": "<root>/repo",
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /w\nHEAD abc\n\nworktree /v\nbranch refs/heads/fix/topic\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "/v",
+        "calls": [
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "worktree/standingWorktreeOf-absent",
+      "group": "worktree",
+      "sourceTest": "answers the absent sentinel when no worktree checks out the branch",
+      "operation": "standingWorktreeOf",
+      "input": {
+        "repositoryRoot": "<root>/repo",
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /w\nHEAD abc\nbranch refs/heads/other\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "none"
+        },
+        "calls": [
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "worktree/standingWorktreeOf-block-without-path",
+      "group": "worktree",
+      "sourceTest": "answers the absent sentinel for a block with no path line",
+      "operation": "standingWorktreeOf",
+      "input": {
+        "repositoryRoot": "<root>/repo",
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "HEAD abc\nbranch refs/heads/fix/topic\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "kind": "none"
+        },
+        "calls": [
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "worktree/standingWorktreeOf-failure",
+      "group": "worktree",
+      "sourceTest": "refuses a listing that failed",
+      "operation": "standingWorktreeOf",
+      "input": {
+        "repositoryRoot": "<root>/repo",
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 1,
+            "stdout": "out\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "git worktree list --porcelain failed at '<root>/repo': out"
+        },
+        "calls": [
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "worktree/isAFileAt-file",
+      "group": "worktree",
+      "sourceTest": "tells a regular file from a folder and a missing path",
+      "operation": "isAFileAt",
+      "input": {
+        "path": "<root>/a-file",
+        "answers": []
+      },
+      "expected": {
+        "ok": true,
+        "value": true,
+        "calls": []
+      }
+    },
+    {
+      "id": "worktree/isAFileAt-directory",
+      "group": "worktree",
+      "sourceTest": "tells a regular file from a folder and a missing path",
+      "operation": "isAFileAt",
+      "input": {
+        "path": "<root>/a-folder",
+        "answers": []
+      },
+      "expected": {
+        "ok": true,
+        "value": false,
+        "calls": []
+      }
+    },
+    {
+      "id": "worktree/isAFileAt-missing",
+      "group": "worktree",
+      "sourceTest": "tells a regular file from a folder and a missing path",
+      "operation": "isAFileAt",
+      "input": {
+        "path": "<root>/absent-file",
+        "answers": []
+      },
+      "expected": {
+        "ok": true,
+        "value": false,
+        "calls": []
+      }
+    },
+    {
+      "id": "worktree/removeMadeWorktree-success",
+      "group": "worktree",
+      "sourceTest": "removes a made worktree and prints its status",
+      "operation": "removeMadeWorktree",
+      "input": {
+        "repositoryRoot": "<root>/repo",
+        "worktree": "<root>/made",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "remove",
+              "<root>/made"
+            ],
+            "status": 0
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "printed": [
+            "the worktree made for the branch: remove exit 0 "
+          ]
+        },
+        "calls": [
+          [
+            "worktree",
+            "remove",
+            "<root>/made"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "worktree/removeMadeWorktree-failure",
+      "group": "worktree",
+      "sourceTest": "prints the failure tail of a failed removal",
+      "operation": "removeMadeWorktree",
+      "input": {
+        "repositoryRoot": "<root>/repo",
+        "worktree": "<root>/made",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "remove",
+              "<root>/made"
+            ],
+            "status": 1,
+            "stderr": "fatal: cannot remove\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "printed": [
+            "the worktree made for the branch: remove exit 1 fatal: cannot remove"
+          ]
+        },
+        "calls": [
+          [
+            "worktree",
+            "remove",
+            "<root>/made"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "worktree/ensure-standing-half-removed",
+      "group": "worktree",
+      "sourceTest": "refuses a standing worktree whose .git is gone",
+      "operation": "ensureWorktreeForBranch",
+      "input": {
+        "repositoryRoot": "<root>/repo",
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree <root>/half\nHEAD abc\nbranch refs/heads/fix/topic\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the worktree is half removed"
+        },
+        "calls": [
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "worktree/ensure-making-new",
+      "group": "worktree",
+      "sourceTest": "makes a worktree under the main checkout and reports it",
+      "operation": "ensureWorktreeForBranch",
+      "input": {
+        "repositoryRoot": "<root>/repo",
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /repo\nHEAD abc\n"
+          },
+          {
+            "args": [
+              "worktree",
+              "add",
+              "<root>/repo/.claude/worktrees/checked-at-beam-topic",
+              "fix/topic"
+            ],
+            "status": 0
+          },
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /repo\nHEAD abc\n\nworktree <root>/repo/.claude/worktrees/checked-at-beam-topic\nHEAD abc\nbranch refs/heads/fix/topic\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "worktree": "<root>/repo/.claude/worktrees/checked-at-beam-topic",
+          "madeWorktree": "<root>/repo/.claude/worktrees/checked-at-beam-topic",
+          "printed": [
+            "a worktree made for the branch: exit 0"
+          ]
+        },
+        "calls": [
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ],
+          [
+            "worktree",
+            "add",
+            "<root>/repo/.claude/worktrees/checked-at-beam-topic",
+            "fix/topic"
+          ],
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "worktree/ensure-add-failed",
+      "group": "worktree",
+      "sourceTest": "refuses with the add error tail when no worktree checks the branch out",
+      "operation": "ensureWorktreeForBranch",
+      "input": {
+        "repositoryRoot": "<root>/repo",
+        "branch": "fix/topic",
+        "answers": [
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /repo\nHEAD abc\n"
+          },
+          {
+            "args": [
+              "worktree",
+              "add",
+              "<root>/repo/.claude/worktrees/checked-at-beam-topic",
+              "fix/topic"
+            ],
+            "status": 1,
+            "stderr": "fatal: branch checked out elsewhere\n"
+          },
+          {
+            "args": [
+              "worktree",
+              "list",
+              "--porcelain"
+            ],
+            "status": 0,
+            "stdout": "worktree /repo\nHEAD abc\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "fatal: branch checked out elsewhere"
+        },
+        "calls": [
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ],
+          [
+            "worktree",
+            "add",
+            "<root>/repo/.claude/worktrees/checked-at-beam-topic",
+            "fix/topic"
+          ],
+          [
+            "worktree",
+            "list",
+            "--porcelain"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/worktreeChangesOf-dirty",
+      "group": "branching",
+      "sourceTest": "reads status and ignores Pants work folder",
+      "operation": "worktreeChangesOf",
+      "input": {
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "--no-optional-locks",
+              "status",
+              "--short"
+            ],
+            "status": 0,
+            "stdout": " M tracked.txt\n?? .pants.d/\n?? other.txt\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "M tracked.txt\n?? other.txt",
+        "calls": [
+          [
+            "--no-optional-locks",
+            "status",
+            "--short"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/worktreeChangesOf-clean",
+      "group": "branching",
+      "sourceTest": "reads an empty status as clean",
+      "operation": "worktreeChangesOf",
+      "input": {
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "--no-optional-locks",
+              "status",
+              "--short"
+            ],
+            "status": 0,
+            "stdout": "\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "",
+        "calls": [
+          [
+            "--no-optional-locks",
+            "status",
+            "--short"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/worktreeChangesOf-failure",
+      "group": "branching",
+      "sourceTest": "refuses a failed status query with its tail",
+      "operation": "worktreeChangesOf",
+      "input": {
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "--no-optional-locks",
+              "status",
+              "--short"
+            ],
+            "status": 1,
+            "stderr": "fatal: boom\n",
+            "stdout": "ignored\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "git status --short failed in '<root>/repo': fatal: boom"
+        },
+        "calls": [
+          [
+            "--no-optional-locks",
+            "status",
+            "--short"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/assertWorktreeClean-clean",
+      "group": "branching",
+      "sourceTest": "accepts a clean worktree",
+      "operation": "assertWorktreeClean",
+      "input": {
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "--no-optional-locks",
+              "status",
+              "--short"
+            ],
+            "status": 0,
+            "stdout": ""
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": null,
+        "calls": [
+          [
+            "--no-optional-locks",
+            "status",
+            "--short"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/assertWorktreeClean-dirty",
+      "group": "branching",
+      "sourceTest": "refuses a worktree with uncommitted changes",
+      "operation": "assertWorktreeClean",
+      "input": {
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "--no-optional-locks",
+              "status",
+              "--short"
+            ],
+            "status": 0,
+            "stdout": " M a.txt\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the worktree holds changes nobody committed: M a.txt"
+        },
+        "calls": [
+          [
+            "--no-optional-locks",
+            "status",
+            "--short"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/assertWorktreeClean-long-dirty",
+      "group": "branching",
+      "sourceTest": "cuts a long status list at the refusal width",
+      "operation": "assertWorktreeClean",
+      "input": {
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "--no-optional-locks",
+              "status",
+              "--short"
+            ],
+            "status": 0,
+            "stdout": " M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the worktree holds changes nobody committed: M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x.txt\n M x"
+        },
+        "calls": [
+          [
+            "--no-optional-locks",
+            "status",
+            "--short"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/merge-main-skipped",
+      "group": "branching",
+      "sourceTest": "skips the merge when the settings say no",
+      "operation": "mergeMainIntoBranchIfAsked",
+      "input": {
+        "worktree": "<root>/repo",
+        "mergeMain": false,
+        "answers": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "printed": []
+        },
+        "calls": []
+      }
+    },
+    {
+      "id": "branching/merge-main-success",
+      "group": "branching",
+      "sourceTest": "merges main and prints its exit status",
+      "operation": "mergeMainIntoBranchIfAsked",
+      "input": {
+        "worktree": "<root>/repo",
+        "mergeMain": true,
+        "answers": [
+          {
+            "args": [
+              "merge",
+              "--no-edit",
+              "main"
+            ],
+            "status": 0,
+            "stdout": "Already up to date.\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "printed": [
+            "00:00:00 main into the branch: exit 0 "
+          ]
+        },
+        "calls": [
+          [
+            "merge",
+            "--no-edit",
+            "main"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/merge-main-conflict",
+      "group": "branching",
+      "sourceTest": "refuses a conflicted merge and names unmerged files",
+      "operation": "mergeMainIntoBranchIfAsked",
+      "input": {
+        "worktree": "<root>/repo",
+        "mergeMain": true,
+        "answers": [
+          {
+            "args": [
+              "merge",
+              "--no-edit",
+              "main"
+            ],
+            "status": 1,
+            "stdout": "CONFLICT\n",
+            "stderr": "boom\n"
+          },
+          {
+            "args": [
+              "diff",
+              "--name-only",
+              "--diff-filter=U"
+            ],
+            "status": 0,
+            "stdout": "a.txt\nb.txt\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "to settle by hand: a.txt\nb.txt\n"
+        },
+        "calls": [
+          [
+            "merge",
+            "--no-edit",
+            "main"
+          ],
+          [
+            "diff",
+            "--name-only",
+            "--diff-filter=U"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/head-commit-success",
+      "group": "branching",
+      "sourceTest": "reads and trims the worktree head commit",
+      "operation": "headCommitOfWorktree",
+      "input": {
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "abc123\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": "abc123",
+        "calls": [
+          [
+            "rev-parse",
+            "HEAD"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/head-commit-failure",
+      "group": "branching",
+      "sourceTest": "refuses when git cannot name the head commit",
+      "operation": "headCommitOfWorktree",
+      "input": {
+        "worktree": "<root>/repo",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "status": 128,
+            "stderr": "fatal: no head\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "git rev-parse HEAD failed in '<root>/repo': fatal: no head"
+        },
+        "calls": [
+          [
+            "rev-parse",
+            "HEAD"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/wait-for-published-sleeps",
+      "group": "branching",
+      "sourceTest": "waits for publication with the scratch interval and gives up at its bound",
+      "operation": "waitForPublishedOf",
+      "input": {
+        "head": "abc",
+        "answers": [
+          "",
+          "",
+          "abc"
+        ]
+      },
+      "expected": {
+        "sleeps": [
+          3000,
+          3000
+        ]
+      }
+    },
+    {
+      "id": "branching/wait-for-published-deadline",
+      "group": "branching",
+      "sourceTest": "waits for publication with the scratch interval and gives up at its bound",
+      "operation": "waitForPublishedOf",
+      "input": {
+        "head": "abc",
+        "answers": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the branch has not reached GitHub"
+        },
+        "sleepCount": 101,
+        "sleepTotal": 303000
+      }
+    },
+    {
+      "id": "branching/publish-already-on-remote",
+      "group": "branching",
+      "sourceTest": "skips push when origin already carries the branch head",
+      "operation": "publishBranchToOrigin",
+      "input": {
+        "worktree": "<root>/repo",
+        "branch": "fix/topic",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answers": [
+          {
+            "args": [
+              "ls-remote",
+              "origin",
+              "refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/fix/topic\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "origin",
+              "refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/fix/topic\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "printed": [
+            "00:00:00 the branch is on GitHub"
+          ]
+        },
+        "calls": [
+          [
+            "ls-remote",
+            "origin",
+            "refs/heads/fix/topic"
+          ],
+          [
+            "ls-remote",
+            "origin",
+            "refs/heads/fix/topic"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/publish-pushes-then-sees",
+      "group": "branching",
+      "sourceTest": "pushes a branch origin lacks and waits for GitHub to answer",
+      "operation": "publishBranchToOrigin",
+      "input": {
+        "worktree": "<root>/repo",
+        "branch": "fix/topic",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answers": [
+          {
+            "args": [
+              "ls-remote",
+              "origin",
+              "refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "push",
+              "origin",
+              "refs/heads/fix/topic:refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": "pushed\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "origin",
+              "refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/fix/topic\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "printed": [
+            "00:00:00 pushed the branch: exit 0 ",
+            "00:00:00 the branch is on GitHub"
+          ]
+        },
+        "calls": [
+          [
+            "ls-remote",
+            "origin",
+            "refs/heads/fix/topic"
+          ],
+          [
+            "push",
+            "origin",
+            "refs/heads/fix/topic:refs/heads/fix/topic"
+          ],
+          [
+            "ls-remote",
+            "origin",
+            "refs/heads/fix/topic"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "branching/publish-push-fails",
+      "group": "branching",
+      "sourceTest": "prints a failed push tail and keeps waiting for publication",
+      "operation": "publishBranchToOrigin",
+      "input": {
+        "worktree": "<root>/repo",
+        "branch": "fix/topic",
+        "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answers": [
+          {
+            "args": [
+              "ls-remote",
+              "origin",
+              "refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "push",
+              "origin",
+              "refs/heads/fix/topic:refs/heads/fix/topic"
+            ],
+            "status": 1,
+            "stderr": "rejected\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "origin",
+              "refs/heads/fix/topic"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/fix/topic\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "printed": [
+            "00:00:00 pushed the branch: exit 1 rejected",
+            "00:00:00 the branch is on GitHub"
+          ]
+        },
+        "calls": [
+          [
+            "ls-remote",
+            "origin",
+            "refs/heads/fix/topic"
+          ],
+          [
+            "push",
+            "origin",
+            "refs/heads/fix/topic:refs/heads/fix/topic"
+          ],
+          [
+            "ls-remote",
+            "origin",
+            "refs/heads/fix/topic"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "landing/landingCommandWordsOf-fallback",
+      "group": "landing",
+      "sourceTest": "chooses the source file when one exists or names the source path directly otherwise",
+      "operation": "landingCommandWordsOf",
+      "input": {
+        "repositoryRoot": "<root>/landing-empty"
+      },
+      "expected": [
+        "<node>",
+        "<root>/landing-empty/package/pi-shared/subagent-driver/src/land-a-finished-branch-onto-main-one-at-a-time.ts"
+      ]
+    },
+    {
+      "id": "landing/landingCommandWordsOf-bin",
+      "group": "landing",
+      "sourceTest": "chooses the source file when one exists or names the source path directly otherwise",
+      "operation": "landingCommandWordsOf",
+      "input": {
+        "repositoryRoot": "<root>/landing-bin"
+      },
+      "expected": [
+        "<node>",
+        "<root>/landing-bin/package/pi-shared/subagent-driver/bin/land-a-finished-branch-onto-main-one-at-a-time.ts"
+      ]
+    },
+    {
+      "id": "landing/landingCommandWordsOf-src-wins",
+      "group": "landing",
+      "sourceTest": "chooses the source file when one exists or names the source path directly otherwise",
+      "operation": "landingCommandWordsOf",
+      "input": {
+        "repositoryRoot": "<root>/landing-src"
+      },
+      "expected": [
+        "<node>",
+        "<root>/landing-src/package/pi-shared/subagent-driver/src/land-a-finished-branch-onto-main-one-at-a-time.ts"
+      ]
+    },
+    {
+      "id": "landing/landingLogPathOf-json",
+      "group": "landing",
+      "sourceTest": "names the landing log beside the landing settings file",
+      "operation": "landingLogPathOf",
+      "input": {
+        "landSettingsPath": "/tmp/land.json"
+      },
+      "expected": "/tmp/land.log"
+    },
+    {
+      "id": "landing/landingLogPathOf-other",
+      "group": "landing",
+      "sourceTest": "names the landing log beside the landing settings file",
+      "operation": "landingLogPathOf",
+      "input": {
+        "landSettingsPath": "/tmp/land.settings"
+      },
+      "expected": "/tmp/land.settings.log"
+    },
+    {
+      "id": "landing/runs-in-order",
+      "group": "landing",
+      "sourceTest": "runs each landing settings file in order, masks and writes its log, and prints its summary",
+      "operation": "runLandingCalls",
+      "input": {
+        "landEntries": [
+          "one.json",
+          "two.json"
+        ],
+        "landingCommand": [
+          "landing-program",
+          "--flag"
+        ],
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "bundles exit 0 qa-r1\nordinary\nLANDED fix/topic\n",
+            "stderr": ""
+          },
+          {
+            "status": 2,
+            "stdout": "RED one check\n",
+            "stderr": "error: failed\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "statuses": [
+          0,
+          2
+        ],
+        "started": [
+          {
+            "program": "landing-program",
+            "args": [
+              "--flag",
+              "<root>/land-runs-in-order/one.json"
+            ],
+            "cwd": "<root>"
+          },
+          {
+            "program": "landing-program",
+            "args": [
+              "--flag",
+              "<root>/land-runs-in-order/two.json"
+            ],
+            "cwd": "<root>"
+          }
+        ],
+        "printed": [
+          "== one.json",
+          "bundles exit 0 <machine>\nLANDED fix/topic\n",
+          "== two.json",
+          "RED one check\nerror: failed\n"
+        ],
+        "logs": [
+          {
+            "entry": "one.json",
+            "text": "bundles exit 0 <machine>\nordinary\nLANDED fix/topic\n"
+          },
+          {
+            "entry": "two.json",
+            "text": "RED one check\nerror: failed\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "landing/empty-program",
+      "group": "landing",
+      "sourceTest": "refuses a landing command with no program",
+      "operation": "runLandingCalls",
+      "input": {
+        "landEntries": [
+          "one.json"
+        ],
+        "landingCommand": [],
+        "answers": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the landing command names no program"
+        },
+        "started": [],
+        "printed": []
+      }
+    },
+    {
+      "id": "step/green-check",
+      "group": "step",
+      "sourceTest": "runs one rented action and keeps its masked log",
+      "operation": "runRentedStep",
+      "input": {
+        "request": {
+          "action": "check",
+          "slot": "r1",
+          "machine": "qa-r1",
+          "filterWords": []
+        },
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "qa-r1 10.20.30.40 12345678-1234-1234-1234-123456789abc\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "result": {
+          "kind": "green"
+        },
+        "printed": [
+          "00:00:02 r1 check | exit 0 after 1 s |   []"
+        ],
+        "requests": [
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          }
+        ],
+        "sleeps": [],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r1-check-.log",
+            "text": "<machine> <address> <id>\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step/red-test-known-new",
+      "group": "step",
+      "sourceTest": "prints a red test line and its error excerpt",
+      "operation": "runRentedStep",
+      "input": {
+        "request": {
+          "action": "test",
+          "slot": "r2",
+          "machine": "qb-r2",
+          "filterWords": [
+            ""
+          ]
+        },
+        "answers": [
+          {
+            "status": 100,
+            "stdout": "        FAIL [   0.500s] (2/2) monochromatic-git-policy-cli known::a_test\n        FAIL [   0.500s] (2/2) monochromatic-git-policy-cli a::new_failure\n     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\nerror: failed qb-r2\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "result": {
+          "kind": "red",
+          "what": "test",
+          "words": [
+            ""
+          ]
+        },
+        "printed": [
+          "00:00:02 r2 test  | exit 100 after 1 s | ['Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped'] failed and known: 1 ['a::new_failure']",
+          "error: failed <machine>"
+        ],
+        "requests": [
+          {
+            "action": "test",
+            "slot": "r2",
+            "machine": "qb-r2",
+            "filterWords": [
+              ""
+            ],
+            "backendKind": "ovh"
+          }
+        ],
+        "sleeps": [],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r2-test-.log",
+            "text": "        FAIL [   0.500s] (2/2) monochromatic-git-policy-cli known::a_test\n        FAIL [   0.500s] (2/2) monochromatic-git-policy-cli a::new_failure\n     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\nerror: failed <machine>\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step/red-check-no-failure-line",
+      "group": "step",
+      "sourceTest": "refuses a nonzero check with no failure line",
+      "operation": "runRentedStep",
+      "input": {
+        "request": {
+          "action": "check",
+          "slot": "r1",
+          "machine": "qa-r1",
+          "filterWords": []
+        },
+        "answers": [
+          {
+            "status": 1,
+            "stdout": "ordinary\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "result": {
+          "kind": "red",
+          "what": "check",
+          "words": []
+        },
+        "printed": [
+          "00:00:02 r1 check | exit 1 after 1 s |   []",
+          ""
+        ],
+        "requests": [
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          }
+        ],
+        "sleeps": [],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r1-check-.log",
+            "text": "ordinary\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step/red-test-no-tests",
+      "group": "step",
+      "sourceTest": "refuses a test step that ran no test",
+      "operation": "runRentedStep",
+      "input": {
+        "request": {
+          "action": "test:binary",
+          "slot": "r1",
+          "machine": "qa-r1",
+          "filterWords": []
+        },
+        "answers": [
+          {
+            "status": 0,
+            "stdout": "nothing ran\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "result": {
+          "kind": "red",
+          "what": "test:binary",
+          "words": []
+        },
+        "printed": [
+          "00:00:02 r1 test:binary | exit 0 after 1 s |   []",
+          ""
+        ],
+        "requests": [
+          {
+            "action": "test:binary",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          }
+        ],
+        "sleeps": [],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r1-test-binary-.log",
+            "text": "nothing ran\n\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step/account-full-wait-then-green",
+      "group": "step",
+      "sourceTest": "waits while the account is full and runs again",
+      "operation": "runRentedStep",
+      "input": {
+        "request": {
+          "action": "check",
+          "slot": "r1",
+          "machine": "qa-r1",
+          "filterWords": []
+        },
+        "answers": [
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "result": {
+          "kind": "green"
+        },
+        "printed": [
+          "00:00:03 r1 check | waits for a machine: the account is full",
+          "00:01:04 r1 check | exit 0 after 63 s |   []"
+        ],
+        "requests": [
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          }
+        ],
+        "sleeps": [
+          60000
+        ],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r1-check-.log",
+            "text": "\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step/account-full-create-log",
+      "group": "step",
+      "sourceTest": "reads the create log tail in the account-full test",
+      "operation": "runRentedStep",
+      "input": {
+        "request": {
+          "action": "check",
+          "slot": "r1",
+          "machine": "qa-r1",
+          "filterWords": []
+        },
+        "answers": [
+          {
+            "status": 1,
+            "stderr": "see mvm-create.log\n"
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "createLogText": "one\ntwo\ncreate step exited 1\n"
+      },
+      "expected": {
+        "ok": true,
+        "result": {
+          "kind": "green"
+        },
+        "printed": [
+          "00:00:03 r1 check | waits for a machine: the account is full",
+          "00:01:04 r1 check | exit 0 after 63 s |   []"
+        ],
+        "requests": [
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          }
+        ],
+        "sleeps": [
+          60000
+        ],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r1-check-.log",
+            "text": "\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "step/account-full-deadline",
+      "group": "step",
+      "sourceTest": "stops waiting at the account-full deadline",
+      "operation": "runRentedStep",
+      "input": {
+        "request": {
+          "action": "check",
+          "slot": "r1",
+          "machine": "qa-r1",
+          "filterWords": []
+        },
+        "answers": [
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          }
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "result": {
+          "kind": "red",
+          "what": "check",
+          "words": []
+        },
+        "printed": [
+          "00:00:03 r1 check | waits for a machine: the account is full",
+          "03:01:02 r1 check | exit 1 after 10861 s |   []",
+          ""
+        ],
+        "requests": [
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "backendKind": "ovh"
+          }
+        ],
+        "sleeps": [
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000,
+          60000
+        ],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r1-check-.log",
+            "text": "\nquota exceeded\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cleanup/listPrefixOf-empty",
+      "group": "cleanup",
+      "sourceTest": "lists the round's prefix through the backend the check resolved, which for the virtual provider sweeps all three",
+      "operation": "listPrefixOf",
+      "input": {
+        "prefix": "qa-",
+        "backendKind": "local-beam-gcloud",
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": "qa-r1                    active libvirt\n",
+            "stderr": ""
+          }
+        ]
+      },
+      "expected": {
+        "listed": {
+          "status": 0,
+          "output": "qa-r1                    active libvirt\n",
+          "names": [
+            "qa-r1"
+          ]
+        },
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "list",
+              "--prefix",
+              "qa-"
+            ],
+            "MVM_BACKEND": "local-beam-gcloud"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cleanup/listPrefixOf-failure",
+      "group": "cleanup",
+      "sourceTest": "returns an unsuccessful listing with no names",
+      "operation": "listPrefixOf",
+      "input": {
+        "prefix": "qa-",
+        "backendKind": "ovh",
+        "mvmAnswers": [
+          {
+            "status": 1,
+            "stderr": "listing failed\n",
+            "stdout": "ignored\n"
+          }
+        ]
+      },
+      "expected": {
+        "listed": {
+          "status": 1,
+          "output": "ignored\nlisting failed\n",
+          "names": []
+        },
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qa-"
+            ],
+            "MVM_BACKEND": "ovh"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cleanup/machineCleanupOf-leftover",
+      "group": "cleanup",
+      "sourceTest": "destroys both slots through the resolved backend and lists each prefix through it",
+      "operation": "machineCleanupOf",
+      "input": {
+        "letters": "qa",
+        "testLetters": "qb",
+        "backendKind": "local-beam-gcloud",
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": "qa-r1 active\nqa-r2 active\nqa-r1 active\nzb-r1 active\n",
+            "stderr": ""
+          },
+          {
+            "status": 0,
+            "stdout": "",
+            "stderr": ""
+          }
+        ]
+      },
+      "expected": {
+        "state": {
+          "proved": false
+        },
+        "printed": [
+          "destroy r1 exit 0",
+          "destroy r2 exit 0",
+          "listing after on the local-beam-gcloud backend: <machine> active\n<machine> active\n<machine> active\nzb-r1 active",
+          "listing after on the local-beam-gcloud backend: "
+        ],
+        "requests": [
+          {
+            "action": "destroy",
+            "slot": "r1",
+            "backendKind": "local-beam-gcloud"
+          },
+          {
+            "action": "destroy",
+            "slot": "r2",
+            "backendKind": "local-beam-gcloud"
+          }
+        ],
+        "calls": [
+          {
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "list",
+              "--prefix",
+              "qa-"
+            ],
+            "MVM_BACKEND": "local-beam-gcloud"
+          },
+          {
+            "args": [
+              "--backend",
+              "local-beam-gcloud",
+              "list",
+              "--prefix",
+              "qb-"
+            ],
+            "MVM_BACKEND": "local-beam-gcloud"
+          }
+        ]
+      }
+    },
+    {
+      "id": "main/one-machine-green-and-lands",
+      "group": "main",
+      "sourceTest": "runs every action on one machine in order, excuses a known failure and lands with a green run",
+      "operation": "main",
+      "input": {
+        "kind": "one-machine-green",
+        "settings": {
+          "branch": "fix/topic",
+          "letters": "qa",
+          "letters for the tests": "qb",
+          "library": [
+            "lib::one",
+            "lib::two"
+          ],
+          "program": [
+            "bin::one"
+          ],
+          "known": [
+            "^known::"
+          ],
+          "land": "land-fixture.json",
+          "lints": [
+            "check",
+            "clippy"
+          ],
+          "merge main": true,
+          "one machine": true
+        },
+        "argv": [
+          "<root>/main-one-machine-green-and-lands/beam.json"
+        ],
+        "taskAnswers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 100,
+            "stdout": "        FAIL [   1.000s] (1/1) crate known::a_test\n     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n"
+          },
+          {
+            "status": 0,
+            "stdout": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n"
+          },
+          {
+            "status": 0,
+            "stdout": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0,
+            "stdout": "bundles exit 0 \nLANDED fix/topic\n"
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": true,
+        "captureSlots": false
+      },
+      "expected": {
+        "ok": true,
+        "status": 0,
+        "printed": [
+          "a worktree made for the branch: exit 0",
+          "00:00:01 main into the branch: exit 0 ",
+          "00:00:02 pushed the branch: exit 0 ",
+          "00:00:04 the branch is on GitHub",
+          "00:00:06 r1 check | exit 0 after 1 s |   []",
+          "00:00:08 r1 clippy | exit 0 after 1 s |   []",
+          "00:00:10 r1 test lib::one | exit 100 after 1 s | ['Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped'] failed and known: 1 []",
+          "00:00:12 r1 test lib::two | exit 0 after 1 s | ['Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped']  []",
+          "00:00:14 r1 test:binary bin::one | exit 0 after 1 s | ['Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped']  []",
+          "destroy r1 exit 0",
+          "destroy r2 exit 0",
+          "listing after on the ovh backend: ",
+          "listing after on the ovh backend: ",
+          "== land-fixture.json",
+          "bundles exit 0 \nLANDED fix/topic\n",
+          "the worktree made for the branch: remove exit 0 "
+        ],
+        "calls": [
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-one-machine-green-and-lands/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "clippy",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-one-machine-green-and-lands/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "test",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [
+              "lib::one"
+            ],
+            "worktree": "<root>/main-one-machine-green-and-lands/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "test",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [
+              "lib::two"
+            ],
+            "worktree": "<root>/main-one-machine-green-and-lands/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "test:binary",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [
+              "bin::one"
+            ],
+            "worktree": "<root>/main-one-machine-green-and-lands/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-one-machine-green-and-lands/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r2",
+            "machine": "qb-r2",
+            "filterWords": [],
+            "worktree": "<root>/main-one-machine-green-and-lands/main/.claude/worktrees/checked-at-beam-topic"
+          }
+        ],
+        "landed": [
+          {
+            "program": "landing-program",
+            "args": [
+              "<root>/main-one-machine-green-and-lands/land-fixture.json"
+            ]
+          }
+        ],
+        "sleeps": [],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r1-check-.log",
+            "text": "\n"
+          },
+          {
+            "name": "ovh-qa-r1-clippy-.log",
+            "text": "\n"
+          },
+          {
+            "name": "ovh-qa-r1-test-binary-bin-one.log",
+            "text": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n\n"
+          },
+          {
+            "name": "ovh-qa-r1-test-lib-one.log",
+            "text": "        FAIL [   1.000s] (1/1) crate known::a_test\n     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n\n"
+          },
+          {
+            "name": "ovh-qa-r1-test-lib-two.log",
+            "text": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n\n"
+          }
+        ],
+        "landingLog": "bundles exit 0 \nLANDED fix/topic\n",
+        "worktreeCount": 1,
+        "mvmCalls": [
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qa-"
+            ],
+            "MVM_BACKEND": "ovh"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qb-"
+            ],
+            "MVM_BACKEND": "ovh"
+          }
+        ],
+        "slots": null
+      }
+    },
+    {
+      "id": "main/two-machines-slots",
+      "group": "main",
+      "sourceTest": "runs lints on the first machine and tests on the second when one machine is not asked for",
+      "operation": "main",
+      "input": {
+        "kind": "two-machines",
+        "settings": {
+          "branch": "fix/topic",
+          "letters": "qa",
+          "letters for the tests": "qb",
+          "library": [
+            ""
+          ],
+          "program": [
+            ""
+          ],
+          "known": [],
+          "land": "land-fixture.json",
+          "lints": [
+            "check"
+          ],
+          "merge main": true,
+          "one machine": false
+        },
+        "argv": [
+          "<root>/main-two-machines-slots/beam.json"
+        ],
+        "taskAnswers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0,
+            "stdout": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n"
+          },
+          {
+            "status": 0,
+            "stdout": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": false,
+        "captureSlots": true
+      },
+      "expected": {
+        "ok": true,
+        "status": 0,
+        "printed": [
+          "a worktree made for the branch: exit 0",
+          "00:00:01 main into the branch: exit 0 ",
+          "00:00:02 pushed the branch: exit 0 ",
+          "00:00:04 the branch is on GitHub",
+          "00:00:07 r1 check | exit 0 after 2 s |   []",
+          "00:00:08 r2 test  | exit 0 after 2 s | ['Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped']  []",
+          "00:00:10 r2 test:binary  | exit 0 after 1 s | ['Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped']  []",
+          "destroy r1 exit 0",
+          "destroy r2 exit 0",
+          "listing after on the ovh backend: ",
+          "listing after on the ovh backend: ",
+          "== land-fixture.json",
+          "",
+          "the worktree made for the branch: remove exit 0 "
+        ],
+        "calls": [
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-two-machines-slots/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "test",
+            "slot": "r2",
+            "machine": "qb-r2",
+            "filterWords": [
+              ""
+            ],
+            "worktree": "<root>/main-two-machines-slots/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "test:binary",
+            "slot": "r2",
+            "machine": "qb-r2",
+            "filterWords": [
+              ""
+            ],
+            "worktree": "<root>/main-two-machines-slots/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-two-machines-slots/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r2",
+            "machine": "qb-r2",
+            "filterWords": [],
+            "worktree": "<root>/main-two-machines-slots/main/.claude/worktrees/checked-at-beam-topic"
+          }
+        ],
+        "landed": [
+          {
+            "program": "landing-program",
+            "args": [
+              "<root>/main-two-machines-slots/land-fixture.json"
+            ]
+          }
+        ],
+        "sleeps": [],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r1-check-.log",
+            "text": "\n"
+          },
+          {
+            "name": "ovh-qa-r2-test-.log",
+            "text": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n\n"
+          },
+          {
+            "name": "ovh-qa-r2-test-binary-.log",
+            "text": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n\n"
+          }
+        ],
+        "landingLog": "",
+        "worktreeCount": -1,
+        "mvmCalls": [
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qa-"
+            ],
+            "MVM_BACKEND": "ovh"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qb-"
+            ],
+            "MVM_BACKEND": "ovh"
+          }
+        ],
+        "slots": [
+          "check:=r1",
+          "destroy:=r1",
+          "destroy:=r2",
+          "test:=r2",
+          "test:binary:=r2"
+        ]
+      }
+    },
+    {
+      "id": "main/red-test-does-not-land",
+      "group": "main",
+      "sourceTest": "does not land when a test names a new failure, and still destroys and removes the made worktree",
+      "operation": "main",
+      "input": {
+        "kind": "red-test",
+        "settings": {
+          "branch": "fix/topic",
+          "letters": "qa",
+          "letters for the tests": "qb",
+          "library": [
+            ""
+          ],
+          "program": [],
+          "known": [],
+          "land": "land-fixture.json",
+          "lints": [],
+          "merge main": true,
+          "one machine": true
+        },
+        "argv": [
+          "<root>/main-red-test-does-not-land/beam.json"
+        ],
+        "taskAnswers": [
+          {
+            "status": 100,
+            "stdout": "        FAIL [   1.000s] (1/1) crate a::new_failure\n     Summary [   1.000s] 1 test run: 0 passed, 1 failed\n"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": true,
+        "captureSlots": false
+      },
+      "expected": {
+        "ok": true,
+        "status": 1,
+        "printed": [
+          "a worktree made for the branch: exit 0",
+          "00:00:01 main into the branch: exit 0 ",
+          "00:00:02 pushed the branch: exit 0 ",
+          "00:00:04 the branch is on GitHub",
+          "00:00:06 r1 test  | exit 100 after 1 s | ['Summary [   1.000s] 1 test run: 0 passed, 1 failed'] failed and known: 0 ['a::new_failure']",
+          "",
+          "destroy r1 exit 0",
+          "destroy r2 exit 0",
+          "listing after on the ovh backend: ",
+          "listing after on the ovh backend: ",
+          "NOT LANDED, red at Beam: [('test', '')]",
+          "the worktree made for the branch: remove exit 0 "
+        ],
+        "calls": [
+          {
+            "action": "test",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [
+              ""
+            ],
+            "worktree": "<root>/main-red-test-does-not-land/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-red-test-does-not-land/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r2",
+            "machine": "qb-r2",
+            "filterWords": [],
+            "worktree": "<root>/main-red-test-does-not-land/main/.claude/worktrees/checked-at-beam-topic"
+          }
+        ],
+        "landed": [],
+        "sleeps": [],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r1-test-.log",
+            "text": "        FAIL [   1.000s] (1/1) crate a::new_failure\n     Summary [   1.000s] 1 test run: 0 passed, 1 failed\n\n"
+          }
+        ],
+        "landingLog": null,
+        "worktreeCount": 1,
+        "mvmCalls": [
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qa-"
+            ],
+            "MVM_BACKEND": "ovh"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qb-"
+            ],
+            "MVM_BACKEND": "ovh"
+          }
+        ],
+        "slots": null
+      }
+    },
+    {
+      "id": "main/no-tests-does-not-land",
+      "group": "main",
+      "sourceTest": "refuses a test step that ran no test even when it exited zero",
+      "operation": "main",
+      "input": {
+        "kind": "no-tests",
+        "settings": {
+          "branch": "fix/topic",
+          "letters": "qa",
+          "letters for the tests": "qb",
+          "library": [
+            ""
+          ],
+          "program": [],
+          "known": [],
+          "land": "land-fixture.json",
+          "lints": [],
+          "merge main": true,
+          "one machine": true
+        },
+        "argv": [
+          "<root>/main-no-tests-does-not-land/beam.json"
+        ],
+        "taskAnswers": [
+          {
+            "status": 0,
+            "stdout": "nothing ran\n"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": false,
+        "captureSlots": false
+      },
+      "expected": {
+        "ok": true,
+        "status": 1,
+        "printed": [
+          "a worktree made for the branch: exit 0",
+          "00:00:01 main into the branch: exit 0 ",
+          "00:00:02 pushed the branch: exit 0 ",
+          "00:00:04 the branch is on GitHub",
+          "00:00:06 r1 test  | exit 0 after 1 s |   []",
+          "",
+          "destroy r1 exit 0",
+          "destroy r2 exit 0",
+          "listing after on the ovh backend: ",
+          "listing after on the ovh backend: ",
+          "NOT LANDED, red at Beam: [('test', '')]",
+          "the worktree made for the branch: remove exit 0 "
+        ],
+        "calls": [
+          {
+            "action": "test",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [
+              ""
+            ],
+            "worktree": "<root>/main-no-tests-does-not-land/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-no-tests-does-not-land/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r2",
+            "machine": "qb-r2",
+            "filterWords": [],
+            "worktree": "<root>/main-no-tests-does-not-land/main/.claude/worktrees/checked-at-beam-topic"
+          }
+        ],
+        "landed": [],
+        "sleeps": [],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r1-test-.log",
+            "text": "nothing ran\n\n"
+          }
+        ],
+        "landingLog": null,
+        "worktreeCount": -1,
+        "mvmCalls": [
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qa-"
+            ],
+            "MVM_BACKEND": "ovh"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qb-"
+            ],
+            "MVM_BACKEND": "ovh"
+          }
+        ],
+        "slots": null
+      }
+    },
+    {
+      "id": "main/account-full-waits",
+      "group": "main",
+      "sourceTest": "waits while the account is full, prints one wait line, and runs the step again",
+      "operation": "main",
+      "input": {
+        "kind": "wait",
+        "settings": {
+          "branch": "fix/topic",
+          "letters": "qa",
+          "letters for the tests": "qb",
+          "library": [],
+          "program": [],
+          "known": [],
+          "land": "land-fixture.json",
+          "lints": [
+            "check"
+          ],
+          "merge main": true,
+          "one machine": true
+        },
+        "argv": [
+          "<root>/main-account-full-waits/beam.json"
+        ],
+        "taskAnswers": [
+          {
+            "status": 1,
+            "stderr": "quota exceeded\n"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": false,
+        "captureSlots": false
+      },
+      "expected": {
+        "ok": true,
+        "status": 0,
+        "printed": [
+          "a worktree made for the branch: exit 0",
+          "00:00:01 main into the branch: exit 0 ",
+          "00:00:02 pushed the branch: exit 0 ",
+          "00:00:04 the branch is on GitHub",
+          "00:00:07 r1 check | waits for a machine: the account is full",
+          "00:01:08 r1 check | exit 0 after 63 s |   []",
+          "destroy r1 exit 0",
+          "destroy r2 exit 0",
+          "listing after on the ovh backend: ",
+          "listing after on the ovh backend: ",
+          "== land-fixture.json",
+          "",
+          "the worktree made for the branch: remove exit 0 "
+        ],
+        "calls": [
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-account-full-waits/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-account-full-waits/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-account-full-waits/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r2",
+            "machine": "qb-r2",
+            "filterWords": [],
+            "worktree": "<root>/main-account-full-waits/main/.claude/worktrees/checked-at-beam-topic"
+          }
+        ],
+        "landed": [
+          {
+            "program": "landing-program",
+            "args": [
+              "<root>/main-account-full-waits/land-fixture.json"
+            ]
+          }
+        ],
+        "sleeps": [
+          60000
+        ],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r1-check-.log",
+            "text": "\n"
+          }
+        ],
+        "landingLog": "",
+        "worktreeCount": -1,
+        "mvmCalls": [
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qa-"
+            ],
+            "MVM_BACKEND": "ovh"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qb-"
+            ],
+            "MVM_BACKEND": "ovh"
+          }
+        ],
+        "slots": null
+      }
+    },
+    {
+      "id": "main/leftover-listing-does-not-land",
+      "group": "main",
+      "sourceTest": "does not land when the listing after the destroys names a machine or cannot be read",
+      "operation": "main",
+      "input": {
+        "kind": "leftover",
+        "settings": {
+          "branch": "fix/topic",
+          "letters": "qa",
+          "letters for the tests": "qb",
+          "library": [],
+          "program": [],
+          "known": [],
+          "land": "land-fixture.json",
+          "lints": [],
+          "merge main": true,
+          "one machine": true
+        },
+        "argv": [
+          "<root>/main-leftover-listing-does-not-land/beam.json"
+        ],
+        "taskAnswers": [
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": "qa-r1 active\n"
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": false,
+        "captureSlots": false
+      },
+      "expected": {
+        "ok": true,
+        "status": 1,
+        "printed": [
+          "a worktree made for the branch: exit 0",
+          "00:00:01 main into the branch: exit 0 ",
+          "00:00:02 pushed the branch: exit 0 ",
+          "00:00:04 the branch is on GitHub",
+          "destroy r1 exit 0",
+          "destroy r2 exit 0",
+          "listing after on the ovh backend: <machine> active",
+          "listing after on the ovh backend: ",
+          "NOT LANDED, the listing after the destroys did not prove the machines of the round gone",
+          "the worktree made for the branch: remove exit 0 "
+        ],
+        "calls": [
+          {
+            "action": "destroy",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-leftover-listing-does-not-land/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r2",
+            "machine": "qb-r2",
+            "filterWords": [],
+            "worktree": "<root>/main-leftover-listing-does-not-land/main/.claude/worktrees/checked-at-beam-topic"
+          }
+        ],
+        "landed": [],
+        "sleeps": [],
+        "logFiles": [],
+        "landingLog": null,
+        "worktreeCount": -1,
+        "mvmCalls": [
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qa-"
+            ],
+            "MVM_BACKEND": "ovh"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qb-"
+            ],
+            "MVM_BACKEND": "ovh"
+          }
+        ],
+        "slots": null
+      }
+    },
+    {
+      "id": "main/step-throws-cleans-up",
+      "group": "main",
+      "sourceTest": "destroys and removes the made worktree even when a step throws",
+      "operation": "main",
+      "input": {
+        "kind": "throw",
+        "settings": {
+          "branch": "fix/topic",
+          "letters": "qa",
+          "letters for the tests": "qb",
+          "library": [],
+          "program": [],
+          "known": [],
+          "land": "land-fixture.json",
+          "lints": [
+            "check"
+          ],
+          "merge main": true,
+          "one machine": true
+        },
+        "argv": [
+          "<root>/main-step-throws-cleans-up/beam.json"
+        ],
+        "taskAnswers": [
+          {
+            "status": 0,
+            "throw": "step exploded"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 0
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": true,
+        "captureSlots": false
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "step exploded"
+        },
+        "printed": [
+          "a worktree made for the branch: exit 0",
+          "00:00:01 main into the branch: exit 0 ",
+          "00:00:02 pushed the branch: exit 0 ",
+          "00:00:04 the branch is on GitHub",
+          "destroy r1 exit 0",
+          "destroy r2 exit 0",
+          "listing after on the ovh backend: ",
+          "listing after on the ovh backend: ",
+          "the worktree made for the branch: remove exit 0 "
+        ],
+        "calls": [
+          {
+            "action": "check",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-step-throws-cleans-up/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-step-throws-cleans-up/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r2",
+            "machine": "qb-r2",
+            "filterWords": [],
+            "worktree": "<root>/main-step-throws-cleans-up/main/.claude/worktrees/checked-at-beam-topic"
+          }
+        ],
+        "landed": [],
+        "sleeps": [],
+        "worktreeCount": 1,
+        "mvmCalls": [
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qa-"
+            ],
+            "MVM_BACKEND": "ovh"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qb-"
+            ],
+            "MVM_BACKEND": "ovh"
+          }
+        ]
+      }
+    },
+    {
+      "id": "main/landing-failure",
+      "group": "main",
+      "sourceTest": "returns one when a landing command exited nonzero",
+      "operation": "main",
+      "input": {
+        "kind": "landing-failure",
+        "settings": {
+          "branch": "fix/topic",
+          "letters": "qa",
+          "letters for the tests": "qb",
+          "library": [
+            ""
+          ],
+          "program": [],
+          "known": [],
+          "land": "land-fixture.json",
+          "lints": [],
+          "merge main": true,
+          "one machine": true
+        },
+        "argv": [
+          "<root>/main-landing-failure/beam.json"
+        ],
+        "taskAnswers": [
+          {
+            "status": 0,
+            "stdout": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n"
+          },
+          {
+            "status": 0
+          },
+          {
+            "status": 0
+          }
+        ],
+        "landingAnswers": [
+          {
+            "status": 2,
+            "stdout": "RED one check\n",
+            "stderr": "error: failed\n"
+          }
+        ],
+        "mvmAnswers": [
+          {
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "status": 0,
+            "stdout": ""
+          }
+        ],
+        "measureWorktree": true,
+        "captureSlots": false
+      },
+      "expected": {
+        "ok": true,
+        "status": 1,
+        "printed": [
+          "a worktree made for the branch: exit 0",
+          "00:00:01 main into the branch: exit 0 ",
+          "00:00:02 pushed the branch: exit 0 ",
+          "00:00:04 the branch is on GitHub",
+          "00:00:06 r1 test  | exit 0 after 1 s | ['Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped']  []",
+          "destroy r1 exit 0",
+          "destroy r2 exit 0",
+          "listing after on the ovh backend: ",
+          "listing after on the ovh backend: ",
+          "== land-fixture.json",
+          "RED one check\nerror: failed\n",
+          "the worktree made for the branch: remove exit 0 "
+        ],
+        "calls": [
+          {
+            "action": "test",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [
+              ""
+            ],
+            "worktree": "<root>/main-landing-failure/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r1",
+            "machine": "qa-r1",
+            "filterWords": [],
+            "worktree": "<root>/main-landing-failure/main/.claude/worktrees/checked-at-beam-topic"
+          },
+          {
+            "action": "destroy",
+            "slot": "r2",
+            "machine": "qb-r2",
+            "filterWords": [],
+            "worktree": "<root>/main-landing-failure/main/.claude/worktrees/checked-at-beam-topic"
+          }
+        ],
+        "landed": [
+          {
+            "program": "landing-program",
+            "args": [
+              "<root>/main-landing-failure/land-fixture.json"
+            ]
+          }
+        ],
+        "sleeps": [],
+        "logFiles": [
+          {
+            "name": "ovh-qa-r1-test-.log",
+            "text": "     Summary [  24.057s] 290 tests run: 290 passed, 12356 skipped\n\n"
+          }
+        ],
+        "landingLog": "RED one check\nerror: failed\n",
+        "worktreeCount": 1,
+        "mvmCalls": [
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qa-"
+            ],
+            "MVM_BACKEND": "ovh"
+          },
+          {
+            "args": [
+              "--backend",
+              "ovh",
+              "list",
+              "--prefix",
+              "qb-"
+            ],
+            "MVM_BACKEND": "ovh"
+          }
+        ],
+        "slots": null
+      }
+    },
+    {
+      "id": "main/dirty-standing-worktree",
+      "group": "main",
+      "sourceTest": "refuses a standing worktree with uncommitted changes before any step",
+      "operation": "main",
+      "input": {
+        "kind": "dirty-standing",
+        "settings": {
+          "branch": "fix/topic",
+          "letters": "qa",
+          "letters for the tests": "qb",
+          "library": [],
+          "program": [],
+          "known": [],
+          "land": "land-fixture.json",
+          "lints": [
+            "check"
+          ],
+          "merge main": true,
+          "one machine": true
+        }
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the worktree holds changes nobody committed: ?? uncommitted.txt"
+        },
+        "printed": []
+      }
+    },
+    {
+      "id": "main/missing-settings-word",
+      "group": "main",
+      "sourceTest": "prints the usage refusal when no settings file is named",
+      "operation": "main",
+      "input": {
+        "kind": "missing-settings"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "usage: native:rented:branch -- <settings.json>"
+        }
+      }
+    }
+  ]
+}

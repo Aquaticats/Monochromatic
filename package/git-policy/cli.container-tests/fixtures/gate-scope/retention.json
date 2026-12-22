@@ -1,0 +1,208 @@
+{
+  "about": "Image retention decisions and the printed result of one replaced image removal.",
+  "captureRevision": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-image-retention.ts",
+    "package/git-policy/cli/bin/native-image-retention.unit.test.ts",
+    "package/git-policy/cli/bin/native-gate-replaced-image.ts"
+  ],
+  "recordKind": "pure image-name decisions and disposable fake-podman removals",
+  "normalizedFields": [
+    "fake podman recording directory and scratch root are removed or replaced by <root>; podman calls stay exact argument arrays"
+  ],
+  "cases": [
+    {
+      "name": "accepted-image-names-listing",
+      "operation": "image-names",
+      "input": {
+        "output": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\na1b2c3d4e5f6 localhost/git-policy-native-test:coordinator-tokio-062\n0f0f0f0f0f0f <none>:<none>\n999999999999 localhost/git-policy-native-test-base:9c2c03d16a57-97221c29742b\n\nno-name-here"
+      },
+      "expected": {
+        "names": [
+          {
+            "id": "a1b2c3d4e5f6",
+            "repository": "localhost/git-policy-native-test",
+            "tag": "development"
+          },
+          {
+            "id": "a1b2c3d4e5f6",
+            "repository": "localhost/git-policy-native-test",
+            "tag": "coordinator-tokio-062"
+          },
+          {
+            "id": "0f0f0f0f0f0f",
+            "repository": "<none>",
+            "tag": "<none>"
+          },
+          {
+            "id": "999999999999",
+            "repository": "localhost/git-policy-native-test-base",
+            "tag": "9c2c03d16a57-97221c29742b"
+          }
+        ]
+      }
+    },
+    {
+      "name": "accepted-unnamed-untagged-only",
+      "operation": "is-unnamed-image",
+      "input": {
+        "output": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\na1b2c3d4e5f6 localhost/git-policy-native-test:coordinator-tokio-062\n0f0f0f0f0f0f <none>:<none>\n999999999999 localhost/git-policy-native-test-base:9c2c03d16a57-97221c29742b\n\nno-name-here",
+        "id": "0f0f0f0f0f0f"
+      },
+      "expected": {
+        "unnamed": true
+      }
+    },
+    {
+      "name": "rejected-unnamed-another-tag-holds-it",
+      "operation": "is-unnamed-image",
+      "input": {
+        "output": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\na1b2c3d4e5f6 localhost/git-policy-native-test:coordinator-tokio-062\n0f0f0f0f0f0f <none>:<none>\n999999999999 localhost/git-policy-native-test-base:9c2c03d16a57-97221c29742b\n\nno-name-here",
+        "id": "a1b2c3d4e5f6"
+      },
+      "expected": {
+        "unnamed": false
+      }
+    },
+    {
+      "name": "rejected-unnamed-id-not-listed",
+      "operation": "is-unnamed-image",
+      "input": {
+        "output": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\na1b2c3d4e5f6 localhost/git-policy-native-test:coordinator-tokio-062\n0f0f0f0f0f0f <none>:<none>\n999999999999 localhost/git-policy-native-test-base:9c2c03d16a57-97221c29742b\n\nno-name-here",
+        "id": "ffffffffffff"
+      },
+      "expected": {
+        "unnamed": false
+      }
+    },
+    {
+      "name": "accepted-removes-replaced-untagged-image",
+      "operation": "images-to-remove",
+      "input": {
+        "beforeOutput": "0f0f0f0f0f0f localhost/git-policy-native-test:development\n",
+        "afterOutput": "b2c3d4e5f6a1 localhost/git-policy-native-test:development\n0f0f0f0f0f0f <none>:<none>",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "ids": [
+          "0f0f0f0f0f0f"
+        ]
+      }
+    },
+    {
+      "name": "accepted-keeps-image-another-tag-names",
+      "operation": "images-to-remove",
+      "input": {
+        "beforeOutput": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\n",
+        "afterOutput": "b2c3d4e5f6a1 localhost/git-policy-native-test:development\na1b2c3d4e5f6 localhost/git-policy-native-test:coordinator-tokio-062",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "ids": []
+      }
+    },
+    {
+      "name": "accepted-keeps-reused-image",
+      "operation": "images-to-remove",
+      "input": {
+        "beforeOutput": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\n",
+        "afterOutput": "a1b2c3d4e5f6 localhost/git-policy-native-test:development",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "ids": []
+      }
+    },
+    {
+      "name": "accepted-removes-nothing-when-tag-was-empty",
+      "operation": "images-to-remove",
+      "input": {
+        "beforeOutput": "",
+        "afterOutput": "b2c3d4e5f6a1 localhost/git-policy-native-test:development\n0f0f0f0f0f0f <none>:<none>",
+        "name": "localhost/git-policy-native-test:development"
+      },
+      "expected": {
+        "ids": []
+      }
+    },
+    {
+      "name": "accepted-remove-replaced-image-succeeded",
+      "operation": "remove-replaced-image",
+      "input": {
+        "beforeOutput": "0f0f0f0f0f0f localhost/git-policy-native-test:development\n",
+        "afterOutput": "b2c3d4e5f6a1 localhost/git-policy-native-test:development\n0f0f0f0f0f0f <none>:<none>",
+        "name": "localhost/git-policy-native-test:development",
+        "removal": {
+          "status": 0,
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "printed": "Removed the gate image this build replaced: 0f0f0f0f0f0f\n",
+        "calls": [
+          [
+            "images",
+            "--format",
+            "{{.ID}} {{.Repository}}:{{.Tag}}"
+          ],
+          [
+            "image",
+            "rm",
+            "0f0f0f0f0f0f"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "accepted-remove-replaced-image-kept-on-refusal",
+      "operation": "remove-replaced-image",
+      "input": {
+        "beforeOutput": "0f0f0f0f0f0f localhost/git-policy-native-test:development\n",
+        "afterOutput": "b2c3d4e5f6a1 localhost/git-policy-native-test:development\n0f0f0f0f0f0f <none>:<none>",
+        "name": "localhost/git-policy-native-test:development",
+        "removal": {
+          "status": 1,
+          "stderr": "image is in use by a container\n"
+        }
+      },
+      "expected": {
+        "printed": "Kept the gate image this build replaced: 0f0f0f0f0f0f (image is in use by a container)\n",
+        "calls": [
+          [
+            "images",
+            "--format",
+            "{{.ID}} {{.Repository}}:{{.Tag}}"
+          ],
+          [
+            "image",
+            "rm",
+            "0f0f0f0f0f0f"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "accepted-remove-replaced-image-no-replacement",
+      "operation": "remove-replaced-image",
+      "input": {
+        "beforeOutput": "a1b2c3d4e5f6 localhost/git-policy-native-test:development\n",
+        "afterOutput": "a1b2c3d4e5f6 localhost/git-policy-native-test:development",
+        "name": "localhost/git-policy-native-test:development",
+        "removal": {
+          "status": 0,
+          "stderr": ""
+        }
+      },
+      "expected": {
+        "printed": "",
+        "calls": [
+          [
+            "images",
+            "--format",
+            "{{.ID}} {{.Repository}}:{{.Tag}}"
+          ]
+        ]
+      }
+    }
+  ]
+}

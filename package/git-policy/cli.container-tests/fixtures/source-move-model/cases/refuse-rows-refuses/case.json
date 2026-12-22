@@ -1,0 +1,16 @@
+{
+  "expected": {
+    "error": {
+      "message": "'missing::item' names the module 'missing', and this crate holds no file of that module: the row places nothing\n'source_folder::missing_item' names 'missing_item' in the module 'source_folder', and 'src/native/source_folder/mod.rs' declares no such item: the row places nothing",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "name": "refuse-rows-refuses",
+  "request": {
+    "crateRoot": "<crate>",
+    "dataPath": "data.json",
+    "operation": "refuse-rows-that-place-nothing",
+    "sourceRoot": "native"
+  }
+}

@@ -1,0 +1,980 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "module": "src/scope-tools.ts",
+  "cases": [
+    {
+      "id": "takeShard:leaves arguments without shard",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--core"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "rest": [
+            "--core"
+          ]
+        }
+      }
+    },
+    {
+      "id": "takeShard:takes shard wherever it stands",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--core",
+          "--shard",
+          "1/3",
+          "--re",
+          "x"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "shard": "1/3",
+          "rest": [
+            "--core",
+            "--re",
+            "x"
+          ]
+        }
+      }
+    },
+    {
+      "id": "takeShard:takes shard first",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard",
+          "0/1",
+          "--core"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "shard": "0/1",
+          "rest": [
+            "--core"
+          ]
+        }
+      }
+    },
+    {
+      "id": "takeShard:rejects second shard",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard",
+          "1/3",
+          "--core",
+          "--shard",
+          "2/3"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--shard is given more than once; pass it once."
+        }
+      }
+    },
+    {
+      "id": "takeShard:rejects 3/3",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard",
+          "3/3"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--shard needs k/n with k from 0 to n - 1, not 3/3."
+        }
+      }
+    },
+    {
+      "id": "takeShard:rejects 4/3",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard",
+          "4/3"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--shard needs k/n with k from 0 to n - 1, not 4/3."
+        }
+      }
+    },
+    {
+      "id": "takeShard:rejects 0/0",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard",
+          "0/0"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--shard needs k/n with k from 0 to n - 1, not 0/0."
+        }
+      }
+    },
+    {
+      "id": "takeShard:rejects 1",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard",
+          "1"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--shard needs k/n with k from 0 to n - 1, not 1."
+        }
+      }
+    },
+    {
+      "id": "takeShard:rejects 1/2/3",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard",
+          "1/2/3"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--shard needs k/n with k from 0 to n - 1, not 1/2/3."
+        }
+      }
+    },
+    {
+      "id": "takeShard:rejects a/3",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard",
+          "a/3"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--shard needs k/n with k from 0 to n - 1, not a/3."
+        }
+      }
+    },
+    {
+      "id": "takeShard:rejects 1/",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard",
+          "1/"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--shard needs k/n with k from 0 to n - 1, not 1/."
+        }
+      }
+    },
+    {
+      "id": "takeShard:rejects -1/3",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard",
+          "-1/3"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--shard needs k/n with k from 0 to n - 1, not -1/3."
+        }
+      }
+    },
+    {
+      "id": "takeShard:rejects missing value",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--shard needs k/n with k from 0 to n - 1, not undefined."
+        }
+      }
+    },
+    {
+      "id": "takeShard:rejects empty value",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard",
+          ""
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--shard needs k/n with k from 0 to n - 1, not ."
+        }
+      }
+    },
+    {
+      "id": "takeShard:accepts leading zeros",
+      "function": "takeShard",
+      "input": {
+        "options": [
+          "--shard",
+          "01/02"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "shard": "01/02",
+          "rest": []
+        }
+      }
+    },
+    {
+      "id": "takeMutantRegex:leaves arguments without pattern",
+      "function": "takeMutantRegex",
+      "input": {
+        "options": [
+          "--core"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "rest": [
+            "--core"
+          ]
+        }
+      }
+    },
+    {
+      "id": "takeMutantRegex:takes pattern and value",
+      "function": "takeMutantRegex",
+      "input": {
+        "options": [
+          "--core",
+          "--re",
+          "Foo::bar"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "examine": "Foo::bar",
+          "rest": [
+            "--core"
+          ]
+        }
+      }
+    },
+    {
+      "id": "takeMutantRegex:rejects empty pattern",
+      "function": "takeMutantRegex",
+      "input": {
+        "options": [
+          "--re",
+          ""
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--re needs a mutant-name regex."
+        }
+      }
+    },
+    {
+      "id": "takeMutantRegex:rejects missing pattern",
+      "function": "takeMutantRegex",
+      "input": {
+        "options": [
+          "--re"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--re needs a mutant-name regex."
+        }
+      }
+    },
+    {
+      "id": "takeMutantRegex:rejects second pattern",
+      "function": "takeMutantRegex",
+      "input": {
+        "options": [
+          "--re",
+          "Foo::bar",
+          "--core",
+          "--re",
+          "Baz::qux"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--re is given more than once; pass it once."
+        }
+      }
+    },
+    {
+      "id": "takeMutantRegex:rejects second pattern with missing value",
+      "function": "takeMutantRegex",
+      "input": {
+        "options": [
+          "--re",
+          "Foo::bar",
+          "--re"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "--re is given more than once; pass it once."
+        }
+      }
+    },
+    {
+      "id": "coverageSummary:exact coverage",
+      "function": "coverageSummary",
+      "input": {
+        "all": [
+          "a",
+          "b",
+          "c"
+        ],
+        "listings": [
+          [
+            "--one",
+            [
+              "a",
+              "b"
+            ]
+          ],
+          [
+            "--two",
+            [
+              "b",
+              "c"
+            ]
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "unscoped": 3,
+          "unscopedDistinct": 3,
+          "union": 3,
+          "perScope": {
+            "--one": 2,
+            "--two": 2
+          },
+          "outside": [],
+          "unknown": []
+        }
+      }
+    },
+    {
+      "id": "coverageSummary:outside and unknown",
+      "function": "coverageSummary",
+      "input": {
+        "all": [
+          "a",
+          "b",
+          "c"
+        ],
+        "listings": [
+          [
+            "--one",
+            [
+              "a",
+              "z"
+            ]
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "unscoped": 3,
+          "unscopedDistinct": 3,
+          "union": 2,
+          "perScope": {
+            "--one": 2
+          },
+          "outside": [
+            "b",
+            "c"
+          ],
+          "unknown": [
+            "z"
+          ]
+        }
+      }
+    },
+    {
+      "id": "coverageSummary:repeated unscoped name",
+      "function": "coverageSummary",
+      "input": {
+        "all": [
+          "a",
+          "a"
+        ],
+        "listings": [
+          [
+            "--one",
+            [
+              "a"
+            ]
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "unscoped": 2,
+          "unscopedDistinct": 1,
+          "union": 1,
+          "perScope": {
+            "--one": 1
+          },
+          "outside": [],
+          "unknown": []
+        }
+      }
+    },
+    {
+      "id": "coverageSummary:repeated scope option keeps first position",
+      "function": "coverageSummary",
+      "input": {
+        "all": [
+          "a",
+          "b"
+        ],
+        "listings": [
+          [
+            "--one",
+            [
+              "a"
+            ]
+          ],
+          [
+            "--one",
+            [
+              "a",
+              "b"
+            ]
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "unscoped": 2,
+          "unscopedDistinct": 2,
+          "union": 2,
+          "perScope": {
+            "--one": 2
+          },
+          "outside": [],
+          "unknown": []
+        }
+      }
+    },
+    {
+      "id": "coverageSummary:duplicate outside entries stay",
+      "function": "coverageSummary",
+      "input": {
+        "all": [
+          "a",
+          "b",
+          "b"
+        ],
+        "listings": [
+          [
+            "--one",
+            [
+              "a"
+            ]
+          ]
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "unscoped": 3,
+          "unscopedDistinct": 2,
+          "union": 1,
+          "perScope": {
+            "--one": 1
+          },
+          "outside": [
+            "b",
+            "b"
+          ],
+          "unknown": []
+        }
+      }
+    },
+    {
+      "id": "checkScopeCoverage:names evidence files and reports success",
+      "function": "checkScopeCoverage",
+      "input": {
+        "scopes": [
+          [
+            "--core",
+            [
+              "--file",
+              "src/core.rs"
+            ]
+          ],
+          [
+            "--rules",
+            [
+              "--file",
+              "src/rules.rs"
+            ]
+          ]
+        ],
+        "unscopedSelect": [],
+        "additionalExclusions": []
+      },
+      "expected": {
+        "ok": true,
+        "report": [
+          "{\n  \"unscoped\": 2,\n  \"unscopedDistinct\": 2,\n  \"union\": 2,\n  \"perScope\": {\n    \"--core\": 1,\n    \"--rules\": 1\n  },\n  \"outside\": [],\n  \"unknown\": []\n}",
+          "Coverage evidence: <EVIDENCE>"
+        ],
+        "evidenceRootExists": true,
+        "files": {
+          "core.txt": "a\n",
+          "rules.txt": "b\n",
+          "summary.json": "{\n  \"unscoped\": 2,\n  \"unscopedDistinct\": 2,\n  \"union\": 2,\n  \"perScope\": {\n    \"--core\": 1,\n    \"--rules\": 1\n  },\n  \"outside\": [],\n  \"unknown\": []\n}\n",
+          "unscoped.txt": "a\nb\n"
+        },
+        "calls": [
+          [
+            "mutants",
+            "--list",
+            "--no-config",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /="
+          ],
+          [
+            "mutants",
+            "--list",
+            "--no-config",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--file",
+            "src/core.rs"
+          ],
+          [
+            "mutants",
+            "--list",
+            "--no-config",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--file",
+            "src/rules.rs"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "checkScopeCoverage:counts mutants outside every scope",
+      "function": "checkScopeCoverage",
+      "input": {
+        "scopes": [
+          [
+            "--core",
+            [
+              "--file",
+              "src/core.rs"
+            ]
+          ]
+        ],
+        "unscopedSelect": [],
+        "additionalExclusions": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The scopes do not hold exactly the unscoped mutants: 1 outside every scope, 0 not in the unscoped listing; inspect <EVIDENCE>."
+        },
+        "report": [
+          "{\n  \"unscoped\": 2,\n  \"unscopedDistinct\": 2,\n  \"union\": 1,\n  \"perScope\": {\n    \"--core\": 1\n  },\n  \"outside\": [\n    \"b\"\n  ],\n  \"unknown\": []\n}",
+          "Coverage evidence: <EVIDENCE>"
+        ],
+        "evidenceRootExists": true,
+        "files": {
+          "core.txt": "a\n",
+          "summary.json": "{\n  \"unscoped\": 2,\n  \"unscopedDistinct\": 2,\n  \"union\": 1,\n  \"perScope\": {\n    \"--core\": 1\n  },\n  \"outside\": [\n    \"b\"\n  ],\n  \"unknown\": []\n}\n",
+          "unscoped.txt": "a\nb\n"
+        },
+        "calls": [
+          [
+            "mutants",
+            "--list",
+            "--no-config",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /="
+          ],
+          [
+            "mutants",
+            "--list",
+            "--no-config",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--file",
+            "src/core.rs"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "checkScopeCoverage:counts mutants only a scope lists",
+      "function": "checkScopeCoverage",
+      "input": {
+        "scopes": [
+          [
+            "--rules",
+            [
+              "--file",
+              "src/rules.rs"
+            ]
+          ]
+        ],
+        "unscopedSelect": [
+          "--file",
+          "src/core.rs"
+        ],
+        "additionalExclusions": [
+          "replace foo with bar"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The scopes do not hold exactly the unscoped mutants: 1 outside every scope, 1 not in the unscoped listing; inspect <EVIDENCE>."
+        },
+        "report": [
+          "{\n  \"unscoped\": 1,\n  \"unscopedDistinct\": 1,\n  \"union\": 1,\n  \"perScope\": {\n    \"--rules\": 1\n  },\n  \"outside\": [\n    \"a\"\n  ],\n  \"unknown\": [\n    \"b\"\n  ]\n}",
+          "Coverage evidence: <EVIDENCE>"
+        ],
+        "evidenceRootExists": true,
+        "files": {
+          "rules.txt": "b\n",
+          "summary.json": "{\n  \"unscoped\": 1,\n  \"unscopedDistinct\": 1,\n  \"union\": 1,\n  \"perScope\": {\n    \"--rules\": 1\n  },\n  \"outside\": [\n    \"a\"\n  ],\n  \"unknown\": [\n    \"b\"\n  ]\n}\n",
+          "unscoped.txt": "a\n"
+        },
+        "calls": [
+          [
+            "mutants",
+            "--list",
+            "--no-config",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--exclude-re",
+            "replace foo with bar",
+            "--file",
+            "src/core.rs"
+          ],
+          [
+            "mutants",
+            "--list",
+            "--no-config",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--exclude-re",
+            "replace foo with bar",
+            "--file",
+            "src/rules.rs"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "checkScopeCoverage:counts duplicate unscoped names separately",
+      "function": "checkScopeCoverage",
+      "input": {
+        "scopes": [
+          [
+            "--core",
+            [
+              "--file",
+              "src/core.rs"
+            ]
+          ],
+          [
+            "--rules",
+            [
+              "--file",
+              "src/rules.rs"
+            ]
+          ]
+        ],
+        "unscopedSelect": [
+          "--file",
+          "src/dup.rs"
+        ],
+        "additionalExclusions": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "The scopes do not hold exactly the unscoped mutants: 0 outside every scope, 0 not in the unscoped listing; inspect <EVIDENCE>."
+        },
+        "report": [
+          "{\n  \"unscoped\": 3,\n  \"unscopedDistinct\": 2,\n  \"union\": 2,\n  \"perScope\": {\n    \"--core\": 1,\n    \"--rules\": 1\n  },\n  \"outside\": [],\n  \"unknown\": []\n}",
+          "Coverage evidence: <EVIDENCE>"
+        ],
+        "evidenceRootExists": true,
+        "files": {
+          "core.txt": "a\n",
+          "rules.txt": "b\n",
+          "summary.json": "{\n  \"unscoped\": 3,\n  \"unscopedDistinct\": 2,\n  \"union\": 2,\n  \"perScope\": {\n    \"--core\": 1,\n    \"--rules\": 1\n  },\n  \"outside\": [],\n  \"unknown\": []\n}\n",
+          "unscoped.txt": "a\na\nb\n"
+        },
+        "calls": [
+          [
+            "mutants",
+            "--list",
+            "--no-config",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--file",
+            "src/dup.rs"
+          ],
+          [
+            "mutants",
+            "--list",
+            "--no-config",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--file",
+            "src/core.rs"
+          ],
+          [
+            "mutants",
+            "--list",
+            "--no-config",
+            "--exclude-re",
+            "replace \\+= with \\*=",
+            "--exclude-re",
+            "replace -= with /=",
+            "--file",
+            "src/rules.rs"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "checkScopeCoverage:rejects invalid scope option core",
+      "function": "checkScopeCoverage",
+      "input": {
+        "scopes": [
+          [
+            "core",
+            [
+              "--file",
+              "src/a.rs"
+            ]
+          ]
+        ],
+        "unscopedSelect": [],
+        "additionalExclusions": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A scope option name must be -- followed by letters, digits, hyphens or underscores, got \"core\"."
+        },
+        "report": [],
+        "evidenceRootExists": false,
+        "calls": []
+      }
+    },
+    {
+      "id": "checkScopeCoverage:rejects invalid scope option path escape",
+      "function": "checkScopeCoverage",
+      "input": {
+        "scopes": [
+          [
+            "--../escape",
+            [
+              "--file",
+              "src/a.rs"
+            ]
+          ]
+        ],
+        "unscopedSelect": [],
+        "additionalExclusions": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A scope option name must be -- followed by letters, digits, hyphens or underscores, got \"--../escape\"."
+        },
+        "report": [],
+        "evidenceRootExists": false,
+        "calls": []
+      }
+    },
+    {
+      "id": "checkScopeCoverage:rejects invalid scope option bare dashes",
+      "function": "checkScopeCoverage",
+      "input": {
+        "scopes": [
+          [
+            "--",
+            [
+              "--file",
+              "src/a.rs"
+            ]
+          ]
+        ],
+        "unscopedSelect": [],
+        "additionalExclusions": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A scope option name must be -- followed by letters, digits, hyphens or underscores, got \"--\"."
+        },
+        "report": [],
+        "evidenceRootExists": false,
+        "calls": []
+      }
+    },
+    {
+      "id": "checkScopeCoverage:rejects invalid scope option missing dashes",
+      "function": "checkScopeCoverage",
+      "input": {
+        "scopes": [
+          [
+            "xxcore",
+            [
+              "--file",
+              "src/a.rs"
+            ]
+          ]
+        ],
+        "unscopedSelect": [],
+        "additionalExclusions": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "A scope option name must be -- followed by letters, digits, hyphens or underscores, got \"xxcore\"."
+        },
+        "report": [],
+        "evidenceRootExists": false,
+        "calls": []
+      }
+    },
+    {
+      "id": "checkScopeCoverage:rejects duplicated scope option",
+      "function": "checkScopeCoverage",
+      "input": {
+        "scopes": [
+          [
+            "--core",
+            [
+              "--file",
+              "src/a.rs"
+            ]
+          ],
+          [
+            "--core",
+            [
+              "--file",
+              "src/b.rs"
+            ]
+          ]
+        ],
+        "unscopedSelect": [],
+        "additionalExclusions": []
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "Scope option --core is listed more than once; both would write core.txt."
+        },
+        "report": [],
+        "evidenceRootExists": false,
+        "calls": []
+      }
+    }
+  ]
+}

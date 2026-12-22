@@ -1,0 +1,1565 @@
+{
+  "schemaVersion": 1,
+  "captureCommit": "2d62fe86f14607f7458401a242d814985ab8f450",
+  "sources": [
+    "package/git-policy/cli/bin/native-rented-gate-the-gate-evidence.ts",
+    "package/git-policy/cli/bin/native-rented-gate-verdict.ts",
+    "package/git-policy/cli/bin/native-rented-gate-step.ts",
+    "package/git-policy/cli/bin/native-rented-gate-program.ts",
+    "package/git-policy/cli/bin/native-rented-gate-run.ts",
+    "package/git-policy/cli/bin/native-rented-gate.ts"
+  ],
+  "normalizedFields": [
+    "the disposable output directory is written as <out>",
+    "the repository checkout root is written as <root>",
+    "a machine log directory inside the disposable output directory is written as <logDir>",
+    "the random UUID in a pulled host copy name is written as <uuid>"
+  ],
+  "limits": [
+    "run cases drive the TypeScript with a disposable fake mvm first on PATH; no provider, machine or network is reached",
+    "main cases end at a refusal decided before any machine folder is made; the full provider lifecycle is covered by the Rust injected-backend tests and the existing TypeScript unit suite",
+    "scratchFolderOf records only path shape and folder status, never the random suffix or operating-system error text"
+  ],
+  "cases": [
+    {
+      "id": "constants/exported",
+      "group": "constants",
+      "sourceTest": "exported constants of the ported modules",
+      "operation": "constants",
+      "input": {},
+      "expected": {
+        "flavorVariable": "MVM_OVH_FLAVOR",
+        "failedGateTailLines": 40,
+        "worktreeRoot": "<root>",
+        "defaultLogDir": "<root>/package/git-policy/cli/target/rented-machine-logs",
+        "rentedMachineRoot": "/home/ubuntu/git-policy-cli-rented",
+        "gateScratchRoot": "/home/ubuntu/git-policy-cli-rented/gate-scratch",
+        "gateLog": "/home/ubuntu/git-policy-cli-rented/rented-gate.log",
+        "gateChecksLog": "/home/ubuntu/git-policy-cli-rented/rented-checks.log",
+        "gateTimeline": "/home/ubuntu/git-policy-cli-rented/rented-timeline.log",
+        "gateSamplesFile": "/home/ubuntu/git-policy-cli-rented/rented-samples.txt",
+        "gateSnapshotArchive": "gate-subject.tar.gz",
+        "checkEndMark": "CHECKS-END:",
+        "rentedGateCheckTasks": [
+          "//package/git-policy/cli:test.unit",
+          "//package/git-policy/cli:lint.types",
+          "//package/git-policy/cli:lint.oxlint"
+        ],
+        "checkTaskPackagePrefix": "//package/git-policy/cli:",
+        "gateActionTimeoutMs": 8400000,
+        "checksActionTimeoutMs": 3600000,
+        "stepDeadlineMilliseconds": 7200000,
+        "gateImageTagVariable": "GIT_POLICY_NATIVE_IMAGE_TAG",
+        "defaultGateImageTag": "development",
+        "nativeTestImageRepository": "localhost/git-policy-native-test",
+        "hostCommandTimeoutMs": 120000,
+        "folderMode": 448
+      }
+    },
+    {
+      "id": "evidence/checks-only-empty",
+      "group": "evidence",
+      "sourceTest": "sizes a gate call's checks log alone",
+      "operation": "evidenceLinesOf",
+      "input": {
+        "checksText": ""
+      },
+      "expected": {
+        "value": [
+          "/home/ubuntu/git-policy-cli-rented/rented-checks.log=0 bytes"
+        ]
+      }
+    },
+    {
+      "id": "evidence/checks-only-text",
+      "group": "evidence",
+      "sourceTest": "sizes a checks call whose text has newlines",
+      "operation": "evidenceLinesOf",
+      "input": {
+        "checksText": "first\nsecond\n"
+      },
+      "expected": {
+        "value": [
+          "/home/ubuntu/git-policy-cli-rented/rented-checks.log=13 bytes"
+        ]
+      }
+    },
+    {
+      "id": "evidence/checks-only-astral",
+      "group": "evidence",
+      "sourceTest": "sizes JavaScript string length in UTF-16 units",
+      "operation": "evidenceLinesOf",
+      "input": {
+        "checksText": "é😀"
+      },
+      "expected": {
+        "value": [
+          "/home/ubuntu/git-policy-cli-rented/rented-checks.log=3 bytes"
+        ]
+      }
+    },
+    {
+      "id": "evidence/with-gate-empty",
+      "group": "evidence",
+      "sourceTest": "sizes all four files of a gate call in reader order",
+      "operation": "evidenceLinesOf",
+      "input": {
+        "checksText": "",
+        "gate": {
+          "log": "",
+          "samples": "",
+          "timeline": ""
+        }
+      },
+      "expected": {
+        "value": [
+          "/home/ubuntu/git-policy-cli-rented/rented-gate.log=0 bytes",
+          "/home/ubuntu/git-policy-cli-rented/rented-checks.log=0 bytes",
+          "/home/ubuntu/git-policy-cli-rented/rented-samples.txt=0 bytes",
+          "/home/ubuntu/git-policy-cli-rented/rented-timeline.log=0 bytes"
+        ]
+      }
+    },
+    {
+      "id": "evidence/with-gate-text",
+      "group": "evidence",
+      "sourceTest": "sizes all four files with different lengths",
+      "operation": "evidenceLinesOf",
+      "input": {
+        "checksText": "checks",
+        "gate": {
+          "log": "a\nb",
+          "samples": "1796091000 4000 \n",
+          "timeline": "1796091000 gate-start\n"
+        }
+      },
+      "expected": {
+        "value": [
+          "/home/ubuntu/git-policy-cli-rented/rented-gate.log=3 bytes",
+          "/home/ubuntu/git-policy-cli-rented/rented-checks.log=6 bytes",
+          "/home/ubuntu/git-policy-cli-rented/rented-samples.txt=17 bytes",
+          "/home/ubuntu/git-policy-cli-rented/rented-timeline.log=22 bytes"
+        ]
+      }
+    },
+    {
+      "id": "evidence/with-gate-astral",
+      "group": "evidence",
+      "sourceTest": "sizes astral text in all four files as UTF-16 code units",
+      "operation": "evidenceLinesOf",
+      "input": {
+        "checksText": "😀",
+        "gate": {
+          "log": "😀😀",
+          "samples": "é",
+          "timeline": "abc"
+        }
+      },
+      "expected": {
+        "value": [
+          "/home/ubuntu/git-policy-cli-rented/rented-gate.log=4 bytes",
+          "/home/ubuntu/git-policy-cli-rented/rented-checks.log=2 bytes",
+          "/home/ubuntu/git-policy-cli-rented/rented-samples.txt=1 bytes",
+          "/home/ubuntu/git-policy-cli-rented/rented-timeline.log=3 bytes"
+        ]
+      }
+    },
+    {
+      "id": "verdict/checks/all-zero",
+      "group": "verdict",
+      "sourceTest": "prints a check that answered zero as a pass",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091005 CHECKS-END: test.unit 0\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: lint.oxlint 0\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: exit 0",
+          "check lint.types: exit 0",
+          "check lint.oxlint: exit 0"
+        ],
+        "everyCheckPassed": true
+      }
+    },
+    {
+      "id": "verdict/checks/nonzero",
+      "group": "verdict",
+      "sourceTest": "names a check that answered a status other than zero",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091005 CHECKS-END: test.unit 1\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: lint.oxlint 0\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: exit 1, so this gate is not green",
+          "check lint.types: exit 0",
+          "check lint.oxlint: exit 0"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/timeout-124",
+      "group": "verdict",
+      "sourceTest": "names a check the deadline stopped",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091005 CHECKS-END: test.unit 124\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: lint.oxlint 0\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: exit 124, the status timeout gives a check it stopped at its 900 s deadline, so this gate is not green",
+          "check lint.types: exit 0",
+          "check lint.oxlint: exit 0"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/decimal-deadline",
+      "group": "verdict",
+      "sourceTest": "prints a fractional deadline as JavaScript String formats it",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091005 CHECKS-END: test.unit 124\n1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: lint.oxlint 0\n",
+        "checksDeadlineSeconds": 12.5
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: exit 124, the status timeout gives a check it stopped at its 12.5 s deadline, so this gate is not green",
+          "check lint.types: exit 0",
+          "check lint.oxlint: exit 0"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/no-answer",
+      "group": "verdict",
+      "sourceTest": "names a check that left no answer",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091005 CHECKS-END: lint.types 0\n1796091005 CHECKS-END: lint.oxlint 0\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check lint.types: exit 0",
+          "check lint.oxlint: exit 0"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/empty-log",
+      "group": "verdict",
+      "sourceTest": "names every check as leaving no answer on empty text",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/invalid-status-text",
+      "group": "verdict",
+      "sourceTest": "names a check whose status word is not digits",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091000 CHECKS-END: test.unit abc\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: the checks' log names no status for it (\"abc\"), so this gate is not green",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/empty-status-word",
+      "group": "verdict",
+      "sourceTest": "names a check whose status word is empty after split on one space",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091000 CHECKS-END:   test.unit   1 \n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: the checks' log names no status for it (\"\"), so this gate is not green",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/mark-without-status",
+      "group": "verdict",
+      "sourceTest": "treats a mark with only a name as leaving no answer",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091000 CHECKS-END: test.unit\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/mark-with-empty-name",
+      "group": "verdict",
+      "sourceTest": "drops a mark whose name is empty",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091000 CHECKS-END:   12\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/last-mark-wins",
+      "group": "verdict",
+      "sourceTest": "keeps the last mark of a repeated check",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091000 CHECKS-END: test.unit 1\n1796091001 CHECKS-END: test.unit 0\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: exit 0",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/out-of-order-marks",
+      "group": "verdict",
+      "sourceTest": "prints checks in script order whatever order marks arrived",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091005 CHECKS-END: lint.oxlint 0\n1796091006 CHECKS-END: test.unit 2\n1796091007 CHECKS-END: lint.types 0\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: exit 2, so this gate is not green",
+          "check lint.types: exit 0",
+          "check lint.oxlint: exit 0"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/unstamped-lines-ignored",
+      "group": "verdict",
+      "sourceTest": "drops marks on lines with no epoch stamp",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "CHECKS-END: test.unit 0\nnot-a-stamp CHECKS-END: lint.types 0\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/mark-not-at-line-start",
+      "group": "verdict",
+      "sourceTest": "reads a mark that follows other text on a stamped line",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091000 prefix CHECKS-END: lint.oxlint 0\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: exit 0"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/leading-zero-status",
+      "group": "verdict",
+      "sourceTest": "keeps a leading-zero status word distinct from zero and timeout",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091000 CHECKS-END: test.unit 00\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: exit 00, so this gate is not green",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/leading-zero-timeout",
+      "group": "verdict",
+      "sourceTest": "keeps 0124 distinct from 124",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091000 CHECKS-END: test.unit 0124\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: exit 0124, so this gate is not green",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/unicode-digit-status",
+      "group": "verdict",
+      "sourceTest": "rejects a non-ASCII digit as a status word",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091000 CHECKS-END: test.unit ١٢\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: the checks' log names no status for it (\"١٢\"), so this gate is not green",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/status-with-carriage-return",
+      "group": "verdict",
+      "sourceTest": "trims a trailing carriage return before splitting status",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091000 CHECKS-END: test.unit 0\r\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: exit 0",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/duplicate-marks-last-not-green",
+      "group": "verdict",
+      "sourceTest": "reads the last of two answers for one check as the answer",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091000 CHECKS-END: test.unit 0\n1796091001 CHECKS-END: test.unit 2\n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: exit 2, so this gate is not green",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/checks/mark-at-line-end",
+      "group": "verdict",
+      "sourceTest": "reads a mark with trailing spaces after the name as no status",
+      "operation": "checksAnswerLinesOf",
+      "input": {
+        "checksText": "1796091000 CHECKS-END: lint.oxlint   \n",
+        "checksDeadlineSeconds": 900
+      },
+      "expected": {
+        "lines": [
+          "check test.unit: left no answer in the checks' log, so this gate is not green",
+          "check lint.types: left no answer in the checks' log, so this gate is not green",
+          "check lint.oxlint: left no answer in the checks' log, so this gate is not green"
+        ],
+        "everyCheckPassed": false
+      }
+    },
+    {
+      "id": "verdict/gate/0-true-true",
+      "group": "verdict",
+      "sourceTest": "one whole gate's status is zero only when all three parts passed",
+      "operation": "gateVerdictOf",
+      "input": {
+        "gateRunStatus": 0,
+        "controlsRan": true,
+        "checksPassed": true
+      },
+      "expected": {
+        "value": 0
+      }
+    },
+    {
+      "id": "verdict/gate/1-true-true",
+      "group": "verdict",
+      "sourceTest": "one whole gate's status is zero only when all three parts passed",
+      "operation": "gateVerdictOf",
+      "input": {
+        "gateRunStatus": 1,
+        "controlsRan": true,
+        "checksPassed": true
+      },
+      "expected": {
+        "value": 1
+      }
+    },
+    {
+      "id": "verdict/gate/0-false-true",
+      "group": "verdict",
+      "sourceTest": "one whole gate's status is zero only when all three parts passed",
+      "operation": "gateVerdictOf",
+      "input": {
+        "gateRunStatus": 0,
+        "controlsRan": false,
+        "checksPassed": true
+      },
+      "expected": {
+        "value": 1
+      }
+    },
+    {
+      "id": "verdict/gate/0-true-false",
+      "group": "verdict",
+      "sourceTest": "one whole gate's status is zero only when all three parts passed",
+      "operation": "gateVerdictOf",
+      "input": {
+        "gateRunStatus": 0,
+        "controlsRan": true,
+        "checksPassed": false
+      },
+      "expected": {
+        "value": 1
+      }
+    },
+    {
+      "id": "verdict/gate/-1-true-true",
+      "group": "verdict",
+      "sourceTest": "one whole gate's status is zero only when all three parts passed",
+      "operation": "gateVerdictOf",
+      "input": {
+        "gateRunStatus": -1,
+        "controlsRan": true,
+        "checksPassed": true
+      },
+      "expected": {
+        "value": 1
+      }
+    },
+    {
+      "id": "verdict/gate/2-true-true",
+      "group": "verdict",
+      "sourceTest": "one whole gate's status is zero only when all three parts passed",
+      "operation": "gateVerdictOf",
+      "input": {
+        "gateRunStatus": 2,
+        "controlsRan": true,
+        "checksPassed": true
+      },
+      "expected": {
+        "value": 1
+      }
+    },
+    {
+      "id": "verdict/gate/0-false-false",
+      "group": "verdict",
+      "sourceTest": "one whole gate's status is zero only when all three parts passed",
+      "operation": "gateVerdictOf",
+      "input": {
+        "gateRunStatus": 0,
+        "controlsRan": false,
+        "checksPassed": false
+      },
+      "expected": {
+        "value": 1
+      }
+    },
+    {
+      "id": "verdict/gate/1-false-false",
+      "group": "verdict",
+      "sourceTest": "one whole gate's status is zero only when all three parts passed",
+      "operation": "gateVerdictOf",
+      "input": {
+        "gateRunStatus": 1,
+        "controlsRan": false,
+        "checksPassed": false
+      },
+      "expected": {
+        "value": 1
+      }
+    },
+    {
+      "id": "step/stage-line/basic",
+      "group": "step",
+      "sourceTest": "prints a stage report line",
+      "operation": "stageLineOf",
+      "input": {
+        "report": {
+          "name": "suite",
+          "seconds": 963.11,
+          "status": 1
+        }
+      },
+      "expected": {
+        "value": "stage suite: 963.11 s, status 1"
+      }
+    },
+    {
+      "id": "step/stage-line/zero",
+      "group": "step",
+      "sourceTest": "prints a zero length and status",
+      "operation": "stageLineOf",
+      "input": {
+        "report": {
+          "name": "compile",
+          "seconds": 0,
+          "status": 0
+        }
+      },
+      "expected": {
+        "value": "stage compile: 0 s, status 0"
+      }
+    },
+    {
+      "id": "step/stage-line/negative-status",
+      "group": "step",
+      "sourceTest": "prints a negative status from a signal",
+      "operation": "stageLineOf",
+      "input": {
+        "report": {
+          "name": "clippy",
+          "seconds": 1.5,
+          "status": -1
+        }
+      },
+      "expected": {
+        "value": "stage clippy: 1.5 s, status -1"
+      }
+    },
+    {
+      "id": "step/stage-line/fraction",
+      "group": "step",
+      "sourceTest": "prints a fractional length with JavaScript number text",
+      "operation": "stageLineOf",
+      "input": {
+        "report": {
+          "name": "suite",
+          "seconds": 0.30000000000000004,
+          "status": 2
+        }
+      },
+      "expected": {
+        "value": "stage suite: 0.30000000000000004 s, status 2"
+      }
+    },
+    {
+      "id": "step/stage-line/large",
+      "group": "step",
+      "sourceTest": "prints a large length without grouping",
+      "operation": "stageLineOf",
+      "input": {
+        "report": {
+          "name": "image build",
+          "seconds": 123456.78,
+          "status": 0
+        }
+      },
+      "expected": {
+        "value": "stage image build: 123456.78 s, status 0"
+      }
+    },
+    {
+      "id": "step/seconds-rounded/zero",
+      "group": "step",
+      "sourceTest": "seconds rounded to hundredths",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 0
+      },
+      "expected": {
+        "value": 0
+      }
+    },
+    {
+      "id": "step/seconds-rounded/61234",
+      "group": "step",
+      "sourceTest": "seconds rounded to hundredths",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 61234
+      },
+      "expected": {
+        "value": 61.23
+      }
+    },
+    {
+      "id": "step/seconds-rounded/negative-half",
+      "group": "step",
+      "sourceTest": "seconds rounded to hundredths",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": -5
+      },
+      "expected": {
+        "value": 0
+      }
+    },
+    {
+      "id": "step/seconds-rounded/negative",
+      "group": "step",
+      "sourceTest": "seconds rounded to hundredths",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": -1234
+      },
+      "expected": {
+        "value": -1.23
+      }
+    },
+    {
+      "id": "step/seconds-rounded/tie",
+      "group": "step",
+      "sourceTest": "seconds rounded to hundredths",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 5
+      },
+      "expected": {
+        "value": 0.01
+      }
+    },
+    {
+      "id": "step/seconds-rounded/fraction",
+      "group": "step",
+      "sourceTest": "seconds rounded to hundredths",
+      "operation": "secondsRounded",
+      "input": {
+        "milliseconds": 61234
+      },
+      "expected": {
+        "value": 61.23
+      }
+    },
+    {
+      "id": "step/step-of/elapsed",
+      "group": "step",
+      "sourceTest": "runs one step and reports its length",
+      "operation": "stepOf",
+      "input": {
+        "name": "suite",
+        "clock": [
+          1000,
+          11234
+        ],
+        "status": 0
+      },
+      "expected": {
+        "report": {
+          "name": "suite",
+          "seconds": 10.23,
+          "status": 0
+        },
+        "printed": [
+          "stage suite: 10.23 s, status 0"
+        ]
+      }
+    },
+    {
+      "id": "step/step-of/tie",
+      "group": "step",
+      "sourceTest": "rounds a five millisecond step to a hundredth",
+      "operation": "stepOf",
+      "input": {
+        "name": "compile",
+        "clock": [
+          1000,
+          1005
+        ],
+        "status": 0
+      },
+      "expected": {
+        "report": {
+          "name": "compile",
+          "seconds": 0.01,
+          "status": 0
+        },
+        "printed": [
+          "stage compile: 0.01 s, status 0"
+        ]
+      }
+    },
+    {
+      "id": "step/step-of/negative-elapsed",
+      "group": "step",
+      "sourceTest": "handles a clock that moved backwards",
+      "operation": "stepOf",
+      "input": {
+        "name": "clippy",
+        "clock": [
+          5000,
+          4000
+        ],
+        "status": 2
+      },
+      "expected": {
+        "report": {
+          "name": "clippy",
+          "seconds": -1,
+          "status": 2
+        },
+        "printed": [
+          "stage clippy: -1 s, status 2"
+        ]
+      }
+    },
+    {
+      "id": "step/step-of/throws",
+      "group": "step",
+      "sourceTest": "does not print a line when the step throws",
+      "operation": "stepOf",
+      "input": {
+        "name": "suite",
+        "clock": [
+          1000,
+          2000
+        ],
+        "status": "throw"
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "Error",
+        "errorMessage": "boom",
+        "printed": []
+      }
+    },
+    {
+      "id": "program/scratch-folder/creates-unique-folders",
+      "group": "program",
+      "sourceTest": "makes one folder of its own per call under the base it is given",
+      "operation": "scratchFolderOf",
+      "input": {
+        "baseRelative": "scratch-folders/plain"
+      },
+      "expected": {
+        "firstParent": "scratch-folders/plain",
+        "firstStartsWithRun": true,
+        "firstDirectory": true,
+        "secondParent": "scratch-folders/plain",
+        "secondStartsWithRun": true,
+        "secondDirectory": true,
+        "foldersDiffer": true
+      }
+    },
+    {
+      "id": "program/scratch-folder/nested-base-created",
+      "group": "program",
+      "sourceTest": "makes one folder of its own per call under the base it is given",
+      "operation": "scratchFolderOf",
+      "input": {
+        "baseRelative": "scratch-folders/a/b"
+      },
+      "expected": {
+        "parent": "scratch-folders/a/b",
+        "startsWithRun": true,
+        "directory": true
+      }
+    },
+    {
+      "id": "program/scratch-folder/rejected-existing-file",
+      "group": "program",
+      "sourceTest": "refuses a base that is an existing file",
+      "operation": "scratchFolderOf",
+      "input": {
+        "baseRelative": "scratch-folders/blocked"
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "Error"
+      }
+    },
+    {
+      "id": "program/source/no-quoted-node-modules",
+      "group": "program",
+      "sourceTest": "spells no node_modules path anywhere in its own code",
+      "operation": "sourceGuard",
+      "input": {},
+      "expected": {
+        "foundQuotes": []
+      }
+    },
+    {
+      "id": "run/read-machine-file/success",
+      "group": "run",
+      "sourceTest": "copies one machine file with mvm pull and removes the host copy",
+      "operation": "readMachineFile",
+      "input": {
+        "chosen": {
+          "name": "zc-r1",
+          "logDir": "<logDir>"
+        },
+        "path": "/mnt/shared/rented-gate.log",
+        "backendKind": "libvirt"
+      },
+      "expected": {
+        "value": "hello\n",
+        "calls": [
+          {
+            "verb": "pull",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "zc-r1",
+              "/mnt/shared/rented-gate.log",
+              "<logDir>/pulled-<uuid>-rented-gate.log"
+            ]
+          }
+        ],
+        "leftoverFiles": []
+      }
+    },
+    {
+      "id": "run/read-machine-file/missing-file",
+      "group": "run",
+      "sourceTest": "copies one machine file with mvm pull and removes the host copy",
+      "operation": "readMachineFile",
+      "input": {
+        "chosen": {
+          "name": "zc-r1",
+          "logDir": "<logDir>"
+        },
+        "path": "/mnt/shared/rented-gate.log",
+        "backendKind": "libvirt"
+      },
+      "expected": {
+        "value": "",
+        "calls": [
+          {
+            "verb": "pull",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "zc-r1",
+              "/mnt/shared/rented-gate.log",
+              "<logDir>/pulled-<uuid>-rented-gate.log"
+            ]
+          }
+        ],
+        "leftoverFiles": []
+      }
+    },
+    {
+      "id": "run/read-machine-file/pull-wrote-no-copy",
+      "group": "run",
+      "sourceTest": "copies one machine file with mvm pull and removes the host copy",
+      "operation": "readMachineFile",
+      "input": {
+        "chosen": {
+          "name": "zc-r1",
+          "logDir": "<logDir>"
+        },
+        "path": "/mnt/shared/rented-gate.log",
+        "backendKind": "libvirt"
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "Error",
+        "calls": [
+          {
+            "verb": "pull",
+            "args": [
+              "--backend",
+              "libvirt",
+              "pull",
+              "zc-r1",
+              "/mnt/shared/rented-gate.log",
+              "<logDir>/pulled-<uuid>-rented-gate.log"
+            ]
+          }
+        ],
+        "leftoverFiles": []
+      }
+    },
+    {
+      "id": "run/the-gate/status-7",
+      "group": "run",
+      "sourceTest": "runs the whole gate script and answers its status",
+      "operation": "runTheGate",
+      "input": {
+        "chosen": {
+          "name": "zc-r1",
+          "logDir": "<logDir>"
+        },
+        "checksDeadlineSeconds": 900,
+        "backendKind": "libvirt",
+        "callToken": "9f2c"
+      },
+      "expected": {
+        "value": 7,
+        "calls": [
+          {
+            "verb": "push",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "zc-r1",
+              "<logDir>/rented-gate-stream-9f2c.log.step.sh",
+              "/shared/rented-gate-stream-9f2c.log.step.sh"
+            ]
+          },
+          {
+            "verb": "push",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "zc-r1",
+              "<logDir>/rented-gate-stream-9f2c.log.launch.sh",
+              "/shared/rented-gate-stream-9f2c.log.launch.sh"
+            ]
+          },
+          {
+            "verb": "exec",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "zc-r1",
+              "--",
+              "sh",
+              "/mnt/shared/rented-gate-stream-9f2c.log.launch.sh"
+            ]
+          },
+          {
+            "verb": "exec",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "zc-r1",
+              "--",
+              "tail --lines=+1 '/mnt/shared/rented-gate-stream-9f2c.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+            ]
+          }
+        ],
+        "stepFiles": [
+          "guest-push-rented-gate-stream-9f2c.log.log",
+          "rented-gate-stream-9f2c.log.launch.sh",
+          "rented-gate-stream-9f2c.log.step.sh"
+        ]
+      }
+    },
+    {
+      "id": "run/the-gate/status-0",
+      "group": "run",
+      "sourceTest": "runs the whole gate script and answers zero",
+      "operation": "runTheGate",
+      "input": {
+        "chosen": {
+          "name": "zc-r1",
+          "logDir": "<logDir>"
+        },
+        "checksDeadlineSeconds": 900,
+        "backendKind": "libvirt",
+        "callToken": "9f2c"
+      },
+      "expected": {
+        "value": 0,
+        "calls": [
+          {
+            "verb": "push",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "zc-r1",
+              "<logDir>/rented-gate-stream-9f2c.log.step.sh",
+              "/shared/rented-gate-stream-9f2c.log.step.sh"
+            ]
+          },
+          {
+            "verb": "push",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "zc-r1",
+              "<logDir>/rented-gate-stream-9f2c.log.launch.sh",
+              "/shared/rented-gate-stream-9f2c.log.launch.sh"
+            ]
+          },
+          {
+            "verb": "exec",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "zc-r1",
+              "--",
+              "sh",
+              "/mnt/shared/rented-gate-stream-9f2c.log.launch.sh"
+            ]
+          },
+          {
+            "verb": "exec",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "zc-r1",
+              "--",
+              "tail --lines=+1 '/mnt/shared/rented-gate-stream-9f2c.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+            ]
+          }
+        ],
+        "stepFiles": [
+          "guest-push-rented-gate-stream-9f2c.log.log",
+          "rented-gate-stream-9f2c.log.launch.sh",
+          "rented-gate-stream-9f2c.log.step.sh"
+        ]
+      }
+    },
+    {
+      "id": "run/the-checks/status-3",
+      "group": "run",
+      "sourceTest": "runs the checks script and answers its status",
+      "operation": "runTheChecks",
+      "input": {
+        "chosen": {
+          "name": "zc-r1",
+          "logDir": "<logDir>"
+        },
+        "checksDeadlineSeconds": 900,
+        "backendKind": "libvirt",
+        "callToken": "9f2c"
+      },
+      "expected": {
+        "value": 3,
+        "calls": [
+          {
+            "verb": "push",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "zc-r1",
+              "<logDir>/rented-gate-stream-9f2c.log.step.sh",
+              "/shared/rented-gate-stream-9f2c.log.step.sh"
+            ]
+          },
+          {
+            "verb": "push",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "zc-r1",
+              "<logDir>/rented-gate-stream-9f2c.log.launch.sh",
+              "/shared/rented-gate-stream-9f2c.log.launch.sh"
+            ]
+          },
+          {
+            "verb": "exec",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "zc-r1",
+              "--",
+              "sh",
+              "/mnt/shared/rented-gate-stream-9f2c.log.launch.sh"
+            ]
+          },
+          {
+            "verb": "exec",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "zc-r1",
+              "--",
+              "tail --lines=+1 '/mnt/shared/rented-gate-stream-9f2c.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+            ]
+          }
+        ],
+        "stepFiles": [
+          "guest-push-rented-gate-stream-9f2c.log.log",
+          "rented-gate-stream-9f2c.log.launch.sh",
+          "rented-gate-stream-9f2c.log.step.sh"
+        ]
+      }
+    },
+    {
+      "id": "run/the-checks/status-0",
+      "group": "run",
+      "sourceTest": "runs the checks script and answers zero",
+      "operation": "runTheChecks",
+      "input": {
+        "chosen": {
+          "name": "zc-r1",
+          "logDir": "<logDir>"
+        },
+        "checksDeadlineSeconds": 900,
+        "backendKind": "libvirt",
+        "callToken": "9f2c"
+      },
+      "expected": {
+        "value": 0,
+        "calls": [
+          {
+            "verb": "push",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "zc-r1",
+              "<logDir>/rented-gate-stream-9f2c.log.step.sh",
+              "/shared/rented-gate-stream-9f2c.log.step.sh"
+            ]
+          },
+          {
+            "verb": "push",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "zc-r1",
+              "<logDir>/rented-gate-stream-9f2c.log.launch.sh",
+              "/shared/rented-gate-stream-9f2c.log.launch.sh"
+            ]
+          },
+          {
+            "verb": "exec",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "zc-r1",
+              "--",
+              "sh",
+              "/mnt/shared/rented-gate-stream-9f2c.log.launch.sh"
+            ]
+          },
+          {
+            "verb": "exec",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "zc-r1",
+              "--",
+              "tail --lines=+1 '/mnt/shared/rented-gate-stream-9f2c.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+            ]
+          }
+        ],
+        "stepFiles": [
+          "guest-push-rented-gate-stream-9f2c.log.log",
+          "rented-gate-stream-9f2c.log.launch.sh",
+          "rented-gate-stream-9f2c.log.step.sh"
+        ]
+      }
+    },
+    {
+      "id": "run/prepare-the-gate/failure",
+      "group": "run",
+      "sourceTest": "throws a refusal naming the machine, log and delete command when preparation exited nonzero",
+      "operation": "prepareTheGate",
+      "input": {
+        "chosen": {
+          "name": "zc-r1",
+          "logDir": "<logDir>"
+        },
+        "backendKind": "libvirt"
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "RentedMachineError",
+        "errorMessage": "preparing a gate on 'zc-r1' exited 1; see rented-gate-prepare.log in the machine's shared folder, or delete the machine with mvm --backend libvirt destroy zc-r1",
+        "calls": [
+          {
+            "verb": "push",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "zc-r1",
+              "<logDir>/rented-gate-prepare.log.step.sh",
+              "/shared/rented-gate-prepare.log.step.sh"
+            ]
+          },
+          {
+            "verb": "push",
+            "args": [
+              "--backend",
+              "libvirt",
+              "push",
+              "zc-r1",
+              "<logDir>/rented-gate-prepare.log.launch.sh",
+              "/shared/rented-gate-prepare.log.launch.sh"
+            ]
+          },
+          {
+            "verb": "exec",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "zc-r1",
+              "--",
+              "sh",
+              "/mnt/shared/rented-gate-prepare.log.launch.sh"
+            ]
+          },
+          {
+            "verb": "exec",
+            "args": [
+              "--backend",
+              "libvirt",
+              "exec",
+              "zc-r1",
+              "--",
+              "tail --lines=+1 '/mnt/shared/rented-gate-prepare.log' | head --lines=4000 | head --bytes=8000000 ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+            ]
+          }
+        ],
+        "stepFiles": [
+          "guest-push-rented-gate-prepare.log.log",
+          "rented-gate-prepare.log.launch.sh",
+          "rented-gate-prepare.log.step.sh"
+        ]
+      }
+    },
+    {
+      "id": "main/refuse/no-prefix",
+      "group": "main",
+      "sourceTest": "refuses a call that gives no prefix",
+      "operation": "main",
+      "input": {
+        "argv": [
+          "gate",
+          "zc-r1"
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "RentedMachineError",
+        "errorMessage": "no machine-name prefix given: give the round's own prefix with '--prefix <the round's two letters>', as 'native:rented:gate -- --prefix <the round's two letters> [gate|checks|destroy] <machine>' does, because a standing machine is matched to its round by the two lowercase Latin letters its name begins and the hyphen after them, and a name outside it belongs to another round"
+      }
+    },
+    {
+      "id": "main/refuse/bad-prefix",
+      "group": "main",
+      "sourceTest": "refuses a prefix that is not two lowercase letters",
+      "operation": "main",
+      "input": {
+        "argv": [
+          "--prefix",
+          "sample",
+          "gate",
+          "sample-r1"
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "RentedMachineError",
+        "errorMessage": "'sample' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "main/refuse/longer-prefix",
+      "group": "main",
+      "sourceTest": "refuses a longer prefix word",
+      "operation": "main",
+      "input": {
+        "argv": [
+          "--prefix",
+          "zb-r",
+          "destroy",
+          "zb-r1"
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "RentedMachineError",
+        "errorMessage": "'zb-r' is not two lowercase Latin letters, which is the whole of the prefix every machine of a round begins, with the hyphen after them if the call gives one; a longer word bounds nothing, because the destroy of a machine ends every machine whose name begins those two letters and the hyphen, so this call reached no provider: give the round's own two letters"
+      }
+    },
+    {
+      "id": "main/refuse/name-outside-prefix",
+      "group": "main",
+      "sourceTest": "refuses a name outside the prefix",
+      "operation": "main",
+      "input": {
+        "argv": [
+          "--prefix",
+          "zb-",
+          "gate",
+          "zc-r1"
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "RentedMachineError",
+        "errorMessage": "'zc-r1' does not begin with this round's prefix 'zb-', so it is no machine of this round: a standing machine is matched to its round by that prefix, and a name outside it belongs to another round."
+      }
+    },
+    {
+      "id": "main/refuse/missing-backend",
+      "group": "main",
+      "sourceTest": "refuses a call naming no backend",
+      "operation": "main",
+      "input": {
+        "argv": [
+          "--prefix",
+          "zb-",
+          "gate",
+          "zb-r1"
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "Error",
+        "errorMessage": "no backend named: a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+      }
+    },
+    {
+      "id": "main/refuse/unknown-backend",
+      "group": "main",
+      "sourceTest": "refuses an unknown backend word",
+      "operation": "main",
+      "input": {
+        "argv": [
+          "--prefix",
+          "zb-",
+          "--backend",
+          "kvm",
+          "gate",
+          "zb-r1"
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "Error",
+        "errorMessage": "unknown backend 'kvm': a guest driver drives libvirt, beam, ovh, gcloud, local-beam-gcloud, and MVM_BACKEND or --backend must name one of those"
+      }
+    },
+    {
+      "id": "main/refuse/flavor-on-beam",
+      "group": "main",
+      "sourceTest": "refuses --flavor on Beam before a provider",
+      "operation": "main",
+      "input": {
+        "argv": [
+          "--prefix",
+          "zb-",
+          "--backend",
+          "beam",
+          "--flavor",
+          "c3-16-flex",
+          "gate",
+          "zb-r1"
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "RentedMachineError",
+        "errorMessage": "--flavor names a size in a provider's catalogue, and backend 'beam' has no catalogue of named sizes: drop --flavor, so this gate asks for 4 vCPUs and 16 GiB of memory, the size its work needs; to see what a create would ask for, type: launcher exec -- mvm --backend beam sizes --vcpus 4 --memory 16"
+      }
+    },
+    {
+      "id": "main/refuse/deadline-zero",
+      "group": "main",
+      "sourceTest": "refuses a zero checks deadline",
+      "operation": "main",
+      "input": {
+        "argv": [
+          "--prefix",
+          "zb-",
+          "--backend",
+          "beam",
+          "--checks-deadline-seconds",
+          "0",
+          "gate",
+          "zb-r1"
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "RentedMachineError",
+        "errorMessage": "--checks-deadline-seconds takes a whole number of seconds, and this call gave '0'"
+      }
+    },
+    {
+      "id": "main/refuse/extra-word",
+      "group": "main",
+      "sourceTest": "refuses a word after the machine name",
+      "operation": "main",
+      "input": {
+        "argv": [
+          "--prefix",
+          "zb-",
+          "--backend",
+          "beam",
+          "gate",
+          "zb-r1",
+          "extra"
+        ]
+      },
+      "expected": {
+        "refused": true,
+        "errorName": "RentedMachineError",
+        "errorMessage": "gate takes one machine and no words after it, and this call gave 'extra'"
+      }
+    }
+  ]
+}

@@ -1,0 +1,344 @@
+//! What:
+//!  Building the derived gate base image and reporting its stage.
+//! Why:
+//!  The derived base is tagged by its inputs,
+//!  built only when absent,
+//!  and reused on the next call.
+//!  Captured from `native-rented-gate-images.ts` and `native-test-base.ts`.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // ensureTheBase({ pulled })
+//! ```
+
+/// What:
+/// imports the base tag reader.
+/// Why:
+/// the derived tag hashes the pulled ID,
+/// Containerfile and build arguments.
+use crate::container_image_base_image::{
+    TestBaseTagInput,
+    test_base_tag,
+};
+/// What:
+/// imports base image constants.
+/// Why:
+/// build arguments,
+/// repository name,
+/// temp directory and lock path come from here.
+use crate::container_image_base_image_constants::{
+    BROWSERSLIST_DATA_DOWNLOAD_ARGUMENT,
+    BROWSERSLIST_DATA_LOCK_ARGUMENT,
+    GATE_REPOSITORY,
+    PODMAN_BUILD_TEMP_DIRECTORY,
+    RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME,
+};
+/// What:
+/// imports path spelling.
+/// Why:
+/// paths passed to podman and file reads are rendered as text.
+use crate::fuzz_options_paths::path_text;
+/// What:
+/// imports the bounded command seam.
+/// Why:
+/// base builds and inspections run through the shared gate command runner.
+use crate::remote_prepare_gate_command::{
+    GateCommandOutcome,
+    GateCommandRequest,
+    GateCommandRunner,
+};
+/// What:
+/// imports the locked toolchain reader and TestBase.
+/// Why:
+/// the base records the derived tag and the lock names its compiler.
+use crate::remote_prepare_gate_images_base::{
+    TestBase,
+    locked_rust_toolchain,
+};
+/// What:
+/// imports the gate container limits.
+/// Why:
+/// the derived base build carries the gate's measured build limits.
+use crate::remote_prepare_gate_images_bounds::{
+    GateLimits,
+    gate_bounds_for_this_run,
+};
+/// What:
+/// imports the pulled base record and local image inspection.
+/// Why:
+/// the derived base starts from the pulled pair and checks local tags.
+use crate::remote_prepare_gate_images_pull::{
+    PulledCachyos,
+    local_image_ids,
+};
+/// What:
+/// imports the gate step helpers.
+/// Why:
+/// the base image stage prints its report line under the stage deadline.
+use crate::remote_prepare_gate_step::{
+    RENTED_GATE_STEP_DEADLINE_MILLISECONDS,
+    step_of,
+};
+/// What:
+/// imports the verification command helper.
+/// Why:
+/// the base build refuses a failed command with NativeVerificationError.
+use crate::remote_prepare_verification_command::run_verification_command_or_throw;
+/// What:
+/// imports the verification refusal type.
+/// Why:
+/// base build and lock refusals are NativeVerificationError.
+use crate::remote_prepare_verification_error::NativeVerificationError;
+/// What:
+/// imports container limit types and build arguments.
+/// Why:
+/// the derived base build size follows the gate limits.
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
+    ContainerLimits,
+    build_limit_arguments,
+};
+/// What:
+/// imports path types.
+/// Why:
+/// repository root,
+/// lock and Containerfile paths are filesystem paths.
+use std::path::{Path, PathBuf};
+
+/// What:
+///  `build_derived_image` builds one derived base with the package manager's network.
+/// Why:
+///  The tag names every input,
+///  and the Containerfile copies nothing so the context is empty.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function buildDerivedImage({ tag, containerfilePath, cachyosImage, limits, buildArguments }): Promise<void>
+/// ```
+fn build_derived_image(
+    runner: &mut dyn GateCommandRunner,
+    tag: &str,
+    containerfile_path: &str,
+    cachyos_image: &str,
+    limits: &ContainerLimits,
+    build_arguments: &[String],
+    scratch_base: &Path,
+) -> Result<(), NativeVerificationError> {
+    if let Err(error) = std::fs::create_dir_all(scratch_base) {
+        return Err(NativeVerificationError::new(error.to_string()));
+    }
+    let context = match tempfile::Builder::new()
+        .prefix("base-context-")
+        .tempdir_in(scratch_base)
+    {
+        Ok(directory) => directory,
+        Err(error) => {
+            return Err(NativeVerificationError::new(error.to_string()));
+        }
+    };
+    let mut args: Vec<String> = vec![
+        String::from("build"),
+        String::from("--pull=never"),
+        String::from("--build-arg"),
+        format!("CACHYOS_IMAGE={cachyos_image}"),
+    ];
+    for argument in build_arguments {
+        args.push(String::from("--build-arg"));
+        args.push(argument.clone());
+    }
+    args.extend(build_limit_arguments(limits));
+    args.extend(vec![
+        String::from("--tag"),
+        tag.to_owned(),
+        String::from("--file"),
+        containerfile_path.to_owned(),
+        path_text(context.path()),
+    ]);
+    let additions: Vec<(String, String)> = vec![(
+        String::from("TMPDIR"),
+        String::from(PODMAN_BUILD_TEMP_DIRECTORY),
+    )];
+    let request: GateCommandRequest<'_> = GateCommandRequest {
+        program: "podman",
+        args: args.as_slice(),
+        deadline_milliseconds: RENTED_GATE_STEP_DEADLINE_MILLISECONDS,
+        working_directory: None,
+        environment_additions: additions.as_slice(),
+        environment_removals: &[],
+    };
+    let _outcome: GateCommandOutcome =
+        run_verification_command_or_throw(runner, &request)?;
+    return Ok(());
+}
+
+/// What:
+///  `ensure_derived_image` reuses a matching local tag or builds and inspects the base.
+/// Why:
+///  An unchanged pulled image,
+///  Containerfile and arguments build nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function ensureDerivedImage({ repository, containerfilePath, source, limits, buildArguments }): Promise<TestBase>
+/// ```
+fn ensure_derived_image(
+    runner: &mut dyn GateCommandRunner,
+    repository: &str,
+    containerfile_path: &str,
+    source: &PulledCachyos,
+    limits: &ContainerLimits,
+    build_arguments: &[String],
+    scratch_base: &Path,
+) -> Result<TestBase, NativeVerificationError> {
+    let containerfile_text: String = match std::fs::read_to_string(containerfile_path) {
+        Ok(value) => value,
+        Err(error) => return Err(NativeVerificationError::new(error.to_string())),
+    };
+    let arguments_text: String = build_arguments.join("\n");
+    let tag: String = test_base_tag(&TestBaseTagInput {
+        repository,
+        cachyos_image_id: source.cachyos_image_id.as_str(),
+        containerfile_text: containerfile_text.as_str(),
+        build_arguments_text: arguments_text.as_str(),
+    });
+    let existing: Vec<String> = local_image_ids(runner, tag.as_str());
+    if let Some(id) = existing.first() {
+        return Ok(TestBase {
+            id: id.clone(),
+            tag,
+            built: false,
+            cachyos_image: source.cachyos_image.clone(),
+            cachyos_image_id: source.cachyos_image_id.clone(),
+        });
+    }
+    build_derived_image(
+        runner,
+        tag.as_str(),
+        containerfile_path,
+        source.cachyos_image.as_str(),
+        limits,
+        build_arguments,
+        scratch_base,
+    )?;
+    let built_ids: Vec<String> = local_image_ids(runner, tag.as_str());
+    let id: String = match built_ids.first() {
+        Some(value) => value.clone(),
+        None => {
+            return Err(NativeVerificationError::new(format!(
+                "The build of {tag} finished but the host holds no such image."
+            )));
+        }
+    };
+    return Ok(TestBase {
+        id,
+        tag,
+        built: true,
+        cachyos_image: source.cachyos_image.clone(),
+        cachyos_image_id: source.cachyos_image_id.clone(),
+    });
+}
+
+/// What:
+///  `ensure_test_base_with` ensures the gate's base image under the gate limits.
+/// Why:
+///  The base tag names the lock's toolchain,
+///  browserslist lock and download program as well as the Containerfile.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function ensureTestBase({ limits, source }): Promise<TestBase>
+/// ```
+pub fn ensure_test_base_with(
+    runner: &mut dyn GateCommandRunner,
+    limits: &ContainerLimits,
+    source: &PulledCachyos,
+    repository_root: &Path,
+) -> Result<TestBase, NativeVerificationError> {
+    let lock_path: PathBuf = repository_root.join("browserslist-data.lock.json");
+    let download_path: PathBuf = repository_root
+        .join("package/git-policy/cli/native-test-base/browserslist-data-download.py");
+    let lock_text: String = match std::fs::read_to_string(lock_path.as_path()) {
+        Ok(value) => value,
+        Err(error) => return Err(NativeVerificationError::new(error.to_string())),
+    };
+    let download_text: String = match std::fs::read_to_string(download_path.as_path()) {
+        Ok(value) => value,
+        Err(error) => return Err(NativeVerificationError::new(error.to_string())),
+    };
+    let toolchain: String = locked_rust_toolchain(repository_root)?;
+    let build_arguments: Vec<String> = vec![
+        format!("{BROWSERSLIST_DATA_LOCK_ARGUMENT}={lock_text}"),
+        format!("{BROWSERSLIST_DATA_DOWNLOAD_ARGUMENT}={download_text}"),
+        format!("{RUST_TOOLCHAIN_BUILD_ARGUMENT_NAME}={toolchain}"),
+    ];
+    let containerfile: String = path_text(
+        repository_root
+            .join("package/git-policy/cli/native-test-base.Containerfile")
+            .as_path(),
+    );
+    let scratch_base: PathBuf = repository_root.join("target/remote-prepare-gate-base-context");
+    return ensure_derived_image(
+        runner,
+        GATE_REPOSITORY,
+        containerfile.as_str(),
+        source,
+        limits,
+        build_arguments.as_slice(),
+        scratch_base.as_path(),
+    );
+}
+
+/// What:
+///  `ensure_the_base_with` runs the base step and answers the derived base ID.
+/// Why:
+///  The rented gate prints the base image stage line and passes the ID to the test image build.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function ensureTheBase({ pulled }): Promise<string>
+/// ```
+pub fn ensure_the_base_with(
+    runner: &mut dyn GateCommandRunner,
+    pulled: &PulledCachyos,
+    repository_root: &Path,
+    mut write_line: impl FnMut(&str),
+) -> Result<String, NativeVerificationError> {
+    let bounds: GateLimits = gate_bounds_for_this_run();
+    let _stage: crate::remote_prepare_gate_step::StepReport = step_of(
+        "base image",
+        || {
+            let _ = ensure_test_base_with(
+                runner,
+                &bounds.limits,
+                pulled,
+                repository_root,
+            )?;
+            return Ok(0);
+        },
+        &mut write_line,
+    )?;
+    let base: TestBase =
+        ensure_test_base_with(runner, &bounds.limits, pulled, repository_root)?;
+    return Ok(base.id);
+}
+
+/// What:
+///  `ensure_the_base` ensures the derived base with the production runner.
+/// Why:
+///  A rented gate calls this after pulling the base.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function ensureTheBase({ pulled }): Promise<string>
+/// ```
+pub fn ensure_the_base(pulled: &PulledCachyos) -> Result<String, NativeVerificationError> {
+    let mut runner = crate::remote_prepare_gate_command::PlainGateCommands::new();
+    let root: PathBuf = crate::container_image_base_image_constants::repository_root();
+    return ensure_the_base_with(
+        &mut runner,
+        pulled,
+        root.as_path(),
+        |line: &str| {
+            println!("{line}");
+        },
+    );
+}

@@ -1,0 +1,56 @@
+name: readme-recordings-check
+
+# Replays every committed README terminal recording from current source once a
+# week and by hand, compares each replay with its committed .cast file, and
+# keeps one GitHub issue naming outdated recordings and recordings that could
+# not be replayed. The workflow changes no recording.
+#
+# The replay logic lives in `terminal-recorder replay` in
+# package/terminal-recording/recorder; this workflow only sets up the tools,
+# builds the recording image and calls the command with the workflow's own
+# token. Scheduled runs use the default branch copy of this file.
+
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: readme-recordings-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check README recordings
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Node, pnpm, Pants and the workspace
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'true'
+          native-binaries: 'runner'
+
+      - name: Build the recorder CLI
+        run: pants --no-pantsd export-codegen //package/terminal-recording/recorder:build
+
+      - name: Build the recording image
+        run: pants --no-pantsd export-codegen //package/terminal-recording/recorder:image.build
+
+      - name: Replay recordings and update the issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_API_URL: ${{ github.api_url }}
+        run: node package/terminal-recording/recorder/dist/final/node/cli.mjs replay --update-issue

@@ -1,0 +1,16 @@
+{
+  "name": "is-folder-parent-is-file",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.isFolderOfTheTree",
+    "path": "src/file.rs/child"
+  },
+  "links": [],
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "FolderRuleListError",
+      "message": "the path src/file.rs/child cannot be read: <os-error>"
+    }
+  }
+}

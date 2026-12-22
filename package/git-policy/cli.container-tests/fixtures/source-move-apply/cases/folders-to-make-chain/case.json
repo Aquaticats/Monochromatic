@@ -1,0 +1,20 @@
+{
+  "expected": {
+    "calls": [],
+    "ok": true,
+    "value": [
+      "src",
+      "src/a"
+    ]
+  },
+  "input": {
+    "path": "src/a/b",
+    "tree": {
+      "files": {
+        "marker.txt": "x\n"
+      }
+    }
+  },
+  "name": "folders-to-make-chain",
+  "operation": "foldersToMake"
+}

@@ -1,0 +1,2210 @@
+{
+  "about": "Deterministic reference corpus for source-group-map behavior captured from the TypeScript implementation.",
+  "captureRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "normalization": [
+    "Disposable fixture roots are recorded as <root> in messages.",
+    "Operating system error detail is recorded as <os-error>.",
+    "JSON parse error detail is recorded as <json-parse-error>.",
+    "Object member order is not significant in compared outcomes; arrays keep the TypeScript order."
+  ],
+  "sources": [
+    "package/git-policy/cli/bin/a-jsonc-configuration-read-as-json.ts",
+    "package/git-policy/cli/bin/native-folder-rule-line.ts",
+    "package/git-policy/cli/bin/native-folder-rule-tree.ts",
+    "package/git-policy/cli/bin/native-link-answers.ts",
+    "package/git-policy/cli/bin/native-write-uses-links.ts",
+    "package/git-policy/cli/bin/source-tree-files.ts",
+    "package/git-policy/cli/bin/the-group-of-each-target-folder-checking-the-record.ts",
+    "package/git-policy/cli/bin/the-group-of-each-target-folder-reading-the-record.ts",
+    "package/git-policy/cli/bin/the-group-of-each-target-folder-reading-the-row-sources.ts",
+    "package/git-policy/cli/bin/the-group-of-each-target-folder-the-sentence-a-row-holds.ts",
+    "package/git-policy/cli/bin/the-group-of-each-target-folder-what-the-record-holds.ts",
+    "package/git-policy/cli/bin/the-group-of-each-target-folder.ts",
+    "package/git-policy/cli/bin/the-layout-block-a-lifted-package-owes.ts",
+    "package/git-policy/cli/bin/the-layout-blocks-of-the-repository-configuration.ts"
+  ],
+  "testSources": [
+    "package/git-policy/cli/bin/native-write-uses-links.unit.test.ts",
+    "package/git-policy/cli/bin/the-group-of-each-target-folder.unit.test.ts",
+    "package/git-policy/cli/bin/the-layout-blocks-of-the-repository-configuration.unit.test.ts"
+  ],
+  "pureCaseCount": 203,
+  "treeCaseCount": 98,
+  "files": [
+    {
+      "bytes": 177196,
+      "path": "pure-cases.json",
+      "sha256": "da2523e462ac3ca5cbdd9d3b435ec5230a87c07e4edb214275d776d087edbd00"
+    },
+    {
+      "bytes": 1669,
+      "path": "trees/group/a-group-holding-one-folder-only/case.json",
+      "sha256": "3119130d848db39579009db34e98062d72ccb2a1165d1ccc47add0fffae44151"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/a-group-holding-one-folder-only/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/a-group-holding-one-folder-only/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 2397,
+      "path": "trees/group/a-group-holding-one-folder-only/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "b3616b5332297672740fd3d14f7a246a14139f226255aaa674687a55bc5b044b"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/a-group-holding-one-folder-only/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 1159,
+      "path": "trees/group/a-group-whose-child-keeps-its-shelfs-name/case.json",
+      "sha256": "7a1079e4eb3d933dd94f096d4f4e91ebb791befb83b03f67193834621af12418"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/a-group-whose-child-keeps-its-shelfs-name/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/a-group-whose-child-keeps-its-shelfs-name/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3120,
+      "path": "trees/group/a-group-whose-child-keeps-its-shelfs-name/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "7ccd368f41b842cbf052b26d0151d8b62b340a80ba5c54ea245fd6a60147bd0b"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/a-group-whose-child-keeps-its-shelfs-name/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 1311,
+      "path": "trees/group/a-name-that-is-no-Rust-module-name/case.json",
+      "sha256": "1c43764a3b9f70729c505c4d75b85c8243b20fb1cddb1dc8bc177c90118c8292"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/a-name-that-is-no-Rust-module-name/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/a-name-that-is-no-Rust-module-name/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3140,
+      "path": "trees/group/a-name-that-is-no-Rust-module-name/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "52219395f8527822523f20c0b9e2ac325b692215bf4cec9465eca98e403418c7"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/a-name-that-is-no-Rust-module-name/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 1460,
+      "path": "trees/group/a-row-for-a-folder-no-source-holds/case.json",
+      "sha256": "f3ff0c89963911b6da5a2d0c861075064b77ad0100e36e7287becae6b37ca590"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/a-row-for-a-folder-no-source-holds/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/a-row-for-a-folder-no-source-holds/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3391,
+      "path": "trees/group/a-row-for-a-folder-no-source-holds/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "5fa87b50f1ad25e170ade2bb658f2eeed69a6970c2c268e336264f56b38a35f6"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/a-row-for-a-folder-no-source-holds/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 946,
+      "path": "trees/group/a-target-folder-only-a-decided-row-names-with-no-row/case.json",
+      "sha256": "4e8e5835d5a576ab7c01c428178f0d4f4079023ab7731354a01877d07689624d"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/a-target-folder-only-a-decided-row-names-with-no-row/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/a-target-folder-only-a-decided-row-names-with-no-row/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 2635,
+      "path": "trees/group/a-target-folder-only-a-decided-row-names-with-no-row/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "6e0d3f176fed8835749bf2ddf777169dc062f02602cb6206a5c51feee66ebb94"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/a-target-folder-only-a-decided-row-names-with-no-row/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 874,
+      "path": "trees/group/a-target-folder-whose-sentence-is-a-placeholder/case.json",
+      "sha256": "72527471ab5977e484e5d233080548d221b451c90f70161aa5d886625e403529"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/a-target-folder-whose-sentence-is-a-placeholder/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/a-target-folder-whose-sentence-is-a-placeholder/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3176,
+      "path": "trees/group/a-target-folder-whose-sentence-is-a-placeholder/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "d508178da58b913b5159deff44c59f5067b8b62b862d6e37084afa9cba284927"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/a-target-folder-whose-sentence-is-a-placeholder/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 770,
+      "path": "trees/group/a-target-folder-whose-sentence-is-empty/case.json",
+      "sha256": "15e3ca7197147e2ceb87d71b567e7d4cbb79b72cfd3ce40f821cb3d7fb6f5a48"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/a-target-folder-whose-sentence-is-empty/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/a-target-folder-whose-sentence-is-empty/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3078,
+      "path": "trees/group/a-target-folder-whose-sentence-is-empty/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "97c6415e2d8ddd5e06628ecfb7b94d5ee7b2eca83898395d422bcc36e2b387a6"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/a-target-folder-whose-sentence-is-empty/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 796,
+      "path": "trees/group/a-target-folder-whose-sentence-is-more-than-one/case.json",
+      "sha256": "fd3d512c7f0024e9366fddb8d0011e15d1eee7b27c2ee5ffc6052d1ea97c659c"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/a-target-folder-whose-sentence-is-more-than-one/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/a-target-folder-whose-sentence-is-more-than-one/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3151,
+      "path": "trees/group/a-target-folder-whose-sentence-is-more-than-one/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "4d8ee3352291847c8cba7dcd9a1872b37a668f7ce2c171deffd95f7ad772d9a8"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/a-target-folder-whose-sentence-is-more-than-one/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 855,
+      "path": "trees/group/a-target-folder-whose-sentence-only-repeats-its-name/case.json",
+      "sha256": "4a86217ba37fbb174c38cd00377932153b2c22b2e8f93aba05baa2e0707e0eb0"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/a-target-folder-whose-sentence-only-repeats-its-name/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/a-target-folder-whose-sentence-only-repeats-its-name/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3096,
+      "path": "trees/group/a-target-folder-whose-sentence-only-repeats-its-name/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "94e155c7ad85614574559c7ac25ed2c4e6bbb29c9a87c7f88ff2ba8a1525bba1"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/a-target-folder-whose-sentence-only-repeats-its-name/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 704,
+      "path": "trees/group/a-target-folder-with-no-row/case.json",
+      "sha256": "a39a326206ff79af18a12ec2406e220a46ac5c0783e2c382f3d6b67e93b6ae51"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/a-target-folder-with-no-row/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/a-target-folder-with-no-row/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 2846,
+      "path": "trees/group/a-target-folder-with-no-row/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "3223002f415ac5ee64b29133600577dae3a71bd3fbb7c06af3bdedf065a61e9e"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/a-target-folder-with-no-row/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 763,
+      "path": "trees/group/a-target-folder-with-no-sentence/case.json",
+      "sha256": "c4849e48008cd04f927b17eefec7176ee03a71d95f1fa374b4291a19669429f2"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/a-target-folder-with-no-sentence/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/a-target-folder-with-no-sentence/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3051,
+      "path": "trees/group/a-target-folder-with-no-sentence/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "2f9b6d6a64f40f80fb599b3fa7f4ee0e8dcafdf48eeaf0f8671706381bfa8b6b"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/a-target-folder-with-no-sentence/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 4546,
+      "path": "trees/group/read-decided-file-not-object/case.json",
+      "sha256": "ae459d5aade61710bda7999e433617f6a1b84d1ab5e2c1e8d526ca2234b095d6"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/read-decided-file-not-object/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 3,
+      "path": "trees/group/read-decided-file-not-object/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "bytes": 3140,
+      "path": "trees/group/read-decided-file-not-object/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "80cbb5aee13651762d2f998d1e053269ba3fa3b74e213bdacf5db466c4944d75"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/read-decided-file-not-object/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 4545,
+      "path": "trees/group/read-decided-folder-missing/case.json",
+      "sha256": "08b8a0e589d75e2476621a974b9c32f47f2fe6e9fc2f6620eeae192c9e74c261"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/read-decided-folder-missing/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 3140,
+      "path": "trees/group/read-decided-folder-missing/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "80cbb5aee13651762d2f998d1e053269ba3fa3b74e213bdacf5db466c4944d75"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/read-decided-folder-missing/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 4578,
+      "path": "trees/group/read-decided-row-skipped/case.json",
+      "sha256": "5a0b85a7e6755d9c372d068385d074f7075ce65c9200d8eb5f250849fc5f3e66"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/read-decided-row-skipped/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 207,
+      "path": "trees/group/read-decided-row-skipped/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "3246ee4c36a4f8199dd618ec1f909e478ab730f8bd30896ab0594d5c3a6d5668"
+    },
+    {
+      "bytes": 3140,
+      "path": "trees/group/read-decided-row-skipped/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "80cbb5aee13651762d2f998d1e053269ba3fa3b74e213bdacf5db466c4944d75"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/read-decided-row-skipped/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 711,
+      "path": "trees/group/read-lifts-not-object/case.json",
+      "sha256": "a137903db65b12e65018aafc46b9b15e7f40c2f2cc441f024ee7eca6c1dd2549"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/read-lifts-not-object/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/read-lifts-not-object/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3140,
+      "path": "trees/group/read-lifts-not-object/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "80cbb5aee13651762d2f998d1e053269ba3fa3b74e213bdacf5db466c4944d75"
+    },
+    {
+      "bytes": 3,
+      "path": "trees/group/read-lifts-not-object/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "bytes": 714,
+      "path": "trees/group/read-lifts-without-lists/case.json",
+      "sha256": "eeaa49e8845a857d0c1860132d8555293076a1a38b62a826037187b845f8cb63"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/read-lifts-without-lists/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/read-lifts-without-lists/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3140,
+      "path": "trees/group/read-lifts-without-lists/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "80cbb5aee13651762d2f998d1e053269ba3fa3b74e213bdacf5db466c4944d75"
+    },
+    {
+      "bytes": 3,
+      "path": "trees/group/read-lifts-without-lists/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "bytes": 245,
+      "path": "trees/group/read-missing-group-file/case.json",
+      "sha256": "cf4fe63c63964bb7826a8eea675481772a9237606261bf6289f077ab635c0bd7"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/read-missing-group-file/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/read-missing-group-file/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 626,
+      "path": "trees/group/read-plan-not-object/case.json",
+      "sha256": "2ea785d1b6fb92e0a1b260da376d7882c2ff277a3c3cead73a25ed36f411aa8a"
+    },
+    {
+      "bytes": 3,
+      "path": "trees/group/read-plan-not-object/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/read-plan-not-object/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3140,
+      "path": "trees/group/read-plan-not-object/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "80cbb5aee13651762d2f998d1e053269ba3fa3b74e213bdacf5db466c4944d75"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/read-plan-not-object/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 629,
+      "path": "trees/group/read-plan-without-after/case.json",
+      "sha256": "da13123dbd86b56707896ae89539a4029c80e402884455065759deb7c8c61c0d"
+    },
+    {
+      "bytes": 3,
+      "path": "trees/group/read-plan-without-after/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/read-plan-without-after/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3140,
+      "path": "trees/group/read-plan-without-after/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "80cbb5aee13651762d2f998d1e053269ba3fa3b74e213bdacf5db466c4944d75"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/read-plan-without-after/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 637,
+      "path": "trees/group/read-record-bad-row/case.json",
+      "sha256": "f023c162c99af70bf7859298aab3dce0a6a665482c8eba594a8d569723d48566"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/read-record-bad-row/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/read-record-bad-row/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 1260,
+      "path": "trees/group/read-record-bad-row/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "eed5552ca56b33ad27cdfaaa013f5a0fe4de7f27dbe9252f831cfcc0e6c6b181"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/read-record-bad-row/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 607,
+      "path": "trees/group/read-record-bad-shelf/case.json",
+      "sha256": "f8a14e878e5e7691174ecf189585d4254575d66794aa7b41173fcaa8725619b6"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/read-record-bad-shelf/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/read-record-bad-shelf/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 2514,
+      "path": "trees/group/read-record-bad-shelf/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "9941374a19f5cc25348220d7c0c4b3f73b20a7922e98d411d425ae37eb2ba322"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/read-record-bad-shelf/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 350,
+      "path": "trees/group/read-record-invalid-json/case.json",
+      "sha256": "24bcd7c85d2741450f596cbeae43f72c47066aed5f911bf28862407499198d10"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/read-record-invalid-json/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/read-record-invalid-json/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 9,
+      "path": "trees/group/read-record-invalid-json/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "3c48773b404d850071dff4006d4ef0d7302d1343aefc58fbc84d730753de8831"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/read-record-invalid-json/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 336,
+      "path": "trees/group/read-record-missing-file/case.json",
+      "sha256": "90270d4b983260d4a557eb7663336daebc3bc655fb11cf002ad836fe9e96df9e"
+    },
+    {
+      "bytes": 341,
+      "path": "trees/group/read-record-not-object/case.json",
+      "sha256": "5de7aae8df65ddfd590a9b44d79a6766ea7059ec5463121241c447eb9fa9bd0d"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/read-record-not-object/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/read-record-not-object/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3,
+      "path": "trees/group/read-record-not-object/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/read-record-not-object/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 3988,
+      "path": "trees/group/read-record-valid/case.json",
+      "sha256": "8c9b9d5ac09454db5b8c6ddaeea83a1402d9bbb8341e83e14992e62bbaea460d"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/read-record-valid/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/read-record-valid/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3140,
+      "path": "trees/group/read-record-valid/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "80cbb5aee13651762d2f998d1e053269ba3fa3b74e213bdacf5db466c4944d75"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/read-record-valid/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 4568,
+      "path": "trees/group/read-untouched/case.json",
+      "sha256": "da8807062babae9e34a51ba973c4316157d17d6d2b70a22dbd6f626bc72fad34"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/read-untouched/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/read-untouched/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3140,
+      "path": "trees/group/read-untouched/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "80cbb5aee13651762d2f998d1e053269ba3fa3b74e213bdacf5db466c4944d75"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/read-untouched/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 239,
+      "path": "trees/group/untouched-fixture/case.json",
+      "sha256": "a94fe7b8b14a36702ba1b62380f4326a1d6d36718e494f446a76e3dc70064b09"
+    },
+    {
+      "bytes": 688,
+      "path": "trees/group/untouched-fixture/doc/planning/cli-git-source-layout-groups.json",
+      "sha256": "b3dc8561816347c2a08ee82279a28b33dc3a564ed9162411eb0a62a3ea66d44a"
+    },
+    {
+      "bytes": 274,
+      "path": "trees/group/untouched-fixture/package/git-policy/cli/layout-placement/decided/native.json",
+      "sha256": "14ff4c9c6b03e41af2e67d4a9366b9915acee1f758023124f6e076b5500c7f9c"
+    },
+    {
+      "bytes": 3140,
+      "path": "trees/group/untouched-fixture/package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json",
+      "sha256": "80cbb5aee13651762d2f998d1e053269ba3fa3b74e213bdacf5db466c4944d75"
+    },
+    {
+      "bytes": 132,
+      "path": "trees/group/untouched-fixture/package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "sha256": "16477f55026c9fd36bd6b12785e2f68cb50370029fc39dad5f04a73da4d19486"
+    },
+    {
+      "bytes": 557,
+      "path": "trees/layout/block-before-its-round/case.json",
+      "sha256": "3b35f96ed0620ccc68725ca10b33be5c49e5698b71539a6abd471b15792e65ae"
+    },
+    {
+      "bytes": 1070,
+      "path": "trees/layout/block-before-its-round/monochromatic-lint.config.jsonc",
+      "sha256": "10ce38308bc38c2752bc5435e4312ffb1895ff5d05e9fe1992c5ca5e8e72a914"
+    },
+    {
+      "bytes": 193,
+      "path": "trees/layout/block-before-its-round/package/a-package-the-plan-has-not-lifted/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "5d35cd90e6b8d2ffd76dc5c973f21f2b0eb13836ecd6ef8672c7564454ee7fda"
+    },
+    {
+      "bytes": 195,
+      "path": "trees/layout/block-before-its-round/package/a-package-the-plan-has-not-lifted/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "45eb5d7bcd3f028cffa83088ecb6c22732e205fd8e913de6df47352d0652945e"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/block-before-its-round/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/block-before-its-round/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 833,
+      "path": "trees/layout/block-naming-another-glob/case.json",
+      "sha256": "cf1a9816f754a2435b2aecac690ba76dc796d5eaaa960e07031483351ae5e74f"
+    },
+    {
+      "bytes": 544,
+      "path": "trees/layout/block-naming-another-glob/monochromatic-lint.config.jsonc",
+      "sha256": "76132a5899c252a6f919d7f5e05efd94263056a52eaee18e401881a4f13e2f13"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/block-naming-another-glob/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/block-naming-another-glob/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 580,
+      "path": "trees/layout/block-naming-two-packages/case.json",
+      "sha256": "959387df21f2277cb9dfcae6cb75994c14a783939e2e35767f24a178ecc83fc4"
+    },
+    {
+      "bytes": 604,
+      "path": "trees/layout/block-naming-two-packages/monochromatic-lint.config.jsonc",
+      "sha256": "8c290451b72e0c315feec6258753bbce7789fc8300801d3afdc917fd161d83b6"
+    },
+    {
+      "bytes": 188,
+      "path": "trees/layout/block-naming-two-packages/package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "884651f90bdefb47c3be520eb431e55f3c962dcbb746e1ffbb21f129f5c91435"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/block-naming-two-packages/package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "bb6b62bc88e9104450d72f88504fb1e555d2944db5afbce8afa8cd05ece3b34d"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/block-naming-two-packages/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/block-naming-two-packages/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 525,
+      "path": "trees/layout/configuration-not-jsonc/case.json",
+      "sha256": "88c486460c1ce050d0e0748e68e42f995ef42ef4e893963854a63fad03324c09"
+    },
+    {
+      "bytes": 20,
+      "path": "trees/layout/configuration-not-jsonc/monochromatic-lint.config.jsonc",
+      "sha256": "0f4d9eb6a312d24bb0c2d94a51bad2e54d0ebc17c98523ad74681ae6027c7b64"
+    },
+    {
+      "bytes": 1202,
+      "path": "trees/layout/configuration-without-dependent-version-bump-check-block/case.json",
+      "sha256": "c1a6b3bc0f4b01bade8140cca74a5dedf3a7bd9c29f979192addeef8abc43875"
+    },
+    {
+      "bytes": 11043,
+      "path": "trees/layout/configuration-without-dependent-version-bump-check-block/monochromatic-lint.config.jsonc",
+      "sha256": "e1cfdb38a7d265eb1ebfe749ad817bc0020568c951ceb9a9da25051cae352dd9"
+    },
+    {
+      "bytes": 188,
+      "path": "trees/layout/configuration-without-dependent-version-bump-check-block/package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "884651f90bdefb47c3be520eb431e55f3c962dcbb746e1ffbb21f129f5c91435"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/configuration-without-dependent-version-bump-check-block/package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "bb6b62bc88e9104450d72f88504fb1e555d2944db5afbce8afa8cd05ece3b34d"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/configuration-without-dependent-version-bump-check-block/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/configuration-without-dependent-version-bump-check-block/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 195,
+      "path": "trees/layout/configuration-without-dependent-version-bump-check-block/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "79b05daecd5c9bfd4513af8904be1bbd5bdae7493e8c4822bb0eb68d709565a9"
+    },
+    {
+      "bytes": 197,
+      "path": "trees/layout/configuration-without-dependent-version-bump-check-block/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "6aa00db630a84fb6cb30b7af96ed35ac63461d2f0dba39998769c0541688f507"
+    },
+    {
+      "bytes": 189,
+      "path": "trees/layout/configuration-without-dependent-version-bump-check-block/package/parallel-work-within-a-budget/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "b5d8340d8472769769eca2c40e47a204ffc65302208e81af398173a045bc5b81"
+    },
+    {
+      "bytes": 191,
+      "path": "trees/layout/configuration-without-dependent-version-bump-check-block/package/parallel-work-within-a-budget/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "68d3c2ce7081831dc824f725018937816b6c192fd98d4f4270bf08c91f71af0f"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/configuration-without-dependent-version-bump-check-block/package/starting-and-watching-programs/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "987c3f6cf32145109f487a7cb82577fb7a1d70d3783df9fe833dbe4b23d9f24c"
+    },
+    {
+      "bytes": 192,
+      "path": "trees/layout/configuration-without-dependent-version-bump-check-block/package/starting-and-watching-programs/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "70a64f4e324cb9abfc66433a5d13ae98aa6909b52c468a8d8f8d286c000c00b7"
+    },
+    {
+      "bytes": 1209,
+      "path": "trees/layout/configuration-without-fix-packages-after-copying-a-folder-block/case.json",
+      "sha256": "893aa448997728a7b0e6d9b3ef4531b3f9cd3a0576a22849a6c6172472b1381e"
+    },
+    {
+      "bytes": 11015,
+      "path": "trees/layout/configuration-without-fix-packages-after-copying-a-folder-block/monochromatic-lint.config.jsonc",
+      "sha256": "e62b3c2923a0da698ff202a6e80b1931f9b3a6862b54dbaf0ec029bc8b296ffa"
+    },
+    {
+      "bytes": 188,
+      "path": "trees/layout/configuration-without-fix-packages-after-copying-a-folder-block/package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "884651f90bdefb47c3be520eb431e55f3c962dcbb746e1ffbb21f129f5c91435"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/configuration-without-fix-packages-after-copying-a-folder-block/package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "bb6b62bc88e9104450d72f88504fb1e555d2944db5afbce8afa8cd05ece3b34d"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/configuration-without-fix-packages-after-copying-a-folder-block/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/configuration-without-fix-packages-after-copying-a-folder-block/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 195,
+      "path": "trees/layout/configuration-without-fix-packages-after-copying-a-folder-block/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "79b05daecd5c9bfd4513af8904be1bbd5bdae7493e8c4822bb0eb68d709565a9"
+    },
+    {
+      "bytes": 197,
+      "path": "trees/layout/configuration-without-fix-packages-after-copying-a-folder-block/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "6aa00db630a84fb6cb30b7af96ed35ac63461d2f0dba39998769c0541688f507"
+    },
+    {
+      "bytes": 189,
+      "path": "trees/layout/configuration-without-fix-packages-after-copying-a-folder-block/package/parallel-work-within-a-budget/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "b5d8340d8472769769eca2c40e47a204ffc65302208e81af398173a045bc5b81"
+    },
+    {
+      "bytes": 191,
+      "path": "trees/layout/configuration-without-fix-packages-after-copying-a-folder-block/package/parallel-work-within-a-budget/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "68d3c2ce7081831dc824f725018937816b6c192fd98d4f4270bf08c91f71af0f"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/configuration-without-fix-packages-after-copying-a-folder-block/package/starting-and-watching-programs/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "987c3f6cf32145109f487a7cb82577fb7a1d70d3783df9fe833dbe4b23d9f24c"
+    },
+    {
+      "bytes": 192,
+      "path": "trees/layout/configuration-without-fix-packages-after-copying-a-folder-block/package/starting-and-watching-programs/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "70a64f4e324cb9abfc66433a5d13ae98aa6909b52c468a8d8f8d286c000c00b7"
+    },
+    {
+      "bytes": 1203,
+      "path": "trees/layout/configuration-without-parallel-work-within-a-budget-block/case.json",
+      "sha256": "0dd71907f6dd41fa33ca67e63c917d7c2413fec9b2a8b9a8d57a1d6c49a35241"
+    },
+    {
+      "bytes": 11039,
+      "path": "trees/layout/configuration-without-parallel-work-within-a-budget-block/monochromatic-lint.config.jsonc",
+      "sha256": "937b41ef04474f4ab0e448ad6db3ed24a979cf0ccce857e3fb7f390cc4262ca5"
+    },
+    {
+      "bytes": 188,
+      "path": "trees/layout/configuration-without-parallel-work-within-a-budget-block/package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "884651f90bdefb47c3be520eb431e55f3c962dcbb746e1ffbb21f129f5c91435"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/configuration-without-parallel-work-within-a-budget-block/package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "bb6b62bc88e9104450d72f88504fb1e555d2944db5afbce8afa8cd05ece3b34d"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/configuration-without-parallel-work-within-a-budget-block/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/configuration-without-parallel-work-within-a-budget-block/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 195,
+      "path": "trees/layout/configuration-without-parallel-work-within-a-budget-block/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "79b05daecd5c9bfd4513af8904be1bbd5bdae7493e8c4822bb0eb68d709565a9"
+    },
+    {
+      "bytes": 197,
+      "path": "trees/layout/configuration-without-parallel-work-within-a-budget-block/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "6aa00db630a84fb6cb30b7af96ed35ac63461d2f0dba39998769c0541688f507"
+    },
+    {
+      "bytes": 189,
+      "path": "trees/layout/configuration-without-parallel-work-within-a-budget-block/package/parallel-work-within-a-budget/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "b5d8340d8472769769eca2c40e47a204ffc65302208e81af398173a045bc5b81"
+    },
+    {
+      "bytes": 191,
+      "path": "trees/layout/configuration-without-parallel-work-within-a-budget-block/package/parallel-work-within-a-budget/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "68d3c2ce7081831dc824f725018937816b6c192fd98d4f4270bf08c91f71af0f"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/configuration-without-parallel-work-within-a-budget-block/package/starting-and-watching-programs/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "987c3f6cf32145109f487a7cb82577fb7a1d70d3783df9fe833dbe4b23d9f24c"
+    },
+    {
+      "bytes": 192,
+      "path": "trees/layout/configuration-without-parallel-work-within-a-budget-block/package/starting-and-watching-programs/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "70a64f4e324cb9abfc66433a5d13ae98aa6909b52c468a8d8f8d286c000c00b7"
+    },
+    {
+      "bytes": 1204,
+      "path": "trees/layout/configuration-without-starting-and-watching-programs-block/case.json",
+      "sha256": "041e7195b120e0529972ff77ebcab5ec6824fd331344374afbe895ab167440d5"
+    },
+    {
+      "bytes": 11035,
+      "path": "trees/layout/configuration-without-starting-and-watching-programs-block/monochromatic-lint.config.jsonc",
+      "sha256": "bee690ac8045ddde288df3449d9c911a5188ffcf8e3fc50459dfe5836e1cd5fe"
+    },
+    {
+      "bytes": 188,
+      "path": "trees/layout/configuration-without-starting-and-watching-programs-block/package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "884651f90bdefb47c3be520eb431e55f3c962dcbb746e1ffbb21f129f5c91435"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/configuration-without-starting-and-watching-programs-block/package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "bb6b62bc88e9104450d72f88504fb1e555d2944db5afbce8afa8cd05ece3b34d"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/configuration-without-starting-and-watching-programs-block/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/configuration-without-starting-and-watching-programs-block/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 195,
+      "path": "trees/layout/configuration-without-starting-and-watching-programs-block/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "79b05daecd5c9bfd4513af8904be1bbd5bdae7493e8c4822bb0eb68d709565a9"
+    },
+    {
+      "bytes": 197,
+      "path": "trees/layout/configuration-without-starting-and-watching-programs-block/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "6aa00db630a84fb6cb30b7af96ed35ac63461d2f0dba39998769c0541688f507"
+    },
+    {
+      "bytes": 189,
+      "path": "trees/layout/configuration-without-starting-and-watching-programs-block/package/parallel-work-within-a-budget/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "b5d8340d8472769769eca2c40e47a204ffc65302208e81af398173a045bc5b81"
+    },
+    {
+      "bytes": 191,
+      "path": "trees/layout/configuration-without-starting-and-watching-programs-block/package/parallel-work-within-a-budget/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "68d3c2ce7081831dc824f725018937816b6c192fd98d4f4270bf08c91f71af0f"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/configuration-without-starting-and-watching-programs-block/package/starting-and-watching-programs/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "987c3f6cf32145109f487a7cb82577fb7a1d70d3783df9fe833dbe4b23d9f24c"
+    },
+    {
+      "bytes": 192,
+      "path": "trees/layout/configuration-without-starting-and-watching-programs-block/package/starting-and-watching-programs/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "70a64f4e324cb9abfc66433a5d13ae98aa6909b52c468a8d8f8d286c000c00b7"
+    },
+    {
+      "bytes": 1383,
+      "path": "trees/layout/configuration-without-test-folders-block/case.json",
+      "sha256": "023de0ab2ada9689069263c5e529af1c16317265016b0c7c74ea3524fa101f12"
+    },
+    {
+      "bytes": 11063,
+      "path": "trees/layout/configuration-without-test-folders-block/monochromatic-lint.config.jsonc",
+      "sha256": "38b391c8891ee000da10995047976f62f68eda54ff10986cc371a4c7c6ecff8a"
+    },
+    {
+      "bytes": 188,
+      "path": "trees/layout/configuration-without-test-folders-block/package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "884651f90bdefb47c3be520eb431e55f3c962dcbb746e1ffbb21f129f5c91435"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/configuration-without-test-folders-block/package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "bb6b62bc88e9104450d72f88504fb1e555d2944db5afbce8afa8cd05ece3b34d"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/configuration-without-test-folders-block/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/configuration-without-test-folders-block/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 195,
+      "path": "trees/layout/configuration-without-test-folders-block/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "79b05daecd5c9bfd4513af8904be1bbd5bdae7493e8c4822bb0eb68d709565a9"
+    },
+    {
+      "bytes": 197,
+      "path": "trees/layout/configuration-without-test-folders-block/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "6aa00db630a84fb6cb30b7af96ed35ac63461d2f0dba39998769c0541688f507"
+    },
+    {
+      "bytes": 189,
+      "path": "trees/layout/configuration-without-test-folders-block/package/parallel-work-within-a-budget/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "b5d8340d8472769769eca2c40e47a204ffc65302208e81af398173a045bc5b81"
+    },
+    {
+      "bytes": 191,
+      "path": "trees/layout/configuration-without-test-folders-block/package/parallel-work-within-a-budget/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "68d3c2ce7081831dc824f725018937816b6c192fd98d4f4270bf08c91f71af0f"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/configuration-without-test-folders-block/package/starting-and-watching-programs/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "987c3f6cf32145109f487a7cb82577fb7a1d70d3783df9fe833dbe4b23d9f24c"
+    },
+    {
+      "bytes": 192,
+      "path": "trees/layout/configuration-without-test-folders-block/package/starting-and-watching-programs/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "70a64f4e324cb9abfc66433a5d13ae98aa6909b52c468a8d8f8d286c000c00b7"
+    },
+    {
+      "bytes": 1585,
+      "path": "trees/layout/faults-of-block-many/case.json",
+      "sha256": "aee2e96816443e67b51776e55df4db376d0f7282a3467638818dbf97759e5e1b"
+    },
+    {
+      "bytes": 161,
+      "path": "trees/layout/faults-of-block-many/package/a/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "3a2b835fa2cb84ad9923a28c9a46c33ec80e8ea7fb99ce7a5c1f350ab355d017"
+    },
+    {
+      "bytes": 163,
+      "path": "trees/layout/faults-of-block-many/package/a/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "f03160103df821622275a79bccd32a433e6d9d69e839cd0f651c2ca4d4c4cf3f"
+    },
+    {
+      "bytes": 2230,
+      "path": "trees/layout/faults-of-block-missing-lists/case.json",
+      "sha256": "19af0f646cc0e5c91878fe37f8ea76752d71405d47f35801007019688447ab7d"
+    },
+    {
+      "bytes": 923,
+      "path": "trees/layout/fixture-of-every-covered-package/case.json",
+      "sha256": "433416030dba3950779753dc11ab7fef46cdae35afb30f14797173957075d7fb"
+    },
+    {
+      "bytes": 2620,
+      "path": "trees/layout/fixture-of-every-covered-package/monochromatic-lint.config.jsonc",
+      "sha256": "adfb0e3dab2a093f3a68e3df096e4a85ac11ab18579b7de1b9f0258b475d6882"
+    },
+    {
+      "bytes": 188,
+      "path": "trees/layout/fixture-of-every-covered-package/package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "884651f90bdefb47c3be520eb431e55f3c962dcbb746e1ffbb21f129f5c91435"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/fixture-of-every-covered-package/package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "bb6b62bc88e9104450d72f88504fb1e555d2944db5afbce8afa8cd05ece3b34d"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/fixture-of-every-covered-package/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/fixture-of-every-covered-package/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 195,
+      "path": "trees/layout/fixture-of-every-covered-package/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "79b05daecd5c9bfd4513af8904be1bbd5bdae7493e8c4822bb0eb68d709565a9"
+    },
+    {
+      "bytes": 197,
+      "path": "trees/layout/fixture-of-every-covered-package/package/fix-packages-after-copying-a-folder/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "6aa00db630a84fb6cb30b7af96ed35ac63461d2f0dba39998769c0541688f507"
+    },
+    {
+      "bytes": 189,
+      "path": "trees/layout/fixture-of-every-covered-package/package/parallel-work-within-a-budget/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "b5d8340d8472769769eca2c40e47a204ffc65302208e81af398173a045bc5b81"
+    },
+    {
+      "bytes": 191,
+      "path": "trees/layout/fixture-of-every-covered-package/package/parallel-work-within-a-budget/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "68d3c2ce7081831dc824f725018937816b6c192fd98d4f4270bf08c91f71af0f"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/fixture-of-every-covered-package/package/starting-and-watching-programs/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "987c3f6cf32145109f487a7cb82577fb7a1d70d3783df9fe833dbe4b23d9f24c"
+    },
+    {
+      "bytes": 192,
+      "path": "trees/layout/fixture-of-every-covered-package/package/starting-and-watching-programs/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "70a64f4e324cb9abfc66433a5d13ae98aa6909b52c468a8d8f8d286c000c00b7"
+    },
+    {
+      "bytes": 819,
+      "path": "trees/layout/list-does-not-stand/case.json",
+      "sha256": "882aac885429ad9a03e6854516f928a73cc02b775a41ab0c1eb845a3522e8399"
+    },
+    {
+      "bytes": 540,
+      "path": "trees/layout/list-does-not-stand/monochromatic-lint.config.jsonc",
+      "sha256": "b09c65ee2b16ec5def8ae8bd8d342a835feaafbd89a672a65d41f619b2818f8e"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/list-does-not-stand/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 826,
+      "path": "trees/layout/list-of-another-package/case.json",
+      "sha256": "be4420fc8578dfd3efe76328d658301e1e4b8c1eda60cbcfd583eecd839d2034"
+    },
+    {
+      "bytes": 545,
+      "path": "trees/layout/list-of-another-package/monochromatic-lint.config.jsonc",
+      "sha256": "3558cca85c9263e3454d7aa83c59ce899955d9ba3082ea1333b40efe3b886978"
+    },
+    {
+      "bytes": 188,
+      "path": "trees/layout/list-of-another-package/package/dependent-version-bump-check/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "884651f90bdefb47c3be520eb431e55f3c962dcbb746e1ffbb21f129f5c91435"
+    },
+    {
+      "bytes": 190,
+      "path": "trees/layout/list-of-another-package/package/dependent-version-bump-check/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "bb6b62bc88e9104450d72f88504fb1e555d2944db5afbce8afa8cd05ece3b34d"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/list-of-another-package/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/list-of-another-package/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 266,
+      "path": "trees/layout/list-stands-absent/case.json",
+      "sha256": "e30e73db9f479d81a32751a29c4e3d2a99fd61555e312bdb1201f630dbb95847"
+    },
+    {
+      "bytes": 2,
+      "path": "trees/layout/list-stands-directory/a-folder/inside.txt",
+      "sha256": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac"
+    },
+    {
+      "bytes": 256,
+      "path": "trees/layout/list-stands-directory/case.json",
+      "sha256": "04b37d38fbb8af182e250ebd166c9817f2e2206b2948248ac36184d9a1afbfd8"
+    },
+    {
+      "bytes": 2,
+      "path": "trees/layout/list-stands-regular-file/an-existing-file.txt",
+      "sha256": "73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac"
+    },
+    {
+      "bytes": 270,
+      "path": "trees/layout/list-stands-regular-file/case.json",
+      "sha256": "d47efee2027e07e72b55015aa559f3d16baeffcc16fabbf4ff93c21adb097d40"
+    },
+    {
+      "bytes": 702,
+      "path": "trees/layout/repeated-covered-package/case.json",
+      "sha256": "57e41fc8658d54d15ea2703556899d8411ab8188aa72e7a8dd70da4a24b4f3c9"
+    },
+    {
+      "bytes": 540,
+      "path": "trees/layout/repeated-covered-package/monochromatic-lint.config.jsonc",
+      "sha256": "b09c65ee2b16ec5def8ae8bd8d342a835feaafbd89a672a65d41f619b2818f8e"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/repeated-covered-package/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/repeated-covered-package/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 759,
+      "path": "trees/layout/rule-on-at-warning/case.json",
+      "sha256": "584c8cfa88cb642e6344653e4ea2f0a1facb0e6d471082ae585f75bd4d759e36"
+    },
+    {
+      "bytes": 539,
+      "path": "trees/layout/rule-on-at-warning/monochromatic-lint.config.jsonc",
+      "sha256": "6264c230835cacaa2a90633f4a7589b61f69bbf9f2e9bf14c82a011c1b7e0045"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/rule-on-at-warning/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/rule-on-at-warning/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 765,
+      "path": "trees/layout/rule-on-with-no-severity/case.json",
+      "sha256": "2f6d1eb0be9568a486c795c3169fccb50044004168a1b4d52f5d491fd4e701e5"
+    },
+    {
+      "bytes": 511,
+      "path": "trees/layout/rule-on-with-no-severity/monochromatic-lint.config.jsonc",
+      "sha256": "88abc87d830a19669ce687fb13d7707af08efea467c55d81a01bf5f0f25a1a82"
+    },
+    {
+      "bytes": 183,
+      "path": "trees/layout/rule-on-with-no-severity/package/disposable-test-folders/core-rust/layout-allow-list/file-rule.txt",
+      "sha256": "41bdc2560e72e8e9bca274e1f440ad7601ccda82f64ce6383588b260f30647b1"
+    },
+    {
+      "bytes": 185,
+      "path": "trees/layout/rule-on-with-no-severity/package/disposable-test-folders/core-rust/layout-allow-list/folder-rule.txt",
+      "sha256": "5ecdaa2ef3f968eb3916e66e5ef46b200fcdcf0596ca054d1a5bc7c7ea59c159"
+    },
+    {
+      "bytes": 459,
+      "path": "trees/layout/tree-with-no-configuration/case.json",
+      "sha256": "a493a6a1cfba8e1bf7c1f8de5be4410fc32ce25ac0ea1302bf93e365494648ee"
+    },
+    {
+      "bytes": 534,
+      "path": "trees/links/answer-allowed/case.json",
+      "sha256": "26b021856388a6028a4fc5a9b649ce940613d47df4a8a30a1da83f394041d7d5"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/answer-allowed/src/a/a.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/answer-allowed/src/b/b.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 679,
+      "path": "trees/links/answer-ancestor/case.json",
+      "sha256": "31c855918fb1f02ebe902df9c9c4cfbbed56a67854ecbd6c7437a9de9ccdf10c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/answer-ancestor/src/native/team/one/one.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 680,
+      "path": "trees/links/answer-deciding-use-found/case.json",
+      "sha256": "e074d3664312a899d639201a9644f33ac3d40fd243d99888b59e879c24ff0793"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/answer-deciding-use-found/src/a/a.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/answer-deciding-use-found/src/b/b.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 815,
+      "path": "trees/links/answer-loop-same/case.json",
+      "sha256": "1a2a80371b4d9b521f5c498b23d7fcbdc087e12a501384714e353d398ee11fdd"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/answer-loop-same/src/a/a.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/answer-loop-same/src/b/b.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 557,
+      "path": "trees/links/answer-missing-from/case.json",
+      "sha256": "06fc1caea1a0ab744a909305c8739e8fea69e328feb06d0a0df0178e9d89a257"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/answer-missing-from/src/b/b.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 555,
+      "path": "trees/links/answer-missing-to/case.json",
+      "sha256": "d66c82ecdc97327e0b10af4ac60f50846d77b7c6ff0c9d8009839b0c1201c482"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/answer-missing-to/src/a/a.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 583,
+      "path": "trees/links/answer-self/case.json",
+      "sha256": "4c6d8ae0d5c2f7682a12b13eead3deeafd511ed4f32d55f6b50598be0fbb100c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/answer-self/src/a/a.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 610,
+      "path": "trees/links/answer-summary-not-group/case.json",
+      "sha256": "3fed58dc2ab7d4e24efbd7eb6bd50e859177c5122de9aab7d12a7df705944e5f"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/answer-summary-not-group/src/a/a.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/answer-summary-not-group/src/b/b.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 958,
+      "path": "trees/links/cli-custom-allow-list/case.json",
+      "sha256": "a715d4b6a84307e16180d1f1088079ea4f43522ff694bd82c5673760e401cff4"
+    },
+    {
+      "bytes": 64,
+      "path": "trees/links/cli-custom-allow-list/custom/folder-rule.txt",
+      "sha256": "73739fec17d244272f8100dfc94d6290365450be0db96984071a031e137f177a"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-custom-allow-list/src/native/delta/delta.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-custom-allow-list/src/native/gamma/gamma.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 3397,
+      "path": "trees/links/cli-dry-run-mixed/case.json",
+      "sha256": "d22197ecd9562237adce0b7cdb249d59eca0aa6692b27d68a2e3ed502063d5ab"
+    },
+    {
+      "bytes": 423,
+      "path": "trees/links/cli-dry-run-mixed/layout-allow-list/folder-rule.txt",
+      "sha256": "1a6095bf5a13f89a60fc0f90178e7e967e8f32933c1fb3b8b7579bb35a3ad35c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-dry-run-mixed/src/native/alpha/alpha.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-dry-run-mixed/src/native/beta/beta.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-dry-run-mixed/src/native/delta/delta.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-dry-run-mixed/src/native/gamma/gamma.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-dry-run-mixed/src/native/household/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-dry-run-mixed/src/native/household/one/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-dry-run-mixed/src/native/iota/iota.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-dry-run-mixed/src/native/kappa/kappa.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-dry-run-mixed/src/native/lambda/lambda.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-dry-run-mixed/src/native/neighbour/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-dry-run-mixed/src/native/team/one/one.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 491,
+      "path": "trees/links/cli-missing-allow-list/case.json",
+      "sha256": "230c505d9877372b43d7cdd182a33bf5732bdacec2cdfbf1de2b83f51afa87f7"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-missing-allow-list/src/native/a/a.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 964,
+      "path": "trees/links/cli-no-group-folder-note/case.json",
+      "sha256": "5e2bd9ffc870c36499887f2367c8b3def828d57030fa2d9e6c46a128cbc27d32"
+    },
+    {
+      "bytes": 49,
+      "path": "trees/links/cli-no-group-folder-note/layout-allow-list/folder-rule.txt",
+      "sha256": "49e2ac883ea2bfed0b6ad66c56fb803936c99d29ffe04656d5f5c7ce2a61cd7c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-no-group-folder-note/src/native/flat/flat.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-no-group-folder-note/src/native/other/other.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 877,
+      "path": "trees/links/cli-unreadable-line-error/case.json",
+      "sha256": "f811d02542806521c5c8c7da31d301e39a005f2cb0f5b50e50637c31fb10039d"
+    },
+    {
+      "bytes": 30,
+      "path": "trees/links/cli-unreadable-line-error/layout-allow-list/folder-rule.txt",
+      "sha256": "22215d009b910ee5ddfcc33552316fa846a104f0dbfaf467b983d5cc9c18e847"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-unreadable-line-error/src/native/alpha/alpha.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-unreadable-line-error/src/native/beta/beta.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 959,
+      "path": "trees/links/cli-write-allowed/case.json",
+      "sha256": "ebb49724774807fadc652c052170343a0523fa4ee9b4463e61a5b5364b2dd7ff"
+    },
+    {
+      "bytes": 67,
+      "path": "trees/links/cli-write-allowed/layout-allow-list/folder-rule.txt",
+      "sha256": "3724643c6c75f02af4b53253d9d286efec7f3c9e78d6a8b2f8cb60233a819172"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-write-allowed/src/native/delta/delta.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-write-allowed/src/native/gamma/gamma.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1264,
+      "path": "trees/links/cli-write-fault-exit-one/case.json",
+      "sha256": "916a28d45c35b38f24baccb5d52886c3f675bef83aed48921ad0b9be7dc3239c"
+    },
+    {
+      "bytes": 49,
+      "path": "trees/links/cli-write-fault-exit-one/layout-allow-list/folder-rule.txt",
+      "sha256": "179739dedb6f76ecb0f72e1bba789023e2f5891559cb27277be64e8bf84984fb"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-write-fault-exit-one/src/native/iota/iota.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-write-fault-exit-one/src/native/kappa/kappa.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-write-fault-exit-one/src/native/lambda/lambda.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1110,
+      "path": "trees/links/cli-write-group-summary/case.json",
+      "sha256": "735f31b3c82b803da34b5ec99aa933fb9ba3a44523029523a7242dea3c9d086f"
+    },
+    {
+      "bytes": 58,
+      "path": "trees/links/cli-write-group-summary/layout-allow-list/folder-rule.txt",
+      "sha256": "b3acd9ea8135cfb99b32b4747faedb739c6956d5c8586d2999df4e12fdc4017e"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-write-group-summary/src/native/household/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-write-group-summary/src/native/household/one/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/cli-write-group-summary/src/native/neighbour/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 198,
+      "path": "trees/links/group-folders-crate-root-lib/case.json",
+      "sha256": "d5c9aa795a40b854cd19bd8c851351d97a5b809e62bcac974bf6b71cc36c2b5a"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-crate-root-lib/src/child/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-crate-root-lib/src/lib.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 188,
+      "path": "trees/links/group-folders-flat/case.json",
+      "sha256": "e77b9e2d1fc53f462157e92c5876fff8ce481c872980540ab4ff28a167a3ab4f"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-flat/src/native/flat/flat.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-flat/src/native/other/other.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 351,
+      "path": "trees/links/group-folders-missing-src/case.json",
+      "sha256": "4a8a94619700251f5715ec8729e40da5f962a6bfd79d1c58aaa58395938840be"
+    },
+    {
+      "bytes": 226,
+      "path": "trees/links/group-folders-nested/case.json",
+      "sha256": "02719c339f8596a3f787f63574fb34c86d2f73cdf439bcf557638995e704148a"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-nested/src/a/b/c/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-nested/src/a/b/c/x.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-nested/src/a/b/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-nested/src/a/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 198,
+      "path": "trees/links/group-folders-non-rust-child/case.json",
+      "sha256": "938e54d309b08ab26fed1ca60ef2a65f2435e84f5b9df845e5dc27ad07752842"
+    },
+    {
+      "bytes": 5,
+      "path": "trees/links/group-folders-non-rust-child/src/x/child/notrust.txt",
+      "sha256": "b9e68e1bea3e5b19ca6b2f98b73a54b73daafaa250484902e09982e07a12e733"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-non-rust-child/src/x/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 221,
+      "path": "trees/links/group-folders-one/case.json",
+      "sha256": "25f199dae9dd8ccbb4c2a94a6650353f798cdaaa9095cc8f0e17e396f3e5f4e8"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-one/src/native/household/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-one/src/native/household/one/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-one/src/native/neighbour/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 208,
+      "path": "trees/links/group-folders-src-mod/case.json",
+      "sha256": "12a82756d39f299daea70cc62e12e49a161b2e1b8e90f07acee4ec059b2d3629"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-src-mod/src/child/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-src-mod/src/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 285,
+      "path": "trees/links/group-folders-symlink-ignored/case.json",
+      "sha256": "5cec74ea91342cd45ba5090651fb71c683a00938487421baec0558404be9c26d"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-symlink-ignored/src/a/b/b.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-symlink-ignored/src/a/link.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/group-folders-symlink-ignored/src/a/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 218,
+      "path": "trees/links/is-folder-absent/case.json",
+      "sha256": "873b54404e43ba4430acbeb48d2f89080b4a16c3b55ad62c3f8d04da23d2d254"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/is-folder-absent/src/file.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 211,
+      "path": "trees/links/is-folder-dir/case.json",
+      "sha256": "a2de1a3805bee6cc203ea446e977a243d0ec7e2dfb936b526fe62687e007b765"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/is-folder-dir/src/dir/a.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 217,
+      "path": "trees/links/is-folder-file/case.json",
+      "sha256": "08b3135ebb2d49d07a0a4192b6013823afe10a3cc1e16acd5ec8dac2de022eda"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/is-folder-file/src/file.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 278,
+      "path": "trees/links/is-folder-link-to-dir/case.json",
+      "sha256": "492c46b0ebbbc6433cbb9ef776b63a19c53c93d69f655def469259943719ade0"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/is-folder-link-to-dir/src/dir/a.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 346,
+      "path": "trees/links/is-folder-parent-is-file/case.json",
+      "sha256": "03aea341ae5e4a18e5f79825da1c5eddcd3f517f41771283dcfe79993836d3b8"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/is-folder-parent-is-file/src/file.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 231,
+      "path": "trees/links/standing-absent/case.json",
+      "sha256": "0ec9abd0a17b1c1b4d45f2fbfc80a34a009fdb9963711a8e00586160254f1c18"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/standing-absent/src/file.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 326,
+      "path": "trees/links/standing-broken-link/case.json",
+      "sha256": "39a1cdc751bae61b8b6d94c6d31359cd59ad1c6b55196be60ffbb2679ae4f443"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/standing-broken-link/src/file.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 228,
+      "path": "trees/links/standing-dir/case.json",
+      "sha256": "11d3cd6afaa8fac6b1f4826c9087afeb1c695758f0229cc5989a6dd5ac0e0908"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/standing-dir/src/dir/a.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 233,
+      "path": "trees/links/standing-file/case.json",
+      "sha256": "934edda91b4d4ec0fbd77f3d02afe645c1be4244d81cccbe9b7f701042e81190"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/standing-file/src/file.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 319,
+      "path": "trees/links/standing-link/case.json",
+      "sha256": "a040e081649107ecc4e397e300b6356a4b6aa7c458a2a575b82dc78216b18e87"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/standing-link/src/target.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 345,
+      "path": "trees/links/standing-parent-is-file/case.json",
+      "sha256": "79646017f447efed9d2c526a9a4ed09e1962a6876529fa9f3d4da13d298aa8f7"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/standing-parent-is-file/src/file.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1642,
+      "path": "trees/links/write-desired-link-already-stands/case.json",
+      "sha256": "2a036fdd6162a2e41abaefeafedec2e3fd02738a0bffbecca81b56a1d5d1fd43"
+    },
+    {
+      "bytes": 121,
+      "path": "trees/links/write-desired-link-already-stands/layout-allow-list/folder-rule.txt",
+      "sha256": "2c34d6ad39ba6aa5c933ebb394b554d63a5c67592a9fbe96e50376ad1fa6339d"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-desired-link-already-stands/src/native/mu/mu.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-desired-link-already-stands/src/native/nu/nu.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 5488,
+      "path": "trees/links/write-dry-run-mixed/case.json",
+      "sha256": "66d47d659e8123d60f1a65a9907ee806b02150b1fb06b66b455112a2fd1bc604"
+    },
+    {
+      "bytes": 423,
+      "path": "trees/links/write-dry-run-mixed/layout-allow-list/folder-rule.txt",
+      "sha256": "1a6095bf5a13f89a60fc0f90178e7e967e8f32933c1fb3b8b7579bb35a3ad35c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-mixed/src/native/alpha/alpha.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-mixed/src/native/beta/beta.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-mixed/src/native/delta/delta.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-mixed/src/native/gamma/gamma.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-mixed/src/native/household/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-mixed/src/native/household/one/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-mixed/src/native/iota/iota.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-mixed/src/native/kappa/kappa.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-mixed/src/native/lambda/lambda.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-mixed/src/native/neighbour/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-mixed/src/native/team/one/one.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1312,
+      "path": "trees/links/write-dry-run-no-group-folder/case.json",
+      "sha256": "87d28277ea05ddb736c48402dfcc74927b617a3781c58ea98aaedf95a3e11087"
+    },
+    {
+      "bytes": 80,
+      "path": "trees/links/write-dry-run-no-group-folder/layout-allow-list/folder-rule.txt",
+      "sha256": "1a871f126bcb9b12154a4a2b931d0807464bac046fbf2d8e7f83408ac39ca1f5"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-no-group-folder/src/native/flat/flat.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-dry-run-no-group-folder/src/native/other/other.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1854,
+      "path": "trees/links/write-existing-link-elsewhere-fault/case.json",
+      "sha256": "85abd98436b8b8d1a51441bcfb0dcd93d486eabaf88e929b233e08f25b68aa77"
+    },
+    {
+      "bytes": 49,
+      "path": "trees/links/write-existing-link-elsewhere-fault/layout-allow-list/folder-rule.txt",
+      "sha256": "179739dedb6f76ecb0f72e1bba789023e2f5891559cb27277be64e8bf84984fb"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-existing-link-elsewhere-fault/src/native/iota/iota.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-existing-link-elsewhere-fault/src/native/kappa/kappa.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-existing-link-elsewhere-fault/src/native/lambda/lambda.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1658,
+      "path": "trees/links/write-folder-where-link-goes-fault/case.json",
+      "sha256": "8980ef9498f2563ec65a12205ad7fd49f108c97e050bc0f1c8bfb845b02c2da1"
+    },
+    {
+      "bytes": 49,
+      "path": "trees/links/write-folder-where-link-goes-fault/layout-allow-list/folder-rule.txt",
+      "sha256": "779a92f51bb908e148157935cedcd68685858de17f7e703c7ab2a4e5af3ea500"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-folder-where-link-goes-fault/src/native/omicron/omicron.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-folder-where-link-goes-fault/src/native/xi/uses/omicron/held.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-folder-where-link-goes-fault/src/native/xi/xi.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1723,
+      "path": "trees/links/write-group-summary-link-written/case.json",
+      "sha256": "b6ae96ff5a81c3a7fe78031767a8aea9614a9b3087bc555bf8fac286efd9e0a4"
+    },
+    {
+      "bytes": 58,
+      "path": "trees/links/write-group-summary-link-written/layout-allow-list/folder-rule.txt",
+      "sha256": "b3acd9ea8135cfb99b32b4747faedb739c6956d5c8586d2999df4e12fdc4017e"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-group-summary-link-written/src/native/household/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-group-summary-link-written/src/native/household/one/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-group-summary-link-written/src/native/neighbour/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1716,
+      "path": "trees/links/write-mutually-using-pair-refused/case.json",
+      "sha256": "00acca7cd818bccc6e344d9b0785727175babd3cb1bee2f7ac3b9d7499e4c248"
+    },
+    {
+      "bytes": 148,
+      "path": "trees/links/write-mutually-using-pair-refused/layout-allow-list/folder-rule.txt",
+      "sha256": "09d5574b13353f3da29159347f65f322fecb8fecb941043f84f8a9a4a00eeece"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-mutually-using-pair-refused/src/native/alpha/alpha.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-mutually-using-pair-refused/src/native/beta/beta.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1281,
+      "path": "trees/links/write-no-group-folder-note/case.json",
+      "sha256": "a1aa6ac958bf774843e457257972cd0955c8af211beb10edcac4ce628a662a16"
+    },
+    {
+      "bytes": 49,
+      "path": "trees/links/write-no-group-folder-note/layout-allow-list/folder-rule.txt",
+      "sha256": "49e2ac883ea2bfed0b6ad66c56fb803936c99d29ffe04656d5f5c7ce2a61cd7c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-no-group-folder-note/src/native/flat/flat.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-no-group-folder-note/src/native/other/other.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 2018,
+      "path": "trees/links/write-pair-in-one-loop-refused/case.json",
+      "sha256": "ddefd167449ac557675a559102d11a6fb714de271f0029ff1bc34b6b41f510ce"
+    },
+    {
+      "bytes": 214,
+      "path": "trees/links/write-pair-in-one-loop-refused/layout-allow-list/folder-rule.txt",
+      "sha256": "726be6ec5a00fcf72e6817189bd67022c1a90b01a0fcc342d78de66a426f8c8b"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-pair-in-one-loop-refused/src/native/chain_one/chain_one.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-pair-in-one-loop-refused/src/native/chain_three/chain_three.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-pair-in-one-loop-refused/src/native/chain_two/chain_two.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1942,
+      "path": "trees/links/write-summary-folder-not-group-refused/case.json",
+      "sha256": "d005acf1700176c80d8c97f10f218920955a49514a15a3894aa7be043a821a6e"
+    },
+    {
+      "bytes": 54,
+      "path": "trees/links/write-summary-folder-not-group-refused/layout-allow-list/folder-rule.txt",
+      "sha256": "d691c6f4a3d62b8a514750044cbc76348e2a60b6f231519174c7ccb60c92a3d5"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-summary-folder-not-group-refused/src/native/household/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-summary-folder-not-group-refused/src/native/household/one/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-summary-folder-not-group-refused/src/native/neighbour/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-summary-folder-not-group-refused/src/native/plain/plain.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1941,
+      "path": "trees/links/write-summary-on-one-side-refused/case.json",
+      "sha256": "ef1d13a742b50432c8f9d20c49de774ff81b134673e636c7eb152803fe0d1cc9"
+    },
+    {
+      "bytes": 108,
+      "path": "trees/links/write-summary-on-one-side-refused/layout-allow-list/folder-rule.txt",
+      "sha256": "ff048b9a4115a4fcc74f4e81c513ddfb2366d3ca2e2031171f11330c3660ab9a"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-summary-on-one-side-refused/src/native/household/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-summary-on-one-side-refused/src/native/household/one/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-summary-on-one-side-refused/src/native/neighbour/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1495,
+      "path": "trees/links/write-target-ancestor-refused/case.json",
+      "sha256": "f29a0d2644302e44dd58c81083405fe18f9800553ddad522d879524ade3a1a07"
+    },
+    {
+      "bytes": 52,
+      "path": "trees/links/write-target-ancestor-refused/layout-allow-list/folder-rule.txt",
+      "sha256": "624ef3b3f65aed020be53c10a2a08a19080cf6d6faacdf06488cbe961649581d"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-target-ancestor-refused/src/native/team/one/one.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1875,
+      "path": "trees/links/write-target-inside-group-written/case.json",
+      "sha256": "c99965793bd921335ffc11b2965d2eebc9e8614b8af6ac0407de0a13950970d5"
+    },
+    {
+      "bytes": 215,
+      "path": "trees/links/write-target-inside-group-written/layout-allow-list/folder-rule.txt",
+      "sha256": "141020f42d274465ac18b9c19c444974d20522889ec8b4e0b2eabef3548f7a4d"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-target-inside-group-written/src/native/household/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-target-inside-group-written/src/native/household/one/mod.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-target-inside-group-written/src/native/visitor/visitor.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 508,
+      "path": "trees/links/write-unreadable-line-refuses-list/case.json",
+      "sha256": "2700f4ad76306cea06d41d362e77bf806375a69094cab46a3c52cc686c563e9e"
+    },
+    {
+      "bytes": 30,
+      "path": "trees/links/write-unreadable-line-refuses-list/layout-allow-list/folder-rule.txt",
+      "sha256": "22215d009b910ee5ddfcc33552316fa846a104f0dbfaf467b983d5cc9c18e847"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-unreadable-line-refuses-list/src/native/alpha/alpha.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-unreadable-line-refuses-list/src/native/beta/beta.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 1548,
+      "path": "trees/links/write-use-no-loop-link-written/case.json",
+      "sha256": "540865ccfd3f86365b4dcc0b23bb9cd7a8a9ccd0cff0be85790e82071e48c1f6"
+    },
+    {
+      "bytes": 67,
+      "path": "trees/links/write-use-no-loop-link-written/layout-allow-list/folder-rule.txt",
+      "sha256": "3724643c6c75f02af4b53253d9d286efec7f3c9e78d6a8b2f8cb60233a819172"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-use-no-loop-link-written/src/native/delta/delta.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    },
+    {
+      "bytes": 39,
+      "path": "trees/links/write-use-no-loop-link-written/src/native/gamma/gamma.rs.fixture",
+      "sha256": "20c0530d826c1a9b06a10010b6a13f054e239500896f851be5403f7c7d03220c"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "native/a_folder_of_decided_rows/the_decided_module.rs": {
+    "crate": "cli",
+    "folder": "the_decided_folder",
+    "file": "the_decided_module",
+    "why": "The fixture places this module by a decided row alone, so its folder is named by no rule of the data."
+  }
+}

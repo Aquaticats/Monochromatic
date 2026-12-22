@@ -36,7 +36,10 @@ import {
   RM_TIMEOUT_MS,
   waitUntilBeamGone,
 } from './machine-presence.ts';
-import type { BeamMachine, } from './records.ts';
+import {
+  beamVmInfoOf,
+  type BeamMachine,
+} from './records.ts';
 import {
   listBeamTemplates,
 } from './run-commit-template.ts';
@@ -362,12 +365,7 @@ export async function beamDestroyAll(): Promise<void> {
  */
 export async function beamList(): Promise<readonly VmInfo[]> {
   return (await listBeamMachines()).map(function toVmInfo(machine,) {
-    return {
-      name: unprefixedName(machine,),
-      state: machine.status,
-      ...((machine.memoryGiB > 0) ? { memoryGiB: machine.memoryGiB, } : {}),
-      ...((machine.vcpus > 0) ? { vcpus: machine.vcpus, } : {}),
-    };
+    return beamVmInfoOf(machine,);
   },);
 }
 

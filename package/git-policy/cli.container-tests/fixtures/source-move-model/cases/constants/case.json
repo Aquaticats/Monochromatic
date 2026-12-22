@@ -1,0 +1,28 @@
+{
+  "expected": {
+    "ok": true,
+    "value": {
+      "DOC_LINE_TEXT_LIMIT": 116,
+      "NO_ALLOW_LINE_ANSWER": "every reading of the line answered none",
+      "NO_FILES_KEPT": "a folder that keeps nothing standing in it",
+      "NO_FILE_AT_THE_PATH": "the read found nothing there",
+      "NO_GIT_ANSWER": "git command that answered nothing at all",
+      "OLD_TOP_DOCS_PAGE": "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+      "PATHS_NAMED_IN_A_REFUSAL": 5,
+      "THE_FILE_KEYED_MOVERS_TEST_FILE": "native-source-file-move.unit.test.ts",
+      "THE_FILE_SUFFIXES_A_MOVE_READS": [
+        ".json",
+        ".md",
+        ".rs",
+        ".toml",
+        ".txt"
+      ],
+      "THE_REMOVED_ITEM_MARKER": "(removed)",
+      "THIS_TOOLS_OWN_FILE_STEM": "native-source-folder-move"
+    }
+  },
+  "name": "constants",
+  "request": {
+    "operation": "constants"
+  }
+}

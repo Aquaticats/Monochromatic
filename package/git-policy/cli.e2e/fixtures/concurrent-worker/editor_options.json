@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "scriptedEditorProgram": "<root>/tools/scripted-editor",
+      "trailer": false,
+      "output": {
+        "extraArgs": [
+          "-e"
+        ],
+        "env": {
+          "GIT_EDITOR": "<root>/tools/scripted-editor"
+        }
+      }
+    },
+    {
+      "scriptedEditorProgram": "<root>/tools/scripted-editor",
+      "trailer": true,
+      "output": {
+        "extraArgs": [
+          "-e"
+        ],
+        "env": {
+          "GIT_EDITOR": "<root>/tools/scripted-editor",
+          "E2E_EDITOR_TRAILER": "1"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "name": "answer-loop-same",
+  "topic": "links",
+  "request": {
+    "operation": "folderRule.answerOf",
+    "owed": {
+      "line": 4,
+      "text": "missing-link src/a -> src/b",
+      "from": "src/a",
+      "to": "src/b",
+      "summary": false
+    },
+    "decidingUse": {
+      "kind": "absent"
+    },
+    "loopOfEntries": [
+      [
+        "src/a",
+        0
+      ],
+      [
+        "src/b",
+        0
+      ]
+    ],
+    "loopLinesEntries": [
+      [
+        0,
+        [
+          1,
+          2
+        ]
+      ]
+    ]
+  },
+  "links": [],
+  "expected": {
+    "ok": true,
+    "value": {
+      "kind": "refused",
+      "line": 4,
+      "text": "missing-link src/a -> src/b",
+      "decidedBy": 1,
+      "reason": "src/a and src/b sit in one loop, and none of the uses lines 1, 2 names the pair"
+    }
+  }
+}

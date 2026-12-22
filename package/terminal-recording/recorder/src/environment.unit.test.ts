@@ -14,6 +14,8 @@ import {
   buildPodmanRunArguments,
   CAPTURED_ENVIRONMENT_VARIABLES,
   DEFAULT_CONTAINER_LIMITS,
+  environmentWithoutGithubToken,
+  GITHUB_TOKEN_VARIABLE,
   INVENTED_IDENTITY,
   INVENTED_RUNTIME_DIRECTORY,
   isSafeCommandName,
@@ -144,6 +146,30 @@ await describe({
             expect(args,).toContain('--cpus=2',);
             expect(args,).toContain('--memory=1g',);
             expect(args,).toContain('--pids-limit=256',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: environmentWithoutGithubToken.name,
+      children: [
+        it({
+          name: 'removes GITHUB_TOKEN from child environments and keeps other values',
+          fn: async () => {
+            /**
+             Environment with a token and ordinary values.
+             */
+            const childEnvironment = environmentWithoutGithubToken({
+              GITHUB_TOKEN: 'secret-workflow-token',
+              PATH: '/usr/bin',
+              HOME: '/home/example',
+            },);
+            expect(GITHUB_TOKEN_VARIABLE,).toBe('GITHUB_TOKEN',);
+            expect(childEnvironment,).toEqual({
+              PATH: '/usr/bin',
+              HOME: '/home/example',
+            },);
+            expect(Object.hasOwn(childEnvironment, 'GITHUB_TOKEN',),).toBe(false,);
           },
         },),
       ],

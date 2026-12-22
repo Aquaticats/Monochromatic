@@ -1,0 +1,62 @@
+{
+  "expected": {
+    "ok": true,
+    "value": ""
+  },
+  "name": "retired-index-child-files-placed",
+  "request": {
+    "answer": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "target_one",
+          "rule": "fixture row",
+          "source": "native/parent_folder/mod.rs",
+          "target": "native/target_one/mod.rs",
+          "targetFolder": "target_one",
+          "targetModule": "mod"
+        },
+        {
+          "crate": "cli",
+          "module": "mod",
+          "modulePath": "target_one",
+          "rule": "fixture row",
+          "source": "native/parent_folder/child_folder/mod.rs",
+          "target": "native/target_one/mod.rs",
+          "targetFolder": "target_one",
+          "targetModule": "mod"
+        },
+        {
+          "crate": "cli",
+          "module": "child_module",
+          "modulePath": "target_one",
+          "rule": "fixture row",
+          "source": "native/parent_folder/child_folder/child_module.rs",
+          "target": "native/target_one/child_module.rs",
+          "targetFolder": "target_one",
+          "targetModule": "child_module"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [
+        {
+          "children": [
+            "child_folder"
+          ],
+          "folder": "native/parent_folder",
+          "source": "native/parent_folder/mod.rs",
+          "topDoc": "//! Kept.\n"
+        }
+      ],
+      "splitIndexes": [],
+      "targetFolders": [
+        "target_one"
+      ]
+    },
+    "base": "links",
+    "operation": "aRetiredIndexWhoseChildStillStands"
+  }
+}

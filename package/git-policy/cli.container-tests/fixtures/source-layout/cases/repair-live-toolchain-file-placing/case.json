@@ -1,0 +1,23 @@
+{
+  "request": {
+    "operation": "placingsOfFilesNamed",
+    "childRequest": {
+      "names": [
+        "the_toolchain_repair_of_a_worktree_that_starts_there_tests.rs"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "placings": [
+        {
+          "crate": "cli",
+          "folder": "the_control_words_policy_names_and_process_start_directory",
+          "under": "understanding_the_git_command_you_typed/the_control_words_policy_names_and_process_start_directory/the_toolchain_repair_of_a_worktree_that_starts_there_tests.rs"
+        }
+      ],
+      "unplaced": []
+    }
+  }
+}

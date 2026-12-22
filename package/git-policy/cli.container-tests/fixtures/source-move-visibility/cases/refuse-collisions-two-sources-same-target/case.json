@@ -1,0 +1,46 @@
+{
+  "expected": {
+    "error": {
+      "message": "'native/folder_a/one.rs' and 'native/folder_b/one.rs' would both end at 'native/target_one/one.rs': the data places two source files at one target name",
+      "name": "SourceFolderMoveRefusalError"
+    },
+    "ok": false
+  },
+  "name": "refuse-collisions-two-sources-same-target",
+  "request": {
+    "answer": {
+      "placements": [
+        {
+          "crate": "cli",
+          "module": "one",
+          "modulePath": "target_one",
+          "rule": "fixture row",
+          "source": "native/folder_a/one.rs",
+          "target": "native/target_one/one.rs",
+          "targetFolder": "target_one",
+          "targetModule": "one"
+        },
+        {
+          "crate": "cli",
+          "module": "one",
+          "modulePath": "target_one",
+          "rule": "fixture row",
+          "source": "native/folder_b/one.rs",
+          "target": "native/target_one/one.rs",
+          "targetFolder": "target_one",
+          "targetModule": "one"
+        }
+      ],
+      "refused": [],
+      "removedIndexes": [],
+      "reportedTargetFolders": [],
+      "retiredIndexTopDocs": [],
+      "splitIndexes": [],
+      "targetFolders": [
+        "target_one"
+      ]
+    },
+    "base": "empty",
+    "operation": "refuseCollisions"
+  }
+}

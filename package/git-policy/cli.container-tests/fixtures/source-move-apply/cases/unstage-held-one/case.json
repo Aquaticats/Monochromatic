@@ -1,0 +1,59 @@
+{
+  "expected": {
+    "calls": [
+      {
+        "args": [
+          "ls-tree",
+          "--name-only",
+          "-r",
+          "abc123",
+          "--",
+          "package/git-policy/cli/src/a.rs",
+          "package/git-policy/cli/src/new.rs"
+        ],
+        "cwd": "<root>"
+      },
+      {
+        "args": [
+          "reset",
+          "--quiet",
+          "abc123",
+          "--",
+          "package/git-policy/cli/src/a.rs"
+        ],
+        "cwd": "<root>"
+      }
+    ],
+    "ok": true,
+    "value": {
+      "kind": "no-answer"
+    }
+  },
+  "input": {
+    "gitAnswers": [
+      {
+        "prefix": [
+          "ls-tree"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": "package/git-policy/cli/src/a.rs\n"
+      },
+      {
+        "prefix": [
+          "reset"
+        ],
+        "status": 0,
+        "stderr": "",
+        "stdout": ""
+      }
+    ],
+    "startCommit": "abc123",
+    "written": [
+      "src/a.rs",
+      "src/new.rs"
+    ]
+  },
+  "name": "unstage-held-one",
+  "operation": "unstagePaths"
+}

@@ -1,0 +1,256 @@
+{
+  "sourceCommit": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "modules": [
+    "package/mutation-test/cli-cargo-mutants/src/gate-slot-run.ts",
+    "package/mutation-test/cli-cargo-mutants/src/gate-slot-taking.ts",
+    "package/mutation-test/cli-cargo-mutants/src/legacy-hold-or-give-back.ts",
+    "package/mutation-test/cli-cargo-mutants/src/owner-claim.ts"
+  ],
+  "cases": [
+    {
+      "id": "takes lowest free slots and reports every holder",
+      "operation": "takeAnySlot",
+      "case": {
+        "slotCount": 2
+      },
+      "expected": {
+        "ok": true,
+        "value": [
+          {
+            "kind": "taken",
+            "slot": 1,
+            "generation": 1
+          },
+          {
+            "kind": "taken",
+            "slot": 2,
+            "generation": 1
+          },
+          {
+            "kind": "full",
+            "holders": [
+              {
+                "kind": "process",
+                "slot": 1,
+                "pid": "<pid>"
+              },
+              {
+                "kind": "process",
+                "slot": 2,
+                "pid": "<pid>"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "reuses released slot as next generation",
+      "operation": "takeAnySlot",
+      "case": {
+        "slotCount": 1,
+        "releaseFirst": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "firstGeneration": 1,
+          "secondKind": "taken",
+          "secondGeneration": 2
+        }
+      }
+    },
+    {
+      "id": "takes over killed holder as next generation",
+      "operation": "takeAnySlot",
+      "case": {
+        "slotCount": 1,
+        "killedHolder": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "beforeKind": "full",
+          "beforeHolders": [
+            {
+              "kind": "process",
+              "slot": 1,
+              "pid": "<holder-pid>"
+            }
+          ],
+          "afterKind": "taken",
+          "afterSlot": 1,
+          "afterGeneration": 2,
+          "generations": [
+            2
+          ]
+        }
+      }
+    },
+    {
+      "id": "keeps foreign namespace claim and frees earlier boot claim",
+      "operation": "takeAnySlot",
+      "case": {
+        "slotCount": 1,
+        "foreignClaim": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "liveKind": "full",
+          "stillLiveKind": "full",
+          "freedKind": "taken",
+          "freedSlot": 1
+        }
+      }
+    },
+    {
+      "id": "respects legacy lock then frees slot and keeps lock file",
+      "operation": "takeAnySlot",
+      "case": {
+        "slotCount": 2,
+        "legacyHolderSlot1": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "takenSlot": 2,
+          "full": {
+            "kind": "full",
+            "holders": [
+              {
+                "kind": "earlier-release",
+                "slot": 1
+              },
+              {
+                "kind": "process",
+                "slot": 2,
+                "pid": "<pid>"
+              }
+            ]
+          },
+          "freedSlot": 1,
+          "files": [
+            "slot-1.lock",
+            "slot-2.lock"
+          ]
+        }
+      }
+    },
+    {
+      "id": "refuses directory at slot file and holds no claim",
+      "operation": "takeAnySlot",
+      "case": {
+        "slotCount": 2,
+        "slotFile": "directory"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "ok": false,
+            "kind": "tooling",
+            "name": "CargoMutantsToolingError",
+            "message": "Cannot open or create <root>/slot-1.lock to keep the lock of the earlier release (<system error>); nothing was changed."
+          },
+          "liveOwner": "none"
+        }
+      }
+    },
+    {
+      "id": "refuses named pipe at slot file and holds no claim",
+      "operation": "takeAnySlot",
+      "case": {
+        "slotCount": 2,
+        "slotFile": "pipe"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "outcome": {
+            "ok": false,
+            "kind": "tooling",
+            "name": "CargoMutantsToolingError",
+            "message": "<root>/slot-1.lock is not a plain file, and no run of the earlier release makes anything else at a slot file, so it cannot hold the slot and nothing was changed. Move it away or remove it, then run the command again."
+          },
+          "liveOwner": "none"
+        }
+      }
+    },
+    {
+      "id": "runs command holding claim and gives it back",
+      "operation": "runInSlot",
+      "case": {
+        "slotCount": 2,
+        "status": 7
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 7,
+          "seen": [
+            [
+              1,
+              {
+                "pid": "<pid>",
+                "path": "<root>/slot-1.owner.1"
+              }
+            ]
+          ],
+          "notices": [],
+          "after": "none"
+        }
+      }
+    },
+    {
+      "id": "gives slot back when command fails",
+      "operation": "runInSlot",
+      "case": {
+        "slotCount": 2,
+        "throwMessage": "the command could not start"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "caught": "the command could not start",
+          "after": "none"
+        }
+      }
+    },
+    {
+      "id": "writes one notice naming the holder then runs when freed",
+      "operation": "runInSlot",
+      "case": {
+        "slotCount": 1,
+        "held": true,
+        "notice": "first"
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "notices": [
+            "gate-slot: waiting for a free slot in <root>: all 1 slots are held (slot 1: process <pid>); a slot frees when its holder ends.\n"
+          ]
+        }
+      }
+    },
+    {
+      "id": "holds kernel lock of slot while command runs",
+      "operation": "runInSlot",
+      "case": {
+        "slotCount": 2,
+        "legacyPoll": true
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "seen": [
+            200
+          ],
+          "after": 0
+        }
+      }
+    }
+  ]
+}

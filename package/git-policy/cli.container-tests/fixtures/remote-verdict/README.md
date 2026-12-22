@@ -1,0 +1,84 @@
+# Remote verdict reference fixtures
+
+Status: unapproved and non-final.
+Captured from the live TypeScript before the Rust port.
+
+## Boundary and revision
+
+These fixtures capture the rented gate evidence,
+verdict,
+step,
+program,
+run and entry behavior of issue 6360.
+The captured source revision is
+`2d62fe86f14607f7458401a242d814985ab8f450`.
+The captured sources are the six modules recorded in `cases.json`:
+
+- `package/git-policy/cli/bin/native-rented-gate-the-gate-evidence.ts`
+- `package/git-policy/cli/bin/native-rented-gate-verdict.ts`
+- `package/git-policy/cli/bin/native-rented-gate-step.ts`
+- `package/git-policy/cli/bin/native-rented-gate-program.ts`
+- `package/git-policy/cli/bin/native-rented-gate-run.ts`
+- `package/git-policy/cli/bin/native-rented-gate.ts`
+
+The corpus also records constants from the sibling script,
+snapshot,
+machine-step and bounds modules that those six modules read.
+
+## Fixture groups
+
+- `constants`:
+  exported values,
+  paths,
+  timeouts and check task names.
+- `evidence`:
+  `evidenceLinesOf` file sizes,
+  including JavaScript UTF-16 string lengths.
+- `verdict`:
+  `checksAnswerLinesOf` marks,
+  status words,
+  deadline formatting and `gateVerdictOf` truth table.
+- `step`:
+  `stageLineOf`,
+  `secondsRounded` and `stepOf` with an injected clock and output sink.
+- `program`:
+  `scratchFolderOf` folder shape and base refusals,
+  plus the source guard that no quoted `node_modules` path appears in the program module.
+- `run`:
+  `readMachineFile` copy and cleanup,
+  `runTheGate`,
+  `runTheChecks` and `prepareTheGate` against a disposable fake `mvm` first on `PATH`.
+- `main`:
+  entry refusals decided before any machine folder or provider is reached.
+
+## Normalization
+
+Every case ran twice into separate disposable directories,
+and `diff` on the two `cases.json` files reported no difference.
+The only replacements applied to captured values are:
+
+- the disposable output directory is written as `<out>`;
+- the repository checkout root is written as `<root>`;
+- a machine log directory inside the output directory is written as `<logDir>`;
+- the random UUID in a pulled host copy name is written as `<uuid>`.
+
+`scratchFolderOf` records only path shape and directory status,
+never the random suffix or operating-system error text.
+
+## Limitations and gaps
+
+- Run cases use a disposable fake `mvm` program in scratch.
+  No provider,
+  machine,
+  network or container is reached.
+- Main cases end at a refusal decided before the machine log folder or provider is created.
+  The full provider lifecycle is covered by the Rust tests with an inert injected backend
+  and by the existing TypeScript unit suite,
+  never by a live machine.
+- The private preparation timeout is not an exported value of the TypeScript module.
+  The Rust tests assert it through the injected machine operation.
+- The TypeScript capture generator and fake `mvm` stay in scratch and are not committed.
+
+## Reproduction
+
+See `REPRODUCE.md`.

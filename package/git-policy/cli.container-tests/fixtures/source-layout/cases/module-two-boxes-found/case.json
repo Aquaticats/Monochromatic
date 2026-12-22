@@ -1,0 +1,20 @@
+{
+  "request": {
+    "operation": "rustSourceFileOfModule",
+    "base": "module-two-boxes",
+    "childRequest": {
+      "module": "the_module_a_move_keeps"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "file": "<root>/src/a_group/a_box/the_module_a_move_keeps.rs",
+      "path": [
+        "a_group",
+        "a_box",
+        "the_module_a_move_keeps"
+      ]
+    }
+  }
+}

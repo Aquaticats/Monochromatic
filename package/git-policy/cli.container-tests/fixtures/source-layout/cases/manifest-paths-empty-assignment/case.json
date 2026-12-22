@@ -1,0 +1,17 @@
+{
+  "request": {
+    "operation": "manifestPaths",
+    "childRequest": {
+      "text": "[lib]\npath = \"\"\n[[bin]]\npath = \"src/main.rs\"\n"
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "edition": "",
+      "paths": [
+        "src/main.rs"
+      ]
+    }
+  }
+}

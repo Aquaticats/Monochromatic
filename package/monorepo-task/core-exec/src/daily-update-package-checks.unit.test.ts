@@ -1361,6 +1361,36 @@ await describe({
           },
         },),
         it({
+          name: 'a lost history read keeps the issue, selected checks and notification without asserting an empty history',
+          fn: async () => {
+            const { effects, checkEffects, world, } = fixture({
+              tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
+              checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, }, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+            },);
+            const result = await runUpdateWithChecks({
+              effects: {
+                ...effects,
+                commitsLandedSince: async function unavailable() {
+                  throw new Error('git log lost the checkout after the update',);
+                },
+              },
+              checkEffects,
+              groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.checks.selected.length,).toBe(1,);
+            const creates = world.ghCalls.filter((call,) => call.args[1] === 'create',);
+            expect(creates.length,).toBe(1,);
+            expect(creates[0]?.stdin,).toContain('could not check for other commits',);
+            expect(creates[0]?.stdin,).not.toContain('lost the checkout',);
+            expect(world.notifications.length,).toBe(1,);
+            const [notification,] = world.notifications;
+            expect(notification?.body,).toContain('git log lost the checkout',);
+            expect(notification?.body,).toContain('https://github.com/example/repository/issues/501',);
+          },
+        },),
+        it({
           name: 'logs a gh failure, keeps the issue for the next run and still exits as the update did',
           fn: async () => {
             const { effects, checkEffects, world, } = fixture({

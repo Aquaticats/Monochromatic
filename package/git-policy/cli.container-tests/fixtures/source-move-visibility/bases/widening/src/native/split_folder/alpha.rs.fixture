@@ -1,0 +1,4 @@
+//! The alpha module, which lands in the first target.
+pub struct Alpha;
+/// Names an item of the folder's other target folder.
+pub fn alpha_reads_the_other_target() { crate::split_folder::beta::named_from_the_other_target(); }
