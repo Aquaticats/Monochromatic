@@ -16,9 +16,12 @@
 
 /// Import the JSON object and value types.
 /// What:
-///  `Map` builds one JSON record and `Value` holds its strings, arrays and nested map.
+///  `Map` builds one JSON record and `Value` holds its strings,
+/// arrays and nested map.
 /// Why:
-///  The record shape is fixed test data: program name, arguments and environment.
+///  The record shape is fixed test data:
+/// program name,
+/// arguments and environment.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -47,7 +50,9 @@ use std::os::unix::fs::OpenOptionsExt;
 /// What:
 ///  `Path` borrows a filesystem path and extracts its final component.
 /// Why:
-///  The stand-in is linked as `mvm`, `node` and `tar`, so its argv zero names the role.
+///  The stand-in is linked as `mvm`,
+/// `node` and `tar`,
+/// so its argv zero names the role.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,7 +134,8 @@ fn program_name() -> String {
 /// What:
 ///  `insert_field` adds a string field to the record map.
 /// Why:
-///  The test reads program, args and environment by those names.
+///  The test reads program,
+/// args and environment by those names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

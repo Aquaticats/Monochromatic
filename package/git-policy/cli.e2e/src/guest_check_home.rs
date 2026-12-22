@@ -7,7 +7,8 @@
 //!  reads the host's side of a share under.
 //!  The guest drivers share this one Rust module instead of carrying separate copies.
 //!  A run that names no check home keeps every inherited variable and inherits the process
-//!  environment, so behavior outside a check is unchanged.
+//!  environment,
+//!  so behavior outside a check is unchanged.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -250,7 +251,8 @@ fn check_home_child_path(
     return join_posix(&[folder.to_owned(), child_name.to_owned()]);
 }
 
-/// Make the seven folders one named check home holds, or adopt existing ones.
+/// Make the seven folders one named check home holds,
+/// or adopt existing ones.
 /// What:
 ///  `ensure_check_home` creates every folder recursively,
 ///  gives the runtime folder its owner-only mode and answers the root paths.
@@ -361,7 +363,8 @@ fn home_from_passwd_text(
     return None;
 }
 
-/// Answer the account home this environment names, as Node `os.homedir()` does.
+/// Answer the account home this environment names,
+/// as Node `os.homedir()` does.
 /// What:
 ///  `process_home_directory` answers `HOME` even when empty and otherwise reads
 ///  this account's password entry.

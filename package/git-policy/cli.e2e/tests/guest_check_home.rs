@@ -51,7 +51,8 @@ use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 /// ```
 use serde_json::Value;
 
-/// Import filesystem, permissions and symlink calls for disposable fixtures.
+/// Import filesystem,
+/// permissions and symlink calls for disposable fixtures.
 /// What:
 ///  `fs` makes folders and reads records,
 ///  `PermissionsExt` states the runtime folder's mode and
@@ -266,7 +267,8 @@ fn set_variable(
     environment.insert(relation_name.to_owned(), relation_value.to_owned());
 }
 
-/// Prepare one case's folders, stand-in links and optional blocker file.
+/// Prepare one case's folders,
+/// stand-in links and optional blocker file.
 /// What:
 ///  `prepare_case` creates the started home,
 ///  temporary folder,
