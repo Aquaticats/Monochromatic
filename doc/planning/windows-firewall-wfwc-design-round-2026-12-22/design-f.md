@@ -1,1320 +1,1001 @@
-# wfwc second round designs F1 and F2
+# wfwc second round designs F1 and F2, revised
 
-Two designs, written from [the second round brief](brief-second-round.md),
-[how other firewalls do it](how-other-firewalls-do-it.md),
-[the shortlist](shortlist.md) and [the first brief](brief.md).
-No earlier design in this folder was read.
-`package/windows-firewall` was read only to check what exists today.
+Revised after the owner added three requirements,
+recorded in [the shortlist](shortlist.md):
 
-## The honesty rule both designs obey
+- an interactive pop-up like OpenSnitch's,
+- folder allowing and blocking as a main feature, with watching,
+  because Firewall App Blocker lacked watching and was slow,
+- one kind of rule for a file or a folder,
+  the same commands, one list.
 
-Every line on a screen is a fact the program can really know,
-or words that tell the person what to do next.
-Nothing is shown that no source on the PC can supply.
-Each screen is followed by lines naming the source of its facts.
+[The second round brief](brief-second-round.md) and
+[how other firewalls do it](how-other-firewalls-do-it.md) were re-read.
+No other design in this folder was read.
+`package/windows-firewall` was checked only for what is possible.
 
-Screens use the brief's real values where the brief gives them.
-Where the brief gives no value,
-a concrete example shows the shape and the source lines name the field.
-The shipped program fills such a line from that field at run time.
+Screens are short now, for a glance in a terminal.
+Each design has one list of where its screen facts come from,
+instead of a source note after every screen.
+Values the brief does not give are examples showing the shape.
+Junie paths are the brief's paths, `...` and all.
 
-Facts are never merged from two sources into one claim.
-A refusal log line says what was refused.
-A rule line says what a stored rule says.
-A check of the stored rules says what the stored rules decide,
-not that a connection now works.
+## Shared ground
 
-## Shared ground both designs stand on
+### One rule, file or folder
 
-Both designs use the same sources,
-the same one minute undo slot and the same new code.
-They differ in where a person answers and in what they type.
+The person types one target.
+The program stats the path.
+A file gives a file rule.
+A folder gives a folder rule.
+The commands are the same (`allow`, `block`),
+and `wfwc rules` is one list holding both kinds.
 
-- A program in a rule is always one exact file path.
-  The firewall rule itself can hold nothing else.
-- A readable name comes from the file itself.
-  The product name stored in the file is used when the file has one.
-  Otherwise the file name is used, tidied only by removing `.exe`.
-  `cargo.exe` therefore shows as `cargo`,
-  because its file stores no product name, no company and no signature.
-- A name a person types is a file name.
-  It is matched against this PC's own records, in this order:
-  programs in the refusal log,
-  programs running now,
-  the App Paths list,
-  then Start menu shortcuts.
-  Each match found is shown with its full path before anything changes.
-- Several matches give a numbered choice inside the command.
-  One match means one file.
-  A folder is used only when the person gives that folder.
-- `svchost.exe` is shown by its path only.
-  The refusal record holds no service name,
-  so neither design names the service behind a refused `svchost.exe`.
-- A block rule beats an allow rule.
-  After every change the stored rules are read back and checked again.
-  Success is claimed only from that read back,
-  and a competing block is named when one decides.
-- Changing a rule Windows itself made asks first, in plain words.
-  Any rule can be edited or deleted.
-- There is no `lockdown`, no `enable` and no `disable`.
-  A blocking rule in the way is removed, with undo,
-  never switched off by a command.
-- There is no list of past changes.
-  One slot holds the last change for one minute.
-  After that minute the slot is cleared and `wfwc undo` says so.
-- Every change needs Windows' permission window.
-  A change command asks for it, then proves its result from a new read.
-  If permission is not given, the command says nothing was changed,
-  because its elevated half reports back only after it ran.
+A firewall rule still names one exact file.
+A folder rule is therefore stored as a watched folder,
+and the service keeps one exact rule per program found in it.
+Today that is 1,970 such rules for 49 folders,
+among 2,483 rules in all,
+and reading all of them took 281 ms.
+The slow part is walking a folder:
+listing `C:\Program Files\Adobe` took 12.5 seconds the first time.
+So listing rules never walks a folder.
+It groups the exact rules by the folder rule that made them.
 
-### What the current package already has
+A folder rule covers programs added later.
+The service watches the folder,
+debounces the burst of change events,
+and adds the exact rule within about two seconds.
+A five minute sweep remains as the backstop.
+No pop-up is asked for a program a folder rule already covers.
 
-- One rule concept with program path, direction, action,
-  networks, ports and every finer restriction kept.
-  Source: `package/windows-firewall/core-rust/src/model.rs`.
-- Reading and writing rules through one backend interface,
-  with a fake backend for tests.
-  Source: `package/windows-firewall/core-rust/src/backend.rs`.
-- Refusals read from the security log,
-  folded by program, direction, port and protocol,
-  keeping the newest address and a count of identical attempts.
-  Source: `package/windows-firewall/core-rust/src/blocked.rs`.
-- Programs waiting on ports, with the services inside `svchost.exe`
-  listed for listening programs only.
-  Source: `package/windows-firewall/core-rust/src/listeners.rs`.
-- A verdict function that applies block first,
-  then allow, then the default for that network kind.
-  Source: `package/windows-firewall/core-rust/src/reach.rs`.
-- A background service with file watching and a periodic sweep,
-  which can add rules on its own.
-  Source: `package/windows-firewall/windows-service/src/watcher.rs`.
-- A place inside each wfwc made rule to store its own marker and time.
-  Source: `package/windows-firewall/core-rust/src/identity.rs`.
+An exception inside a folder rule must be real.
+A block beats an allow,
+so allowing one file inside a blocked folder does nothing
+until the exact block rule for that file is removed,
+that file is recorded as excluded from the folder rule,
+and its own allow rule is stored.
+The sweep then respects the exclusion and does not re-add the block.
+The mirror case, one blocked file in an allowed folder, works the same way.
 
-### What the current package does not have yet
+### The pop-up
 
-- No reader for the product name stored in a file.
-- No check of a file's signature or signer.
-- No reader for the App Paths list.
-- No reader for Start menu shortcuts.
-- No list of all running programs,
-  only of programs waiting on ports.
-- Its change record is a list of past changes.
-  Both designs replace that list with the one minute slot.
-- Removing a rule by name removes every rule with that name.
-  Neither design uses that path to change one rule of two with one name.
-  Both rely on deleting one exact rule object,
-  and that behaviour must be proved on Windows before either design ships.
+The connection has already been refused when a pop-up appears.
+Without a driver `wfwc` cannot hold it open,
+so the program must try again after an allow.
+The pop-up says so in one short line. It never claims otherwise.
+
+Both designs share the pop-up plumbing.
+They differ only in what its buttons do at once.
+
+- The service (LocalSystem) notices new refusals
+  and folds them by program, direction, port and protocol,
+  so one program retrying makes one pop-up, not one per attempt.
+- One pop-up shows at a time.
+  Others wait in a queue, counted on the pop-up (`3 more waiting`).
+- The service cannot draw a window in the user's session.
+  It starts a small helper in that session,
+  at a higher integrity than ordinary programs,
+  over its protected pipe.
+  Until that is proved on Windows, the pop-up does not ship:
+  ordinary programs may only send clicks to windows
+  with equal or lower integrity,
+  which is what keeps another program from pressing Allow.
+- The helper sends only a choice and the alert's identity.
+  The service derives the program from its own refusal record,
+  applies the rule itself (it needs no permission window,
+  being already privileged), and then reads the rules back.
+- The window is created never-active.
+  It does not take the keyboard from a full-screen program
+  or a terminal being typed in.
+  Clicking it is a deliberate act and may then focus it,
+  after which its buttons work from the keyboard.
+- Nobody answering is a normal state.
+  There is no countdown and no answer given for the person.
+  The traffic stays refused,
+  the oldest waiting pop-up stays on screen,
+  and pressing Later dismisses the window while the program
+  stays in the pending list in the terminal.
+  Later for one folded group does not pop again that session.
+  With no user logged on, or the session locked, nothing shows
+  and everything waits in that list.
+- `svchost.exe` gets an extra line.
+  Its path does not say which service was refused,
+  and Allow or Block there covers every service in that file.
+  Both designs show that warning in the pop-up itself.
+
+### Already in the package, and missing
+
+- One rule concept, the backend interface with a fake for tests,
+  refusal folding, waiting-port list, block-first verdict,
+  folder watches with file watching and sweep,
+  and protected storage of folder rules:
+  `package/windows-firewall/core-rust/src/`,
+  `package/windows-firewall/windows-service/src/`.
+- The LocalSystem service and its protected pipe exist.
+  A per-session pop-up helper does not.
+- Product name and signer readers, App Paths and shortcut readers,
+  and a running-programs list do not exist yet.
+  Their failure mode is the file name and no match shown.
+- The change list becomes the one minute undo slot.
+- Removing a rule limited to named network adapters
+  still cannot be undone exactly today.
+  Both designs refuse that removal and say why,
+  instead of pointing at a removed command.
 
 ## Design F1, answer refusals where they appear
 
 ### The central idea
 
-Bare `wfwc` is the home screen.
-It shows what Windows refused lately,
-one plain sentence per program, with the full path under it.
-The person answers there, by number, in the same command.
+Bare `wfwc` is the inbox.
+It shows refusals lately, one sentence per program,
+and the person answers there by number.
+The pop-up is the same inbox arriving,
+one program at a time, with Allow, Block and Later.
 Rules are the second screen, reached with `wfwc rules`.
-
-F1 puts the decision at the moment the refusal is looked at.
-The person never retypes a path they were just shown.
-The risk is numbers from a list,
-so numbers belong to the list last shown,
-are never reused for something else in that list,
-and the chosen line is repeated in full before any change.
 
 ### What F1 refuses to do
 
-F1 refuses to ask the person to type a file path for anything
-that is already in the refusal list or in a rule list.
-F1 refuses to number rules permanently.
-F1 refuses to follow an update silently
-when the signer cannot be checked.
-F1 refuses to claim a program can now connect.
-It claims only what the stored rules now say.
+F1 refuses to make anyone retype a path just shown.
+F1 refuses permanent rule numbers.
+F1 refuses to follow an update the signer check cannot prove.
+F1 refuses to claim a connection works.
+It claims only what stored rules say after a read back.
 
 ### Commands
 
-- `wfwc`, with nothing after it, shows refusals and waits for an answer.
-- `wfwc refused` shows the same list and ends without waiting.
-- `wfwc allow <name, path or port>`, to let traffic through.
-- `wfwc block <name or path>`, to keep a program off the internet.
-- `wfwc port <number>`, to ask why a port is or is not reachable.
-- `wfwc rules [name]`, to see stored rules.
-- `wfwc remove <number from the rules list>`, to delete one shown rule.
-- `wfwc edit <number from the rules list>`, to change one shown rule.
-- `wfwc folder allow <folder>` and `wfwc folder block <folder>`,
-  for a folder the person gives.
-- `wfwc undo`, within one minute of the last change.
-- One time setup, service status, backups, `--json` and completions
-  stay as they are today and are not part of the daily surface.
+- `wfwc` shows refusals and waits for an answer.
+- `wfwc refused` shows the same list and ends.
+- `wfwc allow <file or folder>` lets traffic through.
+- `wfwc block <file or folder>` keeps traffic out.
+- `wfwc port <number>` asks about one port.
+- `wfwc rules [name]` is the one list, file and folder rules together.
+- `wfwc remove <number>` and `wfwc edit <number>` act on the listed rule.
+- `wfwc undo` takes back the last change, within one minute.
+- Setup, service status, backups, `--json` and completions stay as today.
+
+### The pop-up in F1
+
+```text
+cargo wants to reach the internet.
+C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+Already refused. If you allow it, cargo must try again.
+
+[Allow]  [Block]  [Later]        3 more waiting
+```
+
+One press applies it through the service and reads the rules back.
+Later leaves the program in the bare `wfwc` inbox.
+The queue then shows the next program,
+or the window closes when the queue is empty.
+An `svchost.exe` pop-up adds one line before the buttons:
+
+```text
+This file serves many Windows services.
+Allow or Block here covers all of them.
+```
 
 ### Situation 1, just `wfwc`
 
 ```text
 $ wfwc
-Windows refused these lately.
+Refused lately:
 
-1. cargo tried to reach the internet 655 times.
+1. cargo to the internet, 655 times
    C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
-2. LenovoVantageService tried to reach the internet 48 times.
+2. LenovoVantageService to the internet, 48 times
    C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe
-3. ShareX tried to reach the internet 12 times.
+3. ShareX to the internet, 12 times
    C:\Program Files\ShareX\ShareX.exe
-4. svchost.exe tried to reach the internet 91 times.
+4. svchost.exe to the internet, 91 times
    C:\Windows\System32\svchost.exe
 
-wfwc cannot tell which Windows service svchost.exe was acting for.
-The refusal record gives only the file path.
-
-Type a number to choose one, then press Enter.
+svchost.exe: which service is not in the record.
+Type a number, then a to allow or b to block.
 ```
 
-Where each line comes from:
-
-- Each name and path comes from one folded refusal record.
-- `cargo` is the file name because the file stores no product name.
-- `ShareX` is the product name stored in its file.
-- `LenovoVantageService` is the file name.
-  Its signer is not shown in this list.
-- Each count is the count of identical refusal records folded together.
-- The `svchost.exe` line comes from the refusal record,
-  which holds no service name.
-- The honest limits of the refusal record are stated on screen,
-  not left for the person to guess.
-
-The person answers a refusal in place.
+Answering `1a` in the inbox, or Allow in its pop-up, gives:
 
 ```text
-(a person types: 1a)
-cargo
-C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
-tried to reach the internet and was refused.
-
 Allow cargo.exe to reach the internet?
-Windows will ask your permission, then wfwc checks the stored rules.
-
-Press Enter to allow it, or type n and press Enter to leave it.
+Windows will ask permission, then wfwc checks the stored rules.
+Press Enter, or n to leave it.
 ```
-
-Where each line comes from:
-
-- The name and path repeat the refusal record the person chose.
-- "tried to reach the internet" is the direction in the refusal record,
-  said in plain words.
-- The permission line states what the program is about to do.
-- No result is claimed yet.
 
 ```text
-Windows asked for permission and a new rule was stored.
-wfwc then read the stored rules again.
-No stored rule blocks this file now.
-That means the firewall rules let this traffic through.
-It does not prove the other side answered.
-
-If cargo.exe is still open, close it and start it again,
-then try what you were doing.
-
-Take this back within one minute with: wfwc undo
+Done. Stored rules now let this through.
+No stored rule blocks this file.
+Close and reopen cargo to retry.
+Undo within one minute: wfwc undo
 ```
-
-Where each line comes from:
-
-- The new rule and its absence of a competing block
-  come from reading the stored rules back after the change.
-- The closing advice is an instruction, not a claim about the program.
-- The one minute limit is the timestamp held in the undo slot.
 
 ### Situation 2, cargo cannot reach the internet
 
 ```text
 $ wfwc allow cargo.exe
-cargo.exe was refused lately, here:
+One match, from the refusal log:
 C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
-refused 655 times.
-Source for the path: the refusal log record for this file.
-No other file called cargo.exe was found in the records below.
-Source: running programs, the App Paths list, Start menu shortcuts.
 
 Allow this exact file to reach the internet?
-Press Enter to allow it, or type n and press Enter to leave it.
+Press Enter, or n to leave it.
 ```
 
-Where each line comes from:
+The result screen is the one in situation 1.
 
-- The path is the one refusal record whose file name is `cargo.exe`.
-- The check of the other records found no second match.
-- Each record checked is named on screen.
-- No product name is shown, because the file stores none.
-
-```text
-Done. Windows stored a new allow rule for this exact file.
-wfwc read the stored rules again and found no block rule for it.
-Close cargo.exe and start it again, then try the same thing.
-Take this back within one minute with: wfwc undo
-```
-
-Where each line comes from:
-
-- Both result lines come from the read back of the stored rules.
-- The verdict applies block rules first.
-  A block for this file would have been named instead.
-
-### Situation 3, a friend cannot reach the server on port 25565
+### Situation 3, a friend cannot reach port 25565
 
 ```text
 $ wfwc port 25565
 java.exe is waiting for visitors on port 25565.
 C:\Program Files\Java\jdk-21\bin\java.exe
 
-Visitors cannot reach it because of this stored rule:
-Java
-blocks visitors, for java.exe, port 25565, on these networks:
-home or work, public places, workplaces.
-This rule was made by Windows, not by wfwc.
-
-A block rule beats an allow rule,
-so adding an allow rule would not help.
+Refused by a stored rule:
+Java, blocks visitors, java.exe, port 25565.
+Made by Windows. A block beats an allow.
+Adding an allow rule would not help.
 
 Remove the rule named Java?
-Press Enter to remove it, or type n and press Enter to leave it.
+Press Enter, or n to leave it.
 ```
-
-Where each line comes from:
-
-- The waiting program and port come from the list of ports
-  programs on this PC are waiting on.
-- The rule lines repeat one stored rule in plain words.
-- "made by Windows" comes from the rule's origin marker.
-- The block first order is the order the stored rules are judged in.
-- The networks are the networks the rule itself names.
 
 ```text
-Windows asked for permission, as this is a rule Windows made.
-The rule named Java is removed.
-wfwc read the stored rules again.
-No stored rule blocks java.exe on port 25565 now.
-That checks this PC's firewall only.
-wfwc has not checked your router.
-If your friend still cannot connect, the router may be the reason.
-
-Take this back within one minute with: wfwc undo
+Windows asked permission, as Windows made that rule.
+Removed. Stored rules no longer block port 25565.
+This checked this PC only, not your router.
+Undo within one minute: wfwc undo
 ```
-
-Where each line comes from:
-
-- The extra permission ask comes from the rule's Windows origin.
-- The verdict after removal comes from reading the stored rules again.
-- The router sentence states a limit of the program,
-  because the program holds no router information.
-- Removal is used because this design has no switch off command.
 
 ### Situation 4, keep Acrobat off the internet
 
 ```text
 $ wfwc block acrobat.exe
-Acrobat.exe has not been refused lately.
-This exact file was found in Windows' own App Paths list:
+Not refused lately.
+One match, from Windows' App Paths list:
 C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
-Source: the App Paths entry for Acrobat.
 
-Block this exact file from reaching the internet?
-Other files, even in the same folder, are not blocked by this.
-Press Enter to block it, or type n and press Enter to leave it.
+Block this exact file from the internet?
+Other files in its folder are not blocked.
+Press Enter, or n to leave it.
 ```
-
-Where each line comes from:
-
-- "has not been refused" is the absence of this path
-  in the refusal records.
-- The path is the target of the App Paths entry.
-- The folder sentence states the limit of one exact file rule.
-- No folder, product or family of programs is claimed.
 
 ```text
-Done. Windows stored a new block rule for this exact file.
-wfwc read the stored rules again and the block rule is there.
-A block rule beats any allow rule for this file.
-Acrobat.exe may still show screens and work offline,
-but its outgoing traffic is refused by this rule.
-Close it and start it again to use it that way.
-Take this back within one minute with: wfwc undo
+Done. A block rule for this file is stored.
+Close and reopen Acrobat.exe to use it offline.
+Undo within one minute: wfwc undo
 ```
 
-Where each line comes from:
-
-- The stored block comes from the read back.
-- The block first order is how the stored rules are judged.
-- The last advice lines are instructions,
-  not claims about open connections.
-
-### Situation 5, undo within a minute, and undo too late
+### Situation 5, undo in time, and too late
 
 ```text
 $ wfwc undo
-The last change was made less than one minute ago:
-block Acrobat.exe from reaching the internet,
-at 21:04:12.
-Take it back now?
-Press Enter to take it back, or type n and press Enter to leave it.
+Last change, 40 seconds ago: block Acrobat.exe.
+Take it back?
+Press Enter, or n to leave it.
 ```
-
-Where each line comes from:
-
-- The change, its time and its age come from the one undo slot.
-- The slot holds the rules removed and added by that one change.
 
 ```text
-Windows asked for permission.
-The block on Acrobat.exe is taken back.
-wfwc read the stored rules again to check.
-Take back is done. There is nothing left to take back.
+Taken back, and checked in the stored rules.
+The undo slot is now empty.
 ```
-
-Where each line comes from:
-
-- The result comes from writing the removed rules back
-  and removing the added ones, then reading the store again.
-- The slot is cleared by the undo itself, and the screen says so.
-
-An hour later, with the slot cleared:
 
 ```text
 $ wfwc undo
-That minute is up.
-wfwc keeps how to take back a change for one minute only,
-and that minute has passed, so the slot is empty.
-Nothing was changed.
-To change it back, run the opposite command yourself,
-such as: wfwc allow acrobat.exe
+That minute is up. The slot is cleared.
+Nothing was changed, and no past changes are kept.
+Change it back yourself, for example:
+wfwc allow acrobat.exe
 ```
 
-Where each line comes from:
-
-- The empty slot and its expired time are read from the slot file.
-- No past change is listed, because none is kept.
-- The example command uses the exact path rule,
-  not a folder and not a name pair.
-
-### Situation 6, change one of two rules named "File sharing"
+### Situation 6, two rules named "File sharing"
 
 ```text
 $ wfwc rules "File sharing"
-Two stored rules are named File sharing.
-A name alone never chooses between them.
+Two rules share this name. Numbers are for this list only.
 
-1. File sharing
-   visitors coming in, port 445
-   no program file is named in this rule
-   made by Windows
-2. File sharing
-   this PC reaching out, port 445
-   C:\Program Files\ExampleShare\share.exe
-   made by Windows
+1. File sharing, blocks visitors in, port 445
+   No program file is named. Made by Windows.
+2. File sharing, blocks this PC out, port 445
+   C:\Program Files\ExampleShare\share.exe. Made by Windows.
 
-Type the number of the one you mean, then press Enter,
-or type q to leave both alone.
+Type a number for the one you mean.
 ```
 
-Where each line comes from:
-
-- The shared name, direction in plain words, ports,
-  program path or its absence, and origin all repeat
-  the two stored rules.
-- The numbers belong to this list only.
+Picking `2` repeats it in full, asks first because Windows made it,
+and expects Windows' permission window after that:
 
 ```text
-(a person types: 2 )
-You chose rule 2:
-File sharing
-this PC reaching out, port 445
-C:\Program Files\ExampleShare\share.exe
-made by Windows
-
-This is a rule Windows made, so removing it asks first.
-Windows will also ask your permission after this.
-Press Enter to remove only this rule, or type n to leave it.
+You chose rule 2, the share.exe one, blocking out.
+Remove only this rule?
+Press Enter, or n to leave it.
 ```
-
-Where each line comes from:
-
-- Every distinguishing line repeats the chosen stored rule.
-- The Windows origin marker is why the extra ask appears.
-- Deleting uses the one exact rule,
-  never the shared name alone.
 
 ```text
-Only rule 2 was removed. Rule 1 is still stored,
-as wfwc read the stored rules again and found it unchanged.
-Take this back within one minute with: wfwc undo
+Removed. Rule 1 is still stored, checked again.
+Undo within one minute: wfwc undo
 ```
 
-Where each line comes from:
-
-- The read back shows rule 1 still present.
-- Undo restores the removed rule as it was,
-  because every field of it was kept in the slot.
-
-### Situation 7, Junie updates into a new version folder
+### Situation 7, Junie moved
 
 ```text
 $ wfwc
-Windows refused these lately.
+1. junie to the internet, 3 times
+   ...\junie\versions\4327.10\junie\junie.exe
 
-1. junie tried to reach the internet 3 times.
-   C:\Users\user\AppData\Local\JetBrains\junie\versions\4327.10\junie\junie.exe
-
-This file is new.
-The stored allow rule covers the same file name in this path:
-C:\Users\user\AppData\Local\JetBrains\junie\versions\4231.2\junie\junie.exe
-Only the version folder changed, and the signer is the same.
-Signed by JetBrains s.r.o., checked just now.
-The background service added a rule for the new file at 09:12:40.
-Until it did, the new file was refused.
-
-Type a number to choose one, then press Enter.
+New version. The service covered it at 09:12:
+only the version folder changed,
+same signer (JetBrains), signature checked.
 ```
 
-Where each line comes from:
+If the signer check fails or differs, Junie stays an ordinary
+inbox entry to answer, and the screen says the check did not pass.
 
-- The refusal and its path come from the refusal log.
-- The old path comes from the stored allow rule.
-- "only the version folder changed" compares the two full paths.
-- The signer and its validity come from checking the new file's
-  signature in the shipped program.
-- The time and the service's action come from the rule the service stored,
-  read back from the rule store.
-- The refused until sentence joins those two stored facts in time order.
-
-If the signer cannot be checked, or differs, the screen instead shows
-the new file as an ordinary refusal to answer,
-and says the signer check did not pass.
-No follow up rule is added in that case.
-Source: the signature check result for the new file.
-
-### Situation 8, no match, several matches and a mistyped command
+### Situation 8, no match, several matches, a mistyped command
 
 ```text
 $ wfwc allow nosuchprog.exe
-wfwc found no file called nosuchprog.exe.
-Checked, in this order:
-the refusal log, programs running now,
-Windows' App Paths list, Start menu shortcuts.
+No file called nosuchprog.exe found.
+Checked: refusal log, running programs,
+App Paths, Start menu shortcuts.
 Nothing was changed.
-
-Start the program once and let Windows refuse it,
-then run wfwc again.
-Or give the full path of the file, such as:
-wfwc allow "C:\path\to\nosuchprog.exe"
+Start it once so a refusal is recorded,
+then run wfwc again, or give its full path.
 ```
-
-Where each line comes from:
-
-- Each record named was searched and returned no match.
-- The advice is an instruction for creating a record,
-  not a claim that one exists.
 
 ```text
 $ wfwc block cargo.exe
-Two files are called cargo.exe.
-wfwc will block only one exact file, never both by this name.
+Two files are called cargo.exe. One file only.
 
-1. cargo.exe, refused 655 times lately
-   C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
-   Source: the refusal log.
-2. cargo.exe, running now
-   C:\Users\user\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\cargo.exe
-   Source: a program running now.
+1. Refused 655 times lately
+   ...nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+   Source: refusal log.
+2. Running now
+   ...stable-x86_64-pc-windows-msvc\bin\cargo.exe
+   Source: running programs.
 
-Type a number to choose one exact file, then press Enter.
+Type a number for one exact file.
 ```
-
-Where each line comes from:
-
-- Each path comes from the record named under it.
-- The count belongs to the refusal record only.
-- The running claim belongs to the program list only.
 
 ```text
 $ wfwc alow cargo.exe
-wfwc has no command called alow.
-Did you mean: allow?
-
+No command called alow. Did you mean allow?
 Nothing was changed.
 ```
-
-Where each line comes from:
-
-- The suggestion comes from the program's own command list.
-- No usage tree is printed.
-
-A wrong value is refused before Windows is asked.
 
 ```text
 $ wfwc port 99999
-99999 is not a port number wfwc accepts.
-A port number is a whole number from 1 to 65535.
+Not a port. Use a whole number from 1 to 65535.
 Nothing was changed.
-Try again: wfwc port 25565
 ```
 
-Where each line comes from:
+### Situation 9, a whole folder
 
-- The limit is the program's own check on the typed value,
-  applied before any stored rule is touched.
-- The example uses the port from situation 3.
+```text
+$ wfwc block "C:\Program Files\Adobe"
+Counting programs in the folder...
+266 programs found.
+
+Block all 266, and programs added later?
+Press Enter, or n to leave it. Ctrl+C stops now.
+```
+
+```text
+Done. Folder rule stored, service watching it.
+Programs added later are blocked without asking.
+Undo within one minute: wfwc undo
+```
+
+A new program arrives covered, with no pop-up.
+The next bare `wfwc` shows one short line:
+
+```text
+New in blocked folder C:\Program Files\Adobe:
+...\AdobeNew.exe, blocked without asking.
+```
+
+One program inside must be allowed after all:
+
+```text
+$ wfwc allow "C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe"
+This file is inside a blocked folder.
+An allow alone would lose to the block.
+Make it the exception?
+Its block rule is removed and the folder stops covering it.
+Press Enter, or n to leave it.
+```
+
+```text
+Done. Acrobat.exe is allowed.
+The folder block still covers the other 265 programs.
+Undo within one minute: wfwc undo
+```
+
+### Where F1's screen facts come from
+
+- Names, paths, directions in plain words, ports and counts:
+  folded refusal records from the security log,
+  newest first, folded by program, direction, port and protocol.
+- `cargo`, not a product name:
+  the file stores no product name, read from inside the file,
+  falling back to the file name.
+- `ShareX`:
+  the product name stored in its file.
+- Signer lines, and Junie's same signer:
+  a signature check on the file, giving validity and signer subject.
+  No valid signature means no signer is shown or compared.
+- Path matches for typed names, in order:
+  refusal records, a running-programs snapshot,
+  the App Paths registry targets, Start menu shortcut targets.
+  Each match carries the record that supplied it.
+- `java.exe` waiting, and its full path:
+  the waiting-ports list.
+- Rule lines, the two "File sharing" rules, origin:
+  stored rules read through the backend,
+  including the marker that says Windows made a rule.
+- Allowed or refused verdicts:
+  stored rules judged block first, then allow, then the network default.
+- Network kinds on rules:
+  the profiles stored on each rule itself.
+- Folder counts, coverage and new programs:
+  the stored folder rule, its generated exact rules grouped by
+  the folder marker inside them, minus stored exceptions,
+  the service's watcher event,
+  and the time stored in the exact rule the service added.
+  Listing rules groups stored rules and never walks the folder.
+- "266 programs found":
+  the one walk made for this command before anything was stored.
+  Ctrl+C during it stores nothing.
+- The exception in situation 9:
+  the folder rule covering the path, the exact block rule
+  generated for the file, and the exclusion then stored under the folder rule.
+- Service state, recording state:
+  queried from the service and its protected pipe.
+- Pop-up text, queue count and unanswered state:
+  the service's own folded refusal queue.
+  The service, not the pop-up helper, holds the target paths.
+- Undo screens:
+  the one slot holding one change, its time,
+  and the rules and folder rules before and after it.
+  An empty or expired slot is read from that file.
+- Mistyped command and its suggestion:
+  the program's own command list.
+- Port range refusal:
+  the program's own check of the typed value, before any change.
+- "Not your router":
+  the program holds no router information, and says so.
 
 ### What F1 is bad at
 
-F1 trusts a number typed against a list.
-A person who answers while another window changed the list
-can pick the wrong line.
-The repeat of the full chosen line before the change is the guard,
-and it costs a reading.
+F1 trusts a number against a list.
+The full repeat before the change is the guard,
+and it still costs a reading.
 
-Numbers cannot be written down and used tomorrow.
-A saved terminal scroll is not a safe way to refer to a rule.
-Anyone scripting wfwc must use names and paths, not list numbers.
+Its pop-up, pressed too fast,
+recreates the security fatigue TinyWall warns about.
+One sentence and two answers limit that,
+but cargo's long path still goes unread on the tenth pop-up.
 
-The home screen mixes programs that need an answer
-with a program, `svchost.exe`, that cannot be understood from its path.
-It is shown, because it was refused,
-and then it can only be left alone or given a path wide rule
-which the screen cannot explain well.
-
-Following updates without asking again is quiet.
-A person may not notice that a new version was let through,
-even though signer and version folder checks passed.
+F1 follows signed updates without asking again.
+That is the simplewall answer and the right one for GlassWire's
+years of complaints, but a person may never notice a silent let-through.
 
 ### How F1 would be built
 
-F1 reuses the one rule concept, the backend interface,
-the refusal reader, the listeners list and the verdict function.
-Bare `wfwc` becomes the refusal reader plus a short prompt loop.
-Rule numbers exist only inside one command run
-and are never stored.
+F1 reuses the rule concept, backend and fake,
+refusal reader, waiting-port list, verdict,
+folder watches, watcher and sweep, and the protected pipe.
 
-The service follow up extends the marker stored inside each
-wfwc made rule with a template path holding one version folder
-and the signer subject from the checked signature.
-The existing watcher and sweep look for files matching a template.
-A match is checked for a valid signature by the same signer,
-then one exact rule is added for the new path.
-An unsigned file, or a signer change, adds nothing.
+New, Windows only: product name and signer readers,
+App Paths, shortcut and running-programs readers,
+a service refusal watcher feeding the pop-up queue,
+and the elevated per-session pop-up helper.
+In the rule marker, a folder rule records its folder and exclusions.
+An update template records the path with one version segment masked,
+plus the signer subject.
+The service adds exact rules for matching new files.
 
-New Windows only code is needed for the product name reader,
-the signature and signer check, the App Paths reader,
-the Start menu shortcut reader and the running program list.
-Each has a plain fallback to the file name or to no match.
+The change list is replaced by the one minute slot.
+Migration keeps all stored rules and folder watches.
+Folder rules already stored become entries in the one list,
+grouped by their marker, with no folder walk at listing time.
 
-Existing folder watches stay.
-The service already turns a watched folder into one exact rule
-per file found, and F1 keeps that behaviour behind
-`wfwc folder allow` and `wfwc folder block`.
-
-The one minute slot replaces the change list file.
-It holds one change, its time, and the rules before and after.
-Every new change overwrites it.
-Reading it after its minute clears it.
-
-Migration keeps every stored rule as it is.
-Folder watches keep working.
-Only the old list of past changes stops being read.
-
-Hardest first: prove that deleting one exact rule object
-cannot delete a same named neighbour,
-and prove that the named adapter limit on a rule
-can either be written back or must refuse removal.
-Measure both on a real PC before the screens above are promised.
+Prove first, on Windows:
+the helper's integrity and the click protection,
+one exact rule deletion among same-name rules,
+and exact restore of named-adapter rules or their refusal.
 
 ## Design F2, every change is a full sentence you can reread
 
 ### The central idea
 
 F2 has no answering inside a list.
-Bare `wfwc` reports and points,
-and every change is a complete command
-that names its target in words or by full path.
-The command can be read again, copied and checked
-before Enter asks Windows for permission.
-Lists show facts and never act as targets.
-
-Where F1 asks "which number?",
-F2 asks "say it in full, then confirm it".
-The price is typing.
-The gain is that no number, scroll position or open window
-can quietly change what a command means.
+Bare `wfwc` reports and points.
+Every change names its target in full,
+so it can be reread, copied and checked before Enter.
+The pop-up is the one exception,
+and even there a second pane repeats the file in full
+before a press applies anything.
 
 ### What F2 refuses to do
 
 F2 refuses to act on a list number.
-F2 refuses to follow an update
-unless the person said yes at the moment of the original allow.
-F2 refuses to guess between two files with one name.
-It shows both, ends, and asks for a full path.
-F2 refuses to claim a connection works.
-Its verdicts speak only of the stored rules.
+F2 refuses to guess between files with one name.
+It shows them, ends, and asks for a full path.
+F2 refuses silent update following it was not told to do,
+and refuses to claim a connection works.
 
 ### Commands
 
-- `wfwc`, with nothing after it, reports status and refusal counts in words.
-- `wfwc refused`, lists refused programs, one sentence per program.
-- `wfwc find <file name>`, shows every exact file matching that name,
-  with the record each path came from.
-- `wfwc allow <file name or full path>`, to let a program out.
-- `wfwc block <file name or full path>`, to keep a program off the internet.
-- `wfwc allow visitors on port <number>`, to open a port for incoming traffic.
-- `wfwc port <number>`, to ask why a port is or is not reachable.
-- `wfwc rules [name]`, to see stored rules, with nothing acting on them.
-- `wfwc remove rule "<name>" <distinguishing words or full path>`,
-  to delete one rule, described in full.
-- `wfwc edit rule "<name>" <distinguishing words or full path>`,
-  to change one rule, described in full.
-- `wfwc watch folder allow <folder>` and
-  `wfwc watch folder block <folder>`, for a folder the person gives.
-- `wfwc undo`, within one minute of the last change.
-- One time setup, service status, backups, `--json` and completions
-  stay as they are today and are not part of the daily surface.
+- `wfwc` reports status and refusal counts, and ends.
+- `wfwc refused` lists refused programs, one sentence each.
+- `wfwc find <file name>` shows matches with their sources, and ends.
+- `wfwc allow <file or folder>` lets traffic through.
+- `wfwc block <file or folder>` keeps traffic out.
+- `wfwc allow visitors on port <number>` opens a port for visitors.
+- `wfwc port <number>` asks about one port, and changes nothing.
+- `wfwc rules [name]` is the one list, file and folder rules together.
+- `wfwc remove rule "<name>" <words that pick one rule>` deletes one rule.
+- `wfwc edit rule "<name>" <words that pick one rule>` changes one rule.
+- `wfwc undo` takes back the last change, within one minute.
+- Setup, service status, backups, `--json` and completions stay as today.
+
+### The pop-up in F2
+
+```text
+cargo wants to reach the internet.
+C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+Already refused. If you allow it, cargo must try again.
+
+[Allow]  [Block]  [Later]        3 more waiting
+```
+
+Allow or Block opens the reread pane.
+Nothing is applied from the first pane.
+
+```text
+Allow this exact file to reach the internet?
+cargo.exe
+C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+
+[Yes, allow this file]  [Back]
+```
+
+Yes applies it through the service and reads the rules back.
+Back returns to the queue.
+Later, nobody answering, many waiting, focus and the
+`svchost.exe` warning are exactly as in the shared ground.
+In the terminal, pending programs wait in `wfwc refused`,
+and answering there still takes the full command.
 
 ### Situation 1, just `wfwc`
 
 ```text
 $ wfwc
-Windows' firewall is on for home or work networks.
-Windows refused traffic lately for 4 programs.
-The background service that follows updates is running.
-Refusals are being recorded.
-
-See them with: wfwc refused
-Let one through with its full path, after: wfwc find cargo.exe
+Firewall is on. Service running. Refusals recorded.
+4 programs were refused lately.
+See them: wfwc refused
+Find one: wfwc find cargo.exe
 ```
-
-Where each line comes from:
-
-- The firewall state and network kinds come from the stored policy.
-- The count of programs is the number of folded refusal records.
-  No program is named here, because this screen only reports.
-- The service line comes from asking the service for its state.
-- The recording line comes from whether refusal recording is on.
-- The two suggested commands name the next step,
-  rather than telling the person to discover it.
 
 ```text
 $ wfwc refused
-Windows refused these lately. Nothing was changed by listing them.
-
-cargo tried to reach the internet 655 times.
+cargo to the internet, 655 times
 C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
-
-LenovoVantageService tried to reach the internet 48 times.
-C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe
-Signed by Lenovo.
-
-ShareX tried to reach the internet 12 times.
-C:\Program Files\ShareX\ShareX.exe
-Product name stored in the file: ShareX.
-
-svchost.exe tried to reach the internet 91 times.
-C:\Windows\System32\svchost.exe
-wfwc cannot tell which Windows service this was acting for.
-The refusal record gives only this file path.
-
-To allow one, copy its full path after: wfwc allow
-To block one, copy its full path after: wfwc block
 ```
 
-Where each line comes from:
+```text
+LenovoVantageService to the internet, 48 times
+C:\Program Files (x86)\Lenovo\VantageService\5.1.2610.78\LenovoVantageService.exe
+Signed by Lenovo.
+```
 
-- Each name, path, direction and count comes from
-  one folded refusal record.
-- `cargo` is the file name, because its file stores no product name.
-- The signer line comes from checking that file's signature.
-- The product name line comes from inside that file.
-- The `svchost.exe` limit is stated because
-  the refusal record holds no service name.
+```text
+ShareX to the internet, 12 times
+C:\Program Files\ShareX\ShareX.exe
+Product name in file: ShareX.
+```
+
+```text
+svchost.exe to the internet, 91 times
+C:\Windows\System32\svchost.exe
+Which service is not in the record.
+
+To allow one, copy its full path after: wfwc allow
+```
 
 ### Situation 2, cargo cannot reach the internet
 
 ```text
 $ wfwc find cargo.exe
-Two files are called cargo.exe.
-wfwc will not choose between them for you.
+Two files are called cargo.exe. Nothing was changed.
 
-1. Refused 655 times lately.
-   C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
-   Source: the refusal log.
-2. Running now, waiting on no port.
-   C:\Users\user\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\cargo.exe
-   Source: a program running now.
+Refused 655 times lately.
+C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
+Source: refusal log.
 
-Copy the full path of the one you mean into your allow command,
-for example:
-wfwc allow "<the full path from line 1>"
-Nothing was changed.
+Running now.
+C:\Users\user\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\cargo.exe
+Source: running programs.
+
+Copy one full path into: wfwc allow "<path>"
 ```
-
-Where each line comes from:
-
-- Each path and its source line come from the record that supplied it.
-- The refusal count belongs to the refusal record only.
-- The waiting claim belongs to the running program list only.
-- This screen ends without a prompt, by design.
 
 ```text
 $ wfwc allow "C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\
 cargo.exe"
-cargo
-C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
-This file stores no product name and no company name,
-so only its file name is shown.
+cargo.exe, to the internet.
+No product name in file. Not signed.
 
-Allow this exact file to reach the internet?
-Follow later versions of this file automatically
-if only the version folder changes and the signer stays the same?
-That question does not apply here, because this file is not signed.
-Press Enter to allow this exact file, or type n to leave it.
+Allow this exact file?
+Press Enter, or n to leave it.
 ```
-
-Where each line comes from:
-
-- The absence of product and company names comes from reading inside the file.
-- The follow up question is skipped because the signature check
-  found no signer to compare later versions against.
-- The path repeated in the command is the path the rule will hold.
-- An unsigned file at a path with no version folder,
-  such as this one, stays covered when it is replaced in place,
-  because the rule names the path, not the file contents.
 
 ```text
-Windows asked for permission and a new allow rule was stored.
-wfwc read the stored rules again.
-No stored block rule for this file decides against it.
-So the stored rules let this traffic through.
-That does not prove the other side will answer.
-Close cargo.exe, start it again, then try the same thing.
-Take this back within one minute with: wfwc undo
+Done. Stored rules now let this through.
+No stored rule blocks this file.
+Close and reopen cargo to retry.
+Undo within one minute: wfwc undo
 ```
 
-Where each line comes from:
+Junie in F2 differs.
+At allow time the person was asked about following updates,
+and answered no.
+The new Junie version is therefore refused until allowed.
 
-- Both result lines come from the read back and the block first verdict.
-- The closing lines are instructions, not connection claims.
-
-### Situation 3, a friend cannot reach the server on port 25565
+### Situation 3, a friend cannot reach port 25565
 
 ```text
 $ wfwc port 25565
-java.exe is waiting for visitors on port 25565.
+java.exe waits for visitors on port 25565.
 C:\Program Files\Java\jdk-21\bin\java.exe
-Source: the list of ports programs on this PC are waiting on.
+Source: waiting ports list.
 
-Visitors are refused by a stored rule:
-name Java, blocks visitors,
-for java.exe on port 25565,
-on home or work, public places and workplaces.
-Source: that stored rule.
-Made by Windows, not by wfwc.
+Refused by rule Java, blocks visitors,
+java.exe, port 25565, made by Windows.
+A block beats an allow, so add no allow rule.
 
-Adding an allow rule would not fix this,
-because a block rule beats an allow rule.
-Source: how the stored rules are judged, block first.
-
-To fix it, remove that one rule by describing it in full:
+Remove it in full:
 wfwc remove rule "Java" java.exe port 25565 visitors
-Nothing was changed by this screen.
+Nothing was changed here.
 ```
-
-Where each line comes from:
-
-- The waiting program comes from the waiting ports list.
-- Every rule fact repeats the one stored rule that decides.
-- The Windows origin comes from the rule's origin marker.
-- The suggested remove command repeats those same facts.
-- This screen changes nothing and says so.
 
 ```text
 $ wfwc remove rule "Java" java.exe port 25565 visitors
-One stored rule matches every word you gave:
-Java, blocks visitors,
-for java.exe on port 25565,
-on home or work, public places and workplaces.
-Made by Windows, not by wfwc.
+One rule matches every word:
+Java, blocks visitors, java.exe, port 25565.
+Made by Windows, so this asks first.
+Windows will ask permission too.
 
-This is a rule Windows made, so removing it asks first.
-Windows will ask your permission as well.
-Press Enter to remove only this rule, or type n to leave it.
+Remove only this rule?
+Press Enter, or n to leave it.
 ```
-
-Where each line comes from:
-
-- The match is found by comparing each given word
-  against the stored rules.
-- Every line repeats the matched stored rule.
-- No match, or two matches, would end the command
-  with nothing changed and both cases shown.
 
 ```text
-Windows asked for permission.
-That one rule is removed.
-wfwc read the stored rules again.
-No stored rule blocks java.exe on port 25565 now.
-This checks this PC's firewall rules only.
-wfwc has not checked your router,
-so ask your friend to try again now.
-Take this back within one minute with: wfwc undo
+Removed, and checked in the stored rules.
+This PC's firewall only. Your router was not checked.
+Undo within one minute: wfwc undo
 ```
-
-Where each line comes from:
-
-- The verdict comes from the read back.
-- The router sentence states the limit of what the program knows.
-- "ask your friend to try again" is an instruction, not a result.
 
 ### Situation 4, keep Acrobat off the internet
 
 ```text
 $ wfwc block acrobat.exe
-One file matches that name.
+One match, source App Paths:
 C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe
-Source: Windows' App Paths list.
-This file does not appear in the refusal log,
-so nothing shows whether it has tried to connect lately.
+Not in the refusal log.
 
-Block this exact file from reaching the internet?
-It does not block other files in the same folder.
-Press Enter to block it, or type n to leave it.
+Block this exact file from the internet?
+Not other files in its folder.
+Press Enter, or n to leave it.
 ```
-
-Where each line comes from:
-
-- The single match and its path come from the App Paths entry.
-- The refusal sentence is the absence of this path
-  in the refusal records.
-- The folder sentence states the limit of an exact file rule.
 
 ```text
-Windows asked for permission.
-Done. A block rule for this exact file is stored,
-as wfwc read the stored rules again and found it.
-A block rule beats any allow rule for this file.
-This blocks outgoing traffic to the internet.
-It does not block visitors coming in,
-because no such rule was asked for.
-Close Acrobat.exe and start it again to use it offline.
-Take this back within one minute with: wfwc undo
+Done. Block rule stored and read back.
+Outgoing only. Close and reopen to use it offline.
+Undo within one minute: wfwc undo
 ```
 
-Where each line comes from:
-
-- The stored block comes from the read back.
-- The outgoing only limit repeats the rule that was asked for.
-- Nothing is claimed about connections already open.
-
-### Situation 5, undo within a minute, and undo too late
+### Situation 5, undo in time, and too late
 
 ```text
 $ wfwc undo
-The last change, made 40 seconds ago, was:
-block Acrobat.exe from reaching the internet.
-Take it back now?
-Press Enter to take it back, or type n to leave it.
+Last change, 40 seconds ago: block Acrobat.exe.
+Take it back?
+Press Enter, or n to leave it.
 ```
-
-Where each line comes from:
-
-- The change and its age come from the one undo slot.
-- The slot holds the rules removed and added by that change,
-  and nothing after that one change.
 
 ```text
-Windows asked for permission.
-The block on Acrobat.exe is taken back.
-wfwc read the stored rules again and confirmed it.
-The undo slot is now empty, so there is nothing more to take back.
+Taken back, and checked in the stored rules.
+The undo slot is now empty.
 ```
-
-Where each line comes from:
-
-- The result comes from restoring the removed rules,
-  deleting the added ones, and reading the store again.
-- The empty slot is read back after the undo cleared it.
-
-Too late looks like this.
 
 ```text
 $ wfwc undo
-wfwc can take back only the last change,
-and only within one minute of it.
-That minute is up, and the slot has been cleared.
-Nothing was changed, and no list of past changes is kept.
-Make the change yourself with its own command,
-for example: wfwc allow acrobat.exe
+That minute is up. The slot is cleared.
+Nothing was changed, and no past changes are kept.
+Make a fresh change, for example:
+wfwc allow acrobat.exe
 ```
 
-Where each line comes from:
-
-- The expired, cleared slot is read from the slot file.
-- The one minute limit is the slot's own rule.
-- The example command is a fresh command,
-  not a replay of a stored past change.
-
-### Situation 6, change one of two rules named "File sharing"
+### Situation 6, two rules named "File sharing"
 
 ```text
 $ wfwc rules "File sharing"
-Two stored rules are named File sharing.
-wfwc cannot act on the name alone.
+Two stored rules share this name. Nothing acts on a name alone.
 
-First:
-File sharing, blocks visitors coming in,
-no program file named, port 445,
-on home or work networks.
-Made by Windows.
+First: blocks visitors in, port 445,
+no program file named, made by Windows.
 
-Second:
-File sharing, blocks this PC reaching out,
-C:\Program Files\ExampleShare\share.exe, port 445,
-on home or work networks.
-Made by Windows.
+Second: blocks this PC out, port 445,
+C:\Program Files\ExampleShare\share.exe,
+made by Windows.
 
-Describe the one you mean in full, for example:
+Pick one in full, for example:
 wfwc remove rule "File sharing" share.exe port 445 outgoing
-Nothing was changed by this screen.
 ```
-
-Where each line comes from:
-
-- The name, actions in plain words, program path or its absence,
-  ports, networks and origin all repeat the two stored rules.
-- The example command repeats only facts shown for the second rule.
 
 ```text
 $ wfwc remove rule "File sharing" share.exe port 445 outgoing
-Exactly one stored rule matches every word you gave:
-File sharing, blocks this PC reaching out,
-C:\Program Files\ExampleShare\share.exe, port 445,
-on home or work networks.
-Made by Windows, not by wfwc.
+Exactly one rule matches every word.
+It is the second rule above, in full.
+Made by Windows, so this asks first.
 
-Removing it asks first, because Windows made it.
-Windows will ask your permission as well.
-Press Enter to remove only this rule, or type n to leave it.
+Remove only this rule?
+Press Enter, or n to leave it.
 ```
-
-Where each line comes from:
-
-- The match compares each word against the stored fields.
-- Every displayed fact repeats the matched rule.
-- Had the words matched both rules, the command would stop,
-  show both, and change nothing.
 
 ```text
-Windows asked for permission.
-Only that rule was removed.
-wfwc read the stored rules again.
-The first File sharing rule is still stored, unchanged.
-Take this back within one minute with: wfwc undo
+Removed. The first File sharing rule is still stored.
+Undo within one minute: wfwc undo
 ```
 
-Where each line comes from:
+Matches nothing, or matches both, ends the command
+with both rules shown and nothing changed.
 
-- Survival of the first rule is checked in the read back.
-- Undo restores the removed rule from every field kept in the slot.
-
-### Situation 7, Junie updates into a new version folder
-
-The person who allowed Junie was asked the follow up question
-and pressed Enter for no at that time.
-That answer is stored inside Junie's allow rule.
-The new version is therefore refused until the person allows it.
+### Situation 7, Junie moved
 
 ```text
 $ wfwc refused
-Windows refused these lately. Nothing was changed by listing them.
+junie to the internet, 3 times
+...\junie\versions\4327.10\junie\junie.exe
+Signed by JetBrains.
 
-junie tried to reach the internet 3 times.
-C:\Users\user\AppData\Local\JetBrains\junie\versions\4327.10\junie\junie.exe
-signed by JetBrains.
-
-An allow rule exists for an older file with the same name:
-C:\Users\user\AppData\Local\JetBrains\junie\versions\4231.2\junie\junie.exe
-Only the version folder differs between the two paths.
-Follow up was not turned on for that allow rule,
-so the new file is not covered by it.
-Source: that stored rule, and the two paths compared.
-
-To allow the new file, copy its full path after: wfwc allow
+Allowed already, older file:
+...\junie\versions\4231.2\junie\junie.exe
+Only the version folder differs.
+Follow-up was not turned on for that rule,
+so the new file is not covered.
+Source: that stored rule.
 ```
 
-Where each line comes from:
-
-- The refusal, count and path come from the refusal log.
-- The signer comes from checking the new file's signature.
-- The older path comes from the stored allow rule.
-- "only the version folder differs" compares the two full paths.
-- The not turned on line comes from the stored rule's marker,
-  which records the no answer given at allow time.
-- No rule was added by the service, and the screen does not claim one was.
-
-Had the person answered yes at allow time,
-this screen would instead say the service added a rule
-for the new path, with its time,
-read back from the stored rules.
-Until that rule existed, the new file would show here as refused.
-
-### Situation 8, no match, several matches and a mistyped command
+### Situation 8, no match, several matches, a mistyped command
 
 ```text
 $ wfwc allow nosuchprog.exe
-No file called nosuchprog.exe was found.
-wfwc checked, in this order:
-the refusal log,
-programs running now,
-Windows' App Paths list,
-Start menu shortcuts.
+No file called nosuchprog.exe found.
+Checked: refusal log, running programs,
+App Paths, Start menu shortcuts.
 Nothing was changed.
-
-Start the program once so Windows records a refusal for it,
-then run: wfwc find nosuchprog.exe
-Or use its full file path in your command.
+Start it once, then: wfwc find nosuchprog.exe
 ```
-
-Where each line comes from:
-
-- Each record named was searched and returned nothing.
-- The advice describes how to create a record,
-  it does not invent one.
-
-Several files with one name end the command, by design.
 
 ```text
 $ wfwc block cargo.exe
-Two files are called cargo.exe, so this command stops here.
+Two files are called cargo.exe. Stopping here.
 Nothing was blocked.
-
-Refused 655 times lately.
-C:\Users\user\.rustup\toolchains\nightly-x86_64-pc-windows-msvc\bin\cargo.exe
-Source: the refusal log.
-
-Running now.
-C:\Users\user\.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\cargo.exe
-Source: a program running now.
-
-Run wfwc find cargo.exe again any time to see this list,
-then copy one full path into a block or allow command.
+Run: wfwc find cargo.exe
+Then copy one full path into the command.
 ```
-
-Where each line comes from:
-
-- Each path carries the record that supplied it.
-- The count belongs to the refusal record only.
-- The refusal to guess is stated as the reason for stopping.
 
 ```text
 $ wfwc alow cargo.exe
-wfwc has no command called alow.
-The closest command is: allow
-
+No command called alow. Closest: allow
 Nothing was changed.
 Try: wfwc allow cargo.exe
 ```
 
-Where each line comes from:
-
-- The suggestion comes from the program's own command list.
-- The corrected example repeats the words the person already typed.
-- No internal usage tree is printed.
-
-A wrong value stops the command before anything changes.
-
 ```text
 $ wfwc allow visitors on port 99999
-99999 cannot be a port on this PC.
-wfwc accepts whole numbers from 1 to 65535.
+99999 is not a port. Use 1 to 65535.
 Nothing was changed.
-Try: wfwc allow visitors on port 25565
 ```
 
-Where each line comes from:
+### Situation 9, a whole folder
 
-- The range is the program's own check on the typed number,
-  done before any rule is read for a change.
-- The example corrects only the number.
+```text
+$ wfwc block "C:\Program Files\Adobe"
+Counting programs in the folder...
+266 programs found.
+
+Block all 266, and programs added later?
+Press Enter, or n to leave it. Ctrl+C stops now.
+```
+
+```text
+Done. One folder rule stored in the one list.
+The service watches the folder for new programs.
+Undo within one minute: wfwc undo
+```
+
+The new program is covered without a pop-up,
+because the folder rule already decided it.
+It shows in `wfwc refused` as refused,
+with no question attached.
+
+One program inside must be allowed after all:
+
+```text
+$ wfwc allow "C:\Program Files\Adobe\Acrobat DC\Acrobat\Acrobat.exe"
+Inside blocked folder C:\Program Files\Adobe.
+An allow alone loses to the block.
+
+Make it the exception?
+Its block is removed, the folder stops covering it,
+and the folder rule keeps covering the rest.
+Press Enter, or n to leave it.
+```
+
+```text
+Done. Exception stored, Acrobat.exe allowed.
+Folder block covers the other programs, still watched.
+Undo within one minute: wfwc undo
+```
+
+### Where F2's screen facts come from
+
+- Names, paths, directions in plain words, ports and counts:
+  folded refusal records from the security log,
+  folded by program, direction, port and protocol.
+- `cargo` and "no product name in file":
+  the file stores no product name, read from inside the file,
+  falling back to the file name.
+- `ShareX`, "Signed by Lenovo", "Signed by JetBrains":
+  the product name stored in the file,
+  and a signature check on the file giving validity and signer.
+  No valid signature means no signer is shown or compared.
+- `find` matches and their source lines:
+  refusal records, a running-programs snapshot,
+  App Paths registry targets, Start menu shortcut targets.
+- `java.exe` waiting and its path:
+  the waiting-ports list.
+- Rule lines, "made by Windows", both "File sharing" rules:
+  stored rules read through the backend,
+  including the origin marker and every stored restriction.
+- Verdicts ("now let through", "no longer blocked"):
+  stored rules judged block first, then allow, then network default.
+- The remove matcher in situation 6:
+  each typed word compared against the stored fields
+  of the rules with that name. Zero and two matches stop.
+- Folder count and coverage:
+  the one walk for this command, the stored folder rule,
+  and its generated exact rules grouped by their folder marker.
+  `wfwc rules` groups stored rules and never walks a folder,
+  which is why the list stays at the measured reading time.
+- New programs in a covered folder:
+  the service watcher event, debounced,
+  and the stored exact rule the service then added.
+- The situation 9 exception:
+  the covering folder rule read from storage,
+  the generated block for the file,
+  and the exclusion stored under the folder rule on confirmation.
+- Follow-up was not turned on, situation 7:
+  the marker stored inside that allow rule,
+  holding the no answer given at allow time.
+- Pop-up panes, queue count, pending state:
+  the service's folded refusal queue.
+  The helper holds no target paths of its own.
+  Only the reread pane differs from F1 before anything applies.
+- Service and recording state:
+  queried from the service over its protected pipe.
+- Undo screens:
+  the one slot with one change, its time, and the rules
+  and folder rules before and after it.
+- Typo suggestion and corrected example:
+  the program's own command list and the words already typed.
+- Port refusals:
+  the program's own range check before any change.
+- "Your router was not checked":
+  the program holds no router information, and says so.
 
 ### What F2 is bad at
 
-F2 makes the common case slower.
-Allowing a refused program takes a find,
-a copy of a long path,
-a second command and a confirmation.
-On a PC where the path has spaces, such as Acrobat's,
-quoting mistakes are likely and are the person's to fix.
+F2 is slower at the exact moment a person is already frustrated:
+find, copy a long path, quote it, confirm.
+Paths with spaces, such as Acrobat's, invite quoting errors.
 
-Watching nothing happen after `wfwc` is weaker help
-than F1's list.
-A person who does not know the word `find`
-must read the two suggested commands carefully.
+Its follow-up question at allow time is one pressed key
+with consequences at the next update.
+Asking again after updates is the fault other firewalls are
+still being complained about for years.
 
-The follow up question at allow time is easy to answer wrongly
-while thinking about something else.
-Years of other firewalls asking again after each update
-show what that answer costs when it is no:
-a refused new version, and a person summoned to fix it.
-
-Describing a rule in full to remove it is safe
-and also brittle.
-One wrong word, such as `incoming` for `visitors`,
-matches nothing, and the person must compare
-their words against the listing by eye.
+Describing a rule in full is brittle.
+One word off matches nothing,
+and the person compares their words with the listing by eye.
 
 ### How F2 would be built
 
-F2 reuses the same rule concept, backend interface,
-refusal reader, listeners list and verdict function.
-Its centre is a resolver that turns a file name
-into exact paths from the four records,
-and a matcher that turns the words of a remove command
-into one stored rule or refuses to choose.
+F2 reuses the same rule concept, backend and fake,
+refusal reader, waiting-port list, verdict,
+folder watches, watcher, sweep and protected pipe.
 
-The resolution step ends the command on zero matches
-and on several matches.
-Only one match, or a full path typed by the person, proceeds.
-Every screen in F2 states which record supplied each path.
+New, Windows only: the same readers as F1,
+the per-session pop-up helper, and the service refusal watcher.
+In the rule marker, folder rules record folder and exclusions,
+exactly as in F1, because the one list needs them.
+Update following is stored per allow rule,
+only when the person answered yes and a signer was checked.
 
-The follow up choice is stored in the marker
-inside each allow rule the person approved.
-The marker gains a template path with one version folder
-and a signer subject, only when the answer was yes
-and a valid signature supplied a signer.
-The service checks new files against those markers
-through its existing watcher and sweep.
+The resolver is F2's centre:
+zero matches and several matches both end the command,
+each with its sources shown.
+The one minute slot replaces the change list in both designs.
 
-New Windows only code is the same list as in F1:
-product name reader, signature and signer check,
-App Paths reader, shortcut reader, running program list.
-Existing folder watches stay behind
-`wfwc watch folder allow` and `wfwc watch folder block`,
-because a folder the person gives is the only folder used.
+Migration keeps stored rules and folder watches.
+Old allow rules have no follow-up marker,
+so they read as follow-up no,
+and situation 7's refusal screen says that plainly.
 
-The one minute slot replaces the change list file,
-exactly as in F1.
-Each change overwrites the slot and stamps its time.
-Undo reads it, restores or removes, clears it and reports
-only from the read back.
-
-Migration keeps every stored rule.
-Folder watches keep working.
-Old allow rules carry no follow up marker,
-so they behave as follow up no,
-and the first `wfwc refused` after an update says so,
-rather than guessing on the owner's behalf.
-
-Hardest first: the same two proofs as in F1,
-deleting one exact rule among same named rules,
-and the named network adapter limit on restore.
-After those, measure how often the find step
-returns several matches for common file names,
-because that count sets how often F2 stops the person.
-
-## When the service is not running
-
-Both designs say so on the home screen and change nothing silently.
-
-```text
-$ wfwc
-The background service is not running.
-wfwc cannot follow updates for signed programs,
-and refusals may not be recorded while it is stopped.
-Source: asking the service for its state.
-Stored rules can still be listed.
-No update will be followed until the service runs again.
-```
-
-Where each line comes from:
-
-- The service state comes from querying the service.
-- The limits named are the service's two jobs,
-  following updates and the recording refusals depend on.
-- Listing rules is offered because it needs no service,
-  only a read of the stored rules.
+Prove first, on Windows:
+the helper's integrity and click protection,
+one exact deletion among same-name rules,
+and named-adapter restore or refusal.
+Then measure how often `find` returns several matches,
+because that sets how often F2 stops its user.
 
 ## Limits both designs share
 
 - A rule limited to named network adapters
-  can be read but today is not written back.
-  A design that cannot restore it in one minute
-  must refuse to remove or replace it and say why,
-  naming the adapters from the rule.
-  The current build points at a command this round removes,
-  so that pointer must go.
-  Whether the firewall interface can write the limit back
-  is the first thing to prove on Windows.
-- Deleting one rule object among same named rules
-  must be proved, because the by name path deletes them all.
-  Until that proof exists, situation 6 is a promise neither design can keep.
-- The product name and signer readers are new.
-  Their failure mode is the file name and no signer,
-  which the screens already handle.
-- The running program list is new.
-  Its failure mode is fewer matches,
-  never an invented match.
-- Neither design checks a router, a server on the other side,
-  or whether a program behaves after its rule changes.
-  Screens say so where a person might otherwise believe it.
-- Undo is one minute because nothing older is kept.
-  A person who needs the change back after that minute
-  makes a fresh command, guided by the rules listing.
+  is readable but not writable today.
+  Removing it cannot be undone exactly,
+  so both designs refuse and name the adapters from the rule.
+- Deleting one exact rule among same-name rules
+  must be proved before situation 6 ships in either design.
+- The pop-up helper at higher integrity,
+  launched by the LocalSystem service into a user session,
+  has not been tried yet.
+  The research notes say the same, in so many words.
+- Service detection of new refusals,
+  by subscription or by polling the log,
+  needs a measured choice,
+  because polling decides how quickly a pop-up can appear.
+- Neither design checks a router or the other side.
+  Screens say so where a person might believe otherwise.
+- Folder walks stay slow first time.
+  Both designs count once, with Ctrl+C meaning nothing stored,
+  and then never walk a folder to list rules.
 
 ## The pick
 
-Pick F1.
+Pick F1, still.
 
-The embarrassment test is a person who has never used a terminal
-standing in front of a refusal.
-F1 meets that person where the problem already is,
-in one sentence per program, and lets them answer there.
-F2 is safer to reread and easier to script,
-and its find step is the better resolver,
-but it asks that same person to copy a whole long file path,
-keep the command words in order, and return later
-when an update was not followed because of one pressed key.
-
-F1's danger, a number aimed at the wrong line,
-is guarded by repeating the full chosen line before the change.
-F2's dangers, quoting errors and forgotten follow up answers,
-have no equally small guard inside the command.
+The pop-up removes F2's worst cost,
+being summoned by a refusal with no fast answer.
+What remains is where the terminal answer lives.
+F1 answers where the refusal already is,
+in the pop-up and in the inbox, with the full line repeated.
+F2 asks a frustrated person to copy a long path
+and keeps one pressed key's worth of Junie trouble in reserve.
 
 Take from F2 into F1, whichever is chosen:
-the find step as a read only command,
-the rule description words as the remove syntax,
-and the habit of ending a read only screen
-by saying nothing was changed.
+the `find` command as a read-only resolver,
+the full-description remove syntax,
+and "nothing was changed" on every read-only screen.
 
 ## What could not be decided here
 
-- Whether deleting one exact rule object is safe among
-  same named rules on a real PC.
-  This decides situation 6 in both designs.
-- Whether a rule limited to named network adapters
-  can be stored back exactly after removal.
-  If it cannot, both designs refuse and lose a promised removal.
-- How reliably the signer of a file can be read
-  on the owner's PC for the programs in situation 1 and 7,
-  including expired and multiple signatures.
-- Whether reading refusals needs the background service running,
-  or only the audit that records them.
-  The screens above follow the brief,
-  and the shipped wording must follow the probe result.
-- Whether App Paths covers enough everyday programs
-  to carry situation 4 without the shortcut reader.
-- How the person at home describes a rule in F2,
-  `visitors` or `incoming`, will only be known from a real user,
-  not from this folder.
-- Whether the follow up question in F2,
-  or the silent follow up in F1, annoys less in practice.
-  That needs an update happening to a real program
-  while a new user is watching.
+- Whether the elevated helper can be launched into the
+  active session reliably, and what happens when the
+  console user is not an administrator.
+- Whether deleting one exact rule is safe among same-name rules,
+  and whether named-adapter limits can be written back.
+- How fast new refusals can be noticed without polling load,
+  and whether the log subscription survives a service restart.
+- Whether a 12.5 second first folder walk,
+  with progress and Ctrl+C, is acceptable,
+  or whether the count should come from a cache built at setup.
+- Whether `svchost.exe` in a pop-up should offer Allow and Block
+  at all, given that both cover every service in that file.
+- Whether people trust a silent folder exception
+  enough to find it again later in the one list.
 
-These are listed as unknowns, not as reservations to be waved away.
-Each one is a probe or a small prototype,
-and none needs a design round to settle.
+Each is a probe or a small prototype on a real PC.
+None needs another design round.
