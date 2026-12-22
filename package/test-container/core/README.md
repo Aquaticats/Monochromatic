@@ -8,22 +8,31 @@ and the base images of the gate and of the fuzz runs.
 
 ## Exports
 
-Import the TypeScript source with the `/ts/` subpath and the file name, such as
-`@monochromatic-dev/test-container-core/ts/native-test-base.ts`.
+Import the TypeScript source with the `/ts/` subpath and the file name,
+such as `@monochromatic-dev/test-container-core/ts/native-test-base.ts`.
 - `native-verification-process.ts`:
-  `runCommand`, `startCommand`, `runStartedCommand`, `podmanBuildEnvironment`,
-  `NativeVerificationError`, `CommandStoppedAtItsDeadlineError` and the captured-stream types.
+  `runCommand`,
+  `startCommand`,
+  `runStartedCommand`,
+  `podmanBuildEnvironment`,
+  `NativeVerificationError`,
+  `CommandStoppedAtItsDeadlineError` and the captured-stream types.
 - `command-deadline.ts` and `process-group-stop.ts`:
-  `stopAtDeadline`, `stoppedGraceMilliseconds` and `stopProcessGroup`.
+  `stopAtDeadline`,
+  `stoppedGraceMilliseconds` and `stopProcessGroup`.
 - `native-container-scratch.ts`:
   `nativeScratchBase` and `createNativeContext`.
 - `native-nextest-snapshot.ts`:
-  `nextestVersion`, `nextestCopyLines` and `copyNextest`.
+  `nextestVersion`,
+  `nextestCopyLines` and `copyNextest`.
 - `native-fuzz-base-image.ts`:
-  the CachyOS base image resolver, pull and naming rules for fuzz Containerfiles.
+  the CachyOS base image resolver,
+  pull and naming rules for fuzz Containerfiles.
 - `native-test-base-the-base-image.ts` and `native-test-base.ts`:
-  the gate and end-to-end base image paths, tags and builders.
-  The gate Containerfile, end-to-end Containerfile and browserslist download program
+  the gate and end-to-end base image paths,
+  tags and builders.
+  The gate Containerfile,
+  end-to-end Containerfile and browserslist download program
   remain in `package/git-policy/cli`,
   and the modules resolve their paths there while those files stay in the wrapper.
 
