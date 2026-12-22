@@ -22,14 +22,13 @@ use super::add_proof_retry::{
     SettleNext,
     fallback_failed_line,
     fallback_route_line,
-    read_settle_marker,
     remove_settle_marker,
     settle_marker_tree,
 };
 use super::add_proof_kept_clone::{
     a_verified_mounted_clone_is_held,
     keep_the_clone_and_finish_the_worktree,
-    keep_the_clone_whose_tree_was_just_recorded,
+
 };
 use super::add_proof_objects::{
     destroy_the_added_objects,
@@ -297,10 +296,6 @@ pub(crate) fn finish_with_gits_own_checkout(
         reason: &str,
     ) -> Result<FallbackEnd, StepRefusal> {
         let held_clone: bool = a_verified_mounted_clone_is_held(steps, record)?;
-        let fresh_marker: bool =
-            read_settle_marker(steps.home_path, steps.route.slot.as_str(), &record.nonce)
-                .map_err(StepRefusal::refused)?
-                .is_none();
         let tree: Option<String> = settle_marker_tree(
             steps,
             record,
@@ -309,10 +304,7 @@ pub(crate) fn finish_with_gits_own_checkout(
             reason,
         )?;
         if held_clone {
-            if !fresh_marker {
-                keep_a_tree_the_add_did_not_write(steps, record, tree.as_deref())?;
-            }
-            let trash: Option<PendingTrash> = keep_the_clone_whose_tree_was_just_recorded(
+            let trash: Option<PendingTrash> = keep_the_clone_and_finish_the_worktree(
                 steps,
                 record,
                 reason,

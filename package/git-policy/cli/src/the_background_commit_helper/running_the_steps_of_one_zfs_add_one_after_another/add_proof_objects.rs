@@ -14,9 +14,10 @@
 //! ```
 
 use super::add_proof_tree::{
-    digest_of_the_tree,
+    digest_for_rollback,
     the_tree_is_kept_line,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_fill_tree_store::read_fill_tree;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_route_steps_facts_and_refusal::{
     StepRefusal,
     Steps,
@@ -38,66 +39,69 @@ fn the_clone_is_mounted(
     };
 }
 
-/// The tree digest a fresh settle records before its first destructive step.
-pub(crate) fn the_tree_the_settle_leaves(
+/// Use the evidence written when this clone mounted.
+/// A change between the mount and the proof refusal must never become a new baseline.
+pub(crate) fn recorded_tree_of_the_mounted_clone(
     steps: &Steps<'_>,
     record: &BindingRecord,
 ) -> Result<Option<String>, StepRefusal> {
     if !the_clone_is_mounted(steps, record)? {
         return Ok(None);
     }
-    let slot: &str = steps.route.slot.as_str();
-    return match digest_of_the_tree(steps.route.destination.as_path()) {
-        Ok(why) => Ok(Some(why)),
-        Err(why) => Err(StepRefusal::refused(the_tree_is_kept_line(
-            slot,
-            steps.route.destination.as_path(),
-            record.clone_dataset.as_str(),
-            record.origin_snapshot.as_str(),
-            format!("its tree could not be read ({why})").as_str(),
-        ))),
+    let slot = steps.route.slot.as_str();
+    let reason = match read_fill_tree(steps.home_path, slot, &record.nonce) {
+        Ok(Some(saved)) => return Ok(Some(saved)),
+        Ok(None) => String::from("the mount recorded no tree digest for this add"),
+        Err(error) => format!("the mount's tree record cannot be read ({error})"),
     };
+    return Err(StepRefusal::refused(the_tree_is_kept_line(
+        slot,
+        steps.route.destination.as_path(),
+        record.clone_dataset.as_str(),
+        record.origin_snapshot.as_str(),
+        &reason,
+    )));
 }
 
-/// Refuse a settle whose mounted tree differs from the one its marker recorded.
+/// Compare a live tree with the original evidence in its own format.
+/// A missing marker cannot prove that a previously checked tree is still intact.
+fn check_recorded_tree(
+    steps: &Steps<'_>,
+    record: &BindingRecord,
+    baseline: Option<&str>,
+) -> Result<(), StepRefusal> {
+    let path = steps.route.destination.as_path();
+    let reason = match baseline {
+        None => String::from("the settle marker recorded no tree digest"),
+        Some(expected) => match digest_for_rollback(path, expected) {
+            Ok(now) if now == expected => return Ok(()),
+            Ok(_) => String::from("the tree differs from the tree recorded by the add"),
+            Err(error) => format!("the tree could not be read ({error})"),
+        },
+    };
+    return Err(StepRefusal::refused(the_tree_is_kept_line(
+        steps.route.slot.as_str(),
+        path,
+        record.clone_dataset.as_str(),
+        record.origin_snapshot.as_str(),
+        &reason,
+    )));
+}
+
+/// A fresh marker carries the mount record and needs one comparison.
+/// An older wrapper made a separate digest at refusal.
+/// Keep both requirements when resuming one of those markers.
 pub(crate) fn keep_a_tree_the_add_did_not_write(
     steps: &Steps<'_>,
     record: &BindingRecord,
     baseline: Option<&str>,
 ) -> Result<(), StepRefusal> {
-    if !the_clone_is_mounted(steps, record)? {
+    let Some(mount) = recorded_tree_of_the_mounted_clone(steps, record)? else {
         return Ok(());
-    }
-    let slot: &str = steps.route.slot.as_str();
-    let now: String = match digest_of_the_tree(steps.route.destination.as_path()) {
-        Ok(now) => now,
-        Err(why) => {
-            return Err(StepRefusal::refused(the_tree_is_kept_line(
-                slot,
-                steps.route.destination.as_path(),
-                record.clone_dataset.as_str(),
-                record.origin_snapshot.as_str(),
-                format!("its tree could not be read ({why})").as_str(),
-            )));
-        }
     };
-    let Some(expected) = baseline else {
-        return Err(StepRefusal::refused(the_tree_is_kept_line(
-            slot,
-            steps.route.destination.as_path(),
-            record.clone_dataset.as_str(),
-            record.origin_snapshot.as_str(),
-            "the settle marker recorded no tree digest",
-        )));
-    };
-    if now != expected {
-        return Err(StepRefusal::refused(the_tree_is_kept_line(
-            slot,
-            steps.route.destination.as_path(),
-            record.clone_dataset.as_str(),
-            record.origin_snapshot.as_str(),
-            "the tree differs from the tree the refused add left",
-        )));
+    check_recorded_tree(steps, record, Some(&mount))?;
+    if baseline != Some(mount.as_str()) {
+        check_recorded_tree(steps, record, baseline)?;
     }
     return Ok(());
 }
