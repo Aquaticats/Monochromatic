@@ -14,7 +14,6 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
-- `package/fy/cli-rust`.
 - `package/cargo-shadow/cli`.
 - `package/env-local-json/core`.
 
@@ -41,7 +40,8 @@ and may change `package/terminal-recording`.
 `package/before-enter/cli`,
 `package/search-shadow/cli`,
 `package/environment/launcher`,
-`package/git-clone-size/cli` and `package/chromapm/cli`.
+`package/git-clone-size/cli`,
+`package/chromapm/cli` and `package/fy/cli-rust`.
 
 ## When you change the output of a recorded tool
 
