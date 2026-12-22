@@ -186,8 +186,9 @@ which records `package/git-policy/cli` only after that.
   the starter `start-each-waiting-brief-after-the-reboot-20261219-2055` and the agent watch run again.
 - **mvm's Google Cloud rounds are all on `main`**.
   Left:
-  issue 7038 closes after the next real-ZFS guest run at Beam from `main` passes,
-  and no Beam run is started only to close it.
+  issue 7038 closes after the next real-ZFS guest run at Beam from `main` passes.
+  `local-beam-gcloud` takes the cheapest machine,
+  so work only Beam can do names `beam` itself (owner, 2026-12-22).
 - **A rented machine outlived its round:**
   a Beam machine whose name began `fg-` (8 vCPUs,
   16 GiB) stood paused from 2026-12-18 at the latest,
