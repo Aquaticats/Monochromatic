@@ -1,0 +1,127 @@
+{
+  "source": {
+    "commit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+    "files": [
+      "package/git-policy/cli/bin/native-lock-check.ts"
+    ]
+  },
+  "cases": [
+    {
+      "id": "keeps-first-error-line",
+      "operation": "firstErrorLine",
+      "input": {
+        "stderr": "warning: something\n  error: failed to select a version\n"
+      },
+      "expected": {
+        "value": "error: failed to select a version"
+      }
+    },
+    {
+      "id": "returns-empty-text-when-no-error-line",
+      "operation": "firstErrorLine",
+      "input": {
+        "stderr": "no error here\n"
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "id": "cuts-a-long-error-line-to-110-code-units",
+      "operation": "firstErrorLine",
+      "input": {
+        "stderr": "error: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "expected": {
+        "value": "error: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "id": "trims-bom-and-carriage-return-before-matching",
+      "operation": "firstErrorLine",
+      "input": {
+        "stderr": "﻿  error: first\r\n warning: second\n error: third"
+      },
+      "expected": {
+        "value": "error: first"
+      }
+    },
+    {
+      "id": "ignores-error-words-that-are-not-at-line-start",
+      "operation": "firstErrorLine",
+      "input": {
+        "stderr": "  pre error: later\n"
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "id": "returns-empty-text-for-empty-stderr",
+      "operation": "firstErrorLine",
+      "input": {
+        "stderr": ""
+      },
+      "expected": {
+        "value": ""
+      }
+    },
+    {
+      "id": "counts-utf16-code-units-when-cutting",
+      "operation": "firstErrorLine",
+      "input": {
+        "stderr": "error: éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "expected": {
+        "value": "error: ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      }
+    },
+    {
+      "id": "asks-for-locked-metadata",
+      "operation": "metadataArguments",
+      "input": {
+        "locked": true
+      },
+      "expected": {
+        "value": [
+          "metadata",
+          "--locked",
+          "--offline",
+          "--format-version",
+          "1"
+        ]
+      }
+    },
+    {
+      "id": "asks-for-unlocked-metadata",
+      "operation": "metadataArguments",
+      "input": {
+        "locked": false
+      },
+      "expected": {
+        "value": [
+          "metadata",
+          "--offline",
+          "--format-version",
+          "1"
+        ]
+      }
+    },
+    {
+      "id": "lists-recorded-manifest-directories",
+      "operation": "recordedManifestDirectories",
+      "input": {},
+      "expected": {
+        "value": [
+          "package/git-policy/cli",
+          "package/git-policy/cli.fuzz",
+          "package/linter/monochromatic-lint",
+          "package/linter/monochromatic-lint.fuzz",
+          "package/forbidden-strings/cli",
+          "package/forbidden-strings/core",
+          "package/jsonc-edit/core-rust"
+        ]
+      }
+    }
+  ]
+}
