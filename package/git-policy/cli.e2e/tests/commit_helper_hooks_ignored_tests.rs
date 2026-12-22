@@ -93,6 +93,7 @@ fn warning_scanner_rejects_foreign_and_malformed_lines() {
     assert!(!warns_about_hooks("{\"schemaVersion\":1,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}"));
     assert!(!warns_about_hooks("{\"schemaVersion\":1,\"sequence\":\"zero\",\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}"));
     assert!(!warns_about_hooks("{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":7}"));
+    assert!(!warns_about_hooks("{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"other-code\"}"));
     assert!(!warns_about_hooks("{\"schemaVersion\":1,\"sequence\":0,\"type\":\"trust-warning\",\"code\":\"external-hooks-unsupported\"}"));
     assert!(warns_about_hooks(
         "human\n{\"schemaVersion\":1,\"sequence\":0,\"type\":\"configuration-warning\",\"code\":\"external-hooks-unsupported\"}\n"

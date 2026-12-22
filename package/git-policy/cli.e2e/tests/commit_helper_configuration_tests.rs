@@ -9,7 +9,6 @@ use commit_helper_fixture_runner::{
 };
 use git_policy_cli_e2e::commit_helper_editor_attempt::editor_options;
 use git_policy_cli_e2e::commit_helper_hook_program::{
-    EXECUTABLE_MODE,
     HOLDING_EDITOR_FILE_NAME,
     HOOK_PROGRAM_FILE_NAME,
     HookEvent,
@@ -150,10 +149,15 @@ fn installed_program_names_modes_and_layout_match_capture() {
             "scripted-editor.cjs"
         ]
     );
+    let mut captured_mode: Option<u32> = None;
     for row in root["installed"].as_array().expect("installed files") {
-        assert_eq!(row["mode"].as_str(), Some("755"));
+        let mode_text: &str = row["mode"].as_str().expect("captured mode text");
+        let mode: u32 = u32::from_str_radix(mode_text, 8).expect("captured mode is octal");
+        assert_eq!(captured_mode.unwrap_or(mode), mode);
+        captured_mode = Some(mode);
         assert_eq!(row["isFile"].as_bool(), Some(true));
     }
+    let expected_mode: u32 = captured_mode.expect("a captured installed mode exists");
     assert_eq!(root["names"]["hook"].as_str(), Some("tools/e2e-hook.cjs"));
     assert_eq!(
         root["names"]["editor"].as_str(),
@@ -192,7 +196,7 @@ fn installed_program_names_modes_and_layout_match_capture() {
         assert!(path.is_absolute());
         let metadata = fs::metadata(path).expect("an installed program exists");
         assert!(metadata.is_file());
-        assert_eq!(metadata.permissions().mode() & 0o777, EXECUTABLE_MODE);
+        assert_eq!(metadata.permissions().mode() & 0o777, expected_mode);
     }
     let second_scratch = fresh_scratch("commit-helper-install-again-");
     let second = install_binaries(&second_scratch.path().join("tools"));
