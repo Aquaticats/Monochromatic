@@ -11,8 +11,10 @@
 //! so the older copy is never the only working one.
 //! A copy in the other scope's root is removed only when every place that could link to it was searched,
 //! because that scope's links are not this run's own.
-//! The removal leaves a `current` link in the emptied root that forwards to the winner's `current`,
-//! so a launcher record or a link that names the emptied root's `current` keeps running the winner.
+//! The removal leaves a `current` link in a root whose finished versions are all the planned older ones forwarding to the
+//! winner's `current`,
+//! whether those copies go now or stay only for a running process,
+//! so a launcher record or a link that names that root's `current` keeps running the winner while an active older file stays.
 //! The work is one file per part,
 //! named for what it holds:
 //! the two shapes a plan is made of (`the_shapes_a_plan_is_made_of`),
