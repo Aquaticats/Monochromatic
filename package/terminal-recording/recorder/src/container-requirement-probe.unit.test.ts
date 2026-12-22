@@ -142,7 +142,7 @@ await describe({
               requirements: {
                 capabilities: ['NET_ADMIN',],
                 sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
-                packages: ['wireguard-tools', 'sops', 'age',],
+                packages: ['wireguard-tools', 'sops', 'age', 'ripgrep',],
                 kernelModules: ['wireguard',],
               },
               environment: probeEnvironment(),
@@ -168,6 +168,27 @@ await describe({
             expect(error.requirementName,).toBe('age',);
             expect(error.requirementDetail,).toContain('age --version failed',);
             expect(error.requirementDetail,).toContain('age: not found',);
+          },
+        },),
+        it({
+          name: 'names a ripgrep package whose version probe fails',
+          fn: async () => {
+            const error = await errorOf(
+              { packages: ['ripgrep',], },
+              probeEnvironment({
+                commandResults: new Map([[
+                  'rg --version',
+                  failed('rg: not found',),
+                ],],),
+              },),
+            );
+            expect(isMissingContainerRequirementError(error,),).toBe(true,);
+            if (!isMissingContainerRequirementError(error,))
+              throw new Error('expected a missing container requirement error',);
+            expect(error.requirementKind,).toBe('package',);
+            expect(error.requirementName,).toBe('ripgrep',);
+            expect(error.requirementDetail,).toContain('rg --version failed',);
+            expect(error.requirementDetail,).toContain('rg: not found',);
           },
         },),
         it({

@@ -41,6 +41,10 @@ const PACKAGE_PROBES: Readonly<Record<ContainerPackage, PackageProbe>> = {
     program: 'age',
     args: ['--version',],
   },
+  ripgrep: {
+    program: 'rg',
+    args: ['--version',],
+  },
   'rust-nightly': {
     program: 'cargo',
     args: ['--version',],

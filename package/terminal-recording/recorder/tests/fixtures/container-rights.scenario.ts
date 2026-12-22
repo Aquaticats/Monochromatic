@@ -16,7 +16,7 @@ const scenario: Scenario = {
   container: {
     capabilities: ['NET_ADMIN',],
     sysctls: ['net.ipv4.conf.all.src_valid_mark=1',],
-    packages: ['wireguard-tools', 'sops', 'age', 'rust-nightly',],
+    packages: ['wireguard-tools', 'sops', 'age', 'ripgrep', 'rust-nightly',],
     kernelModules: ['wireguard',],
   },
   steps: [
