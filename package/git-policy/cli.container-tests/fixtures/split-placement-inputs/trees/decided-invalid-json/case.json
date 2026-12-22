@@ -1,0 +1,18 @@
+{
+  "name": "decided-invalid-json",
+  "links": [],
+  "operations": [
+    {
+      "name": "decided-rows-invalid-json",
+      "operation": "decidedRowsOf",
+      "input": {},
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "SyntaxError",
+          "message": "<json-parse-error>"
+        }
+      }
+    }
+  ]
+}

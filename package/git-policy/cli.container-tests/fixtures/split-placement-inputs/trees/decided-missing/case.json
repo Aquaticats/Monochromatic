@@ -1,0 +1,15 @@
+{
+  "name": "decided-missing",
+  "links": [],
+  "operations": [
+    {
+      "name": "decided-rows-missing-folder",
+      "operation": "decidedRowsOf",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": []
+      }
+    }
+  ]
+}

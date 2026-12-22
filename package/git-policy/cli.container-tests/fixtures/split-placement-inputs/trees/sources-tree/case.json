@@ -1,0 +1,296 @@
+{
+  "name": "sources-tree",
+  "links": [
+    {
+      "at": "package/git-policy/cli/src/uses",
+      "to": "."
+    },
+    {
+      "at": "package/git-policy/cli/src/linked-dir",
+      "to": "nested"
+    },
+    {
+      "at": "package/git-policy/cli/src/alias.rs",
+      "to": "alpha.rs"
+    },
+    {
+      "at": "package/git-policy/cli/src/dangling.rs",
+      "to": "missing.rs"
+    },
+    {
+      "at": "package/git-policy/cli/src/linked-file.rs",
+      "to": "../outside-target.txt"
+    }
+  ],
+  "operations": [
+    {
+      "name": "source-root",
+      "operation": "sourceRootOf",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": "<root>/package/git-policy/cli/src"
+      }
+    },
+    {
+      "name": "read-text-valid",
+      "operation": "readText",
+      "input": {
+        "path": "package/git-policy/cli/src/alpha.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": "// alpha text\n"
+      }
+    },
+    {
+      "name": "read-text-invalid-utf8",
+      "operation": "readText",
+      "input": {
+        "path": "package/git-policy/cli/src/invalid-utf8.bin"
+      },
+      "expected": {
+        "ok": true,
+        "value": "foo�\n"
+      }
+    },
+    {
+      "name": "read-text-missing",
+      "operation": "readText",
+      "input": {
+        "path": "package/git-policy/cli/src/missing.rs"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "<os-error>",
+          "code": "ENOENT",
+          "path": "<root>/package/git-policy/cli/src/missing.rs"
+        }
+      }
+    },
+    {
+      "name": "read-text-directory",
+      "operation": "readText",
+      "input": {
+        "path": "package/git-policy/cli/src/nested"
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "Error",
+          "message": "<os-error>",
+          "code": "EISDIR"
+        }
+      }
+    },
+    {
+      "name": "exists-file",
+      "operation": "exists",
+      "input": {
+        "path": "package/git-policy/cli/src/alpha.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "exists-directory",
+      "operation": "exists",
+      "input": {
+        "path": "package/git-policy/cli/src/nested"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "exists-missing",
+      "operation": "exists",
+      "input": {
+        "path": "package/git-policy/cli/src/missing.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "exists-symlink-file",
+      "operation": "exists",
+      "input": {
+        "path": "package/git-policy/cli/src/alias.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "exists-dangling-symlink",
+      "operation": "exists",
+      "input": {
+        "path": "package/git-policy/cli/src/dangling.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "is-directory-directory",
+      "operation": "isDirectory",
+      "input": {
+        "path": "package/git-policy/cli/src/nested"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "is-directory-file",
+      "operation": "isDirectory",
+      "input": {
+        "path": "package/git-policy/cli/src/alpha.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "is-directory-missing",
+      "operation": "isDirectory",
+      "input": {
+        "path": "package/git-policy/cli/src/missing"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "is-directory-symlink-directory",
+      "operation": "isDirectory",
+      "input": {
+        "path": "package/git-policy/cli/src/linked-dir"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "is-directory-dangling-symlink",
+      "operation": "isDirectory",
+      "input": {
+        "path": "package/git-policy/cli/src/dangling.rs"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "manifest-stands-yes",
+      "operation": "manifestStands",
+      "input": {
+        "path": "package/git-policy/cli/Cargo.toml"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "manifest-stands-no-package",
+      "operation": "manifestStands",
+      "input": {
+        "path": "package/git-policy/cli/Cargo.toml.plain"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "manifest-stands-comment",
+      "operation": "manifestStands",
+      "input": {
+        "path": "package/git-policy/cli/Cargo.toml.commented"
+      },
+      "expected": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "manifest-stands-missing",
+      "operation": "manifestStands",
+      "input": {
+        "path": "package/git-policy/cli/Cargo.toml.missing"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "manifest-stands-directory",
+      "operation": "manifestStands",
+      "input": {
+        "path": "package/git-policy/cli/src"
+      },
+      "expected": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "read-crate-sources",
+      "operation": "readCrateSources",
+      "input": {},
+      "expected": {
+        "ok": true,
+        "value": {
+          "files": [
+            "<root>/package/git-policy/cli/src/alpha.rs",
+            "<root>/package/git-policy/cli/src/invalid-utf8.bin",
+            "<root>/package/git-policy/cli/src/lib.rs",
+            "<root>/package/git-policy/cli/src/nested/inner.rs",
+            "<root>/package/git-policy/cli/src/nested/mod.rs",
+            "<root>/package/git-policy/cli/src/notes.txt"
+          ],
+          "sources": [
+            "<root>/package/git-policy/cli/src/alpha.rs",
+            "<root>/package/git-policy/cli/src/lib.rs",
+            "<root>/package/git-policy/cli/src/nested/inner.rs",
+            "<root>/package/git-policy/cli/src/nested/mod.rs"
+          ],
+          "texts": [
+            [
+              "<root>/package/git-policy/cli/src/alpha.rs",
+              "// alpha text\n"
+            ],
+            [
+              "<root>/package/git-policy/cli/src/lib.rs",
+              "pub mod alpha;\n"
+            ],
+            [
+              "<root>/package/git-policy/cli/src/nested/inner.rs",
+              "// inner\n"
+            ],
+            [
+              "<root>/package/git-policy/cli/src/nested/mod.rs",
+              "mod inner;\n"
+            ]
+          ]
+        }
+      }
+    }
+  ]
+}
