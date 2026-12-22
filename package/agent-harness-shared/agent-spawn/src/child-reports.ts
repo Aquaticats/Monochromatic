@@ -246,15 +246,19 @@ export async function completedChildren(scan: Scan,): Promise<string | typeof NO
     return NO_CHILD;
   }
   /**
-   Each candidate handles its own failure, preserving successful siblings.
+   Finish and close each record before starting another. A directory wider than the host's
+   descriptor budget otherwise makes healthy files fail with EMFILE. Each reader still
+   handles its own errors, so a bad entry leaves later siblings available.
    */
-  const results = await Promise.all(state.names
-    .map(async function read(filename,) {
+  const results = await Array.fromAsync(
+    state.names,
+    async function read(filename,) {
       return await readChild({
         scan,
         filename,
       },);
-    },),);
+    },
+  );
   /**
    The directory order stays stable across the asynchronous reads.
    */
