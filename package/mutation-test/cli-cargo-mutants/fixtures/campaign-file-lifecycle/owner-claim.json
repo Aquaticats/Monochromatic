@@ -1,0 +1,517 @@
+{
+  "suite": "numbered claim acquisition and liveness",
+  "source": "package/mutation-test/cli-cargo-mutants/src/owner-claim.ts",
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "take-first-generation",
+      "operation": "takeClaim",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "value": {
+          "kind": "held",
+          "path": "<root>/claims/item.owner.1",
+          "generation": 1
+        },
+        "files": {
+          "<root>/claims/item.owner.1": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "take-and-release-tombstone",
+      "operation": "takeClaimAndRelease",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "value": {
+          "kind": "held",
+          "path": "<root>/claims/item.owner.1",
+          "generation": 1
+        },
+        "files": {
+          "<root>/claims/item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "take-busy-self",
+      "operation": "takeClaim",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner.1": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "value": {
+          "kind": "busy",
+          "owner": {
+            "pid": "<self-pid>",
+            "path": "<root>/claims/item.owner.1"
+          }
+        },
+        "files": {
+          "<root>/claims/item.owner.1": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "take-dead-owner-next-generation",
+      "operation": "takeClaim",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner.1": "cargo-mutants owner-claim v1\npid=<unused-pid>\nbirth=linux:1@not-a-boot\nnamespace=-\n"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "value": {
+          "kind": "held",
+          "path": "<root>/claims/item.owner.2",
+          "generation": 2
+        },
+        "files": {
+          "<root>/claims/item.owner.2": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "take-reused-pid-other-birth",
+      "operation": "takeClaim",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner.1": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=linux:1@not-a-boot\nnamespace=<self-namespace>\n"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "value": {
+          "kind": "held",
+          "path": "<root>/claims/item.owner.2",
+          "generation": 2
+        },
+        "files": {
+          "<root>/claims/item.owner.2": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "take-missing-directory",
+      "operation": "takeClaim",
+      "setup": {},
+      "input": {
+        "directory": "<root>/missing",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "error": {
+          "name": "Error",
+          "code": "ENOENT",
+          "message": "<system error message>"
+        },
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "take-garbage-claim",
+      "operation": "takeClaim",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner.1": "somebody else's text"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/claims/item.owner.1 is not a claim file this command wrote, so it cannot tell whether another command is working here; nothing was changed. Look at the file: if no command of this package is running on this item, remove it and run the command again."
+        },
+        "files": {
+          "<root>/claims/item.owner.1": "somebody else's text"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "take-fifo-claim",
+      "operation": "takeClaim",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "fifos": [
+          "claims/item.owner.1"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/claims/item.owner.1 is not a claim file this command wrote, so it cannot tell whether another command is working here; nothing was changed. Look at the file: if no command of this package is running on this item, remove it and run the command again."
+        },
+        "files": {},
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": [
+          "<root>/claims/item.owner.1"
+        ]
+      }
+    },
+    {
+      "id": "take-hook-stale-listing-plant-newer",
+      "operation": "takeClaimWithHooks",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner",
+        "afterListing": "plantNewerSelf"
+      },
+      "expected": {
+        "value": {
+          "kind": "busy",
+          "owner": {
+            "pid": "<self-pid>",
+            "path": "<root>/claims/item.owner.3"
+          }
+        },
+        "files": {
+          "<root>/claims/item.owner.3": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "take-hook-withdraw-gone",
+      "operation": "takeClaimWithHooks",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner",
+        "afterPublishing": "removePublishedAndPlantNewerSelf"
+      },
+      "expected": {
+        "value": {
+          "kind": "busy",
+          "owner": {
+            "pid": "<self-pid>",
+            "path": "<root>/claims/item.owner.3"
+          }
+        },
+        "files": {
+          "<root>/claims/item.owner.3": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "take-hook-tombstone-stops-reuse",
+      "operation": "takeClaimWithHooks",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner",
+        "afterListing": "claimAndReleaseSelf"
+      },
+      "expected": {
+        "value": {
+          "kind": "held",
+          "path": "<root>/claims/item.owner.3",
+          "generation": 3
+        },
+        "files": {
+          "<root>/claims/item.owner.3": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "take-concurrent-eight-over-dead-owner",
+      "operation": "takeClaimConcurrent",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner.1": "cargo-mutants owner-claim v1\npid=<unused-pid>\nbirth=linux:1@not-a-boot\nnamespace=-\n"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner",
+        "count": 8
+      },
+      "expected": {
+        "value": {
+          "held": 1,
+          "busy": 7
+        },
+        "files": {
+          "<root>/claims/item.owner.2": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "take-concurrent-eight-empty",
+      "operation": "takeClaimConcurrent",
+      "setup": {
+        "dirs": [
+          "claims"
+        ]
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner",
+        "count": 8
+      },
+      "expected": {
+        "value": {
+          "held": 1,
+          "busy": 7
+        },
+        "files": {
+          "<root>/claims/item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "take-ignores-unrelated-names",
+      "operation": "takeClaim",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner": "x",
+          "claims/item.owner.": "x",
+          "claims/item.owner.x": "x",
+          "claims/item.owner.1.x": "x",
+          "claims/item.owner.-1": "x",
+          "claims/other.owner.9": "x",
+          "claims/xitem.owner.5": "x"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "value": {
+          "kind": "held",
+          "path": "<root>/claims/item.owner.1",
+          "generation": 1
+        },
+        "files": {
+          "<root>/claims/item.owner": "x",
+          "<root>/claims/item.owner.": "x",
+          "<root>/claims/item.owner.-1": "x",
+          "<root>/claims/item.owner.1": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n",
+          "<root>/claims/item.owner.1.x": "x",
+          "<root>/claims/item.owner.x": "x",
+          "<root>/claims/other.owner.9": "x",
+          "<root>/claims/xitem.owner.5": "x"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "live-owner-absent-directory",
+      "operation": "liveOwnerOf",
+      "setup": {},
+      "input": {
+        "directory": "<root>/missing",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "value": null,
+        "files": {},
+        "dirs": [],
+        "fifos": []
+      }
+    },
+    {
+      "id": "live-owner-released",
+      "operation": "liveOwnerOf",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/claims/item.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "live-owner-dead",
+      "operation": "liveOwnerOf",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner.1": "cargo-mutants owner-claim v1\npid=<unused-pid>\nbirth=linux:1@not-a-boot\nnamespace=-\n"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "value": null,
+        "files": {
+          "<root>/claims/item.owner.1": "cargo-mutants owner-claim v1\npid=<unused-pid>\nbirth=linux:1@not-a-boot\nnamespace=-\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "live-owner-self",
+      "operation": "liveOwnerOf",
+      "setup": {
+        "dirs": [
+          "claims"
+        ],
+        "files": {
+          "claims/item.owner.1": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n"
+        }
+      },
+      "input": {
+        "directory": "<root>/claims",
+        "prefix": "item.owner"
+      },
+      "expected": {
+        "value": {
+          "pid": "<self-pid>",
+          "path": "<root>/claims/item.owner.1"
+        },
+        "files": {
+          "<root>/claims/item.owner.1": "cargo-mutants owner-claim v1\npid=<self-pid>\nbirth=<self-birth>\nnamespace=<self-namespace>\n"
+        },
+        "dirs": [
+          "<root>/claims"
+        ],
+        "fifos": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,343 @@
+{
+  "suite": "campaign directory opening and attempt preparation",
+  "source": "package/mutation-test/cli-cargo-mutants/src/campaign-attempt.ts",
+  "capturedAtRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "cases": [
+    {
+      "id": "open-campaign-fresh",
+      "operation": "openCampaign",
+      "setup": {
+        "dirs": [
+          "evidence-root"
+        ]
+      },
+      "input": {
+        "evidenceRoot": "<root>/evidence-root",
+        "evidencePrefix": "mutation-",
+        "baseImage": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "command": [
+          "cargo",
+          "mutants",
+          "--file",
+          "src/a.rs"
+        ]
+      },
+      "expected": {
+        "value": {
+          "key": "840f8b45483c",
+          "evidence": "<root>/evidence-root/mutation-840f8b45483c"
+        },
+        "files": {
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.json": "{\n  \"baseImage\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--file\",\n    \"src/a.rs\"\n  ]\n}\n",
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence-root",
+          "<root>/evidence-root/mutation-840f8b45483c"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "open-campaign-two-pass",
+      "operation": "openCampaign",
+      "setup": {
+        "dirs": [
+          "evidence-root"
+        ]
+      },
+      "input": {
+        "evidenceRoot": "<root>/evidence-root",
+        "evidencePrefix": "mutation-",
+        "baseImage": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "command": [
+          "cargo",
+          "mutants",
+          "--file",
+          "src/a.rs"
+        ],
+        "passes": 2
+      },
+      "expected": {
+        "value": {
+          "key": "840f8b45483c",
+          "evidence": "<root>/evidence-root/mutation-840f8b45483c"
+        },
+        "files": {
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.json": "{\n  \"baseImage\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--file\",\n    \"src/a.rs\"\n  ],\n  \"passes\": 2\n}\n",
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence-root",
+          "<root>/evidence-root/mutation-840f8b45483c"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "open-campaign-own-key-mismatch-base-image",
+      "operation": "openCampaign",
+      "setup": {
+        "dirs": [
+          "evidence-root/mutation-840f8b45483c"
+        ],
+        "files": {
+          "evidence-root/mutation-840f8b45483c/campaign.json": "{\n  \"baseImage\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--file\",\n    \"src/a.rs\"\n  ]\n}\n"
+        }
+      },
+      "input": {
+        "evidenceRoot": "<root>/evidence-root",
+        "evidencePrefix": "mutation-",
+        "baseImage": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "command": [
+          "cargo",
+          "mutants",
+          "--file",
+          "src/a.rs"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/evidence-root/mutation-840f8b45483c belongs to another image, command or set of product conditions (<root>/evidence-root/mutation-840f8b45483c/campaign.json); move it away to start this campaign afresh."
+        },
+        "files": {
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.json": "{\n  \"baseImage\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--file\",\n    \"src/a.rs\"\n  ]\n}\n",
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence-root",
+          "<root>/evidence-root/mutation-840f8b45483c"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "open-campaign-short-key-clash-missing",
+      "operation": "openCampaign",
+      "setup": {
+        "dirs": [
+          "evidence-root/mutation-abfc0c894cb0"
+        ],
+        "files": {
+          "evidence-root/mutation-abfc0c894cb0/campaign.json": "{\n  \"baseImage\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--file\",\n    \"src/b.rs\"\n  ]\n}\n"
+        }
+      },
+      "input": {
+        "evidenceRoot": "<root>/evidence-root",
+        "evidencePrefix": "mutation-",
+        "baseImage": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "command": [
+          "cargo",
+          "mutants",
+          "--file",
+          "src/a.rs"
+        ]
+      },
+      "expected": {
+        "value": {
+          "key": "840f8b45483c",
+          "evidence": "<root>/evidence-root/mutation-840f8b45483c"
+        },
+        "files": {
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.json": "{\n  \"baseImage\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--file\",\n    \"src/a.rs\"\n  ]\n}\n",
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.owner.1": "cargo-mutants owner-claim v1\nreleased\n",
+          "<root>/evidence-root/mutation-abfc0c894cb0/campaign.json": "{\n  \"baseImage\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--file\",\n    \"src/b.rs\"\n  ]\n}\n"
+        },
+        "dirs": [
+          "<root>/evidence-root",
+          "<root>/evidence-root/mutation-840f8b45483c",
+          "<root>/evidence-root/mutation-abfc0c894cb0"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "open-campaign-pass-mode-refusal",
+      "operation": "openCampaign",
+      "setup": {
+        "dirs": [
+          "evidence-root/mutation-840f8b45483c"
+        ],
+        "files": {
+          "evidence-root/mutation-840f8b45483c/campaign.json": "{\n  \"baseImage\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--file\",\n    \"src/a.rs\"\n  ],\n  \"passes\": 2\n}\n"
+        }
+      },
+      "input": {
+        "evidenceRoot": "<root>/evidence-root",
+        "evidencePrefix": "mutation-",
+        "baseImage": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "command": [
+          "cargo",
+          "mutants",
+          "--file",
+          "src/a.rs"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/evidence-root/mutation-840f8b45483c holds a two-pass run of this campaign, and running it as a one-pass one would score its mutants again. Run it the same way as before, or move <root>/evidence-root/mutation-840f8b45483c away to start this campaign afresh."
+        },
+        "files": {
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.json": "{\n  \"baseImage\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--file\",\n    \"src/a.rs\"\n  ],\n  \"passes\": 2\n}\n",
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence-root",
+          "<root>/evidence-root/mutation-840f8b45483c"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "open-campaign-torn-identity",
+      "operation": "openCampaign",
+      "setup": {
+        "dirs": [
+          "evidence-root/mutation-840f8b45483c"
+        ],
+        "files": {
+          "evidence-root/mutation-840f8b45483c/campaign.json": "{\"baseImage\":"
+        }
+      },
+      "input": {
+        "evidenceRoot": "<root>/evidence-root",
+        "evidencePrefix": "mutation-",
+        "baseImage": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "command": [
+          "cargo",
+          "mutants",
+          "--file",
+          "src/a.rs"
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "SyntaxError",
+          "message": "<JSON.parse error>"
+        },
+        "files": {
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.json": "{\"baseImage\":",
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence-root",
+          "<root>/evidence-root/mutation-840f8b45483c"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "prepare-attempt-fresh",
+      "operation": "prepareAttempt",
+      "setup": {
+        "dirs": [
+          "evidence-root"
+        ]
+      },
+      "input": {
+        "evidenceRoot": "<root>/evidence-root",
+        "evidencePrefix": "mutation-",
+        "baseImage": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "command": [
+          "cargo",
+          "mutants",
+          "--file",
+          "src/a.rs"
+        ]
+      },
+      "expected": {
+        "value": {
+          "key": "840f8b45483c",
+          "evidence": "<root>/evidence-root/mutation-840f8b45483c",
+          "number": 1,
+          "reportDirectory": "<root>/evidence-root/mutation-840f8b45483c/attempt-001",
+          "scoredBefore": {
+            "caught": [],
+            "missed": [],
+            "timeout": [],
+            "unviable": []
+          },
+          "seededMutants": 0
+        },
+        "files": {
+          "<root>/evidence-root/mutation-840f8b45483c/attempt-001/attempt-protocol.json": "{\n  \"version\": 1\n}\n",
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.json": "{\n  \"baseImage\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--file\",\n    \"src/a.rs\"\n  ]\n}\n",
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence-root",
+          "<root>/evidence-root/mutation-840f8b45483c",
+          "<root>/evidence-root/mutation-840f8b45483c/attempt-001"
+        ],
+        "fifos": []
+      }
+    },
+    {
+      "id": "prepare-attempt-resume",
+      "operation": "prepareAttempt",
+      "setup": {
+        "dirs": [
+          "evidence-root",
+          "evidence-root/mutation-840f8b45483c/attempt-001/mutants.out"
+        ],
+        "files": {
+          "evidence-root/mutation-840f8b45483c/campaign.json": "{\n  \"baseImage\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--file\",\n    \"src/a.rs\"\n  ]\n}\n",
+          "evidence-root/mutation-840f8b45483c/attempt-001/attempt-protocol.json": "{\"version\":1}\n",
+          "evidence-root/mutation-840f8b45483c/attempt-001/mutants.out/caught.txt": "src/a.rs:1: replace + with -\nsrc/a.rs:2: replace - with +\n",
+          "evidence-root/mutation-840f8b45483c/attempt-001/mutants.out/missed.txt": "src/a.rs:3: replace * with /\n"
+        }
+      },
+      "input": {
+        "evidenceRoot": "<root>/evidence-root",
+        "evidencePrefix": "mutation-",
+        "baseImage": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "command": [
+          "cargo",
+          "mutants",
+          "--file",
+          "src/a.rs"
+        ]
+      },
+      "expected": {
+        "value": {
+          "key": "840f8b45483c",
+          "evidence": "<root>/evidence-root/mutation-840f8b45483c",
+          "number": 2,
+          "reportDirectory": "<root>/evidence-root/mutation-840f8b45483c/attempt-002",
+          "scoredBefore": {
+            "caught": [
+              "src/a.rs:1: replace + with -",
+              "src/a.rs:2: replace - with +"
+            ],
+            "missed": [
+              "src/a.rs:3: replace * with /"
+            ],
+            "timeout": [],
+            "unviable": []
+          },
+          "seededMutants": 3
+        },
+        "files": {
+          "<root>/evidence-root/mutation-840f8b45483c/attempt-001/attempt-protocol.json": "{\"version\":1}\n",
+          "<root>/evidence-root/mutation-840f8b45483c/attempt-001/mutants.out/caught.txt": "src/a.rs:1: replace + with -\nsrc/a.rs:2: replace - with +\n",
+          "<root>/evidence-root/mutation-840f8b45483c/attempt-001/mutants.out/missed.txt": "src/a.rs:3: replace * with /\n",
+          "<root>/evidence-root/mutation-840f8b45483c/attempt-002/attempt-protocol.json": "{\n  \"version\": 1\n}\n",
+          "<root>/evidence-root/mutation-840f8b45483c/attempt-002/mutants.out/previously_caught.txt": "src/a.rs:1: replace + with -\nsrc/a.rs:2: replace - with +\nsrc/a.rs:3: replace * with /\n",
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.json": "{\n  \"baseImage\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\",\n    \"--file\",\n    \"src/a.rs\"\n  ]\n}\n",
+          "<root>/evidence-root/mutation-840f8b45483c/campaign.owner.1": "cargo-mutants owner-claim v1\nreleased\n"
+        },
+        "dirs": [
+          "<root>/evidence-root",
+          "<root>/evidence-root/mutation-840f8b45483c",
+          "<root>/evidence-root/mutation-840f8b45483c/attempt-001",
+          "<root>/evidence-root/mutation-840f8b45483c/attempt-001/mutants.out",
+          "<root>/evidence-root/mutation-840f8b45483c/attempt-002",
+          "<root>/evidence-root/mutation-840f8b45483c/attempt-002/mutants.out"
+        ],
+        "fifos": []
+      }
+    }
+  ]
+}
