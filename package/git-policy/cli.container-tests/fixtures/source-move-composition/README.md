@@ -71,4 +71,6 @@ It carries no digest of a Markdown document outside the corpus.
   tree while the formatter list still names every selected Rust file.
 - The Rust replay uses the captured tree and report bytes as the oracle and a native no-op formatter
   stand-in, while Git commands still run as real Git commands in the disposable repository.
+- The file-move fixture keeps `pub use leaver::Leaver;` directly below `pub mod leaver;` so the shared
+  old-index parser's blank-line handling stays outside this composition group's scope.
 - No live repository source, remote, host service or shared state was changed.

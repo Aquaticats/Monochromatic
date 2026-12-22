@@ -91,7 +91,7 @@
       },
       "src/native/source_folder/mod.rs": {
         "kind": "file",
-        "text": "//! What:\n//!  The fixture's folder that loses a file.\n//! Why:\n//!  A moved tree whose one row changed after the folder was moved.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `leaver.rs`:\n//!   the file the changed row sends to the target folder.\n//! - `keeper.rs`:\n//!   the file that stays where it stands.\npub mod keeper;\npub mod leaver;\n\npub use leaver::Leaver;\n"
+        "text": "//! What:\n//!  The fixture's folder that loses a file.\n//! Why:\n//!  A moved tree whose one row changed after the folder was moved.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `leaver.rs`:\n//!   the file the changed row sends to the target folder.\n//! - `keeper.rs`:\n//!   the file that stays where it stands.\npub mod keeper;\npub mod leaver;\npub use leaver::Leaver;\n"
       },
       "src/native/source_folder/uses": {
         "kind": "dir"

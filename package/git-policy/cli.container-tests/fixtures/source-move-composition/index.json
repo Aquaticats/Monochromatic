@@ -77,8 +77,8 @@
     },
     {
       "path": "bases/files/src/native/source_folder/mod.rs.fixture",
-      "bytes": 407,
-      "sha256": "027fc1b93bb5cfad94c50947dbeef90a0541d83d01ec4500d28f95568e21d8c6"
+      "bytes": 406,
+      "sha256": "f92030cada1228b9d2eea368a2d31ca3c68adde1a88c12026c7931f6692cae2d"
     },
     {
       "path": "bases/files/src/native/source_guard/items_nameable_from_outside_release.txt.fixture",
@@ -172,8 +172,8 @@
     },
     {
       "path": "bases/files-unchanged/src/native/source_folder/mod.rs.fixture",
-      "bytes": 407,
-      "sha256": "027fc1b93bb5cfad94c50947dbeef90a0541d83d01ec4500d28f95568e21d8c6"
+      "bytes": 406,
+      "sha256": "f92030cada1228b9d2eea368a2d31ca3c68adde1a88c12026c7931f6692cae2d"
     },
     {
       "path": "bases/files-unchanged/src/native/source_guard/items_nameable_from_outside_release.txt.fixture",
@@ -322,13 +322,13 @@
     },
     {
       "path": "cases/move-source-files-dry-run/case.json",
-      "bytes": 9027,
-      "sha256": "1b2236bacc083efc130abbc4eae8e94ea4424d09085707164955ef7e18d4f91b"
+      "bytes": 9025,
+      "sha256": "7b00cdf95d4bc7ba3545ca44d76bc31e1081b4df2d4505e6c73c52bf7f141a2c"
     },
     {
       "path": "cases/move-source-files-nothing-to-move/case.json",
-      "bytes": 7962,
-      "sha256": "2a433508a2f14173de4ffe8e2016d41f2478e987b8c17cdcbccc63ad9ebf06a2"
+      "bytes": 7960,
+      "sha256": "23ecf92c844e196cc2e5fd954e54fde6db0e5d31fb2503b26e76d3e90a285e4f"
     },
     {
       "path": "cases/move-source-files-real/case.json",
@@ -337,13 +337,13 @@
     },
     {
       "path": "cases/move-source-files-refuses-absent-named-file/case.json",
-      "bytes": 14825,
-      "sha256": "cff561cf555790a0069ba406cd188edfb2f55230e4e869ef43bd28526438fc51"
+      "bytes": 14821,
+      "sha256": "55e9d9481a1934cac94ab5e19b6cc92a64f9d92f08f2e10680a3d71401eacf08"
     },
     {
       "path": "cases/move-source-files-refuses-missing-message/case.json",
-      "bytes": 14701,
-      "sha256": "648868f05d6bf3b147ce1e1c0cb04e9b0eec2e95786249c76b647c710566d083"
+      "bytes": 14697,
+      "sha256": "964ff2462d039f122048ab36a0019ee5fac93cf3c64ed38b190968f168d7bd31"
     },
     {
       "path": "cases/move-source-folder-dry-run/case.json",

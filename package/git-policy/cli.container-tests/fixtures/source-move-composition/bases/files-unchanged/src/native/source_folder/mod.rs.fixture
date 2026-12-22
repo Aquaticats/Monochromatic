@@ -12,5 +12,4 @@
 //!   the file that stays where it stands.
 pub mod keeper;
 pub mod leaver;
-
 pub use leaver::Leaver;
