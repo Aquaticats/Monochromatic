@@ -154,6 +154,12 @@ fn split_from_planned_in_folder_helps() {
     run_case("split_from_planned_in_folder_helps");
 }
 
+/// Captured case `split_from_joins_shorter_prefix_when_longer_lacks_underscore`.
+#[test]
+fn split_from_joins_shorter_prefix_when_longer_lacks_underscore() {
+    run_case("split_from_joins_shorter_prefix_when_longer_lacks_underscore");
+}
+
 /// Captured case `split_from_ignores_module_without_underscore`.
 #[test]
 fn split_from_ignores_module_without_underscore() {
