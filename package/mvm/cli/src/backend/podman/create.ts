@@ -9,6 +9,7 @@
  */
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { diskWeightArguments, } from '@monochromatic-dev/container-limit-core/ts';
 
 import { isRecord, } from '../gcloud/record-fields.ts';
 import type { CreatedMachine, } from '../types.ts';
@@ -184,6 +185,8 @@ export async function podmanCreate({
         ?? 1,),
       '--memory',
       `${String(memoryMiB,)}m`,
+      // Podman's own default bounds the processes; nothing but this lowers the container's share of the disk.
+      ...diskWeightArguments(),
       chosenImage,
       ...PODMAN_IDLE_COMMAND,
     ],
