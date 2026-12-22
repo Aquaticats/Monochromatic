@@ -389,6 +389,132 @@ impl ScreenReader {
         return self.orca_control.call(command);
     }
 
+    /// Reads the installed Orca version after checking readiness and helpers.
+    ///
+    /// What:
+    ///      `pub fn orca_version(&mut self) -> Result<String>`.
+    /// Why:
+    ///       An AT Driver session reports the version of the Orca that is running,
+    ///  never a stored or guessed one.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Orca is not ready,
+    ///  a helper exited,
+    ///  or the D-Bus call fails.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// orcaVersion(): string { this.ensureReadyAndHealthy(); return this.orcaControl.version(); }
+    /// ```
+    pub fn orca_version(&mut self) -> Result<String> {
+        if !self.poll_ready()? {
+            bail!(
+                "Orca screen reader is not ready yet; its accessibility event listeners are not registered"
+            );
+        }
+        self.check_helpers()
+            .context("checking Orca and its helpers before reading its version")?;
+        if let Some(message) = self.monitor_error() {
+            bail!("{message}");
+        }
+        return self.orca_control.version();
+    }
+
+    /// Reads Orca's live speech verbosity after checking readiness and helpers.
+    ///
+    /// What:
+    ///      `pub fn orca_speech_verbosity(&mut self) -> Result<String>`.
+    /// Why:
+    ///       The AT Driver settings module returns Orca's real setting value.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Orca is not ready,
+    ///  a helper exited,
+    ///  or the D-Bus call fails.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// orcaSpeechVerbosity(): string { this.ensureReadyAndHealthy(); return this.orcaControl.speechVerbosity(); }
+    /// ```
+    pub fn orca_speech_verbosity(&mut self) -> Result<String> {
+        if !self.poll_ready()? {
+            bail!(
+                "Orca screen reader is not ready yet; its accessibility event listeners are not registered"
+            );
+        }
+        self.check_helpers()
+            .context("checking Orca and its helpers before reading speech verbosity")?;
+        if let Some(message) = self.monitor_error() {
+            bail!("{message}");
+        }
+        return self.orca_control.speech_verbosity();
+    }
+
+    /// Sets Orca's live speech verbosity after checking readiness and helpers.
+    ///
+    /// What:
+    ///      `pub fn set_orca_speech_verbosity(&mut self, value: &str) -> Result<()>`.
+    /// Why:
+    ///       The AT Driver setting change must reach Orca or answer an error.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Orca is not ready,
+    ///  a helper exited,
+    ///  or the D-Bus call fails.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// setOrcaSpeechVerbosity(value: string): void { this.ensureReadyAndHealthy(); this.orcaControl.setSpeechVerbosity(value); }
+    /// ```
+    pub fn set_orca_speech_verbosity(&mut self, value: &str) -> Result<()> {
+        if !self.poll_ready()? {
+            bail!(
+                "Orca screen reader is not ready yet; its accessibility event listeners are not registered"
+            );
+        }
+        self.check_helpers()
+            .context("checking Orca and its helpers before setting speech verbosity")?;
+        if let Some(message) = self.monitor_error() {
+            bail!("{message}");
+        }
+        return self.orca_control.set_speech_verbosity(value);
+    }
+
+    /// Reads the highest speech sequence number recorded so far.
+    ///
+    /// What:
+    ///      `pub fn latest_speech_sequence(&mut self) -> Result<u64>`.
+    /// Why:
+    ///       An AT Driver session starts its event cursor at the current sequence so older
+    ///  utterances are not replayed while newer ones still become events.
+    ///
+    /// # Errors
+    ///
+    /// Fails when Orca is not ready,
+    ///  a helper exited,
+    ///  or the speech log is unreadable.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// latestSpeechSequence(): number { this.ensureReadyAndHealthy(); return this.speech.latestSequence(); }
+    /// ```
+    pub fn latest_speech_sequence(&mut self) -> Result<u64> {
+        if !self.poll_ready()? {
+            bail!(
+                "Orca screen reader is not ready yet; its accessibility event listeners are not registered"
+            );
+        }
+        self.check_helpers()
+            .context("checking Orca and its helpers before reading the speech sequence")?;
+        if let Some(message) = self.monitor_error() {
+            bail!("{message}");
+        }
+        return self.speech.latest_sequence();
+    }
+
     /// Polls once whether speech after `after_sequence` has been quiet for `quiet`.
     ///
     /// What:

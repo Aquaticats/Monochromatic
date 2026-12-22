@@ -206,6 +206,17 @@ pub struct Config {
     ///  settings in the user's home.
     pub screen_reader_settings: Option<PathBuf>,
 
+    /// Optional loopback port for the W3C AT Driver WebSocket endpoint (`--at-driver`).
+    ///
+    /// What:
+    ///      `pub at_driver_port: Option<u16>`.
+    ///  `None` leaves the endpoint off;
+    ///  `Some(port)` serves it on `127.0.0.1:port` with a per-session secret.
+    /// Why:
+    ///       The accepted decision keeps AT Driver off unless a port is named,
+    ///  and a port number fits in 16 unsigned bits.
+    pub at_driver_port: Option<u16>,
+
     /// Whether each recorded Orca utterance is also passed to the user's speech service.
     ///
     /// What:

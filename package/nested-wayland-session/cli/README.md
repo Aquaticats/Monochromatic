@@ -183,7 +183,8 @@ Joined values such as `--size=800x600` are also accepted.
 monochromatic-nested-wayland-session [--socket PATH] [--size WIDTHxHEIGHT]
     [--scale SCALE] [--color-scheme dark|light] [--accent-color RRGGBB]
     [--notifications none|freedesktop|kde] [--launcher-log] [--accessibility]
-    [--screen-reader orca] [--screen-reader-settings PATH] [--screen-reader-audible-voice]
+    [--screen-reader orca] [--screen-reader-settings PATH] [--at-driver PORT]
+    [--screen-reader-audible-voice]
     [--repeat-rate PER_SECOND] [--repeat-delay MS] [--isolate]
     [--app-cpu-quota PCT] [--app-cpu-weight N] [--app-memory-max SIZE] [--app-tasks-max N] [--headless [--gpu auto|software|NODE]] [--] COMMAND [ARG...]
 monochromatic-nested-wayland-session --list-gpus
@@ -252,6 +253,11 @@ monochromatic-nested-wayland-session --list-gpus
   `PATH` uses the GLib keyfile group and key syntax,
   such as `[org/gnome/orca/default/speech]` and `verbosity-level=0`;
   see [Screen reader (Orca)](#screen-reader-orca).
+- `--at-driver PORT` serves the W3C AT Driver draft over WebSocket from the screen reader session on `127.0.0.1:PORT`,
+  with a random per-session secret in the URL path;
+  off unless given,
+  and requires `--screen-reader orca`.
+  See [AT Driver endpoint](#at-driver-endpoint).
 - `--screen-reader-audible-voice` makes a screen reader session pass each recorded utterance to the user's
   speech service after recording it
   (off by default,
@@ -2243,9 +2249,10 @@ and why.
   `--screen-reader orca` captures Orca's speech,
   serves `org.freedesktop.a11y.KeyboardMonitor`,
   exposes the `orca` command verb,
-  and keeps Orca's debug log,
+  keeps Orca's debug log,
+  serves the W3C AT Driver draft on `127.0.0.1` when `--at-driver PORT` is given,
   and can pass each utterance to the user's speech service with `--screen-reader-audible-voice` (off by default),
-  covers other toolkits and AT Driver in later tasks,
+  covers other toolkits in later tasks,
   and leaves braille and pointer tracking out.
   Only `--screen-reader orca` is supported,
   with the per-session GSettings keyfile and `--screen-reader-settings PATH`.
@@ -2412,6 +2419,42 @@ or a fake SSIP server so they make no sound and never touch the desktop's speech
 that a pressed Orca shortcut and an Orca D-Bus command each change what Orca says,
 that an ordinary key still reaches the dialog,
 and that the dialog has a focused widget.
+
+### AT Driver endpoint
+
+`--at-driver PORT` serves the current W3C AT Driver Editor's Draft over WebSocket from the screen reader session:
+
+- It is off unless `--at-driver PORT` is given and requires `--screen-reader orca`.
+- It listens on `127.0.0.1:PORT` only.
+- Each session generates a random secret and logs the full URL `ws://127.0.0.1:PORT/<secret>/session` at startup.
+  Requests whose path is not exactly this one,
+  including requests without the secret,
+  are refused before the WebSocket upgrade with `404 Not Found`.
+- Requests carrying an `Origin` header are refused before the WebSocket upgrade with `403 Forbidden`,
+  so a browser page cannot connect even with the secret.
+- `session.new` returns the Orca capabilities (`atName` `orca`,
+  the installed Orca version as `atVersion`,
+  and `platformName` `linux`),
+  and refuses a session when Orca or a helper is not ready
+  or when requested capabilities do not match.
+- The `settings` commands expose one setting,
+  `speech.verbosityLevel` (`brief` or `verbose`),
+  read and written through Orca's D-Bus interface;
+  an unknown setting or invalid value answers `invalid argument`.
+- `interaction.userIntent` with `pressKeys` sends WebDriver raw keys in press order and releases them
+  in reverse order through the session's keyboard monitor,
+  so Orca shortcuts and ordinary keys reach the same places as the `key` command;
+  keys are refused when no hosted application has keyboard focus.
+- `interaction.capturedOutput` events carry each utterance recorded by the private speech capture,
+  with speech-dispatcher markup and Orca index marks already removed.
+- Errors and silence from a broken part are never success:
+  commands answer an error naming the broken part,
+  and a broken helper during a session closes the WebSocket with close code 1011 naming it.
+
+The real-Orca test also connects to the AT Driver endpoint,
+checks the refused connections,
+creates a session,
+and asserts that a pressed Orca shortcut produces an `interaction.capturedOutput` event.
 
 The real-Orca tests cover GTK 4,
 Slint,
