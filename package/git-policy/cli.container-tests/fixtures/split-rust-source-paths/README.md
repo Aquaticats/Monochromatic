@@ -8,8 +8,10 @@ the Rust port and its test binding.
 
 ## Boundary and revision
 
-These fixtures capture the split's source path helpers, standing modules,
-sidecar subjects, placement facts and target folder standing map for issue 6360.
+These fixtures capture the split's source path helpers,
+standing modules,
+sidecar subjects,
+placement facts and target folder standing map for issue 6360.
 The captured source revision is `73ee5ac9fa27a4058bafe76b5b2167246d7e7e07`.
 `index.json` records each captured TypeScript source file with its SHA-256 digest
 and byte count,
@@ -39,15 +41,13 @@ The boundary covers these sources:
   Rejection outcomes keep the error name and normalized sentence.
 - `cases/<case>/files/`:
   overlay files written over the chosen base before the case runs.
-  Sample manifests keep the `.fixture` suffix in the corpus and are copied
-  without it into the disposable folder.
+  Sample manifests keep the `.fixture` suffix in the corpus and are copied without it into the disposable folder.
 
 ## Normalizations
 
 - The disposable fixture root in a message is recorded as `<root>`.
 - Operating system error text is recorded as `<os-error>`.
-  Node writes `ENOENT: no such file or directory, open` there and Rust writes
-  `No such file or directory (os error 2)`.
+  Node writes `ENOENT: no such file or directory, open` there and Rust writes `No such file or directory (os error 2)`.
 - A JSON parse detail is recorded as `<json-error>`.
 - Object keys are sorted in the recorded JSON.
   Arrays keep the order the TypeScript returned.
@@ -60,10 +60,10 @@ The boundary covers these sources:
 
 ## Limitations and gaps
 
-- The capture helper is not committed (`SCR`, `NMJ`).
+- The capture helper is not committed (`SCR`,
+  `NMJ`).
   The corpus and `index.json` are the durable oracle.
-- The existing Rust planning-data reader reports a missing data file or invalid
-  JSON as `PlacementDataError`,
+- The existing Rust planning-data reader reports a missing data file or invalid JSON as `PlacementDataError`,
   while the TypeScript reader throws `Error` or `SyntaxError`.
   The port wraps those two outcomes to keep the captured error names.
 - The existing Rust lifts reader wraps invalid JSON in `SourceLayoutError`,

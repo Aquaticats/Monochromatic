@@ -1,9 +1,7 @@
 # Reproducing the split rust source paths fixtures
 
-The capture ran from the repository root at source commit
-`73ee5ac9fa27a4058bafe76b5b2167246d7e7e07`.
-A Node process imported the live TypeScript modules and wrote every case
-into a fresh disposable folder under
+The capture ran from the repository root at source commit `73ee5ac9fa27a4058bafe76b5b2167246d7e7e07`.
+A Node process imported the live TypeScript modules and wrote every case into a fresh disposable folder under
 `${HOME}/temp/agent/port-split-rust-source-paths-for-git-6360-scratch`.
 The same capture ran twice into separate output folders.
 `diff -r` reported no difference.
