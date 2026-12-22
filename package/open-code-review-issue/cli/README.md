@@ -4,6 +4,64 @@ Create GitHub Issues from validated OpenCodeReview structured output.
 The command ingests review output only;
 it never launches OpenCodeReview.
 
+## What it does
+
+The command reads a review file in one of the shapes under [Accepted input](#accepted-input),
+creates a publication plan for the repository you name,
+and prints or creates public GitHub Issues from it.
+The recordings use an invented repository `https://github.com/example/review-demo`
+and a labelled stand-in `gh` on `PATH`;
+its `--version` answer is `gh version 2.97.0 (stand-in)` and its other answers are sample GitHub data.
+The sample `review.json` holds one ordinary bug and one security finding,
+and each recording shows it with `cat` before the command that reads it.
+
+Preview the publication plan without creating anything;
+the security finding's content stays out of the plan:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/preview-plan.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-plan-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-plan-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-plan-still-light.svg">
+<img src="asset/readme/preview-plan-animated-light.svg" width="1024" height="596" alt="Terminal recording: open-code-review-issue shows review.json and the stand-in GitHub CLI version, then prints a redacted publication plan that keeps the security finding content out.">
+</picture>
+</a>
+
+Each picture opens the recording in a player where you can pause,
+seek and copy the text.
+
+Create the ordinary finding and withhold the security finding:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/apply-ordinary-findings.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/apply-ordinary-findings-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/apply-ordinary-findings-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/apply-ordinary-findings-still-light.svg">
+<img src="asset/readme/apply-ordinary-findings-animated-light.svg" width="1024" height="464" alt="Terminal recording: open-code-review-issue shows review.json, creates the ordinary finding as an issue through the stand-in GitHub CLI, and withholds the security finding.">
+</picture>
+</a>
+
+Choose findings interactively in an invented project folder with a `node_modules` folder,
+as a project has,
+so the logger notice does not appear there;
+ordinary and security findings are in separate pickers and a final confirmation comes before creation:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/open-code-review-issue/cli/asset/readme/select-findings-interactively.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/select-findings-interactively-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/select-findings-interactively-still-light.svg">
+<img src="asset/readme/select-findings-interactively-animated-light.svg" width="1024" height="596" alt="Terminal recording: open-code-review-issue shows review.json, lets you confirm the ordinary finding, leave the security finding unchecked, and confirm the batch before the issue is created.">
+</picture>
+</a>
+
+**Known issue**:
+each run in a folder with no `node_modules` in it or above it prints a `logger file sink:` notice,
+the same internal notice other commands built on the shared logger show,
+and nothing is wrong when you see it.
+In an interactive run the notice can land inside a prompt line while that prompt redraws
+([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
+
 ## Safety model
 
 Issue creation is explicit and create-only.
@@ -76,7 +134,7 @@ A literal JSON argument must quote the complete JSON value:
 
 ```bash
 open-code-review-issue --interactive \
-  '{"status":"complete","comments":[]}' \
+  '{"status":"complete","comments":[{"path":"src/a.ts","content":"Finding.","start_line":1,"end_line":1}]}' \
   --repo https://github.com/OWNER/NAME
 ```
 
