@@ -6,6 +6,7 @@
       "env": {
         "MVM_BACKEND": null
       },
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 1,
@@ -28,6 +29,7 @@
       "env": {
         "MVM_BACKEND": "hetzner"
       },
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 1,
@@ -50,6 +52,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 1,
@@ -71,6 +74,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 1,
@@ -93,6 +97,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 0,
@@ -130,6 +135,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 0,
@@ -169,6 +175,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 0,
@@ -210,6 +217,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 0,
@@ -253,6 +261,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 0,
@@ -294,6 +303,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 0,
@@ -335,6 +345,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 0,
@@ -374,6 +385,7 @@
       "env": {
         "MVM_BACKEND": "ovh"
       },
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 0,
@@ -411,6 +423,7 @@
       "env": {
         "MVM_BACKEND": "ovh"
       },
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 0,
@@ -452,6 +465,7 @@
       "env": {
         "MVM_BACKEND": "libvirt"
       },
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 0,
@@ -487,6 +501,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "node_status": 1
       },
@@ -527,6 +542,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "podman_image_exists_status": 1
       },
@@ -560,6 +576,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 0,
@@ -628,6 +645,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "podman_run_status": 2,
         "podman_run_stderr": "run refused\n"
@@ -688,6 +706,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "podman_run_stdout": "progress only\n"
       },
@@ -746,6 +765,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "podman_run_stdout": "{\"reason\":\"compiler-artifact\",\"executable\":\n"
       },
@@ -808,6 +828,7 @@
       "env": {
         "MVM_BACKEND": "ovh"
       },
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 0,
@@ -880,6 +901,7 @@
       "env": {
         "MVM_BACKEND": "ovh"
       },
+      "preFiles": {},
       "config": {
         "mvm_exec_status": 1,
         "mvm_exec_stdout": "no permission\n"
@@ -951,6 +973,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "tar_status": 1,
         "tar_stderr": "cannot pack\n"
@@ -1026,6 +1049,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {},
       "expected": {
         "exitCode": 1,
@@ -1048,6 +1072,9 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {
+        "log/forced-act-libtest.tar.gz": "captured-archive\n"
+      },
       "config": {
         "mvm_pull": {
           "guest-forced-act-shell.log": "FORCEDACT phase=path-holder-asked\nFORCEDACT phase=path-holder-killed\nFORCEDACT phase=namespace-way8-systemd-shape\nFORCEDACT phase=namespace-way8-peer-sent-to-way7\nFORCEDACT phase=namespace-way7-repaired\nFORCEDACT phase=namespace-way7-shared\nFORCEDACT phase=locked-holder-refused\nFORCEDACT phase=locked-holder-stopped-through-its-unit\nFORCEDACT phase=locked-unit-report-names-the-stop\nFORCEDACT phase=taskless-namespace\nFORCEDACT phase=locked-unit-fallback\nFORCEDACT phase=other-account-task-ended\nFORCEDACT phase=system-unit-task-ended\nFORCEDACT phase=arm-finished\nDONE=0\n",
@@ -1175,6 +1202,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_pull": {
           "guest-forced-act-shell.log": "FORCEDACT phase=path-holder-asked\nFORCEDACT phase=path-holder-killed\nFORCEDACT phase=namespace-way8-systemd-shape\nFORCEDACT phase=namespace-way8-peer-sent-to-way7\nFORCEDACT phase=namespace-way7-repaired\nFORCEDACT phase=namespace-way7-shared\nFORCEDACT phase=locked-holder-refused\nFORCEDACT phase=locked-holder-stopped-through-its-unit\nFORCEDACT phase=locked-unit-report-names-the-stop\nFORCEDACT phase=taskless-namespace\nFORCEDACT phase=locked-unit-fallback\nFORCEDACT phase=other-account-task-ended\nFORCEDACT phase=system-unit-task-ended\nFORCEDACT phase=arm-finished\nDONE=0\n",
@@ -1289,6 +1317,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_pull": {
           "guest-forced-act-shell.log": "FORCEDACT phase=path-holder-asked\nFORCEDACT phase=path-holder-killed\nFORCEDACT phase=namespace-way8-systemd-shape\nFORCEDACT phase=namespace-way8-peer-sent-to-way7\nFORCEDACT phase=namespace-way7-repaired\nFORCEDACT phase=namespace-way7-shared\nFORCEDACT phase=locked-holder-refused\nFORCEDACT phase=locked-holder-stopped-through-its-unit\nFORCEDACT phase=locked-unit-report-names-the-stop\nFORCEDACT phase=taskless-namespace\nFORCEDACT phase=locked-unit-fallback\nFORCEDACT phase=other-account-task-ended\nFORCEDACT phase=system-unit-task-ended\nDONE=0\n",
@@ -1406,6 +1435,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_pull": {
           "guest-forced-act-shell.log": "FORCEDACT phase=path-holder-asked\nFORCEDACT phase=path-holder-killed\nFORCEDACT phase=namespace-way8-systemd-shape\nFORCEDACT phase=namespace-way8-peer-sent-to-way7\nFORCEDACT phase=namespace-way7-repaired\nFORCEDACT phase=namespace-way7-shared\nFORCEDACT phase=locked-holder-refused\nFORCEDACT phase=locked-holder-stopped-through-its-unit\nFORCEDACT phase=locked-unit-report-names-the-stop\nFORCEDACT phase=taskless-namespace\nFORCEDACT phase=locked-unit-fallback\nFORCEDACT phase=other-account-task-ended\nFORCEDACT phase=system-unit-task-ended\nFORCEDACT phase=arm-finished\nSKIPPED the arm returned\nDONE=0\n",
@@ -1523,6 +1553,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_guest_status": 4,
         "mvm_guest_stdout": "refused\n"
@@ -1562,6 +1593,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_pull": {
           "guest-forced-act-shell.log": {
@@ -1681,6 +1713,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_pull": {
           "guest-forced-act-shell.log": {
@@ -1802,6 +1835,9 @@
       "env": {
         "MVM_BACKEND": "local-beam-gcloud",
         "MVM_PROVIDER_RECORDS_DIR": "<case>/records"
+      },
+      "preFiles": {
+        "records/forced-act.json": "{\"provider\":\"libvirt\"}\n"
       },
       "config": {
         "mvm_pull": {
@@ -1943,6 +1979,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_pull": {
           "guest-forced-act-release-shell.log": "FORCEDACT phase=release-cwd-term\nFORCEDACT phase=release-cwd-kill\nFORCEDACT phase=release-open-file-term\nFORCEDACT phase=release-open-file-kill\nFORCEDACT phase=release-own-namespace-term\nFORCEDACT phase=release-own-namespace-kill\nDONE=0\n",
@@ -2057,6 +2094,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_pull": {
           "guest-forced-act-release-shell.log": "FORCEDACT phase=release-cwd-kill\nFORCEDACT phase=release-open-file-term\nFORCEDACT phase=release-open-file-kill\nFORCEDACT phase=release-own-namespace-term\nFORCEDACT phase=release-own-namespace-kill\nDONE=0\n",
@@ -2174,6 +2212,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_pull": {
           "guest-forced-act-release-shell.log": "FORCEDACT phase=release-cwd-term\nFORCEDACT phase=release-cwd-kill\nFORCEDACT phase=release-open-file-term\nFORCEDACT phase=release-open-file-kill\nFORCEDACT phase=release-own-namespace-term\nFORCEDACT phase=release-own-namespace-kill\nSKIPPED phase\nDONE=0\n",
@@ -2291,6 +2330,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_guest_stdout": "MEASURE phase=documentation\nMEASURE phase=linger\nMEASURE phase=slot\nMEASURE variant=private-mounts\nMEASURE variant=private-users\nMEASURE phase=finished\n"
       },
@@ -2335,6 +2375,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_guest_stdout": "MEASURE phase=linger\nMEASURE phase=slot\nMEASURE variant=private-mounts\nMEASURE variant=private-users\nMEASURE phase=finished\n"
       },
@@ -2373,6 +2414,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_guest_status": 5
       },
@@ -2411,6 +2453,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_guest_stdout": "MEASURE phase=documentation\nMEASURE phase=linger\nMEASURE phase=slot\nMEASURE variant=private-mounts\nMEASURE variant=private-users\nMEASURE phase=finished\n",
         "cp_status": 1,
@@ -2460,6 +2503,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_guest_stdout": "FORCEDACT phase=locked-unit-report-names-the-stop\njournal-unit-field=found\nunmount-after=accepted\ndestroy-after=gone\n"
       },
@@ -2504,6 +2548,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_guest_stdout": "FORCEDACT phase=locked-unit-report-names-the-stop\njournal-unit-field=found\nunmount-after=accepted\n"
       },
@@ -2542,6 +2587,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "podman_record_delay_ms": 250,
         "mvm_pull": {
@@ -2780,6 +2826,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_pull": {
           "guest-forced-act-shell.log": "FORCEDACT phase=path-holder-asked\nFORCEDACT phase=path-holder-killed\nFORCEDACT phase=namespace-way8-systemd-shape\nFORCEDACT phase=namespace-way8-peer-sent-to-way7\nFORCEDACT phase=namespace-way7-repaired\nFORCEDACT phase=namespace-way7-shared\nFORCEDACT phase=locked-holder-refused\nFORCEDACT phase=locked-holder-stopped-through-its-unit\nFORCEDACT phase=locked-unit-report-names-the-stop\nFORCEDACT phase=taskless-namespace\nFORCEDACT phase=locked-unit-fallback\nFORCEDACT phase=other-account-task-ended\nFORCEDACT phase=system-unit-task-ended\nFORCEDACT phase=arm-finished\nDONE=0\n",
@@ -3005,6 +3052,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_guest_stdout": "no markers\n",
         "podman_record_delay_ms": 250
@@ -3119,6 +3167,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "node_status_by_step": {
           "create": 1
@@ -3171,6 +3220,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "node_status_by_step": {
           "prepare-zfs": 1
@@ -3288,6 +3338,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_guest_stdout": "no markers\n",
         "node_status_by_step": {
@@ -3418,6 +3469,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "podman_image_exists_status": 1,
         "podman_record_delay_ms": 250
@@ -3493,6 +3545,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "node_status_by_step": {
           "destroy": 1
@@ -3736,6 +3789,7 @@
         "<case>/log"
       ],
       "env": {},
+      "preFiles": {},
       "config": {
         "mvm_guest_stdout": "no markers\n",
         "mvm_pull": {
