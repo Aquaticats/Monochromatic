@@ -23,6 +23,8 @@ import {
   AdvisorOutputCapacityError,
   DEFAULT_CONFIG,
   maxContextCharsForAdvisorModel,
+  latestUserPromptExcerpt,
+  NO_USER_PROMPT,
 } from '../dist/final/node/index.mjs';
 import { testAdvisorTranscriptSerialization, } from './transcript-test-fixture.ts';
 
@@ -175,6 +177,30 @@ function fixtureModel(
 await describe({
   name: buildAdvisorContext.name,
   children: [
+    it({
+      name: 'keeps blank user lines when a message contains mixed content',
+      fn: async () => {
+        /** The branch also contains a later message from another source. */
+        const prompt: SessionEntry = {
+          type: 'message',
+          id: 'actual-question',
+          parentId: null,
+          timestamp: TIMESTAMP,
+          message: {
+            role: 'user',
+            timestamp: Date.parse(TIMESTAMP,),
+            content: [
+              { type: 'text', text: 'first', },
+              { type: 'image', data: '', mimeType: 'image/png', },
+              { type: 'text', text: '', },
+              { type: 'text', text: 'last', },
+            ],
+          },
+        };
+        expect(latestUserPromptExcerpt([prompt, otherCustomMessage,],),).toBe('first\n\nlast',);
+        expect(latestUserPromptExcerpt([otherCustomMessage,],),).toBe(NO_USER_PROMPT,);
+      },
+    },),
     it({
       name: 'omits prior Advisor custom messages when configured',
       fn: async () => {

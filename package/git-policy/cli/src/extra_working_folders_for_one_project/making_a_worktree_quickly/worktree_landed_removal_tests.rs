@@ -4606,3 +4606,24 @@ fn the_service_keeps_a_worktree_after_the_destination_lost_the_landing() {
     assert_eq!(head_of(landed.worktree.as_path()), tip);
     remove(landed.root.as_path());
 }
+
+/// An older queued sweep cannot infer a landing from an unchanged source
+/// after the destination has moved away from the merge.
+#[test]
+fn a_delayed_sweep_keeps_a_worktree_if_the_recorded_landing_was_undone() {
+    let landed = a_repository_with_a_worktree("delayed-sweep-undo");
+    let before = head_of(&landed.main);
+    merge_for_retry(&landed);
+    record(&landed.common, &landed.worktree).expect("creation record");
+    let tip = head_of(&landed.worktree);
+    let table = an_empty_process_table(&landed.root);
+    git(&landed.main, &["reset", "--soft", &before]);
+    let sweep = sweep_with_recorded_candidates(
+        &landed,
+        &[("refs/heads/feature", tip.as_str())],
+        &table,
+    );
+    assert!(sweep.removed.is_empty() && sweep.handed_over.is_empty(), "{sweep:?}");
+    assert_eq!(head_of(&landed.worktree), tip);
+    remove(&landed.root);
+}

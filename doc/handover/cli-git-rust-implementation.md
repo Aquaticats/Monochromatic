@@ -40,7 +40,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### Coordination at 2026-12-21T15:31:12-05:00
+### Coordination at 2026-12-21T18:27:19-05:00
 
 The [assignment][ownership] includes relevant older issues.
 The [worktree cleanup record][holders] distinguishes open service files from propagated mounts.
@@ -59,24 +59,36 @@ Use a fresh run for verification because a running guard retains the source it c
   Its `.git` is a directory.
   Do not run Git inside it.
   Older records can still refuse recovery.
-- **Finish guest naming checks.**
-  The [registry checks][mvm-guest] exercised OVHcloud validation for issue 645
-  and the response to the Beam name limit for issue 7150.
-  Check the remaining shared validation cases and the next real provider refusal.
-  Do not rent a machine just for a refusal.
-- **Finish Pi configuration checks.**
-  Compare the path and error handling of the remaining readers for issue 624.
+- **Check the next Beam name refusal.**
+  The [registry checks][mvm-guest] exercised the dynamic limit with a stand-in for issue 7150.
+  Check the next real provider refusal without renting a machine just for the check.
+- **Finish the Pi helper checks.**
+  The [guest and Pi checks][shared-commands] cover guest commands and the configuration part of issue 624.
+  Codex verified the shared message readers and the active goal verifier.
+  Implement the [spawn launch and delivery choices](../planning/the-pi-and-claude-spawn-commands.md) for issue 625.
+  The redundant spawn links have been removed.
+  Stop the hooks creating them and test separate counters and completion delivery.
   Keep the owner decisions about the decryption and response deadlines separate from issue 6556.
+  The [launcher plan][pi-limits] describes the current command lookup for issue 470.
+  Use pnpm's workspace command and the file-enforcer shell path.
+  Create no launcher link in the home directory.
+  Both cost-dismissal writers remain off after the checks for issues 3583 and 3584.
 - **Verify Git cleanup and commit retries.**
-  Check the safety and timing of the retry for kept worktrees in issue 6387.
-  Issue 7155 reached main at `cc8a380f249`.
-  Check delivery on the next release and exercise the retried bump.
+  The [recovery checks][retries] cover the rewound merge, queued removal, mount reply and prepared pointer.
+  The [installed checks][repairs] used disposable repositories for issues 6387 and 7155.
+  Check an ordinary project occurrence before closing either issue.
+  The delegated route now records ignored entries.
+  The built command missed caller-supplied ignore rules in both binary cases at `2f6490d73a8`.
+  Check the recording on a failed destroy handed to the service before releasing issue 7159.
 - **Check Pi use after the router change.**
   The live `auto` refusal and reply for issue 6966 are [recorded with the Qwen decision][router].
   Keep using the [post-merge start][pi-start] after driver changes.
 - **Keep the separate sign-off hold on issue 6376.**
   Codex checked the [scheduled passes][cargo-pass] on the installed release.
 
+[shared-commands]: ../planning/sharing-guest-operations-and-pi-configuration-across-commands.md
+[pi-limits]: ../planning/pi-resource-limited-execution.md
+[retries]: ../planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md
 [mvm-guest]: ../../package/mvm/cli/doc/how-mvm-checks-guest-downloads.md
 [daemon]: ../../package/pi-shared/subagent-driver/doc/how-ending-a-run-stopped-another-clients-libvirt-guest.md
 [first-night]: https://github.com/Aquaticats/Monochromatic/issues/7117#issuecomment-7920149555
@@ -157,9 +169,8 @@ Use a fresh run for verification because a running guard retains the source it c
 - **Interrupted ZFS adds (issue 7133).**
   Pi corrected the claim and clone identity checks.
   Codex verified the [guest and landing results][recovery-checks] and merged the fix at 2026-12-20T21:07:10-05:00.
-  The installed `0.6.1-alpha.127` also protects copied administration and working drafts during retries.
+  The installed `0.6.1-alpha.128` also protects copied administration and working drafts during retries.
   Check issues 7148 and 7152 after an ordinary interrupted add.
-  Recheck the explanation of an incomplete proof before the next release.
   Check the next ordinary interrupted add for issue 7133.
   The merged code walks the mounted tree at mount, after leave-outs and after restore.
   Codex [timed ordinary adds][recovery-timing] on the same revision with the same root handler.
@@ -262,7 +273,7 @@ Use a fresh run for verification because a running guard retains the source it c
   never to be merged.
   The worktree is gone.
 - **The Git wrapper.**
-  Codex installed [published `0.6.1-alpha.127`][cheaper-proof] through `native.install`.
+  Codex installed [published `0.6.1-alpha.128`][repairs] through `native.install`.
   Both locks and the root handler moved.
   A detached add under a 1,024-descriptor limit and normal removal passed on [the preceding release][cheaper-proof].
   The [standing handler authorization][handler] covers future replacements without a manual backup.

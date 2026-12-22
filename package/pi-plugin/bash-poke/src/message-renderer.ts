@@ -11,6 +11,7 @@ import type {
 } from '@earendil-works/pi-coding-agent';
 import { Text, } from '@earendil-works/pi-tui';
 
+import { messageContentText, } from '@monochromatic-dev/agent-harness-shared-text-scan/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
 import { POKE_CUSTOM_TYPE, } from './constants.ts';
@@ -92,18 +93,10 @@ type PokeMessage = {
 function contentText(
   { content, }: { readonly content: string | readonly ContentPart[]; },
 ): string {
-  if ((typeof content) === 'string')
-    return content;
-  return content
-    .map(function partText(part: ContentPart, ): string {
-      if (part.type !== 'text')
-        return '';
-      return part.text ?? '';
-    }, )
-    .filter(function isPresent(text: string, ): boolean {
-      return text.length > 0;
-    }, )
-    .join('\n', );
+  return messageContentText({
+    content,
+    emptyText: 'skip',
+  },);
 }
 
 //endregion Content flattening

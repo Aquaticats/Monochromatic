@@ -1061,6 +1061,221 @@ fn a_winning_commit_that_changed_the_manifest_gets_the_retried_bump_in_head_inde
 }
 
 /// What:
+///  A winning commit's manifest change followed by a person's edit is kept through a retried bump,
+///  while HEAD and the index hold the re-run version.
+/// Why:
+///  The replay must accept the winning commit's exact tree bytes only,
+///  and a genuine edit made after that winner landed is neither the original input,
+///  the winning bytes nor the retried version,
+///  so it must be kept and reported (issue 7155).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = heldCommit(...); await waitHeld(held); write(manifest, bumped163); await throughService(['commit', '--message=winning', '--', manifest]);
+/// write(manifest, edited); const ended = release(held); expect(headManifest).toBe(bumped163); expect(worktreeManifest).toBe(edited);
+/// ```
+#[test]
+fn a_winning_commit_that_changed_the_manifest_keeps_a_later_edit_in_the_worktree() {
+    let fixture: Fixture = fixture("auto-bump-winning-manifest-edited");
+    let repo: PathBuf = changed_package_repository(&fixture);
+    let manifest_path: &str = "package/module/driver/package.json";
+    let winning: String =
+        "{\n  \"name\": \"@s/driver\",\n  \"version\": \"0.0.163\",\n  \"files\": [\"src\"]\n}\n"
+            .to_string();
+    let edited: String =
+        "{\n  \"name\": \"@s/driver\",\n  \"version\": \"0.0.170\",\n  \"files\": [\"src\"]\n}\n"
+            .to_string();
+    let name: String = format!("awe-{}", std::process::id());
+    let mut service: Running = start(&fixture, name.as_str());
+    let markers: PathBuf = marker_directory(&fixture);
+    let mut held: Held = held_commit(
+        &fixture,
+        &repo,
+        name.as_str(),
+        markers.as_path(),
+        &Hold {
+            arguments: &[
+                "commit",
+                "--verbose",
+                "--message=bump",
+                "--",
+                "package/module/driver/src/index.ts",
+            ],
+            stdin: None,
+            environment: &[],
+        },
+    );
+    wait_held(&mut held);
+    write(&repo, manifest_path, winning.as_str());
+    let landed: std::process::Output = through_service(
+        &fixture,
+        &repo,
+        name.as_str(),
+        &["commit", "--message=winning", "--", manifest_path],
+    );
+    assert_eq!(
+        landed.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&landed.stderr)
+    );
+    let winning_commit: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    write(&repo, manifest_path, edited.as_str());
+    let ended: Ended = release(held);
+    assert_eq!(ended.code, Some(0), "{}", ended.stderr);
+    assert_eq!(
+        parents(&fixture, &repo),
+        vec![winning_commit],
+        "the retried commit sits on the branch as the winning commit left it"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            &repo,
+            &["show", "HEAD:package/module/driver/package.json"],
+        ),
+        winning,
+        "the policy leaves the version raise behind while the worktree copy differs from HEAD"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            &repo,
+            &["show", ":package/module/driver/package.json"],
+        ),
+        winning,
+        "the real index holds the landed manifest"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join(manifest_path)).expect("the worktree manifest"),
+        edited,
+        "the edit made after the winning commit is kept: {}",
+        ended.stderr
+    );
+    assert!(
+        git_text(&fixture, &repo, &["status", "--porcelain"]).contains(manifest_path),
+        "the worktree manifest differs from the landed commit"
+    );
+    assert!(
+        ended.stderr.contains(manifest_path),
+        "the report names the manifest it kept: {}",
+        ended.stderr
+    );
+    assert!(
+        ended.stderr.contains("worktree state was kept") || ended.stderr.contains("edit was kept"),
+        "the report says the worktree copy was kept: {}",
+        ended.stderr
+    );
+    let _killed = service.kill();
+    drop(service);
+    remove_settled(&fixture);
+}
+
+/// What:
+///  A winning commit's manifest change followed by its deletion keeps that deletion through a retried bump,
+///  while HEAD and the index hold the re-run version.
+/// Why:
+///  A missing worktree copy is never recreated and is reported as one that changed or disappeared (issue 7155).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const held = heldCommit(...); await waitHeld(held); write(manifest, bumped163); await throughService(['commit', '--message=winning', '--', manifest]);
+/// remove(manifest); const ended = release(held); expect(headManifest).toBe(bumped163); expect(exists(manifest)).toBe(false);
+/// ```
+#[test]
+fn a_winning_commit_that_changed_the_manifest_keeps_a_later_deletion_in_the_worktree() {
+    let fixture: Fixture = fixture("auto-bump-winning-manifest-deleted");
+    let repo: PathBuf = changed_package_repository(&fixture);
+    let manifest_path: &str = "package/module/driver/package.json";
+    let winning: String =
+        "{\n  \"name\": \"@s/driver\",\n  \"version\": \"0.0.163\",\n  \"files\": [\"src\"]\n}\n"
+            .to_string();
+    let name: String = format!("awd-{}", std::process::id());
+    let mut service: Running = start(&fixture, name.as_str());
+    let markers: PathBuf = marker_directory(&fixture);
+    let mut held: Held = held_commit(
+        &fixture,
+        &repo,
+        name.as_str(),
+        markers.as_path(),
+        &Hold {
+            arguments: &[
+                "commit",
+                "--verbose",
+                "--message=bump",
+                "--",
+                "package/module/driver/src/index.ts",
+            ],
+            stdin: None,
+            environment: &[],
+        },
+    );
+    wait_held(&mut held);
+    write(&repo, manifest_path, winning.as_str());
+    let landed: std::process::Output = through_service(
+        &fixture,
+        &repo,
+        name.as_str(),
+        &["commit", "--message=winning", "--", manifest_path],
+    );
+    assert_eq!(
+        landed.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&landed.stderr)
+    );
+    let winning_commit: String = git_text(&fixture, &repo, &["rev-parse", "HEAD"])
+        .trim()
+        .to_owned();
+    std::fs::remove_file(repo.join(manifest_path)).expect("the deletion after the winner");
+    let ended: Ended = release(held);
+    assert_eq!(ended.code, Some(0), "{}", ended.stderr);
+    assert_eq!(
+        parents(&fixture, &repo),
+        vec![winning_commit],
+        "the retried commit sits on the branch as the winning commit left it"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            &repo,
+            &["show", "HEAD:package/module/driver/package.json"],
+        ),
+        winning,
+        "the policy leaves the version raise behind while the worktree copy is missing"
+    );
+    assert_eq!(
+        git_text(
+            &fixture,
+            &repo,
+            &["show", ":package/module/driver/package.json"],
+        ),
+        winning,
+        "the real index holds the landed manifest"
+    );
+    assert!(
+        !repo.join(manifest_path).exists(),
+        "the deletion made after the winning commit is kept: {}",
+        ended.stderr
+    );
+    assert!(
+        ended.stderr.contains(manifest_path),
+        "the report names the manifest it kept: {}",
+        ended.stderr
+    );
+    assert!(
+        ended.stderr.contains("disappeared") || ended.stderr.contains("worktree state was kept"),
+        "the report says the missing worktree copy was kept: {}",
+        ended.stderr
+    );
+    let _killed = service.kill();
+    drop(service);
+    remove_settled(&fixture);
+}
+
+/// What:
 ///  A concurrent edit to the manifest while an automatic bump is rebuilt on a moved branch
 ///  is kept and reported,
 ///  and the commit still lands its own version.

@@ -261,6 +261,13 @@ pub struct Ready {
     pub inputs: NativeInputs,
     /// The files a policy rewrote that the worktree receives once the commit has landed.
     pub worktree_records: Vec<AddedPath>,
+    /// What:
+    ///  The proven winning commit a retry merges onto,
+    ///  when the branch moved before files follow.
+    /// Why:
+    ///  Only its exact tree bytes may be accepted beside the original input,
+    ///  so a genuine worktree edit stays kept.
+    pub(crate) winning_commit: Option<String>,
     /// The conclusion state the landing removes,
     /// for the commit that concludes a merge,
     /// a cherry-pick or a revert.
@@ -393,6 +400,7 @@ impl ReadyShape {
             needs_native: true,
             inputs: self.native_inputs(arguments, taken),
             worktree_records: records,
+            winning_commit: None,
             cleanup: self.cleanup.clone(),
             interactive: self.interactive,
             fixed_parents: self.fixed_parents,

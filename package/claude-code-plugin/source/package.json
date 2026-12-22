@@ -47,6 +47,7 @@
     ]
   },
   "dependencies": {
+    "@monochromatic-dev/agent-harness-shared-agent-spawn": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-session-discovery": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-text-scan": "workspace:*",
     "@monochromatic-dev/async-time-core": "workspace:*",

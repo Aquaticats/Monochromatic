@@ -317,3 +317,49 @@ Continue to preserve the original draft from issue 7134.
 
 [build127]: https://github.com/Aquaticats/Monochromatic/actions/runs/50880907681
 [publish127]: https://github.com/Aquaticats/Monochromatic/actions/runs/50881228834
+
+## Interrupted fills and queued removals at 2026-12-21T17:36:31-05:00
+
+Codex implemented and checked changes after Sonnet reviewed the release candidate.
+The [decisions](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md)
+preserve automatic rollback of unchanged clones.
+This record cites no owner acceptance of the candidate.
+
+At `6f2dc063c7b` a second mount answer accepted a draft in copied Git data.
+At `110a4ffd25a` the same nonce had to match its first record.
+A prepared pointer proceeds to the exchange without another restore.
+For `b9401eda721` Codex removed that last check in the test build.
+The encrypted guest stopped with "the fill tree record for draft-after-pointer is missing".
+After restoring the check,
+the same case finished the exchange and retained the changed tracked file.
+All nine selected guest cases passed on kernel `7.3.5-1-cachyos` with OpenZFS `2.4.4`.
+This included both draft locations, equal-size overwrites and the phase-by-phase interruptions.
+Codex checked the pool and mounts were gone before destroying the guest.
+
+For [the retry issue](https://github.com/Aquaticats/Monochromatic/issues/6387),
+a rewind at `227fa4ed6ef` still led to a removal request.
+A rewind after the handover returned `Done` at `6f2dc063c7b`.
+The checks at `589cf7a4d16` and `f33b3fc0b41` kept the worktree in both cases.
+At `f47ce1f7afa` a missing directory could be saved as a valid identity.
+The fix at `8f4857795d5` requires creation times and uses the
+[stable ZFS identifier](../decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md).
+In the encrypted guest the registration was inode 2 on device 56.
+After unmounting its dataset,
+a new peer had both those numbers.
+The remounted original was inode 2 on device 57 with its old filesystem identifier and creation time.
+The peer differed on both fields.
+The Linux selection passed 443 tests and both Clippy configurations.
+The checkout and the default test directory are on ZFS.
+Codex had incorrectly inferred that the host lacked Btrfs.
+`findmnt --types btrfs` identified the separate `/mnt/encrypted` volume.
+The selected ZFS-host run skipped its Btrfs-only arms.
+
+Codex repeated the disposable ignored-draft measurement with the landing check in place.
+The debug test used a real merge and alternated an empty process table with the live one.
+The empty controls took 19.253 and 17.710 ms.
+Live, empty, live, empty, live and empty took 42.783, 17.937, 42.125, 18.323, 44.893 and 18.600 ms.
+The process count ranged from 987 to 988.
+A live retry took 2.30 to 2.45 times the adjacent empty control,
+adding 23.802 to 26.570 ms.
+The ignored draft stayed byte-identical throughout.
+These measurements do not estimate the cost of a complete production merge.

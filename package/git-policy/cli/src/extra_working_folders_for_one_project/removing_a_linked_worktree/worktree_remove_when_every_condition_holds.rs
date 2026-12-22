@@ -574,7 +574,8 @@ pub fn remove_with(
                     }
                     Ok(VolumesBelow::Clear | VolumesBelow::Unreadable(_)) => {}
                 }
-                return RemoveOutcome::LeftToGit;
+                // The deletion record was written before the destroy was tried, so Git's fallback must not write it again.
+                return RemoveOutcome::LeftToGitAfterRecording;
             }
         }
     }

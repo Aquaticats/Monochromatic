@@ -51,17 +51,20 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
     WorktreeIdentity,
     common_directory,
 };
-/// Check whether an unforced removal must still protect Git work when the copy step is skipped.
+/// A forced removal still needs the record. Only an unforced removal asks about Git work.
 /// The worktree plans this decision reads from the resolved command.
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_forward_action_planning_the_worktree_plans::{
-    is_unforced_removal,
+    is_removal,
     plan_copy_destination,
     retries_pending_origins,
     plan_removal_target_and_force,
     plan_the_callers_removal,
     plan_worktree_add,
 };
-use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::copy_applies_with;
+use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_copy_forward::{
+    copy_applies_with,
+    record_the_removal_git_will_perform,
+};
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
@@ -167,21 +170,19 @@ pub(crate) fn forward_action(
     let slot_command_the_global_hides: bool = slot_command.as_ref().is_some_and(
         crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::entry_zfs_slot_commands::is_a_slot_command_behind_an_unread_global,
     );
-    // What: whether this command is a typed `git worktree remove` that carries no force, which keeps the questions a
-    //  removal owes even when the copy is skipped.
+    // A copy skip still records deletions and leaves the checks for an unforced removal in place.
     // Why: the skip is read where Git reads a global option, so the copy run never carries the command and this branch
     //  used to hand it to real Git with none of the removal's questions asked; measured on release 0.6.1-alpha.67 of
     //  2026-12-07, `git --no-worktree-copy worktree remove --no-force <outer>` answered 0 and took the worktree
     //  registered inside the outer one, whose tracked edit and record went with it
     //  (`20-probe-the-copy-skip-typed-in-global-position.log`).
-    let an_unforced_removal_keeps_its_questions: bool =
-        slot_command.as_ref().is_some_and(is_unforced_removal);
+    let a_removal_keeps_its_record: bool = slot_command.as_ref().is_some_and(is_removal);
     let retries_origins: bool = retries_pending_origins(&command);
     if !writes_index
         && !retries_origins
         && copy_bypassed
         && !slot_command_the_global_hides
-        && !an_unforced_removal_keeps_its_questions
+        && !a_removal_keeps_its_record
     {
         return Action::Forward {
             real_git,
@@ -241,11 +242,29 @@ pub(crate) fn forward_action(
         let copy =
             super::entry_forward_action_planning_the_worktree_plans::removal_outside_a_worktree(
                 slot_command.as_ref(),
-                common_dir,
+                common_dir.clone(),
                 slot_start.as_deref(),
             );
         #[cfg(not(target_os = "linux"))]
         let copy: Option<CopyFacts> = None;
+        if copy.is_none()
+            && let Some(common) = common_dir.as_deref()
+        {
+            let (target, _force) = plan_removal_target_and_force(
+                slot_command.as_ref(),
+                Some(common),
+                slot_start.as_deref(),
+            );
+            if let Some(removal_target) = target {
+                record_the_removal_git_will_perform(
+                    real_git.as_path(),
+                    &forwarded_arguments,
+                    overlay.as_slice(),
+                    common,
+                    removal_target.as_path(),
+                );
+            }
+        }
         if copy.is_some() || origins.is_some() {
             return Action::ForwardSettled {
                 real_git,
@@ -354,6 +373,17 @@ pub(crate) fn forward_action(
             stdout: String::new(),
             stderr: format!("{stderr}{refusal}\n"),
         };
+    }
+    if !copy_would_carry_it
+        && let (Some(target), Some(common)) = (removal_target.as_deref(), common_dir.as_deref())
+    {
+        record_the_removal_git_will_perform(
+            real_git.as_path(),
+            &forwarded_arguments,
+            overlay.as_slice(),
+            common,
+            target,
+        );
     }
     let copy: Option<CopyFacts> = if copy_would_carry_it {
         Some(CopyFacts {

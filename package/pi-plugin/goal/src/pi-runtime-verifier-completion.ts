@@ -6,8 +6,10 @@
 
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 
-import { GOAL_STATE_ENTRY_TYPE, } from './constants.ts';
-import { isGoalEvent, } from './events.ts';
+import {
+  isGoalCustomEntry,
+  isGoalStateEntry,
+} from './events.ts';
 import {
   requireCondition,
   settleGoalRun,
@@ -34,15 +36,11 @@ function latestGoalStateEventIsReviewUnavailable(
   /**
    Latest persisted private goal-state entry, even when its payload is malformed.
    */
-  const latestGoalEntry = entries
-    .toReversed()
-    .find(function isGoalStateEntry(
-      entry: ForeignBorrowed<ReturnType<GoalRuntimeHarness['sessionManager']['getBranch']>[number]>,
-    ) {
-      return (entry.type === 'custom') && (entry.customType === GOAL_STATE_ENTRY_TYPE);
-    },);
-  return (latestGoalEntry?.type === 'custom')
-    && isGoalEvent(latestGoalEntry.data,)
+  const latestGoalEntry = entries.findLast(function belongsToGoal(entry,) {
+    return isGoalStateEntry(entry,);
+  },);
+  return (latestGoalEntry !== undefined)
+    && isGoalCustomEntry(latestGoalEntry,)
     && (latestGoalEntry.data
       .kind
       === 'review_unavailable');

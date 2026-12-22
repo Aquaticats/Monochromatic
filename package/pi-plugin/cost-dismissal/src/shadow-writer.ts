@@ -29,6 +29,7 @@ import {
 } from 'node:path';
 
 import type { DismissalHit, } from './detect.ts';
+import { SIZE_DISMISSAL, } from './patterns.ts';
 import { withShadowLogLock, } from './shadow-log-lock.ts';
 import { readShadowLogTail, } from './shadow-log-tail.ts';
 import { trimShadowLogUnderLock, } from './shadow-log-trim.ts';
@@ -131,6 +132,99 @@ type ShadowWriter = {
 };
 
 /**
+ Reports whether a parsed JSON value is a non-null, non-array object.
+
+ @param value - parsed JSON value under test
+
+ @returns whether the value can carry named fields
+
+ @example
+ ```ts
+ isJsonObject({}); // => true
+ isJsonObject([]); // => false
+ ```
+ */
+function isJsonObject(value: unknown,): value is Record<string, unknown> {
+  return ((typeof value) === 'object')
+    && (value !== null)
+    && (!Array.isArray(value,));
+}
+
+/**
+ Reports whether one parsed entry has the shape of a dismissal hit.
+
+ @param value - parsed JSON hit entry under test
+
+ @returns whether the entry carries a known pattern, block hash and sentence index
+
+ @example
+ ```ts
+ isDismissalHit({ pattern: 'size-dismissal', blockHash: 'a'.repeat(16), sentenceIndex: 0 }); // => true
+ ```
+ */
+function isDismissalHit(value: unknown,): value is DismissalHit {
+  if (!isJsonObject(value,)) return false;
+  return (value.pattern === SIZE_DISMISSAL)
+    && ((typeof value.blockHash) === 'string')
+    && ((typeof value.sentenceIndex) === 'number')
+    && Number.isInteger(value.sentenceIndex,)
+    && (value.sentenceIndex >= 0);
+}
+
+/**
+ Names a caught value without its message, which may quote the input.
+
+ @param error - caught value
+
+ @returns class name for an error, otherwise the value's type
+
+ @example
+ ```ts
+ caughtValueName(new SyntaxError('raw input')); // => 'SyntaxError'
+ ```
+ */
+function caughtValueName(error: unknown,): string {
+  return Error.isError(error,) ? error.name : typeof error;
+}
+
+/**
+ Distinguish the same dismissal in different Pi sessions and hook events.
+ Encode fields together so punctuation in a session name cannot join keys.
+
+ @param sessionId - session whose repetitions count together
+
+ @param hit - hit to key
+
+ @param hookEvent - event the hit was recorded under
+
+ @returns stable identity for this observation in memory and on replay
+
+ @example
+ ```ts
+ hitKey({ sessionId, hit, hookEvent: 'tool_call' });
+ ```
+ */
+function hitKey(
+  {
+    sessionId,
+    hit,
+    hookEvent,
+  }: {
+    readonly sessionId: string;
+    readonly hit: DismissalHit;
+    readonly hookEvent: string;
+  },
+): string {
+  return JSON.stringify([
+    sessionId,
+    hookEvent,
+    hit.blockHash,
+    hit.sentenceIndex,
+    hit.pattern,
+  ],);
+}
+
+/**
  Creates the shadow writer for one shared log.
 
  Hits an earlier record already carries under the same event name are dropped.
@@ -146,15 +240,11 @@ type ShadowWriter = {
  */
 function createShadowWriter(logPath: string,): ShadowWriter {
   /**
-   Hit keys already recorded, seeded once from the log tail.
+   Hit keys already recorded by this process or read from the log tail.
    */
   const seen = new Set<string>();
   /**
-   True once the seen set was seeded from the log.
-   */
-  let seeded = false;
-  /**
-   Seeds the seen set from the log's tail, once per process.
+   Reads the log's tail into the seen set.
 
    The window is the log's last `SEEN_LOG_BYTES` bytes, 512 KiB, which holds the
    number of records the Claude Code handler of the same log keeps. A hit
@@ -162,25 +252,27 @@ function createShadowWriter(logPath: string,): ShadowWriter {
    records it a second time; the log is trimmed to its newest records under a
    measured size bound
    (`package/pi-plugin/cost-dismissal/src/shadow-log-trim.ts`), which is what
-   puts a record past the window in the first place.
+   puts a record past the window in the first place. Malformed lines, non-record
+   objects and invalid hits are skipped so valid later records still replay.
    */
-
-  async function seed(): Promise<void> {
-    if (seeded) return;
-    seeded = true;
+  async function rememberTail(): Promise<void> {
     try {
       /**
-       Records of the log tail this seed reads.
+       Records of the log tail this read returned.
        */
       const { lines, } = await readShadowLogTail({ logPath, },);
       for (const line of lines) {
         /**
-         Parsed record, or the skip sentinel for a malformed line.
+         Parsed record, or the skip sentinel for a line that is not a record.
          */
         const record = parseRecord(line,);
         if (record === NOT_PARSED) continue;
         for (const hit of record.hits) {
-          seen.add(`${hit.blockHash}:${hit.sentenceIndex}:${hit.pattern}:${record.hookEvent}`,);
+          seen.add(hitKey({
+            sessionId: record.sessionId,
+            hit,
+            hookEvent: record.hookEvent,
+          },),);
         }
       }
     } catch (error) {
@@ -191,6 +283,12 @@ function createShadowWriter(logPath: string,): ShadowWriter {
    Appends one record carrying only the hits new under this event,
    and keeps the log to its size bound.
 
+   The tail is read under the log's lock before deduplicating, so a hit another
+   writer appended since this process last looked is already on record and only
+   one append lands. Hit keys stay in this process's seen set across calls, and
+   a hit joins it only after its record's bytes were appended, so a failed write
+   can be tried again.
+
    Nothing is written when every hit this event carried is already on record:
    the record's own bytes are the only thing a hit adds. A log over its bound is
    trimmed on every call, so a run of hits-free events still brings it back under
@@ -199,7 +297,6 @@ function createShadowWriter(logPath: string,): ShadowWriter {
    @param record - Record metadata and the session's hits
    */
   async function append(record: ShadowRecord,): Promise<void> {
-    await seed();
     await mkdir(
       dirname(logPath,),
       { recursive: true, },
@@ -208,16 +305,39 @@ function createShadowWriter(logPath: string,): ShadowWriter {
       logPath,
       work: async function appendAndTrim() {
         /**
+         A peer can only add to the set of hits we should skip.
+         When none of these hits can be new, the trim still runs.
+         */
+        const hasCandidate = record
+          .hits
+          .some(function unseenHit(hit,) {
+            return !seen.has(hitKey({
+              sessionId: record.sessionId,
+              hit,
+              hookEvent: record.hookEvent,
+            },),);
+          },);
+        if (!hasCandidate) return await trimShadowLogUnderLock({ logPath, },);
+        await rememberTail();
+        /**
          Hits this record contributes, in unit order.
          */
         const fresh: DismissalHit[] = [];
+        /**
+         Keys of the fresh hits not yet added to the seen set.
+         */
+        const freshKeys = new Set<string>();
         for (const hit of record.hits) {
           /**
            Deduplication key of the hit under this event.
            */
-          const key = `${hit.blockHash}:${hit.sentenceIndex}:${hit.pattern}:${record.hookEvent}`;
-          if (seen.has(key)) continue;
-          seen.add(key,);
+          const key = hitKey({
+            sessionId: record.sessionId,
+            hit,
+            hookEvent: record.hookEvent,
+          },);
+          if (seen.has(key) || freshKeys.has(key)) continue;
+          freshKeys.add(key,);
           fresh.push(hit,);
         }
         if (fresh.length > 0) {
@@ -229,6 +349,7 @@ function createShadowWriter(logPath: string,): ShadowWriter {
             },)}\n`,
             'utf8',
           );
+          for (const key of freshKeys) seen.add(key,);
         }
         return await trimShadowLogUnderLock({ logPath, },);
       },
@@ -247,8 +368,50 @@ function createShadowWriter(logPath: string,): ShadowWriter {
 const NOT_PARSED = 'not-parsed' as const;
 
 /**
+ Outcome of parsing one line's JSON text before its record shape is checked.
+ */
+type JsonParseOutcome =
+  | {
+    readonly ok: true;
+    readonly value: unknown;
+  }
+    | { readonly ok: false; };
+
+/**
+ Parses one line as JSON, logging only the error class name on failure.
+
+ JSON.parse diagnostics can quote raw input
+ (`doc/troubleshooting/node-json-error-privacy-canary.md`), so the message is
+ never logged.
+
+ @param line - One JSONL line
+
+ @returns parsed value, or a failed outcome
+
+ @example
+ ```ts
+ parseJsonLine('{"hits":[]}');
+ ```
+ */
+function parseJsonLine(line: string,): JsonParseOutcome {
+  try {
+    return {
+      ok: true,
+      value: JSON.parse(line,),
+    };
+  } catch (error) {
+    logger.warn(`skipping an unparseable shadow line: ${caughtValueName(error,)}`,);
+    return { ok: false, };
+  }
+}
+
+/**
  Parses one shadow-log JSONL line,
  or returns {@link NOT_PARSED} when the line is not a record.
+
+ Diagnostics carry the rejection reason and, for an unparseable line, only the
+ error class name. Malformed hits are skipped individually so valid hits in the
+ same record and valid later records still replay.
 
  @param line - One JSONL line
 
@@ -260,13 +423,63 @@ const NOT_PARSED = 'not-parsed' as const;
  ```
  */
 function parseRecord(line: string,): ShadowRecord | typeof NOT_PARSED {
-  try {
-    /* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing a machine-written log line after its parse succeeds */
-    return JSON.parse(line,) as ShadowRecord;
-  } catch (error) {
-    logger.warn(`skipping an unparseable shadow line: ${String(error,)}`,);
+  /**
+   Parsed line, which must be a JSON object to count as a record.
+   */
+  const parsed = parseJsonLine(line,);
+  if (!parsed.ok) return NOT_PARSED;
+  if (!isJsonObject(parsed.value,)) {
+    logger.warn('skipping a shadow line that is not a JSON object',);
     return NOT_PARSED;
   }
+  /**
+   Named fields of the parsed JSON object.
+   */
+  const {
+    sessionId,
+    time,
+    hookEvent,
+    toolName,
+    toolUseId,
+    textBlocks,
+    hits,
+  } = parsed.value;
+  if (((typeof sessionId) !== 'string')
+    || ((typeof time) !== 'string')
+    || ((typeof hookEvent) !== 'string')
+    || ((typeof textBlocks) !== 'number')
+    || ((toolName !== undefined) && ((typeof toolName) !== 'string'))
+    || ((toolUseId !== undefined) && ((typeof toolUseId) !== 'string'))) {
+    logger.warn('skipping a shadow line whose record fields are missing or invalid',);
+    return NOT_PARSED;
+  }
+  if (!Array.isArray(hits,)) {
+    logger.warn('skipping a shadow line whose hits are not a list',);
+    return NOT_PARSED;
+  }
+  /**
+   Valid hits of this record, in their original order.
+   */
+  const validHits: DismissalHit[] = [];
+  for (const hit of hits) {
+    if (isDismissalHit(hit,)) validHits.push(hit,);
+  }
+  /**
+   Count of hit entries this record carried that were not valid hits.
+   */
+  const skippedHits = hits.length - validHits.length;
+  if (skippedHits > 0) {
+    logger.warn(`skipping ${String(skippedHits,)} invalid hit entries in a shadow line`,);
+  }
+  return {
+    sessionId,
+    time,
+    hookEvent,
+    ...(toolName === undefined ? {} : { toolName, }),
+    ...(toolUseId === undefined ? {} : { toolUseId, }),
+    textBlocks,
+    hits: validHits,
+  };
 }
 
 export type {

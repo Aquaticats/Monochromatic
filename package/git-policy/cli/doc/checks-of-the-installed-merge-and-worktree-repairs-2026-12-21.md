@@ -119,3 +119,93 @@ This check cites no separate owner review.
 
 [release126]: https://github.com/Aquaticats/Monochromatic/actions/runs/50849838786
 [checked126]: https://github.com/Aquaticats/Monochromatic/issues/7139#issuecomment-7920108834
+
+## Worktree protection and retried commits at 2026-12-21T18:24:38-05:00
+
+Codex coordinated the release and tested the installed program.
+Pi implemented the retry over a changed manifest at `1c1ad8b31b2`.
+Sonnet checked the release changes.
+This report cites no separate owner acceptance of the build.
+
+### Release checks
+
+At `9720fa4c6a3` a matching directory pair from the previous service was treated as a new worktree.
+The same control failed on ZFS and Btrfs.
+A second control showed that a delayed first sweep could still request removal after a rewind.
+The corrections at `1c5029b394e` and `8ed5a23fe52` compare old records against the same live directories,
+keep mismatches intact and check the destination again after the expensive scans.
+New Linux records require observable creation times.
+Without that proof the sweep retains the worktree.
+
+The ZFS-host selection passed 446 tests.
+Both Clippy configurations passed.
+The checkout and default test directory are on ZFS.
+The separate `/mnt/encrypted` mount is Btrfs with `user_subvol_rm_allowed`.
+Git reported `Permission denied` on `git init` at a new fixture path on that mount.
+Codex ran the tests with that fixture directory bound privately under `~/temp/agent`
+in a temporary test service.
+The path reported Btrfs in the service and ZFS outside.
+No profile changed.
+The selected `native.test.host.btrfs` run passed 136 tests,
+including both named subvolume removal controls and both old-identity cases.
+The [encrypted guest checks][proof128] cover the recovery path.
+These selections and the binary tests covered the changed paths for the
+[alpha release decision][alpha-gate].
+Codex did not run the full container gate.
+
+[Release run 50920591824](https://github.com/Aquaticats/Monochromatic/actions/runs/50920591824)
+signed the version bump `62471f8859f`.
+[Publication run 50920909619](https://github.com/Aquaticats/Monochromatic/actions/runs/50920909619)
+published Linux ARM64 and x86-64 archives.
+Codex verified the x86-64 checksum and GitHub attestation against the signed commit and `cargo-publish.yml`.
+`native.install` moved both locks to `0.6.1-alpha.128` and committed the repository lock at `9f22a3d6a71`.
+An extra `git monochromatic-git-policy-cli --version` probe returned usage.
+`git --version` and `git monochromatic-git-policy-cli zfs-root --version` reported the installed version.
+The root handler matched the archive and the managed executable byte for byte after atomic replacement.
+`doctor` passed handler installation, configuration and folders.
+It also reported old registration and inventory records and service or journal state for 13,408 removed worktrees.
+That count does not identify active services.
+
+### Rebuilding a commit after the branch advanced
+
+For [issue 7155](https://github.com/Aquaticats/Monochromatic/issues/7155)
+Codex used a disposable repository with its own home, runtime directory and commit service.
+Git could not start Node directly as a clean filter.
+A `cat` filter reading an empty named pipe before the source bytes held the first read instead.
+A concurrent commit advanced the branch before the pipe was closed.
+The installed wrapper reported the branch move, the rejected build and the actual landed commit.
+The commands also used `--literal-pathspecs`.
+`GitRequest::own_pathspecs` removes caller modes from both the environment and the forwarded options.
+
+- After a winning change to the manifest, the committed version, index and worktree all gave `0.0.164`.
+- After an unrelated winner all three gave `0.0.168`.
+- An intervening edit and deletion survived separately.
+  The initial edit assertion expected another bump.
+  The existing binary controls and `SPEC.md` require the policy to skip a dirty or missing copy.
+  The corrected checks observed `policy-incomplete` and both the old and the new commit retained the winning version.
+  The real index matched those bytes.
+  The worktree still contained the exact edit or the deletion.
+
+### Retrying a retained worktree
+
+For [issue 6387](https://github.com/Aquaticats/Monochromatic/issues/6387)
+a draft present only as the ignored `.env` kept the first worktree after its branch landed.
+The next unrelated landing named the same draft and kept the worktree again.
+Codex moved the draft to safety.
+Ordinary `status` and `log` commands left the now-clean worktree in place.
+The next merge removed it and the shared record.
+The draft remained intact.
+The fixture services stopped and the main fixture's status reported no listener.
+
+An explicit removal named the process working in a different disposable worktree and refused to remove it.
+After that process exited,
+removal succeeded but the delegated path left no log of the ignored entry.
+[Issue 7159](https://github.com/Aquaticats/Monochromatic/issues/7159) tracks the gap.
+
+Codex reopened issues 6387 and 7155 after checking the [issue tracker rule][track128].
+These are reproduced user scenarios on the release,
+with ordinary project use of the specific retry paths still to be verified.
+
+[proof128]: ../../../../doc/planning/cli-git-what-to-keep-when-a-zfs-add-stops-before-the-pointer-exchange.md
+[alpha-gate]: ../../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
+[track128]: ../../../../doc/agent/issue-tracker.md

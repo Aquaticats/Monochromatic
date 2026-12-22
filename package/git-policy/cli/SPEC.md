@@ -4373,8 +4373,9 @@ A landed worktree a sweep keeps leaves a retry record under the common Git direc
 `monochromatic-git-policy-cli/kept-landed-worktrees`,
 whose file name is the SHA-1 digest of the worktree path's bytes.
 The record holds the worktree path and its registration path,
-the device and inode identity of both directories,
-the branch and the tip the merge landed,
+the identity of both directories,
+the destination branch,
+the source branch and the tip the merge landed,
 and the worktree the ignored files were compared with.
 Only a later landed-worktree sweep reads these records:
 an ordinary Git command does not try a kept worktree again,
@@ -4382,8 +4383,9 @@ so issue 6996's held removals stay with the holder retry alone.
 A later sweep examines a remembered worktree only when its path is still registered,
 the registration existed before the retrying merge began,
 the saved record name agrees with the path inside it,
-its device and inode identity still equals the recorded identity,
+both directory identities still match,
 its branch still holds the recorded tip,
+the destination branch still contains that tip,
 and it is not the worktree the later command runs in;
 then it repeats the creation proof,
 the nested-worktree check,
@@ -4392,19 +4394,37 @@ the process-table read,
 the ignored-file comparison against the recorded worktree,
 the record copy,
 and the handed-over removal's second look.
+On Linux the identity includes the inode and creation time of each directory.
+It uses the filesystem identifier on ZFS and the device number elsewhere.
+A device number can move to another ZFS dataset after a remount.
+An unreadable identity cannot stand in for either directory.
+A temporary read failure or a detached head keeps the record for another sweep.
+The sweep saves the retry before waking the service,
+and places the landing proof inside the registration before handing over a clean worktree.
+Even when a later sweep retires the shared retry,
+the service checks the registration,
+branch and tip and verifies that the destination still contains that tip.
 A changed registration or a new worktree at the same path is left alone,
 even when the superseded request is done or the new branch and tip match,
 and the record is dropped.
 A worktree kept again writes its kept-worktree notice again,
 so each keep names it again on the next command.
-A foreign or misplaced file at a retry path stays untouched,
-including when the service finishes a removal after writing the record failed.
+A foreign or misplaced file at a retry path stays untouched.
+A sweep that cannot write the proof keeps the worktree and gives the reason.
 Only landed sweeps read the retry list.
 Codex measured one kept worktree with an ignored draft in the debug build at `f9c938cd5a8`
 on 2026-12-21T16:09:10-05:00.
 The same nextest case alternated an empty process table with the live one.
 Empty controls took 18.636 and 18.785 ms,
-then live, empty, live, empty, live and empty took 44.453, 19.176, 45.128, 19.302, 44.945 and 18.215 ms.
+then live,
+empty,
+live,
+empty,
+live and empty took 44.453,
+19.176,
+45.128,
+19.302,
+44.945 and 18.215 ms.
 The host had 1,036 to 1,037 processes.
 Using the live table took 2.32 to 2.47 times each adjacent control,
 a difference of 25.277 to 26.730 ms.
@@ -4883,11 +4903,14 @@ because those objects are the one part of such a repository that dies with it an
 A repository whose references could not be read is one line that says so,
 with Git's own reason in `"why"`,
 so the state is never a gap in the record.
+A removal this wrapper performs writes a line before its destroy or rename,
+and a removal this wrapper hands to Git writes the same lines immediately before Git starts.
 A line is written before the deletion,
 so a removal killed in between leaves a record naming entries that may still stand there,
 and a record that cannot be written costs the record and never the removal.
-A removal this wrapper hands to Git writes no line:
-Git deletes that worktree itself.
+A line written for a removal handed to Git is evidence of intent before deletion:
+it stays when Git refuses the worktree or deletes nothing,
+and it does not claim the command finished.
 
 When the pass ends the removal looks again through the descriptor it holds:
 a volume that went away while the pass ran leaves a tree that is now empty,
@@ -6213,7 +6236,11 @@ Before retrying an unfinished fill or rolling back a mounted clone,
 the wrapper rereads both parts of the live tree.
 It can still check an older record with a single digest.
 Missing evidence or a changed file stops the retry before it writes.
+A second mount reply for the same attempt compares the recorded digest before accepting the mount.
+It cannot adopt a new draft as the initial state.
 A prepared exchange can finish publishing the pointer.
+Once the manifest has the copied administration and its pointer,
+a repeated add skips the leave-outs and restore even if the rollback digest is missing.
 For a recognized index it keeps paths,
 modes,
 object names,

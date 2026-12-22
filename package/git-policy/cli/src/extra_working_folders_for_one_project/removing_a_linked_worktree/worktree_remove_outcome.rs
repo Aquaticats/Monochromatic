@@ -42,6 +42,10 @@ pub enum RemoveOutcome {
     /// Nothing was changed;
     /// real Git removes the worktree or states its refusal.
     LeftToGit,
+    /// Nothing was destroyed after this wrapper wrote the deletion record,
+    /// and real Git removes the worktree or states its refusal;
+    /// the fallback must not record the same removal again.
+    LeftToGitAfterRecording,
     /// The subvolume and the administrative directory are gone.
     Removed,
     /// The worktree and its registration are gone,

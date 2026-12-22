@@ -272,6 +272,41 @@ function isGoalEvent(value: unknown,): value is GoalEvent {
 }
 
 /**
+ Identify a goal state record before looking at its payload. A damaged
+ final record must still hide any older success when checking completion.
+
+ @param entry - entry read from the active branch
+
+ @returns whether the entry belongs to the goal extension
+
+ @example
+ ```ts
+ if (isGoalStateEntry(entry)) inspectPayload(entry.data);
+ ```
+ */
+export function isGoalStateEntry(entry: GoalBranchEntry,): boolean {
+  return (entry.type === 'custom') && (entry.customType === GOAL_STATE_ENTRY_TYPE);
+}
+
+/**
+ Validate both the record identity and its payload for replay and verification.
+
+ @param entry - branch record before replay
+
+ @returns whether the data can be consumed as a goal event
+
+ @example
+ ```ts
+ if (isGoalCustomEntry(entry)) consume(entry.data);
+ ```
+ */
+export function isGoalCustomEntry(
+  entry: GoalBranchEntry,
+): entry is GoalBranchEntry & { readonly data: GoalEvent; } {
+  return isGoalStateEntry(entry,) && isGoalEvent(entry.data,);
+}
+
+/**
  Extract validated goal events from ordered active branch entries.
  
  @param entries - `SessionManager.getBranch()` result or compatible fixture
@@ -284,17 +319,14 @@ function isGoalEvent(value: unknown,): value is GoalEvent {
  ```
  */
 function goalEventsFromBranch(entries: readonly GoalBranchEntry[],): GoalEvent[] {
-  return entries
-    .filter(function isGoalCustomEntry(entry,) {
-      return (entry.type === 'custom')
-        && (entry.customType === GOAL_STATE_ENTRY_TYPE)
-        && isGoalEvent(entry.data,);
-    },)
-    .map(function goalEventData(entry,) {
-      if (!isGoalEvent(entry.data,))
-        throw new Error('Validated goal custom entry lost event shape',);
-      return entry.data;
-    },);
+  /**
+   Validate each payload once while preserving the order of the selected branch.
+   */
+  const events: GoalEvent[] = [];
+  for (const entry of entries) {
+    if (isGoalCustomEntry(entry,)) events.push(entry.data,);
+  }
+  return events;
 }
 
 //endregion Event validation and extraction

@@ -772,6 +772,10 @@ mod worktree_removal_around_a_volume;
 #[path = "binary_worktree_removal_git_work_tests.rs"]
 mod worktree_removal_git_work;
 
+/// Both ways of delegating an ordinary removal keep the caller's ignored file names.
+#[path = "binary_ignored_files_on_delegated_removal_tests.rs"]
+mod ignored_files_on_delegated_removal;
+
 /// A ZFS clone's kept trash is left by the built wrapper and its commit service:
 /// no record names it,
 /// no notice names it,

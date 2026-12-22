@@ -1389,6 +1389,92 @@ fn the_service_removes_the_worktree_a_record_names_and_a_gone_one_is_done() {
 }
 
 /// What:
+///  The service records each ignored entry of a handed-over worktree before Git removes it.
+/// Why:
+///  The owner's answer logs every ignored deletion,
+///  and an ordinary worktree the service hands to Git deletes those entries with no other record.
+#[test]
+fn the_service_records_the_ignored_entries_before_git_removes_a_handed_over_worktree() {
+    let linked: Linked = a_repository_with_a_linked_worktree_and_ignore_rules(
+        "worktree-hand-over-delegated-deletions",
+        ".env\n",
+    );
+    let secret: &[u8] = b"SECRET=1\n";
+    std::fs::write(linked.repo_root().join(".env"), secret)
+        .expect("the source worktree's ignored file");
+    std::fs::write(linked.worktree.join(".env"), secret)
+        .expect("the handed-over worktree's ignored file");
+    let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    assert_eq!(
+        delete_subvolume_of_with(Some(&git_context()), &item, table.as_path()),
+        Verdict::Done,
+        "Git removes the worktree the record names"
+    );
+    assert!(!linked.worktree.exists(), "the worktree directory is gone");
+    let log: PathBuf = linked.common.join(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::DELETIONS_LOG,
+    );
+    let written: String = std::fs::read_to_string(log.as_path())
+        .expect("the service names the ignored entries it handed to Git");
+    assert!(
+        written.contains("\"takes\":\".env\""),
+        "the record names the ignored file Git deleted: {written}"
+    );
+    assert_eq!(
+        written.lines().count(),
+        1,
+        "the delegated service removal writes one line for the one ignored entry: {written}"
+    );
+    remove(linked.root.as_path());
+}
+
+/// What:
+///  The service writes the deletion record before Git refuses a dirty worktree,
+///  and keeps Git's refusal and the files.
+/// Why:
+///  The record is evidence of intent before deletion,
+///  not proof the command succeeded;
+///  Git's own refusal and status stay unchanged.
+#[test]
+fn the_service_records_ignored_entries_before_git_refuses_a_dirty_worktree() {
+    let linked: Linked = a_repository_with_a_linked_worktree_and_ignore_rules(
+        "worktree-hand-over-delegated-dirty",
+        ".env\n",
+    );
+    let secret: &[u8] = b"SECRET=1\n";
+    std::fs::write(linked.repo_root().join(".env"), secret)
+        .expect("the source worktree's ignored file");
+    std::fs::write(linked.worktree.join(".env"), secret)
+        .expect("the handed-over worktree's ignored file");
+    let notes: PathBuf = linked.worktree.join("notes.txt");
+    std::fs::write(notes.as_path(), b"what I was in the middle of\n")
+        .expect("an untracked file Git refuses to delete");
+    let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    let table: PathBuf = an_empty_process_table(linked.root.as_path());
+    let verdict: Verdict = delete_subvolume_of_with(Some(&git_context()), &item, table.as_path());
+    assert!(
+        matches!(&verdict, Verdict::Failed(words) if words.contains("modified or untracked files")),
+        "Git's own sentence is the refusal: {verdict:?}"
+    );
+    assert!(linked.worktree.is_dir(), "the worktree stays");
+    assert_eq!(
+        std::fs::read(notes.as_path()).expect("the untracked file is still there"),
+        b"what I was in the middle of\n"
+    );
+    let log: PathBuf = linked.common.join(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::DELETIONS_LOG,
+    );
+    let written: String =
+        std::fs::read_to_string(log.as_path()).expect("the record is written before Git refuses");
+    assert!(
+        written.contains("\"takes\":\".env\""),
+        "the record names the ignored entry the attempt would have deleted: {written}"
+    );
+    remove(linked.root.as_path());
+}
+
+/// What:
 ///  The creation record still exists but names another worktree when the service checks it.
 /// Why:
 ///  The service must leave the checkout in place and its saved notice must say which proof failed.
@@ -3171,4 +3257,61 @@ fn a_clean_clone_stays_when_its_detached_commit_arrives_during_the_content_proof
     let head = git_text(&linked.worktree, &["rev-parse", "HEAD"]);
     assert!(reason.contains(&head[..12]), "{reason}");
     assert!(admin.join("gitdir").is_file());
+}
+
+/// The old service wrote the device and inode of each directory.
+/// Exercise both of the old files through a retry on the new executable.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_removal_started_by_the_device_and_inode_release_can_finish_after_an_upgrade() {
+    use std::os::unix::fs::MetadataExt as _;
+    let linked = a_repository_with_a_linked_worktree("upgrade-removal-in-progress");
+    let item = handed_over(&linked, Some(&linked.repo_root()));
+    let table = an_empty_process_table(&linked.root);
+    let admin = linked.common.join("worktrees/topic");
+    let a = std::fs::metadata(&admin).expect("the old registration");
+    let t = std::fs::metadata(&linked.worktree).expect("the old worktree");
+    let legacy = format!("{}:{} {}:{}", a.dev(), a.ino(), t.dev(), t.ino());
+    std::fs::write(
+        admin.join("monochromatic-git-policy-cli-removal-identity"),
+        format!("{legacy}\n"),
+    )
+    .expect("the previous release's queued identity");
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_begun_record::record_begun(
+        &linked.common,
+        &item.id(),
+        &legacy,
+    );
+    std::fs::remove_file(linked.worktree.join("tracked.txt"))
+        .expect("the old removal stopped after deleting a tracked file");
+    assert_eq!(
+        delete_subvolume_of_with(Some(&git_context()), &item, &table),
+        Verdict::Done,
+        "a matching older record still authorizes the same interrupted removal"
+    );
+    assert!(!linked.worktree.exists());
+    remove(&linked.root);
+}
+
+/// Only the still-matching legacy pair can authorize an old request.
+#[cfg(target_os = "linux")]
+#[test]
+fn an_upgrade_keeps_a_registration_whose_old_device_pair_names_another_worktree() {
+    use std::os::unix::fs::MetadataExt as _;
+    let linked = a_repository_with_a_linked_worktree("upgrade-removal-different-worktree");
+    let item = handed_over(&linked, Some(&linked.repo_root()));
+    let table = an_empty_process_table(&linked.root);
+    let admin = linked.common.join("worktrees/topic");
+    let a = std::fs::metadata(&admin).expect("the old registration");
+    let other = std::fs::metadata(linked.repo_root()).expect("another root");
+    let foreign = format!("{}:{} {}:{}\n", a.dev(), a.ino(), other.dev(), other.ino());
+    let path = admin.join("monochromatic-git-policy-cli-removal-identity");
+    std::fs::write(&path, foreign.as_bytes()).expect("a foreign queued identity");
+    assert!(matches!(
+        delete_subvolume_of_with(Some(&git_context()), &item, &table),
+        Verdict::Skipped(_)
+    ));
+    assert!(linked.worktree.join("tracked.txt").is_file());
+    assert_eq!(std::fs::read_to_string(&path).expect("the older record"), foreign);
+    remove(&linked.root);
 }

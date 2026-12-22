@@ -157,22 +157,5 @@ impl GitRunner for ContextRunner<'_> {
 /// function configOptions(prefix: string[]): string[]; // ['-c', 'a=b', '--config-env', 'attr.tree=RULES']
 /// ```
 pub fn config_options(prefix: &[OsString]) -> Vec<OsString> {
-    let mut kept: Vec<OsString> = Vec::new();
-    let mut tokens = prefix.iter();
-    while let Some(token) = tokens.next() {
-        // Two of these options carry their value in the next token, and the other two after `=` in the same one.
-        if token == "-c" || token == "--config-env" || token == "--attr-source" {
-            let Some(setting) = tokens.next() else {
-                continue;
-            };
-            kept.push(token.clone());
-            kept.push(setting.clone());
-            continue;
-        }
-        let Some(text) = token.to_str() else { continue };
-        if text.starts_with("--config-env=") || text.starts_with("--attr-source=") {
-            kept.push(token.clone());
-        }
-    }
-    return kept;
+    return crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::configuration_for_another_worktree(prefix);
 }

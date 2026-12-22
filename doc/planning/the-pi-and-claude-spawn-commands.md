@@ -1,0 +1,77 @@
+# The Pi and Claude spawn commands
+
+## Current state at 2026-12-21T19:26:32-05:00
+
+Pi compared the live sources and used disposable homes and a stand-in terminal.
+Codex checked the source paths and installed commands against the [existing plan][plan]
+and [issue 625](https://github.com/Aquaticats/Monochromatic/issues/625).
+The [owner chose the shared package, workspace commands and matching depth limits][choices].
+The comparison records the state before implementation.
+
+[choices]: ../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md
+
+Both command packages already use [session discovery](../../package/agent-harness-shared/session-discovery/README.md).
+The catches the October brief calls silent now log the caught error.
+The two hosts still create state, claim it, publish a stopped result, consume it with a rename and format a report.
+The [Pi writer][pi-state] and [Claude consumer][claude-consume] use different transcript field names.
+Pi has a `sessionFile`, a `parentSessionFile` and a working directory.
+Claude Code uses `transcriptPath`.
+A shared reader must preserve existing pending records,
+including results produced by a running child before the new code loads.
+
+The [Pi command][pi-start] printed a spawn ID before discovering a missing `terminal-exec`.
+The launcher error was unhandled and the record still said `running`.
+The [Claude command][claude-start] handled the error and removed the initial state.
+Use the successful launch event as the condition for a public spawn ID.
+On failure remove only an unclaimed initial record belonging to this launch.
+The probe did not launch a real agent.
+
+The [Pi][pi-install] and [Claude][claude-install] setups unlinked existing executables in a disposable home.
+This happens when startup cannot find the command on the path and tries to add the link anyway.
+Preserve existing entries.
+A symlinked home also produced a path warning in Pi that Claude avoided by resolving both paths.
+Codex found both pnpm commands in the root `node_modules/.bin` and both links in `~/.local/bin`.
+The [owner's correction][choices] removed the exception for redundant home links.
+Codex verified and removed the two links that overrode the workspace commands.
+
+## Ownership
+
+Codex ranks a shared `agent-harness-shared/agent-spawn` package first.
+It can own state transitions, directory lookup, launching and result formatting and test races at one boundary.
+Its cost is another package and dependency in both hosts.
+Separate repairs rank next.
+They keep changes isolated but require both hosts to maintain the rules for concurrent writers.
+A direct dependency from the Claude hook on the Pi plugin ranks last.
+It would introduce a dependency on the other host's runtime for logic that uses neither host.
+
+Keep existing record fields, message labels and delivery mechanisms.
+A Pi child without a parent starts without forwarding.
+Claude Code refuses the same request.
+Keep both documented behaviors.
+Concurrent stop, claim and consume must preserve an already delivered result.
+Check this with real files and stand-ins before concluding there is a duplicate in either product.
+
+## Command setup
+
+Codex prefers workspace commands with a warning when a command cannot be found.
+Both products then use pnpm to install commands and a missing command cannot overwrite a personal script.
+Standalone installations must make their own commands available.
+Creating a link only when the destination is absent retains automatic standalone setup.
+It also creates files outside the checkout and can leave links that point to an older installation.
+
+## Nesting
+
+The [Claude plugin](../../package/claude-code-plugin/claude-spawn/README.md) documents
+`MONOCHROMATIC_SPAWN_MAX_DEPTH` and a default of three generations.
+Pi has no equivalent limit in its launch path.
+The automation rule requires a guard.
+The shared limit allows the same number of generations while independent session counters keep both products separate.
+Refusing any grandchild would also bound a chain and would exclude nested work that Claude already supports.
+
+[plan]: dry-pi-plugins-claude-code-plugins.md
+[pi-state]: ../../package/pi-plugin/spawn/src/state.ts
+[pi-install]: ../../package/pi-plugin/spawn/src/setup-cli.ts
+[pi-start]: ../../package/pi-plugin/spawn/src/cli.ts
+[claude-consume]: ../../package/claude-code-plugin/source/src/handler/claude-spawn/inject.ts
+[claude-install]: ../../package/claude-code-plugin/source/src/handler/claude-spawn/hook-session-start.ts
+[claude-start]: ../../package/claude-code-plugin/source/src/cli/spawn-claude.ts

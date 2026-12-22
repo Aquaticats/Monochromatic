@@ -362,6 +362,38 @@ fn scan_globals(arguments: &[OsString]) -> GlobalScan {
 }
 
 /// What:
+///  Keep only the caller's configuration and attribute choices, in their original order.
+/// Why:
+///  A second checkout or an ignored-file query runs inside the worktree it inspects.
+///  Replaying `-C`, `--git-dir` or `--work-tree` there would inspect another directory.
+///  A value that looks like a new option still belongs to the option that consumed it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// configurationForAnotherWorktree(['-C', 'repo', '-c', 'core.excludesFile=list', 'worktree', 'remove', 'slot']);
+/// ```
+pub(crate) fn configuration_for_another_worktree(arguments: &[OsString]) -> Vec<OsString> {
+    let prefix = &arguments[..global_layout(arguments).prefix_len];
+    let mut kept = Vec::new();
+    let mut tokens = prefix.iter();
+    while let Some(token) = tokens.next() {
+        let bytes = token.as_encoded_bytes();
+        if takes_value(bytes) {
+            let Some(value) = tokens.next() else {
+                break;
+            };
+            if matches!(bytes, b"-c" | b"--config-env" | b"--attr-source") {
+                kept.push(token.clone());
+                kept.push(value.clone());
+            }
+        } else if bytes.starts_with(b"--config-env=") || bytes.starts_with(b"--attr-source=") {
+            kept.push(token.clone());
+        }
+    }
+    return kept;
+}
+
+/// What:
 ///  Find a command/query/error boundary with one forward scan.
 /// Why:
 ///  Values such as '-h',

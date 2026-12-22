@@ -8,18 +8,49 @@ and `gh repo view` confirmed `Aquaticats/Monochromatic` on 2026-12-16.
 
 Status:
 confirmed implementation plan from grill-me review.
-Not built.
+The controller and its native monitor are under test on the implementation branch.
+The user-facing launcher is not active.
 Authored 2026-08-29.
 
 Tracking issue:
 [#470](https://github.com/Aquaticat/Monochromatic/issues/470).
+
+## How the workspace supplies Pi at 2026-12-21T19:16:30-05:00
+
+The [owner's clarification](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md)
+supersedes the launcher link in the August plan and the extra link proposed in December.
+Keep `pi` in the Monochromatic workspace.
+Do not create either `~/.pi/agent/bin/pi` or `~/.local/bin/pi`.
+The parts about the session and command limits still apply.
+
+Codex checked fresh Fish with `type --all --path pi`.
+It found 24 workspace commands and chose
+`package/agent-harness-shared/truncate/node_modules/.bin/pi`.
+The last line of this pnpm command names the Pi bundle as its target.
+On this shell path the checkout's `node_modules/.bin` stood at position 29
+and the directory of the selected Pi command stood at position 32.
+In [the configuration](../../file-enforcer.config.jsonc)
+the `shell-path` rule generates `.cache/path.fish` and `.cache/path.bash`.
+The Fish file puts the root bin ahead of package bins.
+The [path record][workspace-path]
+records who writes and loads the files.
+The checkout path has an owner already.
+
+Test a root workspace dependency on the Pi launcher package.
+Let pnpm install its `pi` bin as it does the other root commands.
+Keep the launcher usable from a clean install and check it in both shells.
+Check the inactive checkout, the active checkout, a settings rollback and the Pi driver separately.
+Do not change the driver's own run limits or the user's project settings.
+No approval of the resulting implementation is cited here.
+
+[workspace-path]: ../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
 
 ## The shell entry on 2026-12-21T17:24:25-05:00
 
 Codex checked the confirmed design against the installed Pi and a report by Pi.
 The [assignment](../decision/ownership-of-mvm-git-pi-chromapm-and-the-shadows.md)
 includes the older issue.
-The scope of the installation now needs a decision about one additional link.
+The shell entry question was settled on 2026-12-21T19:16:30-05:00.
 
 Pi 1.10.0 prepends its own bin directory for commands it launches.
 A terminal starting Pi does something different.
@@ -33,7 +64,7 @@ Adding a link in `~/.local/bin` to the agent bin entry selected the local link.
 The fixture used a harmless executable in place of the launcher.
 This checked command lookup alone.
 
-Codex ranks a second owned link first.
+Codex proposed a second owned link before checking the root workspace option.
 It covers the normal terminal entry and the in-session path without editing shell startup.
 It takes precedence over the checkout's shims and must be included in the rollback.
 Keeping only the confirmed link leaves ordinary terminal launches outside the session limits.
@@ -47,6 +78,42 @@ continues to size its own runs separately.
 The package will use Pants targets and the current package naming convention.
 The historical commands in this plan describe the tooling at the time of the decision.
 No acceptance of the additional link is recorded here.
+
+## Command startup on 2026-12-21T18:14:05-05:00
+
+Codex tested the existing systemd, Node and Rust toolchain in a separate worktree.
+This applies the approved design and adds no external service or library.
+The [Codex limit helper](../../package/codex-plugin/bash-limit/README.md) manages one shared ceiling.
+The [nested session](../../package/nested-wayland-session/cli/src/systemd.rs) can start a transient scope.
+Neither implements an acknowledgement before starting user work in a dedicated Pi slice.
+The project keeps the installed user manager and `prlimit` and uses a Rust standard library monitor.
+There is no new third-party tool selection or adoption in this implementation.
+
+The initial control pairs took 2.018 and 0.840 ms for direct execution and 13.381 and 7.209 ms in a scope.
+Over 12 interleaved probes,
+a separate Node monitor took 27.945 to 114.607 ms with only a membership read and child launch.
+The direct controls beside the fastest sample took 1.134 and 0.839 ms.
+Even that sample exceeded the added time limit before the full handshake.
+
+On the implementation branch with the controller formatted as in `03fbeb330d0`,
+the controller and native monitor verified the host, command and process profiles.
+The arguments included a literal environment name, quotes, a newline and a command separator.
+Each surface returned the exact argument, working directory, its own descriptor limit and the test exit code 27.
+The controller removed its sockets and the session slice.
+A temporary home works with the login's actual runtime directory.
+Replacing that directory without its user manager socket made `systemctl` report
+"Failed to connect to user scope bus via local transport".
+
+For the controller probe Codex ran `/usr/bin/true` directly three times,
+taking 1.285, 1.013 and 0.946 ms.
+Each of 50 scope launches sat between direct controls.
+The direct median was 0.798 ms and the controlled median was 8.295 ms.
+The controlled time divided by the adjacent control mean ranged from 6.275 to 21.535.
+The added time was 7.538 ms at the median,
+18.483 ms at the 95th percentile and 23.189 ms at the maximum.
+This measures the launch controller and native helper.
+The final Pi tool and terminal still need verification.
+No owner acceptance of this implementation is recorded.
 
 ## Goal
 

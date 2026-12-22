@@ -5,7 +5,7 @@
  */
 
 import type { UserMessage, } from '@earendil-works/pi-ai';
-import type { ReadonlyDeep, } from 'type-fest';
+import { messageContentText, } from '@monochromatic-dev/agent-harness-shared-text-scan/ts';
 import type { ForeignBorrowed, } from '@monochromatic-dev/ownership-marker-foreign-borrowed/ts';
 import { LATEST_USER_EXCERPT_CHARS, } from './constants.ts';
 import type { AdvisorSessionEntry, } from './ports.ts';
@@ -44,8 +44,11 @@ export function latestUserPromptExcerpt(
     /**
      Plain text extracted from latest user message content.
      */
-    const text = userMessageText(entry.message
-      .content,);
+    const text = messageContentText({
+      content: entry.message
+        .content,
+      emptyText: 'keep',
+    },);
     return text.length
       <= LATEST_USER_EXCERPT_CHARS
       ? text
@@ -62,30 +65,6 @@ export function latestUserPromptExcerpt(
 //endregion Public API
 
 //region Internal helpers
-
-/**
- Convert user message content into plain text.
- 
- @param content - user message content
- 
- @returns plain text from text blocks
- */
-function userMessageText(
-  content: ReadonlyDeep<UserMessage['content']>,
-): string {
-  if ((typeof content) === 'string')
-    return content;
-  /**
-   Text block values collected in source order.
-   */
-  const textParts: string[] = [];
-  for (const block of content) {
-    if (block.type
-      === 'text')
-      textParts.push(block.text,);
-  }
-  return textParts.join('\n',);
-}
 
 /**
  Detect user message session entries.

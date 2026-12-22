@@ -19,6 +19,69 @@
 
 use std::io::Read;
 use std::path::Path;
+/// The candidate modes a commit tree records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CandidateMode } from './object_names_and_modes';
+/// ```
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::CandidateMode;
+/// The parser of one commit tree's NUL-separated `ls-tree` records.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseTreeRecords } from './reading_tree_listings';
+/// ```
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::reading_tree_listings::parse_tree_records;
+/// The failure type of the tree listing parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CandidateError } from './failures_of_reading_candidates';
+/// ```
+use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::failures_of_reading_candidates::CandidateError;
+/// Exact path bytes as file names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { osFromPathBytes } from './paths_as_exact_bytes';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::os_from_path_bytes;
+/// The fail-closed recovery failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RecoveryError } from './why_a_file_step_failed';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::why_a_file_step_failed::RecoveryError;
+/// The checked Git run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGitChecked } from './transaction_git';
+/// ```
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
+/// The Git context,
+/// failure,
+/// output and request types of a transaction run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GitContext, GitFailure, GitOutput, GitRequest } from './transaction_git_request_and_reply_types';
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitFailure,
+    GitOutput,
+    GitRequest,
+};
+/// A sorted map keyed by exact path bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Map<Uint8Array, [string, string]>
+/// ```
+use std::collections::BTreeMap;
 
 /// What:
 ///  The identity of an unchanged original worktree file.
@@ -301,6 +364,31 @@ pub fn inspect_worktree_file(
 }
 
 /// What:
+///  Classify a worktree copy against every accepted input it may replace,
+///  and the bytes this commit lands.
+/// Why:
+///  A retried commit may replace a copy that still holds the original input
+///  or the exact bytes its proven winning commit left,
+///  and the install reads the copy once for every part of that judgement.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function inspectWorktreeFileAgainstInputs({ destination, gitMode, acceptedInputs, intended }): Promise<WorktreeFileState>;
+/// ```
+pub(crate) fn inspect_worktree_file_against_inputs(
+    destination: &Path,
+    git_mode: &str,
+    accepted_inputs: &[&[u8]],
+    intended: &[u8],
+) -> std::io::Result<WorktreeFileState> {
+    match inspect_or_fail_against_inputs(destination, git_mode, accepted_inputs, intended) {
+        Ok(state) => return Ok(state),
+        Err(error) if is_conflict_error(&error) => return Ok(WorktreeFileState::Conflict),
+        Err(error) => return Err(error),
+    }
+}
+
+/// What:
 ///  The inspection steps,
 ///  with every error returned.
 /// Why:
@@ -314,6 +402,25 @@ pub fn inspect_or_fail(
     destination: &Path,
     git_mode: &str,
     original: &[u8],
+    intended: &[u8],
+) -> std::io::Result<WorktreeFileState> {
+    return inspect_or_fail_against_inputs(destination, git_mode, &[original], intended);
+}
+
+/// What:
+///  The inspection steps against every accepted input,
+///  with every error returned.
+/// Why:
+///  `inspect_worktree_file_against_inputs` turns the conflict errors into a conflict.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // body of inspectWorktreeFileAgainstInputs inside its try
+/// ```
+pub(crate) fn inspect_or_fail_against_inputs(
+    destination: &Path,
+    git_mode: &str,
+    accepted_inputs: &[&[u8]],
     intended: &[u8],
 ) -> std::io::Result<WorktreeFileState> {
     if !directory_is_canonical(destination)? {
@@ -352,8 +459,172 @@ pub fn inspect_or_fail(
     if bytes == intended {
         return Ok(WorktreeFileState::Intended);
     }
-    if bytes != original {
+    // What: whether the copy still holds one of the exact inputs this commit may replace.
+    // Why:  any other bytes are somebody's edit or another state the install keeps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!bytesMatchAnAcceptedInput(bytes, acceptedInputs)) return Conflict;
+    // ```
+    if !bytes_match_an_accepted_input(bytes.as_slice(), accepted_inputs) {
         return Ok(WorktreeFileState::Conflict);
     }
     return Ok(WorktreeFileState::Original(opened_identity));
+}
+
+/// What:
+///  Whether the bytes equal any exact input the commit may replace.
+/// Why:
+///  The check walks the accepted inputs without a closure,
+///  so the inspection reads each copy once and keeps only those bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function bytesMatchAnAcceptedInput(bytes: Uint8Array, acceptedInputs: Uint8Array[]): boolean {
+///   for (const accepted of acceptedInputs) if (bytesEqual(bytes, accepted)) return true;
+///   return false;
+/// }
+/// ```
+fn bytes_match_an_accepted_input(
+    bytes: &[u8],
+    accepted_inputs: &[&[u8]],
+) -> bool {
+    for accepted in accepted_inputs {
+        if bytes == *accepted {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  The byte bound one winning-commit pathspec command line stays under.
+/// Why:
+///  It is the wrapper's own pathspec bound (`ITEMS_BYTES_LIMIT`):
+///  one argument stays under 128 KiB (`MAX_ARG_STRLEN`),
+///  a whole Linux command line under 2 MiB (`ARG_MAX`),
+///  and this bound leaves room for the rest of the command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const WINNING_PATHSPEC_BYTES_LIMIT = 64 * 1024;
+/// ```
+const WINNING_PATHSPEC_BYTES_LIMIT: u64 = 64 * 1024;
+
+/// What:
+///  The prefix that makes a pathspec literal from the repository top level.
+/// Why:
+///  Each carried path is the exact bytes Git reported,
+///  so no caller glob may widen it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const TO_TOP_LITERAL = ':(top,literal)';
+/// ```
+const TO_TOP_LITERAL: &[u8] = b":(top,literal)";
+
+/// What:
+///  The ordinary tree entries of one commit for the paths of these records.
+/// Why:
+///  A retry may accept the exact bytes of the winning commit it lands on,
+///  read from that commit's tree and never from the worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const entries = winningTreeEntries({ context, cwd, commit, paths });
+/// ```
+pub(crate) fn winning_tree_entries(
+    context: &GitContext,
+    cwd: &Path,
+    commit: &str,
+    paths: &[&[u8]],
+) -> Result<BTreeMap<Vec<u8>, (String, String)>, RecoveryError> {
+    let mut entries: BTreeMap<Vec<u8>, (String, String)> = BTreeMap::new();
+    let mut batch: Vec<&[u8]> = Vec::new();
+    let mut batch_bytes: u64 = 0;
+    for path in paths.iter().copied() {
+        let cost: u64 = (TO_TOP_LITERAL.len() + path.len() + 1) as u64;
+        if !batch.is_empty() && batch_bytes + cost > WINNING_PATHSPEC_BYTES_LIMIT {
+            list_winning_entries(context, cwd, commit, batch.as_slice(), &mut entries)?;
+            batch.clear();
+            batch_bytes = 0;
+        }
+        batch.push(path);
+        batch_bytes += cost;
+    }
+    if !batch.is_empty() {
+        list_winning_entries(context, cwd, commit, batch.as_slice(), &mut entries)?;
+    }
+    return Ok(entries);
+}
+
+/// What:
+///  One `git ls-tree` start over a batch of paths in `commit`.
+/// Why:
+///  The winning commit's exact tree bytes are proven by its own object,
+///  and one start answers a whole batch of paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const record of parseTreeRecords(git(['ls-tree', '-r', '-z', '--full-tree', commit, '--', ...batch]))) entries.set(record.path, [modeText(record.mode), record.object]);
+/// ```
+fn list_winning_entries(
+    context: &GitContext,
+    cwd: &Path,
+    commit: &str,
+    batch: &[&[u8]],
+    entries: &mut BTreeMap<Vec<u8>, (String, String)>,
+) -> Result<(), RecoveryError> {
+    let mut request: GitRequest =
+        GitRequest::new(cwd, &["ls-tree", "-r", "-z", "--full-tree", commit, "--"]).own_pathspecs();
+    for path in batch.iter().copied() {
+        let mut pathspec: Vec<u8> = TO_TOP_LITERAL.to_vec();
+        pathspec.extend_from_slice(path);
+        request
+            .arguments
+            .push(os_from_path_bytes(pathspec.as_slice()));
+    }
+    let output: GitOutput = run_git_checked(context, &request).map_err(git_failure_of)?;
+    let records = parse_tree_records(output.stdout.as_slice()).map_err(tree_listing_failure)?;
+    for record in records {
+        let git_mode: &str = match record.mode {
+            CandidateMode::Regular => "100644",
+            CandidateMode::Executable => "100755",
+            _ => continue,
+        };
+        entries.insert(
+            record.path,
+            (String::from(git_mode), String::from(record.object.as_str())),
+        );
+    }
+    return Ok(());
+}
+
+/// What:
+///  A Git failure as the completion's own failure.
+/// Why:
+///  The list of one tree cannot continue without the answer Git refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const gitFailureOf = (error: GitFailure) => new RecoveryError(error.message);
+/// ```
+fn git_failure_of(error: GitFailure) -> RecoveryError {
+    return RecoveryError(error.0);
+}
+
+/// What:
+///  A listing parse failure as the completion's own failure.
+/// Why:
+///  A malformed tree listing is never guessed at.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const treeListingFailure = (error: CandidateError) => new RecoveryError(`reading the winning commit's tree failed: ${error.message}`);
+/// ```
+fn tree_listing_failure(error: CandidateError) -> RecoveryError {
+    return RecoveryError(format!(
+        "reading the winning commit's tree failed: {}",
+        error.message
+    ));
 }

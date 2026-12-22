@@ -146,9 +146,102 @@ Each reader gains a workspace dependency. (Recommended)"
 Resolve the normal Pi directory at use time.
 Keep errors useful without retaining the parser input.
 The probes and existing behavior are in [the comparison][share-plan].
-Codex will check the built consumers.
+Codex checked the built consumers and recorded the results in [the implementation record][share-plan].
 This decision records the scope and cites no acceptance of the implementation.
 
 [commands]: https://github.com/Aquaticats/Monochromatic/issues/645
 [readers]: https://github.com/Aquaticats/Monochromatic/issues/624
 [share-plan]: ../planning/sharing-guest-operations-and-pi-configuration-across-commands.md
+
+## Workspace Pi and repeated hits at 2026-12-21T19:16:30-05:00
+
+Asked whether to add another launcher link for [issue 470](https://github.com/Aquaticats/Monochromatic/issues/470),
+the owner answered,
+"It's fine for pi to only exist in ~/Monochromatic
+and pnpm is supposed to install it to the workspace
+and chromapm is supposed to make pnpm links on path.
+The issue might be wrong?"
+
+Codex checked command lookup with Fish and the generated shell configuration.
+The issue's assumption that the Pi agent bin directory leads the shell path is wrong.
+Keep the Pi command in the workspace.
+Use the existing checkout lookup and leave both proposed home links alone.
+The [shell path record][shell-path] explains how the path is built after Mise.
+This answer does not request a transfer of path generation from file-enforcer to chromapm.
+The [execution plan][pi-entry] records the distinction between lookup and limits.
+There is no acceptance of the implementation here.
+
+For [issue 3584](https://github.com/Aquaticats/Monochromatic/issues/3584)
+the owner chose
+"A. Count once per session and event in Pi.
+More repetitions are visible and old rows may be trimmed sooner. (Recommended)"
+
+Pi includes the session in the identity of a hit along with its event, block, sentence and pattern.
+Keep the existing size limit and the [decision to leave both writers off][writers-off].
+The choice covers Pi.
+It does not change what the Claude Code writer counts.
+
+[shell-path]: owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md
+[pi-entry]: ../planning/pi-resource-limited-execution.md
+[writers-off]: owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md#the-cost-dismissal-hook-and-the-pi-extension-stay-off
+
+## Spawn ownership, command setup and depth at 2026-12-21T19:28:06-05:00
+
+The [comparison](../planning/the-pi-and-claude-spawn-commands.md)
+separates current problems in [issue 625](https://github.com/Aquaticats/Monochromatic/issues/625)
+from findings already resolved.
+The owner accepted each of these changes.
+
+"A. Share launch, state updates and result formatting in `agent-harness-shared/agent-spawn`.
+Both hosts gain one dependency. (Recommended)"
+
+Keep pending results and the host-specific transcript fields, messages and missing-parent behavior.
+Pi can launch an unlinked child.
+Claude Code requires a parent.
+Only a confirmed launch may advertise an ID.
+Do not lose a claimed result or deliver the same child twice.
+
+"A. Use the workspace commands.
+Warn when one is missing and stop creating home links.
+Standalone users must put the command on PATH. (Recommended)"
+
+Both choices preserved existing files and links.
+The choice applies to `spawn-pi` and `spawn-claude`.
+Keep pnpm's workspace commands.
+The owner revised this in [Superseded spawn links](#superseded-spawn-links-at-2026-12-21t193146-0500).
+
+"A. Use the same configurable limit for Pi, with separate Pi and Claude generation counters.
+This allows deeper chains by default. (Recommended)"
+
+Use the [Claude contract](../../package/claude-code-plugin/claude-spawn/README.md#nesting)
+with the existing default of three generations and `MONOCHROMATIC_SPAWN_MAX_DEPTH`.
+Keep the counters separate.
+The depth limit applies to chains and leaves the number of siblings unrestricted.
+
+Codex recorded the choices.
+This entry cites no acceptance of the implementation.
+
+## Superseded spawn links at 2026-12-21T19:31:46-05:00
+
+The owner clarified,
+"Eliminate home links that are wrong, even if existing."
+
+This replaces the instruction to leave both existing links untouched.
+Codex checked the named links and pnpm's `cmd-shim-target` in the workspace.
+`~/.local/bin/spawn-pi` pointed at `package/pi-plugin/spawn/dist/final/node/cli.mjs`.
+`~/.local/bin/spawn-claude` pointed at `package/claude-code-plugin/source/src/cli/spawn-claude.ts`.
+Both took priority over the workspace commands.
+Neither link was broken.
+Each was redundant under the workspace decision.
+
+In a disposable home with the local bin directory excluded,
+both Fish and Bash selected the root pnpm commands and both help calls passed.
+Codex rechecked that the symlinks still pointed to exactly those files,
+removed only those links,
+and repeated the shell and help checks.
+The `pi` links were absent.
+`~/.local/bin/git` still points to chromapm's machine-wide Git policy launcher.
+It reported `0.6.1-alpha.128` and shadowed `/usr/bin/git`.
+It serves a distinct purpose and remains in place.
+Neither spawn session hook should create or replace a home link.
+No acceptance of the implementation is cited.

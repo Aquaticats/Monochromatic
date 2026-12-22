@@ -1081,24 +1081,38 @@ rather than hand back a machine that reaches the network.
 because a clone's definition is built from its source's disk and image with the user-mode device,
 and a clone that quietly reached the network would be the hole the switch closes.
 
-### A name a machine already holds
+### Guest names and existing machines
 
-A create or a clone under a name a machine already holds is refused before
-anything is written under that name.
-On the libvirt backend the name is taken when its folder under
-`~/.local/share/mvm/vms/` is already there;
-on a cloud backend the name is taken when the provider's listing holds a machine
-of it.
-The refusal prints one sentence naming the machine and
-`mvm --backend libvirt destroy <name>` (or the cloud backend's own destroy
-command),
-and `qemu-img` is never asked to recreate or convert over the existing
-disk.
+Local names use the [same rules](../guest-name/README.md) as [vmsync](../../vmsync/cli/README.md).
+Start with an ASCII letter or digit.
+Subsequent characters may also be underscores or hyphens.
+For example, `dev_01` works locally and OVHcloud refuses the underscore.
+A clone checks both its source and its destination against the selected provider's rules.
+
+On libvirt a folder under `~/.local/share/mvm/vms/` already takes the name.
+A create or clone stops before `qemu-img` can recreate or convert over that disk.
+The refusal names the machine and the command `mvm --backend libvirt destroy <name>`.
+Cloud checks depend on the provider.
+OVHcloud checks its instance listing before creating a machine or cloning into that name.
+The `local-beam-gcloud` create checks the providers in the chain.
+A provider may also reject a name during provisioning.
+
 `mvm --backend libvirt leftovers` names folders with no domain behind them,
 which a destroy of their name removes,
 and kept run-commit templates,
 which `mvm --backend libvirt remove-template <name>` removes,
 and each line names that command.
+
+### Connecting to the new guest
+
+The ready message includes the backend in the command you can run next.
+For a standard Windows guest named `win-01`,
+try `mvm --backend libvirt exec win-01 -- Get-Date`.
+PowerShell runs through the guest agent.
+The standard Windows image exposes a serial port without a login service,
+so opening that port with `shell` gives no command prompt.
+The Windows computer name changes at its next boot.
+Use the mvm name from the ready message immediately.
 
 ## Choosing a machine's size
 
