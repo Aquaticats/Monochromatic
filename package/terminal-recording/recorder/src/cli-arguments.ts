@@ -24,6 +24,7 @@ export type RecordCommand = {
   readonly outputPath: string;
   readonly image?: string;
   readonly stagingRoot?: string;
+  readonly installInHome: boolean;
 };
 
 /**
@@ -112,7 +113,8 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     outputPath?: string;
     image?: string;
     stagingRoot?: string;
-  } = {};
+    installInHome: boolean;
+  } = { installInHome: false, };
   for (let index = 0; index < argv.length; index += 1) {
     /**
      One argument being inspected.
@@ -165,6 +167,10 @@ function parseRecord(argv: readonly string[],): RecordCommand {
       index += 1;
       continue;
     }
+    if (argument === '--install-in-home') {
+      state.installInHome = true;
+      continue;
+    }
     if (argument.startsWith('-',))
       throw new CliUsageError(`unknown record option ${argument}`,);
     if (state.scenarioPath !== undefined)
@@ -187,6 +193,7 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     outputPath: state.outputPath,
     ...state.image === undefined ? {} : { image: state.image, },
     ...state.stagingRoot === undefined ? {} : { stagingRoot: state.stagingRoot, },
+    installInHome: state.installInHome,
   };
 }
 

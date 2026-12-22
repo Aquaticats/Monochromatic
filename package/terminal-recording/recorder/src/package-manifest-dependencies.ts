@@ -65,20 +65,16 @@ function parseManifestJson({
 }
 
 /**
- Reads runtime dependency names of an installed package.
+ Reads an installed package's manifest object.
 
  @param packageDirectory - installed package folder
 
- @returns dependency names from `dependencies` and `optionalDependencies`
+ @returns parsed manifest object
 
- @example
- ```ts
- const dependencies = await runtimeDependencyNames(packageDirectory);
- ```
+ @throws RecordingEnvironmentError when the manifest cannot be read, is not
+   JSON or is not an object
  */
-export async function runtimeDependencyNames(
-  packageDirectory: string,
-): Promise<readonly string[]> {
+async function packageManifestOf(packageDirectory: string,): Promise<Record<string, unknown>> {
   /**
    Manifest text of the installed package.
    */
@@ -95,6 +91,59 @@ export async function runtimeDependencyNames(
       `package.json of ${packageDirectory} is not an object`,
     );
   }
+  return manifest;
+}
+
+/**
+ Reads an installed package's name from its manifest.
+
+ @param packageDirectory - installed package folder
+
+ @returns package name from the manifest
+
+ @throws RecordingEnvironmentError when the manifest has no non-empty name
+
+ @example
+ ```ts
+ const name = await packageNameOf(packageDirectory);
+ ```
+ */
+export async function packageNameOf(packageDirectory: string,): Promise<string> {
+  /**
+   Parsed manifest of the installed package.
+   */
+  const manifest = await packageManifestOf(packageDirectory,);
+  /**
+   Raw package name field from the manifest.
+   */
+  const { name, } = manifest;
+  if (((typeof name) !== 'string') || (name.length === 0)) {
+    throw new RecordingEnvironmentError(
+      `package.json of ${packageDirectory} has no package name`,
+    );
+  }
+  return name;
+}
+
+/**
+ Reads runtime dependency names of an installed package.
+
+ @param packageDirectory - installed package folder
+
+ @returns dependency names from `dependencies` and `optionalDependencies`
+
+ @example
+ ```ts
+ const dependencies = await runtimeDependencyNames(packageDirectory);
+ ```
+ */
+export async function runtimeDependencyNames(
+  packageDirectory: string,
+): Promise<readonly string[]> {
+  /**
+   Parsed manifest object before checking fields.
+   */
+  const manifest = await packageManifestOf(packageDirectory,);
   /**
    Names collected from both dependency tables.
    */
