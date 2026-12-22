@@ -76,8 +76,9 @@ without installing it.
   In a [test on 2026-12-22](https://github.com/Aquaticats/Monochromatic/actions/runs/51139721012) it had `/dev/kvm`,
   and QEMU booted the runner's own kernel with KVM,
   as far as the missing root disk.
-  So the weekly check can replay a recording that needs a virtual machine.
-  No complete guest system has been run there yet,
+  So nothing in the runner itself stops the weekly check from replaying a recording that needs a virtual machine.
+  Whether that works is open:
+  no complete guest system has been run there yet,
   and the recorder cannot start one yet.
 - **Outdated recordings**:
   a scheduled GitHub Actions workflow replays the scenarios and reports those whose output changed.
