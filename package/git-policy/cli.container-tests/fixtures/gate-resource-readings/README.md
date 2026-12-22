@@ -18,7 +18,10 @@ the Rust port and its test binding.
   `containerMemoryKilled`,
   `containerMemoryKilledLine` and `watchContainerMemory`.
 - `package/git-policy/cli/bin/native-gate-container-peaks-the-peak-reading.ts`:
-  `pollOnce` state, carried log lines, role IDs, kept samples and written JSON lines.
+  `pollOnce` state,
+  carried log lines,
+  role IDs,
+  kept samples and written JSON lines.
 - `package/git-policy/cli/bin/native-gate-container-peaks.ts`:
   `recordGateContainerPeaks` outcomes and its command line on a deadline and on a missing option.
 - `package/git-policy/cli/bin/native-gate-container-processes.ts`:
