@@ -209,7 +209,7 @@ leaving 794.986 ms below the 2,000 ms ceiling.
 
 The committed harness was `package/git-policy/cli/perf/manual-push-latency-benchmark.ts`,
 removed with the TypeScript wrapper on 2026-10-13 in `642b6d72cb`;
-the package's latency harness today is `package/git-policy/cli/bin/native-perf.ts`,
+the package's [latency harness](../../git-policy/cli.bench/src/bin/measure_git.rs) now lives in Rust,
 run by `pants --no-pantsd export-codegen //package/git-policy/cli:native.perf`.
 So the block below is the command as it stood before that removal,
 and it cannot be re-run against this tree:

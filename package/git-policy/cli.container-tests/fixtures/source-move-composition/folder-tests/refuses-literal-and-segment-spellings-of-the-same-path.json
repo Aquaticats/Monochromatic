@@ -1,0 +1,27 @@
+{
+  "title": "refuses a file that writes one moved path as a literal and as a run of folder segments, naming both",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/source_folder",
+        "dryRun": false,
+        "message": "refactor(cli): a file that writes one path two ways refuses the move"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "bin/two_spellings_of_one_path.ts": {
+          "kind": "file",
+          "text": "//! The fixture file that writes one moved path two ways.\nexport const ONE_LITERAL = 'src/native/source_folder/first_module.rs';\nexport const ONE_RUN = join(root, 'src', 'native', 'source_folder', 'first_module.rs');\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "'bin/two_spellings_of_one_path.ts' writes the folder 'source_folder' two ways: this move rewrote its path and left a run's 'source_folder' standing, where the folder's files stand at src/native/target_folder/, src/target_folder/ after this move; a file that names one folder as two paths is refused, so nothing of this move is written."
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

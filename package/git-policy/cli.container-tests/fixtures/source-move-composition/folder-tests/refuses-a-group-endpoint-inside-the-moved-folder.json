@@ -1,0 +1,57 @@
+{
+  "title": "refuses a line whose group end stands inside the moved folder, naming the line and the folder it names",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/parent_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture parent folder moves, and a line names its own nested folder as a group"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"parent_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"parent_module\"\n      ],\n      \"nested_one\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_one\"\n      ],\n      \"nested_two\": [\n        \"cli\",\n        \"target_two\",\n        \"nested_two\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/parent_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/parent_folder/child_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nnames-group src/native/parent_folder src/native/parent_folder/child_folder\n"
+        },
+        "src/native/parent_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/child_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/child_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture's nested folder.\n//! Why:\n//!  A nested folder whose two files go to two target folders.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `nested_one.rs`:\n//!   the first nested module.\n//! - `nested_two.rs`:\n//!   the second nested module.\n\npub mod nested_one;\npub mod nested_two;\n"
+        },
+        "src/native/parent_folder/child_folder/nested_one.rs": {
+          "kind": "file",
+          "text": "//! The first nested module.\nuse crate::the_group::a_module::Named;\nuse crate::parent_folder::child_folder::nested_two::Two;\n/// Uses the group and the sibling that lands in the second target folder.\npub fn one() { let _ = (Named, Two); }\n"
+        },
+        "src/native/parent_folder/child_folder/nested_two.rs": {
+          "kind": "file",
+          "text": "//! The second nested module.\nuse crate::the_group::a_module::Named;\n/// The second value, which the first nested module reads.\npub struct Two;\npub fn two() { let _ = Named; }\n"
+        },
+        "src/native/parent_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture's parent folder.\n//! Why:\n//!  A parent folder whose nested folder goes to two target folders.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `parent_module.rs`:\n//!   the parent folder's own module.\n//! - `child_folder/`:\n//!   the nested folder.\n\npub mod parent_module;\npub mod child_folder;\n"
+        },
+        "src/native/parent_folder/parent_module.rs": {
+          "kind": "file",
+          "text": "//! The parent folder's own module.\nuse crate::the_notes::other::Other;\n/// Uses the notes folder.\npub fn parent() { let _ = Other; }\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "'layout-allow-list/folder-rule.txt' holds the line 'names-group src/native/parent_folder src/native/parent_folder/child_folder', which names 'src/native/parent_folder/child_folder' in a shape this tool does not rewrite: no file pair of the tree proves the use the line records, so write the line by hand for the folder its use lands in, or move the folder the line names as a folder of its own"
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

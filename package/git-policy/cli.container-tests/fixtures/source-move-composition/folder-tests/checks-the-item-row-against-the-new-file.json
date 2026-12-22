@@ -1,0 +1,190 @@
+{
+  "title": "reads the tree again after a move, so an item row is proved against the file where its module stands now",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/notes_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture notes folder moves"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"first_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"first_module\"\n      ],\n      \"second_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"second_module\"\n      ],\n      \"other\": [\n        \"cli\",\n        \"the_notes\",\n        \"other\"\n      ],\n      \"sorts_after\": [\n        \"cli\",\n        \"the_notes\",\n        \"sorts_after\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/source_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 2\n        }\n      ],\n      \"native/notes_folder\": [\n        {\n          \"target\": \"cli/the_notes\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  },\n  \"items\": {\n    \"other::Other\": \"the_notes\"\n  }\n}\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/notes_folder",
+          "targetFolders": [
+            "the_notes"
+          ],
+          "placements": [
+            {
+              "source": "native/notes_folder/other.rs",
+              "module": "other",
+              "target": "native/the_notes/other.rs",
+              "targetModule": "other",
+              "targetFolder": "the_notes",
+              "modulePath": "the_notes",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/notes_folder/sorts_after.rs",
+              "module": "sorts_after",
+              "target": "native/the_notes/sorts_after.rs",
+              "targetModule": "sorts_after",
+              "targetFolder": "the_notes",
+              "modulePath": "the_notes",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/notes_folder/other.rs",
+              "to": "src/native/the_notes/other.rs"
+            },
+            {
+              "from": "src/native/notes_folder/sorts_after.rs",
+              "to": "src/native/the_notes/sorts_after.rs"
+            }
+          ],
+          "rewritten": [],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 5,
+            "afterLines": 6,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 3,
+              "uses": 2
+            },
+            "renamed": [],
+            "deleted": [],
+            "added": [
+              {
+                "line": "missing-link src/native/the_notes -> src/native/testing",
+                "usedBy": [
+                  "src/native/notes_folder/sorts_after.rs"
+                ],
+                "stoodBefore": [
+                  "src/native/notes_folder/sorts_after.rs"
+                ]
+              }
+            ]
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [
+            "src/native/the_notes/other.rs",
+            "src/native/the_notes/sorts_after.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture notes folder moves",
+            "paths": [
+              "src/native/the_notes/other.rs",
+              "src/native/the_notes/sorts_after.rs",
+              "src/native/notes_folder/other.rs",
+              "src/native/notes_folder/sorts_after.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/the_notes/other.rs",
+          "src/native/the_notes/sorts_after.rs",
+          "src/native/notes_folder/other.rs",
+          "src/native/notes_folder/sorts_after.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/the_notes/other.rs",
+          "src/native/the_notes/sorts_after.rs",
+          "src/native/notes_folder/other.rs",
+          "src/native/notes_folder/sorts_after.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture notes folder moves",
+          "--",
+          "src/native/the_notes/other.rs",
+          "src/native/the_notes/sorts_after.rs",
+          "src/native/notes_folder/other.rs",
+          "src/native/notes_folder/sorts_after.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nmissing-link src/native/the_notes -> src/native/testing\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/notes_folder": null,
+        "src/native/notes_folder/other.rs": null,
+        "src/native/notes_folder/sorts_after.rs": null,
+        "src/native/the_notes": {
+          "kind": "dir"
+        },
+        "src/native/the_notes/other.rs": {
+          "kind": "file",
+          "text": "/// The other value the notes folder's second file uses.\npub struct Other;\n"
+        },
+        "src/native/the_notes/sorts_after.rs": {
+          "kind": "file",
+          "text": "//! The file whose two use items the move's rewrite reorders.\nuse crate::testing::test_support::fixture;\nuse crate::the_notes::other::Other;\n/// Uses both, so neither use is dropped as unused.\npub fn sorts() {\n    let _ = (Other, fixture);\n}\n"
+        }
+      }
+    }
+  ]
+}

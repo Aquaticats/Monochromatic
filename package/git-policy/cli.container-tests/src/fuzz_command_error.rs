@@ -17,6 +17,8 @@ use crate::fuzz_options::FuzzOptionsError;
 use crate::fuzz_options_inputs::FuzzInputsError;
 /// Import the Containerfile refusal from the existing base-image naming module.
 use crate::container_image_base_image_names::NativeVerificationError as ContainerfileError;
+/// Import the refusal of the shared nextest download.
+use crate::source_snapshot_error::SourceSnapshotError;
 /// Import formatting for the refusal display.
 use std::fmt;
 
@@ -33,8 +35,7 @@ use std::fmt;
 ///   | { kind: 'inputs'; error: FuzzInputsError }
 ///   | { kind: 'containerfile'; error: NativeVerificationError }
 ///   | { kind: 'named'; name: string; message: string }
-///   | { kind: 'timed-out'; step: string; milliseconds: number }
-///   | { kind: 'missing-nextest-downloader'; url: string; version: string };
+///   | { kind: 'timed-out'; step: string; milliseconds: number };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum FuzzCommandError {
@@ -57,13 +58,6 @@ pub enum FuzzCommandError {
         step: String,
         /// The deadline in milliseconds.
         milliseconds: u64,
-    },
-    /// The verified nextest cache archive is absent and no downloader is linked.
-    MissingNextestDownloader {
-        /// The release asset URL the capture would fetch.
-        url: String,
-        /// The pinned cargo-nextest release version.
-        version: String,
     },
 }
 
@@ -100,7 +94,6 @@ impl FuzzCommandError {
             Self::Containerfile(_) => "NativeVerificationError",
             Self::Named { name, .. } => name.as_str(),
             Self::TimedOut { .. } => "CommandStoppedAtItsDeadlineError",
-            Self::MissingNextestDownloader { .. } => "NativeVerificationError",
         };
     }
 
@@ -124,12 +117,6 @@ impl FuzzCommandError {
                 milliseconds,
             } => format!(
                 "{step} was still running after {milliseconds} ms, the bound it is given, so it and everything it started were stopped."
-            ),
-            Self::MissingNextestDownloader {
-                url,
-                version,
-            } => format!(
-                "No cargo-nextest {version} archive is in the cache and downloading {url} needs the shared HTTPS fetch helper, which this crate does not link."
             ),
         };
     }
@@ -215,6 +202,34 @@ impl From<FuzzInputsError> for FuzzCommandError {
     /// ```
     fn from(error: FuzzInputsError) -> Self {
         return Self::Inputs(error);
+    }
+}
+
+/// What:
+///  Convert a refused nextest download into the shared fuzz command refusal.
+/// Why:
+///  The download keeps the class name and sentence TypeScript gave it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// throw error;
+/// ```
+impl From<SourceSnapshotError> for FuzzCommandError {
+    /// What:
+    ///  Carry the name and sentence over unchanged.
+    /// Why:
+    ///  A failed request,
+    ///  a refused status and a wrong digest each read differently to the caller.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// error;
+    /// ```
+    fn from(error: SourceSnapshotError) -> Self {
+        return Self::Named {
+            name: String::from(error.name()),
+            message: error.to_string(),
+        };
     }
 }
 

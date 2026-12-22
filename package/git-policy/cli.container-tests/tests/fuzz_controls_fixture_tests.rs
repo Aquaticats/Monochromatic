@@ -24,6 +24,10 @@
 #[path = "fuzz_controls_cases/fuzz_controls_support.rs"]
 mod fuzz_controls_support;
 
+/// Current places of the captured plants.
+#[path = "fuzz_controls_cases/captured_results_at_current_locations.rs"]
+mod captured_results_at_current_locations;
+
 /// What:
 ///  Disposable fixture repository materialization and stand-in cargo program setup.
 /// Why:

@@ -1,0 +1,896 @@
+{
+  "sourceRevision": "9c793d149739949f0625f0e2066e4bed260034a3",
+  "captureRevision": "4a41056d5f0927d0543cc1a8cdb0cb0249f04242",
+  "tsTestFile": "package/git-policy/cli/bin/the-crate-split-rounds-left-re-exports-in-a-text-and-of-an-inline-module.unit.test.ts",
+  "caseCount": 32,
+  "cases": [
+    {
+      "name": "a pub use line written inside a text literal is no re-export of another file's name",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\n/// The tree this control writes, as the text its own fixture is given.\n#[test]\nfn it_writes_a_tree() {\n    let tree = [\n        (\"lib.rs\", \"pub mod one_module;\\n\\\n                    pub use crate::one_module::thing;\\n\"),\n    ];\n    assert_eq!(tree.len(), 1);\n}\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": true,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "no re-export stands outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a pub use of a module written inside the same file is no re-export of another file's name",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\n/// The module a build for another platform compiles.\n#[cfg(not(unix))]\nmod other {\n    /// Why a folder could not be opened as a store.\n    #[derive(Debug)]\n    pub enum OpenFailure {\n        /// A symbolic link stands in the way.\n        Link,\n    }\n}\n\n/// The names such a build publishes from this file.\n#[cfg(not(unix))]\npub use other::{\n    OpenFailure,\n};\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": true,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "no re-export stands outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a body written inside a block comment excuses nothing, and the mod the code declares is counted",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\n/*\nmod other {\n    pub struct A;\n}\n*/\nmod other;\npub use other::A;\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a body nested in another module excuses no re-export at the file's own level, where the name is a file",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\nmod other;\npub use other::A;\nmod outer {\n    mod other {\n        pub struct A;\n    }\n}\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a body declared for one platform excuses no re-export while another platform names a file of that name",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\n#[cfg(unix)]\nmod other;\n#[cfg(not(unix))]\nmod other {\n    pub struct A;\n}\npub use other::A;\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a body that declares a file module two names deep is no module the line stays inside, so the line counts",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\nmod other {\n    pub mod inner;\n}\npub use other::inner::A;\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the same with the file module published to its parent only, which still names another file",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\nmod other {\n    pub(super) mod inner;\n}\npub use other::inner::A;\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the same written as one brace list whose entries both reach through the file module",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\nmod other {\n    pub mod inner;\n}\npub use other::{\n    inner::A,\n    inner::B,\n};\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a file module two bodies deep is counted, and the body's own item beside it is left out",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\nmod other {\n    pub mod inner {\n        pub mod deep;\n        pub struct B;\n    }\n}\npub use other::inner::deep::A;\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        },
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\nmod other {\n    pub mod inner {\n        pub mod deep;\n        pub struct B;\n    }\n}\npub use other::inner::B;\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": true,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "no re-export stands outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a body in one sibling module excuses nothing in another at the same depth",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\nmod a {\n    mod other {\n        pub struct A;\n    }\n}\nmod b {\n    pub use other::A;\n}\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a body written inside a macro_rules! body of parentheses declares no module, so the line counts",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\nmacro_rules! make (\n    () => (\n        mod other {\n            pub struct A;\n        }\n    );\n);\npub use other::A;\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the same inside a macro_rules! body of square brackets",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\nmacro_rules! make [\n    () => [\n        mod other {\n            pub struct A;\n        }\n    ];\n];\npub use other::A;\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a pub use of another file's name is still counted, and names the file that holds it",
+      "readings": [
+        {
+          "kind": "tree",
+          "files": [
+            {
+              "path": "package/git-policy/cli/src/native/lib.rs",
+              "text": "//! The crate's library target, whose modules the plan has not placed yet.\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module.rs",
+              "text": "//! A module the plan places in the program crate.\n\n/// One number the program names.\npub const ONE: u8 = 1;\n\n/// A call the program makes.\npub fn thing() {}\n\n/// The controls of this module, named here because a sidecar follows its subject.\n#[path = \"one_module_tests.rs\"]\nmod one_module_tests;\n\n/// The name this file publishes from the module beside it.\npub use crate::one_module::thing;\n"
+            },
+            {
+              "path": "package/git-policy/cli/src/native/understanding_the_git_command_you_typed/reading_the_command/one_module_tests.rs",
+              "text": "//! The controls of the one module.\n\n/// One control of the program module.\npub fn it_reads_one() {}\n"
+            }
+          ],
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 3,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "two bodies of one name excuse nothing when the second holds a file module the path reaches",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "#[cfg(unix)]\nmod other {\n    pub struct B;\n}\n#[cfg(not(unix))]\nmod other {\n    pub mod inner;\n}\n#[cfg(not(unix))]\npub use other::inner::A;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the same two bodies excuse nothing when the path ends on the file module",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "#[cfg(unix)]\nmod other {\n    pub struct B;\n}\n#[cfg(not(unix))]\nmod other {\n    pub mod inner;\n}\npub use other::inner;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "two bodies of one name one level down excuse nothing when the second holds the file module",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    #[cfg(unix)]\n    pub mod inner {\n        pub struct B;\n    }\n    #[cfg(not(unix))]\n    pub mod inner {\n        pub mod deep;\n    }\n}\npub use other::inner::deep::A;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "three bodies of one name excuse nothing when only the third holds the file module",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "#[cfg(a)]\nmod other { pub struct B; }\n#[cfg(b)]\nmod other { pub struct C; }\n#[cfg(c)]\nmod other { pub mod inner; }\npub use other::inner::A;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a glob over a body that declares a file module publishes that module, so it counts",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other { pub mod inner; pub struct A; }\npub use other::*;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "mod other { pub mod inner; pub struct A; }\npub use other::{*};\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "one body of items keeps a glob over it left out, and so does a path through two bodies to an item",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other { pub struct A; pub struct B; }\npub use other::*;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": true,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "no re-export stands outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "mod other { pub mod inner { pub struct A; } }\npub use other::inner::A;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": true,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "no re-export stands outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "mod other { pub struct A; pub struct B; }\npub use {other::A, other::B};\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": true,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "no re-export stands outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a macro a body holds makes its walk uncertain, so a glob over that body counts",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    macro_rules! make {\n        () => {\n            mod inner;\n        };\n    }\n    pub struct A;\n}\npub use other::*;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an import of a visibility the plan does not read makes the outer line count",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    pub(in crate) use crate::elsewhere::B;\n}\npub(crate) use other::B;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an import of one of the three visibilities counts inside the body, and the line that names it counts too",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    pub(crate) use crate::elsewhere::B;\n}\npub(crate) use other::B;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "2 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "mod other {\n    pub use crate::elsewhere::B;\n}\npub(crate) use other::B;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "2 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a private import of the body makes the line that names it count",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    use crate::elsewhere::B;\n}\npub(crate) use other::B;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a name a body imports under another name is no item of it either",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    pub(crate) use crate::elsewhere::B as C;\n}\npub(crate) use other::C;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "2 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a brace list whose one entry is an import of the body counts, beside the entry that is an item",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    pub struct A;\n    pub(crate) use crate::elsewhere::B;\n}\npub use other::{A, B};\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "2 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a glob over a body that imports a name under a visibility publishes it, so it counts",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    pub struct A;\n    pub(crate) use crate::elsewhere::B;\n}\npub use other::*;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "2 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "one item by each keyword the rule reads, and a glob over items with private imports only, stay left out",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    pub fn a() {}\n    #[derive(Debug)]\n    pub struct B;\n    pub enum C { One }\n    pub union D { one: u8 }\n    pub trait E {}\n    pub type F = u8;\n    pub const G: u8 = 1;\n    pub static H: u8 = 2;\n}\npub use other::{a, B, C, D, E, F, G, H};\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": true,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "no re-export stands outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "mod other {\n    use crate::elsewhere::B;\n    pub struct A;\n}\npub use other::*;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": true,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "no re-export stands outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the two real statements of the tree stay left out, with their bodies as they stand",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "#[cfg(not(unix))]\nmod other {\n    #[derive(Debug)]\n    pub enum OpenFailure {\n        Link,\n    }\n    #[derive(Debug)]\n    pub struct Directory(std::convert::Infallible);\n    #[derive(Debug)]\n    pub struct Store(std::convert::Infallible);\n}\n#[cfg(not(unix))]\npub use other::{\n    Directory,\n    OpenFailure,\n    Store,\n};\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": true,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "no re-export stands outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "#[cfg(not(target_os = \"linux\"))]\nmod other {\n    pub struct Ladder;\n    pub struct LadderResult {\n        pub git: u8,\n    }\n    pub fn begin_ladder() -> Ladder {\n        return Ladder;\n    }\n    pub fn begin_ladder_holding() -> Ladder {\n        return Ladder;\n    }\n}\n#[cfg(not(target_os = \"linux\"))]\npub use other::{\n    Ladder,\n    LadderResult,\n    begin_ladder,\n    begin_ladder_holding,\n};\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": true,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "no re-export stands outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a name the body declares as an item under one gate and as a module with no body under another counts",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    #[cfg(unix)]\n    pub struct inner;\n    #[cfg(not(unix))]\n    pub mod inner;\n}\npub use other::inner;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the same name as one entry of a brace list counts, beside the entry that is an item alone",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    pub struct A;\n    #[cfg(unix)]\n    pub struct inner;\n    #[cfg(not(unix))]\n    pub mod inner;\n}\npub use other::{A, inner};\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "1 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "an item of the body beside an import the body publishes under another gate makes the outer line count too",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    #[cfg(unix)]\n    pub struct B;\n    #[cfg(not(unix))]\n    pub(crate) use crate::elsewhere::B;\n}\npub(crate) use other::B;\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": false,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "2 re-export lines in 1 files stand outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "a const fn of the body is one declaration of its name, so the line that names it stays left out",
+      "readings": [
+        {
+          "kind": "text",
+          "text": "mod other {\n    pub const fn constant() {}\n    pub const unsafe fn unsafely() {}\n}\npub use other::{constant, unsafely};\n",
+          "reading": {
+            "number": 6,
+            "round": "split-flat-re-exports",
+            "done": true,
+            "read": {
+              "count": 1,
+              "noun": "source files"
+            },
+            "reason": "no re-export stands outside a mod.rs; it reads a pub use in a lib.rs, the crate's root or a lifted package's, and not one inside a mod.rs"
+          }
+        }
+      ]
+    }
+  ]
+}

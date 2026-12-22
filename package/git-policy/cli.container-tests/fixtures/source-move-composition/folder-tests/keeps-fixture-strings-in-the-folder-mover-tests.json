@@ -1,0 +1,419 @@
+{
+  "title": "leaves the mover's own unit test file as it stands, whose fixture strings spell folders a move carries",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/source_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the mover's own unit test file is no path a move rewrites"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "bin/native-source-folder-move.unit.test.ts": {
+          "kind": "file",
+          "text": "/**\n One control of the mover's own file, whose fixture strings spell three folders.\n */\nconst aPath: string = 'src/native/source_folder/first_module.rs';\nconst aCratePath: string = 'crate::health::checking_that_your_setup_works';\nconst aRun: string = 'source_guard';\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/source_folder",
+          "targetFolders": [
+            "target_folder"
+          ],
+          "placements": [
+            {
+              "source": "native/source_folder/first_module.rs",
+              "module": "first_module",
+              "target": "native/target_folder/first_module.rs",
+              "targetModule": "first_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/source_folder/first_module_tests.rs",
+              "module": "first_module_tests",
+              "target": "native/target_folder/first_module_tests.rs",
+              "targetModule": "first_module_tests",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the sidecar rule, which follows first_module (its name, which begins with first_module)"
+            },
+            {
+              "source": "native/source_folder/mod.rs",
+              "module": "mod",
+              "target": "native/target_folder/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "its source folder's one target native/source_folder"
+            },
+            {
+              "source": "native/source_folder/odd_guest_tests.rs",
+              "module": "odd_guest_tests",
+              "target": "native/target_folder/odd_guest_tests.rs",
+              "targetModule": "odd_guest_tests",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the sidecar rule, which follows second_module (its `#[path]` line in native/source_folder/second_module.rs)"
+            },
+            {
+              "source": "native/source_folder/second_module.rs",
+              "module": "second_module",
+              "target": "native/target_folder/second_module.rs",
+              "targetModule": "second_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/source_folder/first_module.rs",
+              "to": "src/native/target_folder/first_module.rs"
+            },
+            {
+              "from": "src/native/source_folder/first_module_tests.rs",
+              "to": "src/native/target_folder/first_module_tests.rs"
+            },
+            {
+              "from": "src/native/source_folder/mod.rs",
+              "to": "src/native/target_folder/mod.rs"
+            },
+            {
+              "from": "src/native/source_folder/odd_guest_tests.rs",
+              "to": "src/native/target_folder/odd_guest_tests.rs"
+            },
+            {
+              "from": "src/native/source_folder/second_module.rs",
+              "to": "src/native/target_folder/second_module.rs"
+            },
+            {
+              "from": "src/native/source_folder/uses/testing",
+              "to": "src/native/target_folder/uses/testing"
+            },
+            {
+              "from": "src/native/reader_folder/uses/source_folder",
+              "to": "src/native/reader_folder/uses/target_folder"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/native/lib.rs",
+              "lines": [
+                1,
+                2,
+                3
+              ]
+            },
+            {
+              "path": "src/native/reader_folder/reader.rs",
+              "lines": [
+                2
+              ]
+            },
+            {
+              "path": "src/native/reader_folder/reader_three.rs",
+              "lines": [
+                2,
+                6
+              ]
+            },
+            {
+              "path": "bin/fixture_paths.ts",
+              "lines": [
+                1,
+                2
+              ]
+            },
+            {
+              "path": "README.md",
+              "lines": [
+                1
+              ]
+            },
+            {
+              "path": "SPEC.md",
+              "lines": [
+                1
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 5,
+            "afterLines": 5,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "renamed": [
+              {
+                "from": "link src/native/source_folder/uses/testing not-a-source-folder",
+                "to": [
+                  "link src/native/target_folder/uses/testing not-a-source-folder"
+                ]
+              }
+            ],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 1
+          },
+          "index": [
+            {
+              "path": "src/native/target_folder/mod.rs",
+              "blockOrder": [
+                "first_module.rs",
+                "second_module.rs"
+              ],
+              "writtenOrder": [
+                "second_module.rs",
+                "first_module.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The fixture folder's job sentence."
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [
+            "src/native/lib.rs",
+            "src/native/reader_folder/reader.rs",
+            "src/native/reader_folder/reader_three.rs",
+            "src/native/target_folder/first_module.rs",
+            "src/native/target_folder/first_module_tests.rs",
+            "src/native/target_folder/mod.rs",
+            "src/native/target_folder/odd_guest_tests.rs",
+            "src/native/target_folder/second_module.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the mover's own unit test file is no path a move rewrites",
+            "paths": [
+              "src/native/target_folder/first_module.rs",
+              "src/native/target_folder/first_module_tests.rs",
+              "src/native/target_folder/mod.rs",
+              "src/native/target_folder/odd_guest_tests.rs",
+              "src/native/target_folder/second_module.rs",
+              "src/native/target_folder/uses/testing",
+              "src/native/reader_folder/uses/target_folder",
+              "src/native/source_folder/first_module.rs",
+              "src/native/source_folder/first_module_tests.rs",
+              "src/native/source_folder/mod.rs",
+              "src/native/source_folder/odd_guest_tests.rs",
+              "src/native/source_folder/second_module.rs",
+              "src/native/source_folder/uses/testing",
+              "src/native/reader_folder/uses/source_folder",
+              "src/native/lib.rs",
+              "src/native/reader_folder/reader.rs",
+              "src/native/reader_folder/reader_three.rs",
+              "bin/fixture_paths.ts",
+              "README.md",
+              "SPEC.md",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_folder/first_module.rs",
+          "src/native/target_folder/first_module_tests.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/target_folder/odd_guest_tests.rs",
+          "src/native/target_folder/second_module.rs",
+          "src/native/target_folder/uses/testing",
+          "src/native/reader_folder/uses/target_folder",
+          "src/native/source_folder/first_module.rs",
+          "src/native/source_folder/first_module_tests.rs",
+          "src/native/source_folder/mod.rs",
+          "src/native/source_folder/odd_guest_tests.rs",
+          "src/native/source_folder/second_module.rs",
+          "src/native/source_folder/uses/testing",
+          "src/native/reader_folder/uses/source_folder",
+          "src/native/lib.rs",
+          "src/native/reader_folder/reader.rs",
+          "src/native/reader_folder/reader_three.rs",
+          "bin/fixture_paths.ts",
+          "README.md",
+          "SPEC.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_folder/first_module.rs",
+          "src/native/target_folder/first_module_tests.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/target_folder/odd_guest_tests.rs",
+          "src/native/target_folder/second_module.rs",
+          "src/native/target_folder/uses/testing",
+          "src/native/reader_folder/uses/target_folder",
+          "src/native/source_folder/first_module.rs",
+          "src/native/source_folder/first_module_tests.rs",
+          "src/native/source_folder/mod.rs",
+          "src/native/source_folder/odd_guest_tests.rs",
+          "src/native/source_folder/second_module.rs",
+          "src/native/source_folder/uses/testing",
+          "src/native/reader_folder/uses/source_folder",
+          "src/native/lib.rs",
+          "src/native/reader_folder/reader.rs",
+          "src/native/reader_folder/reader_three.rs",
+          "bin/fixture_paths.ts",
+          "README.md",
+          "SPEC.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the mover's own unit test file is no path a move rewrites",
+          "--",
+          "src/native/target_folder/first_module.rs",
+          "src/native/target_folder/first_module_tests.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/target_folder/odd_guest_tests.rs",
+          "src/native/target_folder/second_module.rs",
+          "src/native/target_folder/uses/testing",
+          "src/native/reader_folder/uses/target_folder",
+          "src/native/source_folder/first_module.rs",
+          "src/native/source_folder/first_module_tests.rs",
+          "src/native/source_folder/mod.rs",
+          "src/native/source_folder/odd_guest_tests.rs",
+          "src/native/source_folder/second_module.rs",
+          "src/native/source_folder/uses/testing",
+          "src/native/reader_folder/uses/source_folder",
+          "src/native/lib.rs",
+          "src/native/reader_folder/reader.rs",
+          "src/native/reader_folder/reader_three.rs",
+          "bin/fixture_paths.ts",
+          "README.md",
+          "SPEC.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "README.md": {
+          "kind": "file",
+          "text": "The fixture lists the folder in `src/native/target_folder/` for a reader.\n"
+        },
+        "SPEC.md": {
+          "kind": "file",
+          "text": "  in `src/native/target_folder/`,\n"
+        },
+        "bin/fixture_paths.ts": {
+          "kind": "file",
+          "text": "export const filter: string = 'target_folder::first_module::a_control';\nexport const path: string = 'src/native/target_folder/first_module.rs';\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/target_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/lib.rs": {
+          "kind": "file",
+          "text": "//! The fixture's crate root, whose `target_folder` folder one row places.\n/// The fixture's entry of one folder, which a target folder needs.\npub mod target_folder;\n\n/// The fixture's folder whose files go into a group, into a lifted library and into a folded one.\npub mod grouped_source;\n"
+        },
+        "src/native/reader_folder/reader.rs": {
+          "kind": "file",
+          "text": "//! The folder that reads the moved one.\nuse crate::target_folder::first_module::first;\n/// Reads the moved folder's first function.\npub fn read() {\n    first();\n}\n"
+        },
+        "src/native/reader_folder/reader_three.rs": {
+          "kind": "file",
+          "text": "//! The folder that names the moved folder's own items in a brace group, and one item it re-exports.\nuse crate::target_folder::first as the_first;\nuse crate::target_folder::{first_module::first, second_module::Second};\n/// Reads both items of the moved folder through its own name.\npub fn read_three() {\n    first();\n    let _ = Second;\n}\n"
+        },
+        "src/native/reader_folder/uses/source_folder": null,
+        "src/native/reader_folder/uses/target_folder": {
+          "kind": "link",
+          "target": "../../target_folder"
+        },
+        "src/native/source_folder": null,
+        "src/native/source_folder/first_module.rs": null,
+        "src/native/source_folder/first_module_tests.rs": null,
+        "src/native/source_folder/mod.rs": null,
+        "src/native/source_folder/odd_guest_tests.rs": null,
+        "src/native/source_folder/second_module.rs": null,
+        "src/native/source_folder/uses": null,
+        "src/native/source_folder/uses/testing": null,
+        "src/native/source_guard/items_nameable_from_outside_release.txt": {
+          "kind": "file",
+          "text": "# The fixture's published names.\ntarget_folder::first_module fn first\n"
+        },
+        "src/native/target_folder": {
+          "kind": "dir"
+        },
+        "src/native/target_folder/first_module.rs": {
+          "kind": "file",
+          "text": "//! The first module of the fixture.\nuse crate::target_folder::second_module::Second;\n/// The first function, which hands back the second module's value.\npub fn first() -> Option<Second> {\n    None\n}\n"
+        },
+        "src/native/target_folder/first_module_tests.rs": {
+          "kind": "file",
+          "text": "use crate::target_folder::first_module::first;\nuse crate::testing::test_support::fixture;\n#[test]\nfn a_control() {\n    let _ = (first, fixture);\n}\n"
+        },
+        "src/native/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture's one-target folder.\n//! Why:\n//!  A folder whose files one row and one folder target place.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `second_module.rs`: The second module of the fixture.\n//! - `first_module.rs`: The first module of the fixture.\n\npub mod first_module;\npub mod second_module;\n\npub use first_module::first;\n"
+        },
+        "src/native/target_folder/odd_guest_tests.rs": {
+          "kind": "file",
+          "text": "// The sidecar whose name is not its subject's prefix.\n"
+        },
+        "src/native/target_folder/second_module.rs": {
+          "kind": "file",
+          "text": "//! The second module of the fixture.\n/// The second module's own value.\npub struct Second;\n#[cfg(test)]\n#[path = \"odd_guest_tests.rs\"]\nmod guest_tests;\n"
+        },
+        "src/native/target_folder/uses": {
+          "kind": "dir"
+        },
+        "src/native/target_folder/uses/testing": {
+          "kind": "link",
+          "target": "../../testing"
+        }
+      }
+    }
+  ]
+}

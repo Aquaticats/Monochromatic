@@ -1,0 +1,412 @@
+{
+  "title": "rewrites a brace group that names several of a moved folder's own re-exports under the folder's new path",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/health",
+        "dryRun": false,
+        "message": "refactor(cli): the small fixture's folder moves whole"
+      },
+      "environment": {},
+      "usesSharedCrate": false,
+      "before": {
+        "Cargo.toml": {
+          "kind": "file",
+          "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/native/lib.rs\"\n"
+        },
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"health_summary\": [\n        \"cli\",\n        \"the_doctor_report\",\n        \"health_summary\"\n      ],\n      \"the_doctor_report_lines\": [\n        \"cli\",\n        \"the_doctor_report\",\n        \"the_doctor_report_lines\"\n      ],\n      \"check\": [\n        \"cli\",\n        \"the_zfs_route\",\n        \"check\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/health\": [\n        {\n          \"target\": \"cli/the_doctor_report\",\n          \"files\": 3\n        }\n      ],\n      \"native/health/doctor_zfs_route\": [\n        {\n          \"target\": \"cli/the_zfs_route\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "decided": {
+          "kind": "dir"
+        },
+        "decided/native.json": {
+          "kind": "file",
+          "text": "{\n  \"native/lib.rs\": {\n    \"crate\": \"cli\",\n    \"folder\": \"\",\n    \"file\": \"lib\",\n    \"why\": \"The fixture keeps the crate root module at the top of src/.\"\n  }\n}\n"
+        },
+        "doc": {
+          "kind": "dir"
+        },
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n"
+        },
+        "layout-allow-list": {
+          "kind": "dir"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The small fixture's allow list.\n"
+        },
+        "lifts.json": {
+          "kind": "file",
+          "text": "{\n  \"lifted, in the order of the lifts\": [],\n  \"folded into the program\": []\n}\n"
+        },
+        "src": {
+          "kind": "dir"
+        },
+        "src/native": {
+          "kind": "dir"
+        },
+        "src/native/health": {
+          "kind": "dir"
+        },
+        "src/native/health/doctor_zfs_route": {
+          "kind": "dir"
+        },
+        "src/native/health/doctor_zfs_route/check.rs": {
+          "kind": "file",
+          "text": "//! The check the route runs.\npub struct Check;\n"
+        },
+        "src/native/health/doctor_zfs_route/mod.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's nested folder, whose index re-exports the item a user names.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `check.rs`:\n//!   the check the route runs.\n\npub mod check;\n\npub use check::Check;\n"
+        },
+        "src/native/health/health_summary.rs": {
+          "kind": "file",
+          "text": "//! The summary, which names the item the nested folder re-exports.\nuse crate::health::doctor_zfs_route::Check;\n/// The summary line one check prints.\npub fn summary() -> Option<Check> { None }\n/// The type the outer folder's own index re-exports.\npub struct Sentences;\n"
+        },
+        "src/native/health/mod.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's folder whose nested folder re-exports an item.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `health_summary.rs`:\n//!   the summary the doctor report prints.\n//! - `the_doctor_report_lines.rs`:\n//!   the lines the report prints.\n\npub mod health_summary;\npub mod the_doctor_report_lines;\npub mod doctor_zfs_route;\n\npub use health_summary::Sentences;\n\npub use the_doctor_report_lines::Lines;\n"
+        },
+        "src/native/health/the_doctor_report_lines.rs": {
+          "kind": "file",
+          "text": "//! The report's lines, which name the names the nested folder's index re-exports in one brace group.\nuse crate::health::doctor_zfs_route::{Check, Sentences};\n/// Counts the lines, naming both names the index re-exports.\npub fn count() { let _ = (Check, Sentences); }\n/// The type the outer folder's own index re-exports, which its file declares.\npub struct Sentences;\n"
+        },
+        "src/native/lib.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's crate root.\npub mod health;\n"
+        },
+        "src/native/source_guard": {
+          "kind": "dir"
+        },
+        "src/native/source_guard/items_nameable_from_outside_release.txt": {
+          "kind": "file",
+          "text": "# The small fixture's published names.\n"
+        },
+        "target-tree.md": {
+          "kind": "file",
+          "text": "# The small fixture's target tree\n"
+        },
+        "the-group-of-each-target-folder.json": {
+          "kind": "file",
+          "text": "{\n  \"shelves\": {\n    \"the_doctor_report\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's the_doctor_report folder.\",\n      \"children\": [\n        \"the_doctor_report\"\n      ]\n    },\n    \"the_zfs_route\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's the_zfs_route folder.\",\n      \"children\": [\n        \"the_zfs_route\"\n      ]\n    }\n  },\n  \"target_folders\": {\n    \"cli/the_doctor_report\": {\n      \"crate\": \"cli\",\n      \"folder\": \"the_doctor_report\",\n      \"stands_under\": \"the_doctor_report\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The small fixture's folder the moved folder's own files land in.\"\n    },\n    \"cli/the_zfs_route\": {\n      \"crate\": \"cli\",\n      \"folder\": \"the_zfs_route\",\n      \"stands_under\": \"the_zfs_route\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The small fixture's folder the moved folder's nested folder lands in.\"\n    }\n  },\n  \"libraries\": {}\n}\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/health",
+          "targetFolders": [
+            "the_doctor_report",
+            "the_zfs_route"
+          ],
+          "placements": [
+            {
+              "source": "native/health/doctor_zfs_route/check.rs",
+              "module": "check",
+              "target": "native/the_zfs_route/check.rs",
+              "targetModule": "check",
+              "targetFolder": "the_zfs_route",
+              "modulePath": "the_zfs_route",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/health/doctor_zfs_route/mod.rs",
+              "module": "mod",
+              "target": "native/the_zfs_route/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "the_zfs_route",
+              "modulePath": "the_zfs_route",
+              "crate": "cli",
+              "rule": "its source folder's one target native/health/doctor_zfs_route"
+            },
+            {
+              "source": "native/health/health_summary.rs",
+              "module": "health_summary",
+              "target": "native/the_doctor_report/health_summary.rs",
+              "targetModule": "health_summary",
+              "targetFolder": "the_doctor_report",
+              "modulePath": "the_doctor_report",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/health/the_doctor_report_lines.rs",
+              "module": "the_doctor_report_lines",
+              "target": "native/the_doctor_report/the_doctor_report_lines.rs",
+              "targetModule": "the_doctor_report_lines",
+              "targetFolder": "the_doctor_report",
+              "modulePath": "the_doctor_report",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/health/doctor_zfs_route/check.rs",
+              "to": "src/native/the_zfs_route/check.rs"
+            },
+            {
+              "from": "src/native/health/doctor_zfs_route/mod.rs",
+              "to": "src/native/the_zfs_route/mod.rs"
+            },
+            {
+              "from": "src/native/health/health_summary.rs",
+              "to": "src/native/the_doctor_report/health_summary.rs"
+            },
+            {
+              "from": "src/native/health/the_doctor_report_lines.rs",
+              "to": "src/native/the_doctor_report/the_doctor_report_lines.rs"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/native/lib.rs",
+              "lines": [
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 0,
+            "afterLines": 1,
+            "beforeByFirstWord": {},
+            "afterByFirstWord": {
+              "missing-link": 1
+            },
+            "renamed": [],
+            "deleted": [],
+            "added": [
+              {
+                "line": "missing-link src/native/the_doctor_report -> src/native/the_zfs_route",
+                "usedBy": [
+                  "src/native/health/health_summary.rs"
+                ],
+                "stoodBefore": [
+                  "src/native/health/health_summary.rs"
+                ]
+              }
+            ]
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 1,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/the_zfs_route/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "check.rs"
+              ],
+              "wroteList": false
+            },
+            {
+              "path": "src/native/the_doctor_report/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "health_summary.rs",
+                "the_doctor_report_lines.rs"
+              ],
+              "wroteList": false
+            }
+          ],
+          "reportedTargetFolders": [
+            "The target folder 'the_zfs_route' of 'native/health' receives no declared module, so it gets no index"
+          ],
+          "splitIndexes": [
+            {
+              "source": "src/native/health/mod.rs",
+              "targetFolder": "the_doctor_report",
+              "target": "src/native/the_doctor_report/mod.rs",
+              "modulePath": "the_doctor_report",
+              "text": "//! The small fixture's folder the moved folder's own files land in.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `health_summary.rs`:\n//!   the summary the doctor report prints.\n//! - `the_doctor_report_lines.rs`:\n//!   the lines the report prints.\npub mod health_summary;\n\npub mod the_doctor_report_lines;\n\npub use health_summary::Sentences;\n\npub use the_doctor_report_lines::Lines;\n",
+              "carried": [
+                "pub mod health_summary;",
+                "",
+                "pub mod the_doctor_report_lines;",
+                "",
+                "pub use health_summary::Sentences;",
+                "",
+                "pub use the_doctor_report_lines::Lines;"
+              ],
+              "reexportedNames": [
+                "Sentences",
+                "Lines"
+              ],
+              "oldParagraph": "//! The small fixture's folder whose nested folder re-exports an item.",
+              "oldNoteAfterTheList": ""
+            }
+          ],
+          "removed": [
+            "src/native/health/mod.rs"
+          ],
+          "formatted": [
+            "src/native/lib.rs",
+            "src/native/the_doctor_report/health_summary.rs",
+            "src/native/the_doctor_report/mod.rs",
+            "src/native/the_doctor_report/the_doctor_report_lines.rs",
+            "src/native/the_zfs_route/check.rs",
+            "src/native/the_zfs_route/mod.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the small fixture's folder moves whole",
+            "paths": [
+              "src/native/the_zfs_route/check.rs",
+              "src/native/the_zfs_route/mod.rs",
+              "src/native/the_doctor_report/health_summary.rs",
+              "src/native/the_doctor_report/the_doctor_report_lines.rs",
+              "src/native/health/doctor_zfs_route/check.rs",
+              "src/native/health/doctor_zfs_route/mod.rs",
+              "src/native/health/health_summary.rs",
+              "src/native/health/the_doctor_report_lines.rs",
+              "src/native/lib.rs",
+              "src/native/the_doctor_report/mod.rs",
+              "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+              "src/native/health/mod.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/the_zfs_route/check.rs",
+          "src/native/the_zfs_route/mod.rs",
+          "src/native/the_doctor_report/health_summary.rs",
+          "src/native/the_doctor_report/the_doctor_report_lines.rs",
+          "src/native/health/doctor_zfs_route/check.rs",
+          "src/native/health/doctor_zfs_route/mod.rs",
+          "src/native/health/health_summary.rs",
+          "src/native/health/the_doctor_report_lines.rs",
+          "src/native/lib.rs",
+          "src/native/the_doctor_report/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/health/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/the_zfs_route/check.rs",
+          "src/native/the_zfs_route/mod.rs",
+          "src/native/the_doctor_report/health_summary.rs",
+          "src/native/the_doctor_report/the_doctor_report_lines.rs",
+          "src/native/health/doctor_zfs_route/check.rs",
+          "src/native/health/doctor_zfs_route/mod.rs",
+          "src/native/health/health_summary.rs",
+          "src/native/health/the_doctor_report_lines.rs",
+          "src/native/lib.rs",
+          "src/native/the_doctor_report/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/health/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the small fixture's folder moves whole",
+          "--",
+          "src/native/the_zfs_route/check.rs",
+          "src/native/the_zfs_route/mod.rs",
+          "src/native/the_doctor_report/health_summary.rs",
+          "src/native/the_doctor_report/the_doctor_report_lines.rs",
+          "src/native/health/doctor_zfs_route/check.rs",
+          "src/native/health/doctor_zfs_route/mod.rs",
+          "src/native/health/health_summary.rs",
+          "src/native/health/the_doctor_report_lines.rs",
+          "src/native/lib.rs",
+          "src/native/the_doctor_report/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/health/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/health/mod.rs`\n\nThe commit `refactor(cli): the small fixture's folder moves whole` moved this folder.\n\n````text\n//! The small fixture's folder whose nested folder re-exports an item.\n````\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The small fixture's allow list.\nmissing-link src/native/the_doctor_report -> src/native/the_zfs_route\n"
+        },
+        "src/native/health": null,
+        "src/native/health/doctor_zfs_route": null,
+        "src/native/health/doctor_zfs_route/check.rs": null,
+        "src/native/health/doctor_zfs_route/mod.rs": null,
+        "src/native/health/health_summary.rs": null,
+        "src/native/health/mod.rs": null,
+        "src/native/health/the_doctor_report_lines.rs": null,
+        "src/native/lib.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's crate root.\n/// The fixture's the_doctor_report folder.\npub mod the_doctor_report;\n/// The fixture's the_zfs_route folder.\npub mod the_zfs_route;\n"
+        },
+        "src/native/the_doctor_report": {
+          "kind": "dir"
+        },
+        "src/native/the_doctor_report/health_summary.rs": {
+          "kind": "file",
+          "text": "//! The summary, which names the item the nested folder re-exports.\nuse crate::the_zfs_route::Check;\n/// The summary line one check prints.\npub fn summary() -> Option<Check> {\n    None\n}\n/// The type the outer folder's own index re-exports.\npub struct Sentences;\n"
+        },
+        "src/native/the_doctor_report/mod.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's folder the moved folder's own files land in.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `health_summary.rs`:\n//!   the summary the doctor report prints.\n//! - `the_doctor_report_lines.rs`:\n//!   the lines the report prints.\npub mod health_summary;\n\npub mod the_doctor_report_lines;\n\npub use health_summary::Sentences;\n\npub use the_doctor_report_lines::Lines;\n"
+        },
+        "src/native/the_doctor_report/the_doctor_report_lines.rs": {
+          "kind": "file",
+          "text": "//! The report's lines, which name the names the nested folder's index re-exports in one brace group.\nuse crate::the_zfs_route::{Check, Sentences};\n/// Counts the lines, naming both names the index re-exports.\npub fn count() {\n    let _ = (Check, Sentences);\n}\n/// The type the outer folder's own index re-exports, which its file declares.\npub struct Sentences;\n"
+        },
+        "src/native/the_zfs_route": {
+          "kind": "dir"
+        },
+        "src/native/the_zfs_route/check.rs": {
+          "kind": "file",
+          "text": "//! The check the route runs.\npub struct Check;\n"
+        },
+        "src/native/the_zfs_route/mod.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's nested folder, whose index re-exports the item a user names.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `check.rs`:\n//!   the check the route runs.\n\npub mod check;\n\npub use check::Check;\n"
+        }
+      }
+    }
+  ]
+}

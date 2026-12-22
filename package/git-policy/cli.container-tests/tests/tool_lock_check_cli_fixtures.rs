@@ -267,13 +267,24 @@ fn run_case(
         String::from_utf8_lossy(&output.stdout).as_ref(),
         root_text.as_str(),
     );
-    assert_eq!(
-        stdout,
-        expected["stdout"]
-            .as_str()
-            .expect("expected stdout is text"),
-        "{id}: stdout"
-    );
+    let original: &str = expected["stdout"].as_str().expect("expected stdout is text");
+    // TypeScript lost the operating system's reason in these reports.
+    // Keep its recorded lines intact and require just the missing detail on the failed one.
+    let expected_stdout: String = if let Some(directory) = match id {
+        "reports-start-failure-for-missing-directory" => Some("missingdir"),
+        "reports-start-failure-when-cargo-is-absent" => Some("a"),
+        _ => None,
+    } {
+        let problem: std::io::Error = std::fs::metadata(fixture.join("missingdir"))
+            .expect_err("missing directory control");
+        let detail: String = format!(
+            "Could not run cargo metadata in <fixture>/repo/{directory} ({problem}). Check the directory and cargo on PATH."
+        );
+        original.replace(&format!("-1 {directory} \n"), &format!("-1 {directory} {detail}\n"))
+    } else {
+        original.to_owned()
+    };
+    assert_eq!(stdout, expected_stdout, "{id}: stdout");
     let stderr: String = normalized_text(
         String::from_utf8_lossy(&output.stderr).as_ref(),
         root_text.as_str(),
@@ -349,4 +360,52 @@ fn metadata_deadline_reports_the_deadline_sentence() {
     );
     assert_eq!(result.status, -1);
     assert_eq!(result.detail, "the run was still going at its deadline");
+}
+
+/// A Pants invocation with no checkout argument must find the same paths as the recorded list.
+#[test]
+fn lock_task_starts_in_the_checkout_containing_the_listed_manifests() {
+    let build: &str = include_str!("../../cli/BUILD");
+    let task: &str = build
+        .split_once("name=\"native.lock.check\",")
+        .expect("lock check task")
+        .1
+        .split_once("\n)")
+        .expect("end of the task")
+        .0;
+    assert!(task.lines().any(|line| return line.trim() == "workdir=\"/\","), "{task}");
+    assert!(task.contains("\"--manifest-path\", \"package/git-policy/cli.container-tests/Cargo.toml\""), "{task}");
+    assert!(task.contains("\"--bin\", \"check_tool_locks\""), "{task}");
+}
+
+/// A missing manifest must explain its failure and leave the next cargo invocation intact.
+#[test]
+fn lock_check_names_the_failed_directory_then_checks_the_next_manifest() {
+    let scratch: tempfile::TempDir = make_scratch("tool-lock-check-recovery-");
+    let missing: &str = "absent";
+    let control: Value = serde_json::from_str(
+        r#"{
+            "directories": ["ready"],
+            "cargo": {"mode": "standin", "outcomes": [{"status": 0, "stdout": "", "stderr": ""}]}
+        }"#,
+    ).expect("working cargo directory");
+    let ready: &str = control["directories"][0].as_str().expect("working directory name");
+    let (fixture, program_dir) = materialize_case(&control, scratch.path());
+    let output: std::process::Output = Command::new(env!("CARGO_BIN_EXE_check_tool_locks"))
+        .args([missing, ready])
+        .current_dir(&fixture)
+        .env_clear()
+        .env("PATH", &program_dir)
+        .env("TOOL_LOCK_CHECK_STAND_IN_DIR", &program_dir)
+        .output()
+        .expect("lock check binary runs");
+    let report: String = String::from_utf8(output.stdout).expect("text report");
+    assert_eq!(output.status.code(), Some(1), "{report}");
+    assert!(
+        report.ends_with(&format!("\n0 {ready} \n")),
+        "{report}"
+    );
+    assert!(report.contains("cargo metadata"), "{report}");
+    assert!(report.contains(fixture.join(missing).to_str().expect("test path")), "{report}");
+    assert!(report.contains("PATH"), "{report}");
 }

@@ -1,0 +1,147 @@
+{
+  "title": "answers a dry run of such a folder with each target folder and the lines its index carries, and writes nothing",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/split_folder",
+        "dryRun": true,
+        "message": "refactor(cli): a dry run of the split folder"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {},
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": true,
+          "nothingToMove": false,
+          "sourceFolder": "native/split_folder",
+          "targetFolders": [
+            "target_one",
+            "target_two"
+          ],
+          "placements": [
+            {
+              "source": "native/split_folder/alpha.rs",
+              "module": "alpha",
+              "target": "native/target_one/alpha.rs",
+              "targetModule": "alpha",
+              "targetFolder": "target_one",
+              "modulePath": "target_one",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/split_folder/alpha_arm.rs",
+              "module": "alpha_arm",
+              "target": "native/target_one/alpha_arm.rs",
+              "targetModule": "alpha_arm",
+              "targetFolder": "target_one",
+              "modulePath": "target_one",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/split_folder/beta.rs",
+              "module": "beta",
+              "target": "native/target_two/beta.rs",
+              "targetModule": "beta",
+              "targetFolder": "target_two",
+              "modulePath": "target_two",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/split_folder/gamma.rs",
+              "module": "gamma",
+              "target": "native/target_two/the_gamma.rs",
+              "targetModule": "the_gamma",
+              "targetFolder": "target_two",
+              "modulePath": "target_two",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/split_folder/alpha.rs",
+              "to": "src/native/target_one/alpha.rs"
+            },
+            {
+              "from": "src/native/split_folder/alpha_arm.rs",
+              "to": "src/native/target_one/alpha_arm.rs"
+            },
+            {
+              "from": "src/native/split_folder/beta.rs",
+              "to": "src/native/target_two/beta.rs"
+            },
+            {
+              "from": "src/native/split_folder/gamma.rs",
+              "to": "src/native/target_two/the_gamma.rs"
+            }
+          ],
+          "rewritten": [],
+          "index": [],
+          "reportedTargetFolders": [],
+          "splitIndexes": [
+            {
+              "source": "src/native/split_folder/mod.rs",
+              "targetFolder": "target_one",
+              "target": "src/native/target_one/mod.rs",
+              "modulePath": "target_one",
+              "text": "//! The first target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`:\n//!   the alpha module, which goes to the first target.\n//! - `alpha_arm.rs`:\n//!   the arm the index declares by a path of its own.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // import { alpha } from './target_one/index.ts'\n//! ```\n/// The arm the fixture's index declares by a path of its own, which keeps the name its declaration gives.\n#[cfg(test)]\n#[path = \"alpha_arm.rs\"]\npub(crate) mod extra_alpha;\n\npub mod alpha;\n\npub use alpha::alpha;\n",
+              "carried": [
+                "/// The arm the fixture's index declares by a path of its own, which keeps the name its declaration gives.",
+                "#[cfg(test)]",
+                "#[path = \"alpha_arm.rs\"]",
+                "pub(crate) mod extra_alpha;",
+                "",
+                "pub mod alpha;",
+                "",
+                "pub use alpha::alpha;"
+              ],
+              "reexportedNames": [
+                "alpha"
+              ],
+              "oldParagraph": "//! What:\n//!  The fixture's folder whose files go to two target folders.\n//! Why:\n//!  A folder no one target folder holds, so its index is split in two.",
+              "oldNoteAfterTheList": ""
+            },
+            {
+              "source": "src/native/split_folder/mod.rs",
+              "targetFolder": "target_two",
+              "target": "src/native/target_two/mod.rs",
+              "modulePath": "target_two",
+              "text": "//! The second target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`:\n//!   the beta module, which goes to the second target.\n//! - `the_gamma.rs`:\n//!   the gamma module, which takes another name in its target folder.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // import { alpha } from './target_two/index.ts'\n//! ```\npub mod beta;\n\npub mod the_gamma;\n\npub use the_gamma::the_window as the_split_window;\n",
+              "carried": [
+                "pub mod beta;",
+                "",
+                "pub mod the_gamma;",
+                "",
+                "pub use the_gamma::the_window as the_split_window;"
+              ],
+              "reexportedNames": [
+                "the_split_window"
+              ],
+              "oldParagraph": "//! What:\n//!  The fixture's folder whose files go to two target folders.\n//! Why:\n//!  A folder no one target folder holds, so its index is split in two.",
+              "oldNoteAfterTheList": ""
+            }
+          ],
+          "removed": [
+            "src/native/split_folder/mod.rs"
+          ],
+          "formatted": [],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          }
+        }
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

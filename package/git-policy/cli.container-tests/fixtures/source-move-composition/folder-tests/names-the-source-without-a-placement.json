@@ -1,0 +1,27 @@
+{
+  "title": "refuses a file no row and no rule places, naming it",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/split_folder",
+        "dryRun": false,
+        "message": "refactor(cli): a move that is refused"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "src/native/split_folder/lonely_module.rs": {
+          "kind": "file",
+          "text": "pub fn lonely() {}\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "'native/split_folder/lonely_module.rs' has no placement: no row of the planning data, no module of its folder whose name it begins, no one target for its folder, and no row in layout-placement/decided/"
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

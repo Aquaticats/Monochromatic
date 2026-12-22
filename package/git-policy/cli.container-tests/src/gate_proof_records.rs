@@ -186,17 +186,8 @@ pub(crate) fn read_gate_record_into(
             return None;
         }
     };
-    let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(&bytes);
-    match serde_json::from_str::<Value>(text.as_ref()) {
-        // What: `Ok(Value::Object(record))` is a parsed JSON object.
-        // Why:  Only an object can carry the named fields the proof checks.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return [{ tests: ..., clippy: ..., image: ... }];
-        // ```
-        Ok(Value::Object(record)) => return Some(record),
-        Ok(_) => return None,
+    match parse_gate_record(&bytes) {
+        Ok(record) => return record,
         Err(error) => {
             let _written: std::io::Result<()> = writeln!(
                 stderr,
@@ -214,4 +205,15 @@ pub(crate) fn read_gate_record_into(
             return None;
         }
     }
+}
+
+/// Read the same bytes as the gate runner without accessing a file.
+/// A JSON object can carry evidence. Other values cannot.
+/// Keep invalid JSON separate so the file reader can identify an unreadable record.
+pub fn parse_gate_record(bytes: &[u8]) -> Result<Option<GateRecord>, serde_json::Error> {
+    let text = String::from_utf8_lossy(bytes);
+    return match serde_json::from_str::<Value>(text.as_ref())? {
+        Value::Object(record) => Ok(Some(record)),
+        _ => Ok(None),
+    };
 }

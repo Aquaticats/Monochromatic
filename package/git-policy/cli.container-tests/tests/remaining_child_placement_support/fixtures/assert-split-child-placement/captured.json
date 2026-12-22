@@ -1,0 +1,63 @@
+{
+  "about": "Captured from the TypeScript split readers at package/git-policy/cli/bin on the exact fixture inputs in this folder. Absent placement rows and rules are recorded as null.",
+  "declaredChild": {
+    "folderIndexPlacement": {
+      "path": "native/repair/mod.rs",
+      "row": null,
+      "rule": null
+    },
+    "folderModuleChain": [
+      "native",
+      "repair",
+      "a_module_of_the_folder"
+    ],
+    "sidecarPlacement": {
+      "path": "native/repair/a_subject_of_a_sidecar_tests.rs",
+      "row": {
+        "crate": "a-library-below",
+        "folder": "the_same_folder",
+        "file": "a_subject_of_a_sidecar_tests"
+      },
+      "rule": "the sidecar rule, following its subject"
+    },
+    "readerPlacement": {
+      "path": "native/repair/a_declaring_module_a_reader.rs",
+      "row": {
+        "crate": "a-library-below",
+        "folder": "the_same_folder",
+        "file": "a_declaring_module_a_reader"
+      },
+      "rule": "the planning row of its module"
+    }
+  },
+  "roundNine": {
+    "baseline": {
+      "done": false,
+      "reason": "2 findings are still tolerated in package/git-policy/cli/layout-allow-list/folder-rule.txt; it reads the allow lists and not the folders' file lists, the uses/ links and the group summaries themselves, which the folder rule reports",
+      "entries": [
+        "link src/alpha/uses/beta not-a-source-folder",
+        "unused-link src/gamma/uses/delta"
+      ],
+      "findingsStillTolerated": 2
+    },
+    "zero": {
+      "done": true,
+      "reason": "no line is left in package/git-policy/cli/layout-allow-list/folder-rule.txt; it reads the allow lists and not the folders' file lists, the uses/ links and the group summaries themselves, which the folder rule reports",
+      "entries": [],
+      "findingsStillTolerated": 0
+    },
+    "plusFourDeadLines": {
+      "done": false,
+      "reason": "6 findings are still tolerated in package/git-policy/cli/layout-allow-list/folder-rule.txt; it reads the allow lists and not the folders' file lists, the uses/ links and the group summaries themselves, which the folder rule reports",
+      "entries": [
+        "link src/alpha/uses/beta not-a-source-folder",
+        "unused-link src/gamma/uses/delta",
+        "link src/checkout_boot_units/uses/testing not-a-source-folder",
+        "link src/the_dataset_the_checkout_sits_on/uses/testing not-a-source-folder",
+        "link src/worktree_clone_removal_cancel/uses/testing not-a-source-folder",
+        "unused-link src/worktree_clone_removal_cancel/uses/lock"
+      ],
+      "findingsStillTolerated": 6
+    }
+  }
+}

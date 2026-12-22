@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "compileInputs": [
+    {
+      "requiredBy": "the cli.e2e workspace manifest",
+      "path": "package/git-policy/cli.e2e/Cargo.toml"
+    },
+    {
+      "requiredBy": "the cli.e2e workspace lock",
+      "path": "package/git-policy/cli.e2e/Cargo.lock"
+    },
+    {
+      "requiredBy": "the cli.e2e library root",
+      "path": "package/git-policy/cli.e2e/src/lib.rs"
+    },
+    {
+      "requiredBy": "the compiled concurrent suite consumer",
+      "path": "package/git-policy/cli.e2e/src/bin/run_commit_catalog.rs"
+    },
+    {
+      "requiredBy": "the compiled hook helper",
+      "path": "package/git-policy/cli.e2e/src/bin/commit_helper_hook_that_records_and_can_hold.rs"
+    },
+    {
+      "requiredBy": "the compiled holding editor helper",
+      "path": "package/git-policy/cli.e2e/src/bin/commit_helper_editor_that_holds_until_released.rs"
+    },
+    {
+      "requiredBy": "the compiled scripted editor helper",
+      "path": "package/git-policy/cli.e2e/src/bin/commit_helper_editor_that_marks_two_points.rs"
+    },
+    {
+      "requiredBy": "the embedded independent scenario catalog",
+      "path": "package/git-policy/cli.e2e/fixtures/concurrent-commit-suite/current-service/catalog.json"
+    },
+    {
+      "requiredBy": "the cli.container-tests workspace manifest",
+      "path": "package/git-policy/cli.container-tests/Cargo.toml"
+    },
+    {
+      "requiredBy": "the cli.container-tests workspace lock",
+      "path": "package/git-policy/cli.container-tests/Cargo.lock"
+    },
+    {
+      "requiredBy": "the cli.container-tests library root",
+      "path": "package/git-policy/cli.container-tests/src/lib.rs"
+    },
+    {
+      "requiredBy": "the mutation engine workspace manifest",
+      "path": "package/mutation-test/cli-cargo-mutants/Cargo.toml"
+    },
+    {
+      "requiredBy": "the mutation engine workspace lock",
+      "path": "package/mutation-test/cli-cargo-mutants/Cargo.lock"
+    },
+    {
+      "requiredBy": "the mutation engine library root",
+      "path": "package/mutation-test/cli-cargo-mutants/src/lib.rs"
+    },
+    {
+      "requiredBy": "the wrapper workspace manifest",
+      "path": "package/git-policy/cli/Cargo.toml"
+    },
+    {
+      "requiredBy": "the wrapper workspace lock",
+      "path": "package/git-policy/cli/Cargo.lock"
+    },
+    {
+      "requiredBy": "the wrapper library root",
+      "path": "package/git-policy/cli/src/lib.rs"
+    },
+    {
+      "requiredBy": "the wrapper release program",
+      "path": "package/git-policy/cli/src/main.rs"
+    },
+    {
+      "requiredBy": "the forbidden-strings build script",
+      "path": "package/forbidden-strings/cli/build.rs"
+    },
+    {
+      "requiredBy": "the forbidden-strings embedded builtin rules",
+      "path": "package/forbidden-strings/cli/data/builtin-rules.txt"
+    },
+    {
+      "requiredBy": "the starting-and-watching-programs embedded restart manager",
+      "path": "package/starting-and-watching-programs/core-rust/src/which_programs_are_running_and_since_when/index_lock_restart_manager.ps1"
+    },
+    {
+      "requiredBy": "the trace installed at /fixture/e2e/commit-shape-trace.json",
+      "path": "package/git-policy/cli/e2e/commit-shape-trace.json"
+    }
+  ]
+}

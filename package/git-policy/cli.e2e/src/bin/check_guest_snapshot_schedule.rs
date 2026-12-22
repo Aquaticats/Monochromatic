@@ -40,10 +40,11 @@ use clap::Parser;
 /// ```
 use git_policy_cli_e2e::check_guest_snapshot_schedule_environment::CheckGuestSnapshotScheduleEnvironment;
 use git_policy_cli_e2e::check_guest_snapshot_schedule_run::run_check_guest_snapshot_schedule;
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 /// Import the production supervisor-backed guest program runner.
 /// What:
-///     `SupervisorProgramRunner::new` builds the runner that inherits this
-///     process's environment;
+///     `supervisor_runner_from_process_check_home` builds the runner that
+///     applies a named check home or inherits this process's environment;
 ///     the sibling recording runners answer scripted outputs.
 /// Why:
 ///     A real driver starts `mvm`,
@@ -336,7 +337,13 @@ fn main() -> ExitCode {
     // ```ts
     // // spawn uses process.env
     // ```
-    let mut runner: SupervisorProgramRunner = SupervisorProgramRunner::new();
+    let mut runner: SupervisorProgramRunner = match supervisor_runner_from_process_check_home() {
+        Ok(built) => built,
+        Err(error) => {
+            eprintln!("{}: {}", error.name(), error.message());
+            return ExitCode::from(1);
+        }
+    };
     // What: `stdout` and `stderr` are this process's standard streams.
     // Why: The run writes its driver lines and errors to them.
     //

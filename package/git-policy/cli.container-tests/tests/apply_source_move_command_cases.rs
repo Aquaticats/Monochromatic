@@ -4,6 +4,9 @@
 //!  Each test runs one committed case from `fixtures/apply-source-move/cases`
 //!  through its real command binary with a native stand-in Git and a disposable fixture tree.
 
+/// The test directory holds the native Git stand-in and its invocation log.
+mod git_calls_in_source_moves;
+
 /// Import the shared command replay support.
 #[path = "apply_source_move_support/mod.rs"]
 mod apply_source_move_support;

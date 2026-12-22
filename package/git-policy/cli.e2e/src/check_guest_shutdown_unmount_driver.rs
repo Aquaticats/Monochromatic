@@ -166,20 +166,19 @@ use git_policy_cli_container_tests::release_smoke_paths::resolve_path;
 /// ```
 use crate::check_guest_shutdown_unmount_listing_bridge::ProgramRunnerRemoteMachine;
 
-/// Import the environment binding for a driver's children.
+/// Import the shared check-home environment binding for a driver's children.
 /// What:
-///     `supervisor_runner_from_environment` builds the production
+///     `supervisor_runner_from_inherited_environment` builds the production
 ///     `SupervisorProgramRunner` and applies a named `CHECK_HOME`.
 /// Why:
-///     The driver's production runner must hand the check home to its
-///     children,
+///     The driver's production runner hands the check home to its children,
 ///     matching the captured TypeScript environment records.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const given = await environmentAGuestDriversChildIsGiven();
 /// ```
-use crate::check_guest_shutdown_unmount_environment::supervisor_runner_from_environment;
+use crate::guest_check_home::supervisor_runner_from_inherited_environment;
 
 /// Import the shared listing outcomes and refusal builder.
 /// What:
@@ -697,7 +696,7 @@ pub fn run_driver<Reporter: GuestRunReporter>(
     // Build the production runner only after validation and folder creation,
     // matching the TypeScript order in which children trigger CHECK_HOME setup.
     let mut runner: SupervisorProgramRunner =
-        match supervisor_runner_from_environment(inherited_environment) {
+        match supervisor_runner_from_inherited_environment(inherited_environment) {
             Ok(built) => built,
             Err(error) => return Err(GuestScriptRefusal::plain(error.to_string())),
         };

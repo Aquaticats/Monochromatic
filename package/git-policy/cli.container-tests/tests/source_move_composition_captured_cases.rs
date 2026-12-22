@@ -1,8 +1,9 @@
 //! Captured TypeScript source-move-composition cases replayed against the Rust port.
 //!
-//! Each test runs one committed case from `fixtures/source-move-composition/cases`
-//! in its own disposable Git repository under the package target directory with a
-//! sterile HOME and XDG_RUNTIME_DIR and a native no-op formatter stand-in.
+//! The composition cases use a disposable Git repository and a no-op formatter.
+//! The folder tests use real formatting and a Git program that records exact argument lists.
+
+mod git_calls_in_source_moves;
 
 mod source_move_composition_support;
 

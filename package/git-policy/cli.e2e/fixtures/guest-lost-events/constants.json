@@ -1,0 +1,20 @@
+{
+  "armLog": "lost-event-arm.log",
+  "expectedArmMarkers": [
+    "LOST-EVENT fixture-pool=",
+    "LOST-EVENT zedlet-installed=active",
+    "LOST-EVENT replay=answered",
+    "LOST-EVENT dropped-without-a-caller=equal",
+    "LOST-EVENT dropped-with-a-caller=no-receipt",
+    "LOST-EVENT overlap-deliveries=",
+    "LOST-EVENT stale-receipt=replaced",
+    "LOST-EVENT pending-unmount=answered",
+    "LOST-EVENT cases-done"
+  ],
+  "guestVariable": "CLI_GIT_ZFS_LOST_EVENTS_GUEST",
+  "judgeLog": "lost-event-judge.log",
+  "judgeTest": "zfs_lost_event_triggers_guest::zfs_lost_event_triggers_guest",
+  "openZfsPath": "/opt/openzfs-2.4.4/sbin:/opt/openzfs-2.4.4/bin:/sbin:/usr/sbin:/bin:/usr/bin",
+  "pool": "zfsr9",
+  "zedletTest": "zfs_lost_event_triggers_guest::zfs_lost_event_zedlet_arm"
+}

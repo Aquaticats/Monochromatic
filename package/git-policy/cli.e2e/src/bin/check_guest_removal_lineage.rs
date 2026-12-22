@@ -41,6 +41,7 @@ use git_policy_cli_e2e::check_guest_removal_lineage_cli::{
     run_removal_lineage_cli,
 };
 use git_policy_cli_e2e::check_guest_removal_lineage_driver::package_root_of_this_checkout;
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 
 use std::path::PathBuf;
 
@@ -68,7 +69,13 @@ fn main() {
     let provider_records_override: Option<String> =
         std::env::var("MVM_PROVIDER_RECORDS_DIR").ok();
     let package_root: PathBuf = package_root_of_this_checkout();
-    let mut runner: SupervisorProgramRunner = SupervisorProgramRunner::new();
+    let mut runner: SupervisorProgramRunner = match supervisor_runner_from_process_check_home() {
+        Ok(built) => built,
+        Err(error) => {
+            eprintln!("{}: {}", error.name(), error.message());
+            std::process::exit(1);
+        }
+    };
     let mut prepared: PreparedGuests = PreparedGuests::new();
     let mut reporter: TerminalGuestRunReporter = TerminalGuestRunReporter;
     // Run the selected step and print one named diagnostic on refusal.

@@ -30286,8 +30286,8 @@ manual push,
 forbidden strings
 and the reserve sweeps) and its `perf:*` tasks no longer exist;
 a new measurement of those scenarios needs a new harness.
-The `native:perf` task (`bin/native-perf.ts`) exists and measures the release executable on forwarded commands and on
-commits (explicit-path and service,
+The [latency runner](../cli.bench/src/bin/measure_git.rs) in the `native.perf` task measures the release executable
+on forwarded commands and on commits (explicit-path and service,
 unsigned and SSH-signed),
 as "Latency requirements" in the README describes;
 its records are `perf/native-latency-<date>.json`.

@@ -1,0 +1,348 @@
+{
+  "title": "keeps the index of a folder that stands at one of its own targets, and writes there only the files that stay",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "target_two",
+        "dryRun": true
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "Cargo.toml": {
+          "kind": "file",
+          "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n\n[[bin]]\nname = \"fixture\"\npath = \"src/main.rs\"\n"
+        },
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"standing_module\": [\n        \"cli\",\n        \"target_two\",\n        \"standing_module\"\n      ],\n      \"leaving_module\": [\n        \"cli\",\n        \"target_one\",\n        \"leaving_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"target_two\": [\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "src/lib.rs": {
+          "kind": "file",
+          "text": "//! The fixture's crate root.\npub mod target_two;\n"
+        },
+        "src/main.rs": {
+          "kind": "file",
+          "text": "//! The fixture's entry file.\nfn main() {}\n"
+        },
+        "src/source_guard": {
+          "kind": "dir"
+        },
+        "src/source_guard/items_nameable_from_outside_release.txt": {
+          "kind": "file",
+          "text": "# The fixture's published names.\n"
+        },
+        "src/target_two": {
+          "kind": "dir"
+        },
+        "src/target_two/leaving_module.rs": {
+          "kind": "file",
+          "text": "//! The module the move sends to the first target folder.\npub fn leaving() {}\n"
+        },
+        "src/target_two/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder that stands at one of its own target folders.\n//! Why:\n//!  A folder a sweep meets after the rows of its files changed, with one file that stays and one that leaves.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `standing_module.rs`:\n//!   the module its own row leaves where it stands.\n//! - `leaving_module.rs`:\n//!   the module a row sends to the first target folder.\n\npub mod standing_module;\npub mod leaving_module;\n"
+        },
+        "src/target_two/standing_module.rs": {
+          "kind": "file",
+          "text": "//! The module the move leaves where it stands.\npub fn standing() {}\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": true,
+          "nothingToMove": false,
+          "sourceFolder": "target_two",
+          "targetFolders": [
+            "target_one",
+            "target_two"
+          ],
+          "placements": [
+            {
+              "source": "target_two/leaving_module.rs",
+              "module": "leaving_module",
+              "target": "target_one/leaving_module.rs",
+              "targetModule": "leaving_module",
+              "targetFolder": "target_one",
+              "modulePath": "target_one",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "target_two/standing_module.rs",
+              "module": "standing_module",
+              "target": "target_two/standing_module.rs",
+              "targetModule": "standing_module",
+              "targetFolder": "target_two",
+              "modulePath": "target_two",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/target_two/leaving_module.rs",
+              "to": "src/target_one/leaving_module.rs"
+            },
+            {
+              "from": "src/target_two/standing_module.rs",
+              "to": "src/target_two/standing_module.rs"
+            }
+          ],
+          "rewritten": [],
+          "index": [],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          }
+        }
+      },
+      "git": [],
+      "changes": {}
+    },
+    {
+      "options": {
+        "sourceFolder": "target_two",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture folder that stands at its own target splits a file out"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "Cargo.toml": {
+          "kind": "file",
+          "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n\n[[bin]]\nname = \"fixture\"\npath = \"src/main.rs\"\n"
+        },
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"standing_module\": [\n        \"cli\",\n        \"target_two\",\n        \"standing_module\"\n      ],\n      \"leaving_module\": [\n        \"cli\",\n        \"target_one\",\n        \"leaving_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"target_two\": [\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "src/lib.rs": {
+          "kind": "file",
+          "text": "//! The fixture's crate root.\npub mod target_two;\n"
+        },
+        "src/main.rs": {
+          "kind": "file",
+          "text": "//! The fixture's entry file.\nfn main() {}\n"
+        },
+        "src/source_guard": {
+          "kind": "dir"
+        },
+        "src/source_guard/items_nameable_from_outside_release.txt": {
+          "kind": "file",
+          "text": "# The fixture's published names.\n"
+        },
+        "src/target_two": {
+          "kind": "dir"
+        },
+        "src/target_two/leaving_module.rs": {
+          "kind": "file",
+          "text": "//! The module the move sends to the first target folder.\npub fn leaving() {}\n"
+        },
+        "src/target_two/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder that stands at one of its own target folders.\n//! Why:\n//!  A folder a sweep meets after the rows of its files changed, with one file that stays and one that leaves.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `standing_module.rs`:\n//!   the module its own row leaves where it stands.\n//! - `leaving_module.rs`:\n//!   the module a row sends to the first target folder.\n\npub mod standing_module;\npub mod leaving_module;\n"
+        },
+        "src/target_two/standing_module.rs": {
+          "kind": "file",
+          "text": "//! The module the move leaves where it stands.\npub fn standing() {}\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "target_two",
+          "targetFolders": [
+            "target_one",
+            "target_two"
+          ],
+          "placements": [
+            {
+              "source": "target_two/leaving_module.rs",
+              "module": "leaving_module",
+              "target": "target_one/leaving_module.rs",
+              "targetModule": "leaving_module",
+              "targetFolder": "target_one",
+              "modulePath": "target_one",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "target_two/standing_module.rs",
+              "module": "standing_module",
+              "target": "target_two/standing_module.rs",
+              "targetModule": "standing_module",
+              "targetFolder": "target_two",
+              "modulePath": "target_two",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/target_two/leaving_module.rs",
+              "to": "src/target_one/leaving_module.rs"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/lib.rs",
+              "lines": [
+                4,
+                5
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 5,
+            "afterLines": 5,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "renamed": [],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 1,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/target_one/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "leaving_module.rs"
+              ],
+              "wroteList": true
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [
+            "src/lib.rs",
+            "src/target_one/leaving_module.rs",
+            "src/target_one/mod.rs",
+            "src/target_two/mod.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture folder that stands at its own target splits a file out",
+            "paths": [
+              "src/target_one/leaving_module.rs",
+              "src/target_two/leaving_module.rs",
+              "src/lib.rs",
+              "src/target_one/mod.rs",
+              "src/target_two/mod.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/target_one/leaving_module.rs",
+          "src/target_two/leaving_module.rs",
+          "src/lib.rs",
+          "src/target_one/mod.rs",
+          "src/target_two/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/target_one/leaving_module.rs",
+          "src/target_two/leaving_module.rs",
+          "src/lib.rs",
+          "src/target_one/mod.rs",
+          "src/target_two/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture folder that stands at its own target splits a file out",
+          "--",
+          "src/target_one/leaving_module.rs",
+          "src/target_two/leaving_module.rs",
+          "src/lib.rs",
+          "src/target_one/mod.rs",
+          "src/target_two/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/lib.rs": {
+          "kind": "file",
+          "text": "//! The fixture's crate root.\npub mod target_two;\n\n/// The fixture's first entry of one folder.\npub mod target_one;\n"
+        },
+        "src/target_one": {
+          "kind": "dir"
+        },
+        "src/target_one/leaving_module.rs": {
+          "kind": "file",
+          "text": "//! The module the move sends to the first target folder.\npub fn leaving() {}\n"
+        },
+        "src/target_one/mod.rs": {
+          "kind": "file",
+          "text": "//! The first target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `leaving_module.rs`:\n//!   the module a row sends to the first target folder.\npub mod leaving_module;\n"
+        },
+        "src/target_two/leaving_module.rs": null,
+        "src/target_two/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder that stands at one of its own target folders.\n//! Why:\n//!  A folder a sweep meets after the rows of its files changed, with one file that stays and one that leaves.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `standing_module.rs`:\n//!   the module its own row leaves where it stands.\n\npub mod standing_module;\n"
+        }
+      }
+    }
+  ]
+}

@@ -42,9 +42,10 @@ use git_policy_cli_e2e::check_guest_zfs_step_21_constants::{
     default_log_folder,
     package_root,
 };
-/// Import the child-environment builder.
+/// Import the shared check-home child runner builder.
 /// What:
-///  `guest_child_environment` maps an optional `CHECK_HOME` to the child's complete variables (sibling inheriting process state would reach the account's runtime and bus).
+///  `supervisor_runner_from_process_check_home` maps an optional `CHECK_HOME`
+///  to the child's complete variables or the process-inheriting runner.
 /// Why:
 ///  The supervisor child environment must follow the captured helper.
 ///
@@ -52,7 +53,7 @@ use git_policy_cli_e2e::check_guest_zfs_step_21_constants::{
 /// ```ts
 /// const given = await environmentAGuestDriversChildIsGiven();
 /// ```
-use git_policy_cli_e2e::check_guest_zfs_step_21_environment::guest_child_environment;
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 /// Import the complete step dispatcher.
 /// What:
 ///  `run_selected_step` validates the step,
@@ -203,85 +204,36 @@ fn main() -> ExitCode {
             return ExitCode::from(1);
         }
     };
-    // Collect the inherited variables for the check-home filter.
-    // Why: A check run passes its disposable home tree instead of the account's session places.
+    // Build the supervisor with the check-home child environment when one is named.
+    // Why: Real runs inherit this process's environment while check runs keep only their own folders.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const given = await environmentAGuestDriversChildIsGiven();
+    // spawn(program, args, { env: given.variables });
     // ```
-    let inherited: Vec<(String, String)> = std::env::vars().collect();
-    // Read the optional CHECK_HOME word.
-    // Why: Absence or empty text leaves the process environment standing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const named = process.env.CHECK_HOME;
-    // ```
-    let check_home: Option<String> = std::env::var("CHECK_HOME").ok();
-    // Build the child environment or the inherit choice.
-    // Why: The supervisor uses exactly the variables the helper produced.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const given = await environmentAGuestDriversChildIsGiven();
-    // ```
-    let child_environment = match guest_child_environment(
-        check_home.as_deref(),
-        inherited.as_slice(),
-    ) {
-        // A built variable list configures the supervisor child environment.
-        // Why: It removes the session places and uses the check home tree.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { kind: 'this-run-named-a-home', variables };
-        // ```
-        Ok(value) => value,
-        // A folder failure is reported as a plain Error line.
-        // Why: No guest command should start when the child home cannot be made.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // throw error;
-        // ```
-        Err(error) => {
-            // Print the folder error and end nonzero.
-            // Why: The child environment is incomplete.
+    let mut runner: SupervisorProgramRunner =
+        match supervisor_runner_from_process_check_home() {
+            // A built runner carries the named check home or inherits this process's environment.
+            // Why: One shared helper owns both branches.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return new SupervisorProgramRunner({ environment });
+            // ```
+            Ok(built) => built,
+            // A folder failure is reported as a plain Error line.
+            // Why: No guest command should start when the child home cannot be made.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // throw error;
             // ```
-            eprintln!("Error: {error}");
-            return ExitCode::from(1);
-        }
-    };
-    // Build the supervisor with the child environment or inherited one.
-    // Why: Real runs and check runs both use the shared process runner.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // spawn(program, args, { env });
-    // ```
-    let mut runner: SupervisorProgramRunner = match child_environment {
-        // A named check home gives every child its complete variable list.
-        // Why: The helper has already removed session places.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // spawn(program, args, { env: variables });
-        // ```
-        Some(variables) => SupervisorProgramRunner::with_environment(variables),
-        // No check home leaves the process environment inherited unchanged.
-        // Why: A real run changes no child environment.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // spawn(program, args, { env: process.env });
-        // ```
-        None => SupervisorProgramRunner::new(),
-    };
+            Err(error) => {
+                eprintln!("Error: {error}");
+                return ExitCode::from(1);
+            }
+        };
     // Build the reporter that prints lifecycle lines.
     // Why: `all` reports kept guests and destruction failures on the console.
     //

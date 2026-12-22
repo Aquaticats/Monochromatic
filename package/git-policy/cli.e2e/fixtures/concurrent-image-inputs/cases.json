@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "name": "inside-the-image-copy",
+      "requiredBy": "a compiled source file",
+      "path": "package/git-policy/cli.e2e/fixtures/declared.json",
+      "expectedKind": null
+    },
+    {
+      "name": "missing-from-both-trees",
+      "requiredBy": "a compiled source file",
+      "path": "package/git-policy/cli.e2e/fixtures/missing.json",
+      "expectedKind": "missing"
+    },
+    {
+      "name": "outside-the-image-copy",
+      "requiredBy": "an embedded input path",
+      "path": "../outside/secret.txt",
+      "expectedKind": "outside"
+    },
+    {
+      "name": "present-in-checkout-but-not-copied",
+      "requiredBy": "a compiled source file",
+      "path": "package/git-policy/cli.e2e/fixtures/undeclared.json",
+      "expectedKind": "undeclared"
+    }
+  ]
+}

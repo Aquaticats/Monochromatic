@@ -64,6 +64,26 @@
     {
       "name": "dbus_reply",
       "dictionary": "dbus_reply.dict"
+    },
+    {
+      "name": "commit_shape_log",
+      "dictionary": "commit_shape_log.dict"
+    },
+    {
+      "name": "commit_shape_trace",
+      "dictionary": "commit_shape_trace.dict"
+    },
+    {
+      "name": "policy_events",
+      "dictionary": "policy_events.dict"
+    },
+    {
+      "name": "gate_record",
+      "dictionary": "gate_record.dict"
+    },
+    {
+      "name": "controls_record",
+      "dictionary": "controls_record.dict"
     }
   ],
   "cases": [
@@ -141,6 +161,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -222,6 +262,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -303,6 +363,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -384,6 +464,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -540,6 +640,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -621,6 +741,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -702,6 +842,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -813,6 +973,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -894,6 +1074,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -1160,6 +1360,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -1311,6 +1531,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -1544,6 +1784,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -1625,6 +1885,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -1706,6 +1986,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -1802,6 +2102,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -1883,6 +2203,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }
@@ -1964,6 +2304,26 @@
             {
               "name": "dbus_reply",
               "dictionary": "dbus_reply.dict"
+            },
+            {
+              "name": "commit_shape_log",
+              "dictionary": "commit_shape_log.dict"
+            },
+            {
+              "name": "commit_shape_trace",
+              "dictionary": "commit_shape_trace.dict"
+            },
+            {
+              "name": "policy_events",
+              "dictionary": "policy_events.dict"
+            },
+            {
+              "name": "gate_record",
+              "dictionary": "gate_record.dict"
+            },
+            {
+              "name": "controls_record",
+              "dictionary": "controls_record.dict"
             }
           ]
         }

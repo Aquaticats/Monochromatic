@@ -57,7 +57,6 @@ pub use crate::check_guest_cancel_and_settle_scripts::{
 /// export * from './check_guest_cancel_and_settle_options';
 /// ```
 pub use crate::check_guest_cancel_and_settle_options::{
-    CHECK_HOME_ENV_VAR,
     DriverEnvironment,
     DriverInvocation,
     ProcessEnvironment,

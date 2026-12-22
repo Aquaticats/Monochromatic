@@ -48,6 +48,18 @@ pub mod seeded_random;
 pub mod seeded_schedule;
 
 /// What:
+///  The shared Git guest check child-home rule.
+/// Why:
+///  Every guest driver hands its real children the named check home paths and no session bus,
+///  or keeps their inherited environment when no check home is named.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { environmentAGuestDriversChildIsGiven } from './bin/the-home-a-check-gives-its-children-for-tests.ts';
+/// ```
+pub mod guest_check_home;
+
+/// What:
 ///  Declares the scenario service configuration records and constants.
 /// Why:
 ///  The lifecycle and its helpers share one mode word list,
@@ -2551,19 +2563,6 @@ pub mod check_guest_slot_move_cli;
 pub mod check_guest_shutdown_unmount_scripts;
 
 /// What:
-///  The child environment binding of the shutdown-unmount guest driver,
-///  including the `CHECK_HOME` check folder rule.
-/// Why:
-///  The driver's production children are handed the check home's variables
-///  through the shared supervisor runner.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { environmentAGuestDriversChildIsGiven } from '../bin/the-home-a-check-gives-its-children-for-tests.ts';
-/// ```
-pub mod check_guest_shutdown_unmount_environment;
-
-/// What:
 ///  The bridge from the shared guest program runner to the shared machine
 ///  listing runner.
 /// Why:
@@ -2947,17 +2946,6 @@ pub mod check_guest_forced_act_script_source;
 pub mod check_guest_zfs_step_21_constants;
 
 /// What:
-///  The child environment the step 21 guest driver gives each command.
-/// Why:
-///  `CHECK_HOME` selects a disposable home tree and the session places are removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// environmentAGuestDriversChildIsGiven();
-/// ```
-pub mod check_guest_zfs_step_21_environment;
-
-/// What:
 ///  The shell scripts of the step 21 guest arms.
 /// Why:
 ///  The tool install,
@@ -3046,14 +3034,14 @@ pub mod measure_guest_zfs_step_22_constants;
 pub mod measure_guest_zfs_step_22_host_shared_log;
 
 /// What:
-///  The step 22 driver's home,
-///  check-home child environment and backend hostname resolution.
+///  The step 22 driver's virtual provider record folder and backend hostname resolution.
 /// Why:
-///  Those facts decide where a guest share is read and what hostname the arms export.
+///  Those facts decide what hostname the virtual-provider arms export.
+///  The check-home child environment and share home live in `guest_check_home`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { theHomeAGuestDriverReadsTheShareUnder } from './bin/the-home-a-check-gives-its-children-for-tests.ts';
+/// import { recordedProviderOf } from './bin/mvm-guest-backend.ts';
 /// ```
 pub mod measure_guest_zfs_step_22_environment;
 
@@ -3253,3 +3241,556 @@ pub mod check_guest_adoption_unmount_arm;
 /// await runTheStep(chosen);
 /// ```
 pub mod check_guest_adoption_driver;
+
+/// What:
+///  Fixed constants,
+///  guest scripts and required log lines of the ZFS doctor driver.
+/// Why:
+///  The driver,
+///  its binary and the reference tests share one copy of every word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GREEN_MARKERS } from './doctor-zfs-route-guest-required-log-lines.ts';
+/// ```
+pub mod check_guest_doctor_constants;
+
+/// What:
+///  Command line options,
+///  step words and backend resolution of the ZFS doctor driver.
+/// Why:
+///  The driver keeps the shared first-occurrence flag scan and backend rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = guestDriverOptions({ argv, defaultName, defaultLogDir });
+/// ```
+pub mod check_guest_doctor_options;
+
+/// What:
+///  Host environment and provider-aware guest script words for the ZFS doctor driver.
+/// Why:
+///  A virtual-provider guest answers on the hostname its current record names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// backend.hostnameOf(chosen.name);
+/// ```
+pub mod check_guest_doctor_environment;
+
+/// What:
+///  Borrowed values every ZFS doctor step reads.
+/// Why:
+///  One context record keeps every step signature short.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // module-level backend, packageRoot and process.env
+/// ```
+pub mod check_guest_doctor_context;
+
+/// What:
+///  One shared standard-output writer for ZFS doctor claims and lifecycle lines.
+/// Why:
+///  The arm step and whole-run reporter write one ordered stream.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// process.stdout.write(text);
+/// ```
+pub mod check_guest_doctor_stdout;
+
+/// What:
+///  Concrete bindings of the ZFS doctor driver over the shared guest operations.
+/// Why:
+///  Snapshot push,
+///  recipe steps and detached scripts use shared infrastructure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await startDetachedGuestScript({ chosen, script, log, timeoutMilliseconds, nameCheck });
+/// ```
+pub mod check_guest_doctor_commands;
+
+/// What:
+///  The create,
+///  prepare,
+///  build,
+///  arm and destroy steps of the ZFS doctor driver.
+/// Why:
+///  Each step preserves the TypeScript command order,
+///  logs and refusals.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await create(chosen); await prepare(chosen); await build(chosen); await arm(chosen);
+/// ```
+pub mod check_guest_doctor_steps;
+
+/// What:
+///  Whole-run lifecycle,
+///  reporter and all step of the ZFS doctor driver.
+/// Why:
+///  The shared lifecycle destroys the guest after refusals and keeps it on request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runWholeGuestRun({ label: 'ZFS doctor guest', chosen, keepGuest, steps });
+/// ```
+pub mod check_guest_doctor_lifecycle;
+
+/// What:
+///  Reusable entry point,
+///  failure type and validation of the ZFS doctor driver.
+/// Why:
+///  The binary and reference tests share one argv-to-output path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await steps[chosen.step](chosen);
+/// ```
+pub mod check_guest_doctor_run;
+
+/// What:
+///  The lost-event guest fixture constants,
+///  paths and marker lines.
+/// Why:
+///  Every lost-event arm and the driver read one copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { expectedArmMarkers, judgeArguments } from './lost-event-arms/zed-arms.ts';
+/// ```
+pub mod check_guest_lost_events_fixture;
+
+/// What:
+///  The lost-event guest driver's command line options.
+/// Why:
+///  The driver keeps its own archive flag with the shared scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = options({ argumentsRead: runArguments({ argv }) });
+/// ```
+pub mod check_guest_lost_events_options;
+
+/// What:
+///  The lost-event case script,
+///  judge command and pulled arm log.
+/// Why:
+///  The driver and tests judge the same markers and script text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pulled = await pullArmLog({ chosen });
+/// ```
+pub mod check_guest_lost_events_zed_arms;
+
+/// What:
+///  The trusted test archive check and guest installation.
+/// Why:
+///  The lost-event guest needs one verified executable and its digest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const binary = await checkGuestTest({ chosen, archive, directory });
+/// ```
+pub mod check_guest_lost_events_prebuilt_guest_test;
+
+/// What:
+///  The lost-event guest driver's step dispatch and whole-run lifecycle.
+/// Why:
+///  The entry keeps the archive check,
+///  arm ordering and destroy rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runTheStep(chosen);
+/// ```
+pub mod check_guest_lost_events_driver;
+
+/// What:
+///  The propagation guest driver's constants,
+///  marker list,
+///  default paths and time bounds.
+/// Why:
+///  The driver's scripts and cases share these values with the reused
+///  adoption fixture.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const EXPECTED_MARKERS = ['PROPAGATION fixture guest=', ...];
+/// ```
+pub mod check_guest_propagation_fixture;
+
+/// What:
+///  The propagation guest driver's two exact guest shell scripts.
+/// Why:
+///  The detached step quotes them into its captured `.step.sh` files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const script = ['set -eu', ...].join('\n');
+/// ```
+pub mod check_guest_propagation_scripts;
+
+/// What:
+///  The propagation driver's step words,
+///  validation and shared options.
+/// Why:
+///  The TypeScript driver validates a step before making its log folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const step = steps[chosen.step];
+/// ```
+pub mod check_guest_propagation_options;
+
+/// What:
+///  The propagation guest driver's build and arm work inside the guest.
+/// Why:
+///  Both scripts run detached and share the guest operations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await build(chosen); await run(chosen);
+/// ```
+pub mod check_guest_propagation_guest_work;
+
+/// What:
+///  The propagation guest driver's four-step whole-run lifecycle.
+/// Why:
+///  Creation,
+///  preparation,
+///  build and run,
+///  destruction and multiple-failure reporting follow the shared rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runWholeGuestRun({ label, chosen, keepGuest, steps });
+/// ```
+pub mod check_guest_propagation_whole_run;
+
+/// What:
+///  The propagation guest driver's step dispatch and entry body.
+/// Why:
+///  The binary and tests call this reusable body over the shared supervisor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await step(chosen);
+/// ```
+pub mod check_guest_propagation_driver;
+
+/// What:
+///  Fixed names,
+///  paths,
+///  bounds,
+///  markers and log readers of the start-probe
+///  guest driver.
+/// Why:
+///  Every arm and the driver read the same captured values.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as fixture from './start-probe-arms/probe-fixture.ts';
+/// ```
+pub mod check_guest_start_probe_fixture;
+
+/// What:
+///  Command line options and known step words of the start-probe driver.
+/// Why:
+///  The shared four flags plus `--no-build` keep the captured defaults
+///  and refusal sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = options({ argumentsRead: runArguments({ argv }) });
+/// ```
+pub mod check_guest_start_probe_options;
+
+/// What:
+///  The shared probe script header and the fixture arms' scripts.
+/// Why:
+///  Every arm starts from the same exported shell state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines });
+/// ```
+pub mod check_guest_start_probe_scripts_base;
+
+/// What:
+///  The green arm script.
+/// Why:
+///  The script asserts every probe claim from its record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const script = [...].join('\n');
+/// ```
+pub mod check_guest_start_probe_scripts_green;
+
+/// What:
+///  The no-configuration arm script.
+/// Why:
+///  The script proves a missing configuration passes and a renamed dataset
+///  blocks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...] });
+/// ```
+pub mod check_guest_start_probe_scripts_no_configuration;
+
+/// What:
+///  The M1 key control scripts.
+/// Why:
+///  The unloaded-key and read-write controls have fixed guest scripts.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...recordLineAssertion, ...] });
+/// ```
+pub mod check_guest_start_probe_scripts_keys;
+
+/// What:
+///  The M2 table and transaction-group control script.
+/// Why:
+///  The controls check the mount table and committed txg rows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...] });
+/// ```
+pub mod check_guest_start_probe_scripts_table;
+
+/// What:
+///  The M3 kill matrix script.
+/// Why:
+///  The matrix kills each hold point and requires the next run to pass.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...] });
+/// ```
+pub mod check_guest_start_probe_scripts_kill;
+
+/// What:
+///  The M7 scan arm script.
+/// Why:
+///  The arms check held,
+///  late and pinned-empty namespaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...] });
+/// ```
+pub mod check_guest_start_probe_scripts_scan;
+
+/// What:
+///  The gate-skip and M9 busy-refusal scripts.
+/// Why:
+///  One checks a skipped record and the other an EBUSY refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...] });
+/// ```
+pub mod check_guest_start_probe_scripts_refusals;
+
+/// What:
+///  The timings and boot-first arm scripts.
+/// Why:
+///  Both alternate the probe with its disabled control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// probeScript({ lines: [...] });
+/// ```
+pub mod check_guest_start_probe_scripts_timings;
+
+/// What:
+///  The guest crate build script.
+/// Why:
+///  It builds the shipped and raised-deadline releases from the snapshot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const script = [...].join('\n');
+/// ```
+pub mod check_guest_start_probe_scripts_build;
+
+/// What:
+///  The start-probe arm functions.
+/// Why:
+///  Each builds its script and sends it through the reviewed guest binding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await guest({ chosen, script, log, timeoutMilliseconds });
+/// ```
+pub mod check_guest_start_probe_arms;
+
+/// What:
+///  The boot-first timing arm,
+///  reboot command and readiness polls.
+/// Why:
+///  The wait is injectable so tests observe the poll sequence without sleep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await timingsBootFirst({ chosen });
+/// ```
+pub mod check_guest_start_probe_timings;
+
+/// What:
+///  The guest crate build and its detached wait refusal.
+/// Why:
+///  The build reports the pulled log tail or the wait refusal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await buildInGuest({ chosen });
+/// ```
+pub mod check_guest_start_probe_build;
+
+/// What:
+///  Every arm order and the whole-run create,
+///  prepare,
+///  work and destroy lifecycle.
+/// Why:
+///  The whole run builds the handler,
+///  runs every arm and destroys the guest
+///  even after work refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runWholeGuestRun({ label, chosen, keepGuest, steps });
+/// ```
+pub mod check_guest_start_probe_whole_run;
+
+/// What:
+///  The start-probe driver's step dispatch and log proof.
+/// Why:
+///  It keeps the captured step order,
+///  log creation and marker checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runTheStep(chosen);
+/// ```
+pub mod check_guest_start_probe_driver;
+
+/// What:
+///  The start-probe driver's command line selection.
+/// Why:
+///  Backend resolution,
+///  clap parsing and defaults keep the captured order
+///  and sentences.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = options({ argumentsRead: runArguments({ argv }) });
+/// guestBackend();
+/// ```
+pub mod check_guest_start_probe_cli;
+
+/// The checkout boot driver's fixed names,
+/// paths,
+/// bounds and markers.
+pub mod check_guest_checkout_boot_constants;
+
+/// The checkout boot driver's command line,
+/// defaults and backend resolution.
+pub mod check_guest_checkout_boot_options;
+
+/// The layout,
+/// install and record guest scripts.
+pub mod check_guest_checkout_boot_layout_scripts;
+
+/// The build,
+/// harness and single test guest scripts.
+pub mod check_guest_checkout_boot_build_scripts;
+
+/// The boot arm's environment,
+/// questions and failing-provider scripts.
+pub mod check_guest_checkout_boot_boot_scripts;
+
+/// The unit,
+/// underlay,
+/// snapdir and refusal arm scripts.
+pub mod check_guest_checkout_boot_arm_scripts;
+
+/// The native-binary,
+/// built-removal and shutdown arm scripts.
+pub mod check_guest_checkout_boot_guest_test_arms;
+
+/// The root-copy changeover rehearsal scripts.
+pub mod check_guest_checkout_boot_changeover_scripts;
+
+/// One migration step record.
+pub mod check_guest_checkout_boot_migration_step;
+
+/// The migration boot plan save and restore commands.
+pub mod check_guest_checkout_boot_migration_boot_plan;
+
+/// The migration checkout switch and rollback commands.
+pub mod check_guest_checkout_boot_migration_switch;
+
+/// The migration layout script and shell header.
+pub mod check_guest_checkout_boot_migration_layout;
+
+/// The driver's line and lifecycle reporter.
+pub mod check_guest_checkout_boot_reporter;
+
+/// The concrete bindings over the shared guest operations.
+pub mod check_guest_checkout_boot_guest_ops;
+
+/// The boot questions and reboot answer.
+pub mod check_guest_checkout_boot_boot_answer;
+
+/// The doctor report's claim commands and markers.
+pub mod check_guest_checkout_boot_migration_doctor_claims;
+
+/// The migration doctor report reading and planted faults.
+pub mod check_guest_checkout_boot_migration_doctor;
+
+/// The migration unmounted covered-entry reading.
+pub mod check_guest_checkout_boot_migration_unmounted;
+
+/// The migration page's step table.
+pub mod check_guest_checkout_boot_migration_table;
+
+/// The layout step's guest script call.
+pub mod check_guest_checkout_boot_layout;
+
+/// The build,
+/// install and record steps.
+pub mod check_guest_checkout_boot_build;
+
+/// The boot plan arms and failing-provider boots.
+pub mod check_guest_checkout_boot_boot;
+
+/// The root-copy changeover rehearsal.
+pub mod check_guest_checkout_boot_changeover;
+
+/// The shutdown stop-line arm.
+pub mod check_guest_checkout_boot_shutdown;
+
+/// The migration and rollback runner.
+pub mod check_guest_checkout_boot_migration;
+
+/// The step 19 arms other than boot,
+/// changeover,
+/// migration and shutdown.
+pub mod check_guest_checkout_boot_arms;
+
+/// The ordered arm run and non-`all` step dispatch.
+pub mod check_guest_checkout_boot_steps;
+
+/// The whole-run lifecycle and shared reporter.
+pub mod check_guest_checkout_boot_all_run;
+
+/// The checkout boot guest driver entry.
+pub mod check_guest_checkout_boot_driver;

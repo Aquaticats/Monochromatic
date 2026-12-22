@@ -33,6 +33,7 @@ use git_policy_cli_container_tests::fuzz_controls_planted_inputs::{
     own_input_entries,
 };
 use git_policy_cli_container_tests::fuzz_controls_planted_run::SupervisedGeneratorControls;
+use git_policy_cli_container_tests::fuzz_options_snapshot::wrapper_snapshot_entries;
 use git_policy_cli_container_tests::fuzz_controls_planted_workflow::run_planted_controls_in_copy;
 use serde_json::Value;
 use std::fs;
@@ -220,7 +221,7 @@ fn fuzz_controls_planted_cases_match_capture() {
         // ```
         assert_eq!(
             evidence_files(evidence.as_path(), &replacements),
-            *field(expected, "evidenceFiles"),
+            crate::captured_results_at_current_locations::with_current_locations(field(expected, "evidenceFiles")),
             "{case_id}"
         );
         // What: Compare every stand-in invocation after replacing the disposable root.
@@ -291,6 +292,23 @@ fn fuzz_controls_input_lists_and_copy_match() {
         .join("cli")
         .join("Cargo.toml");
     assert!(wrapper_manifest.exists(), "wrapper manifest copied");
+    let verification_manifest: PathBuf = context
+        .path()
+        .join("package")
+        .join("git-policy")
+        .join("cli.e2e")
+        .join("Cargo.toml");
+    assert!(verification_manifest.exists(), "verification manifest copied");
+    let verification_asset: PathBuf = context
+        .path()
+        .join("package")
+        .join("git-policy")
+        .join("cli.e2e")
+        .join("fixtures")
+        .join("concurrent-commit-suite")
+        .join("current-service")
+        .join("catalog.json");
+    assert!(verification_asset.exists(), "verification compile asset copied");
 }
 
 #[test]
@@ -304,7 +322,7 @@ fn fuzz_controls_copy_failure_counts_every_missing_entry() {
     // ```
     let repository = disposable("fuzz-controls-copy-missing-repo-");
     let context = disposable("fuzz-controls-copy-missing-context-");
-    let expected_wrapper = git_policy_cli_container_tests::fuzz_options_snapshot::wrapper_snapshot_entries(
+    let expected_wrapper = wrapper_snapshot_entries(
         repository.path().join("package").as_path(),
         context.path(),
     );
@@ -320,4 +338,36 @@ fn fuzz_controls_copy_failure_counts_every_missing_entry() {
         path_text(context.path())
     );
     assert_eq!(error.to_string(), expected_message);
+}
+
+#[test]
+fn fuzz_controls_copy_refuses_a_missing_verification_entry() {
+    let repository = disposable("fuzz-controls-missing-verification-repo-");
+    let context = disposable("fuzz-controls-missing-verification-context-");
+    materialize_plant_repository(repository.path());
+    let missing: PathBuf = repository
+        .path()
+        .join("package")
+        .join("git-policy")
+        .join("cli.e2e")
+        .join("fixtures")
+        .join("concurrent-commit-suite")
+        .join("current-service")
+        .join("catalog.json");
+    if let Err(error) = fs::remove_file(missing.as_path()) {
+        panic!("remove verification compile asset {}: {error}", missing.display());
+    }
+    let error: git_policy_cli_container_tests::fuzz_options_inputs::FuzzInputsError =
+        match copy_planted_inputs(repository.path(), context.path()) {
+            Ok(()) => panic!("missing verification entry must fail to copy"),
+            Err(caught) => caught,
+        };
+    assert_eq!(error.name(), "NativeVerificationError");
+    assert_eq!(
+        error.to_string(),
+        format!(
+            "Copying 1 snapshot entries into {} failed.",
+            path_text(context.path())
+        )
+    );
 }

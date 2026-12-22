@@ -46,8 +46,17 @@ use crate::fuzz_options_inputs::{
     copy_inputs,
     executable,
 };
-/// Import the shared wrapper snapshot entry list.
-use crate::fuzz_options_snapshot::wrapper_snapshot_entries;
+/// Import the combined wrapper and verification snapshot entry list.
+/// What:
+///  `fuzz_snapshot_entries` lists wrapper crates and verification reader crates for a fuzz build.
+/// Why:
+///  The build context compiles the fuzz sidecar's verification dependencies as well as the wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { fuzzSnapshotEntries } from './fuzz-verification-inputs.ts';
+/// ```
+use crate::fuzz_verification_inputs::fuzz_snapshot_entries;
 /// Import the pair of fuzz image names.
 use crate::fuzz_options_images::FuzzImages;
 /// Import filesystem calls for context files and the copied helper.
@@ -147,7 +156,7 @@ fn prepare_context(
             )));
         }
     };
-    let entries = wrapper_snapshot_entries(package_root.as_path(), context);
+    let entries = fuzz_snapshot_entries(package_root.as_path(), context);
     copy_inputs(source, context, entries.as_slice())?;
     let cargo_folder: PathBuf = context.join(".cargo");
     fs::create_dir_all(&cargo_folder).map_err(plain_io_error)?;

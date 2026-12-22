@@ -1,0 +1,30 @@
+{
+  "title": "refuses a target that already holds a file, naming both paths",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/source_folder",
+        "dryRun": false,
+        "message": "refactor(cli): a move that is refused"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "src/native/target_folder": {
+          "kind": "dir"
+        },
+        "src/native/target_folder/first_module.rs": {
+          "kind": "file",
+          "text": "// A file that stands where the move would write.\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "'native/target_folder/first_module.rs' already holds a file: the target of 'native/source_folder/first_module.rs' is not empty"
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

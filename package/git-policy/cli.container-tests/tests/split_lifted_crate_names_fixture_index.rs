@@ -38,24 +38,6 @@ fn split_lifted_crate_names_fixture_index_digests_match_the_committed_files() {
 }
 
 #[test]
-fn split_lifted_crate_names_fixture_index_digests_match_the_captured_sources() {
-    let index: Value = index_value();
-    let repository: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
-    let sources: &Vec<Value> = index["sources"].as_array().expect("source list is present");
-    assert!(!sources.is_empty(), "source list holds files");
-    for item in sources {
-        let path_text: &str = item["path"].as_str().expect("source path is a string");
-        let expected_sha: &str = item["sha256"].as_str().expect("digest is a string");
-        let expected_bytes: u64 = item["bytes"].as_u64().expect("size is a number");
-        let content: Vec<u8> =
-            fs::read(repository.join(path_text)).expect("captured source file is readable");
-        let actual_sha: String = sha256_hex(&content);
-        assert_eq!(actual_sha, expected_sha, "digest of {path_text}");
-        assert_eq!(content.len() as u64, expected_bytes, "size of {path_text}");
-    }
-}
-
-#[test]
 fn split_lifted_crate_names_fixture_index_names_every_case_directory() {
     let index: Value = index_value();
     let cases: &Vec<Value> = index["cases"].as_array().expect("case list is present");

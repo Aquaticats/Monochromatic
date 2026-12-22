@@ -12,6 +12,10 @@ mod source_move_composition_tree;
 /// Captured case execution and comparison.
 mod source_move_composition_cases;
 
+/// The original tests assert both the complete tree and the Git command sequence.
+mod folder_move_trees;
+mod full_folder_moves;
+
 /// Replay one captured source-move-composition case by name.
 pub fn run_case(case_name: &str) {
     return source_move_composition_cases::run_case(case_name);

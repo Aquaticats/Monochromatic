@@ -18,6 +18,7 @@ use git_policy_cli_e2e::check_guest_adoption_backend::AdoptionGuestTarget;
 use git_policy_cli_e2e::check_guest_adoption_driver::run_the_step;
 use git_policy_cli_e2e::check_guest_adoption_fixture::checkout_package_root;
 use git_policy_cli_e2e::check_guest_adoption_options::parse_options;
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 use std::env;
 use std::process::ExitCode;
 
@@ -64,7 +65,10 @@ fn run_command_line(raw_args: &[String]) -> Result<(), String> {
     let target: AdoptionGuestTarget =
         AdoptionGuestTarget::for_process(backend, options.name.as_str());
     let package_root = checkout_package_root();
-    let mut runner: SupervisorProgramRunner = SupervisorProgramRunner::new();
+    let mut runner: SupervisorProgramRunner = match supervisor_runner_from_process_check_home() {
+        Ok(built) => built,
+        Err(error) => return Err(format!("{}: {}", error.name(), error.message())),
+    };
     let mut prepared: PreparedGuests = PreparedGuests::new();
     let mut reporter: TerminalGuestRunReporter = TerminalGuestRunReporter;
     match run_the_step(

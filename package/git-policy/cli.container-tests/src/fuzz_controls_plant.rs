@@ -56,6 +56,19 @@ pub const WRAPPER_CRATE: &str = "package/git-policy/cli";
 /// ```
 pub const DEPENDENT_VERSION_CRATE: &str =
     "package/dependent-version-bump-check/core-rust";
+/// What:
+///  `STARTING_AND_WATCHING_PROGRAMS_CRATE` is the package folder of the crate
+///  that reads when a process started.
+/// Why:
+///  The wrapper uses these readers but no longer holds them,
+///  so the two plants about a start time edit this crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STARTING_AND_WATCHING_PROGRAMS_CRATE = 'package/starting-and-watching-programs/core-rust';
+/// ```
+pub const STARTING_AND_WATCHING_PROGRAMS_CRATE: &str =
+    "package/starting-and-watching-programs/core-rust";
 
 /// What:
 ///  `PlantEdit` holds one source text to find and the replacement text.

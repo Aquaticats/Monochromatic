@@ -348,7 +348,7 @@ The planted controls add three defects:
 a nested `version` key rewritten,
 a subpath import missed,
 and an escaped quote that ends a string literal
-(`bin/planted-dependent-version.ts`).
+(`package/git-policy/cli.container-tests/src/fuzz_controls_plants_dependent_version.rs`).
 
 ### `linter_output`
 
@@ -421,6 +421,24 @@ whether it is a return or an error,
 an error name and a first text,
 and the reader gives back exactly those fields;
 every prefix of that message is read without a panic as well.
+
+### Verification records
+
+The verification targets call the same readers as the commands.
+Each target owns its named seed folder and dictionary.
+
+- `commit_shape_log` checks that empty separators preserve commit boundaries and that a parsed path stays in one record.
+- `commit_shape_trace` checks path identifiers and round trips accepted traces through the serializer.
+- `policy_events` checks that ordinary output cannot change the events,
+  conceal a sequence error or turn a trust warning into a policy event.
+- `gate_record` accepts JSON objects,
+  distinguishes other JSON values and rejects trailing non-JSON input.
+- `controls_record` checks the recorded digest and sorted names.
+  Changing the digest or retaining a non-string name cannot prove a match.
+
+The test suite uses separate examples to prove that both successful and refused inputs reach the readers.
+It leaves campaign seeds to the instrumented targets.
+Neither evidence reader starts a job or changes a recorded result.
 
 ## Controls
 
@@ -583,17 +601,17 @@ Other `adhoc_tool` targets in this file still carry an ignored `timeout`.
 `pants --no-pantsd run //package/git-policy/cli.fuzz:smoke` builds AddressSanitizer targets with the read-only nightly compiler,
 runs the controls and Clippy in the same bounded container,
 then fuzzes each target for 30 seconds without host mounts under the shared container bounds
-(`defaultContainerLimits`,
-re-exported by `package/git-policy/cli/bin/container-limits.ts`:
+(`default_container_limits` in
+`package/git-policy/cli.container-tests/src/fuzz_options_images.rs`:
 2 CPUs,
 512 PIDs),
 and a 4,096-byte input limit
-(`maxInputBytes` in `bin/fuzz-images.ts`).
+(`MAX_INPUT_BYTES` in the same file).
 The containers that compile and lint the targets take more memory than the shared 2 GiB,
 because cargo-fuzz asks for one code generator for the whole wrapper library:
 the AddressSanitizer build of every target peaked at 4.71 GiB,
 and at 2 GiB the kernel killed the compiler of `monochromatic-git-policy-cli`
-(`buildMemory` in `bin/fuzz-images.ts` carries that measurement beside the size it chose).
+(`BUILD_MEMORY` in the same file is the size it chose).
 The containers that run a target keep the shared bound,
 which the manifest's `memory` records beside `buildMemory`.
 A target must exit 0 and report at least one executed unit.
@@ -624,13 +642,13 @@ or the management grammar.
 Both container images start from the newest CachyOS image this host's CPU can run,
 always on its `latest` tag,
 as `doc/decision/container-base-distro.md` decides.
-`bin/native-fuzz-base-image.ts` asks the resolver in `package/test-harness/core-matrix`,
+`fuzz_command_base_image.rs` in `package/git-policy/cli.container-tests/src` picks the image,
 pulls that tag once per campaign
 (and says so when the registry cannot be reached,
 continuing on the copy the host holds),
 and hands the reference to each Containerfile's `CACHYOS_IMAGE` build argument.
 The pull and the inspect that reads the pulled copy's ID each end at their own deadline,
-sized and recorded beside the value in `native-fuzz-base-image.ts`:
+sized in the same file:
 120,000 ms for the pull,
 from a measured cold pull of 12,222 ms that downloaded the registry's 423,793,231-byte layer,
 and 60,000 ms for the ID read,
@@ -658,12 +676,8 @@ A container of that image reports `gcc`,
 `make`,
 `ld` and `ar` on `PATH`,
 so both the build image and the mount-free run image build offline.
-Both Containerfiles are checked against this rule before podman reads them
-(`refusePinnedContainerfile`),
-and the subject's unit tests cover the naming rules,
-the refusals
-and a scan of this sidecar's scripts
-(`package/git-policy/cli/bin/native-test-base.unit.test.ts`).
+Both Containerfiles are checked against this rule before podman reads them,
+and the tests of `package/git-policy/cli.container-tests` cover the naming rules and the refusals.
 
 ## Owner answers of 2026-11-10
 

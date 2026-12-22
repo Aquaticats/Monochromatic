@@ -1,5 +1,10 @@
 # Every commit shape issue 6358 names, measured against the rule
 
+The quotation checker for this record reads the files at `4ef840de2e0`.
+Use that revision when checking its line numbers.
+Codex reproduced all 24 matches there on 2026-12-22.
+The [current timing judge](../../cli.bench/src/latency_judging.rs) replaced `bin/native-perf-judge.ts` on 2026-12-22.
+
 Unapproved and non-final:
 the owner declares completion.
 This page reports a measurement;

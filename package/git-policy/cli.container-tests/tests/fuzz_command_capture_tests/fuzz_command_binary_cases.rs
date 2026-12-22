@@ -66,7 +66,7 @@ fn binary_rejection_cases_match_the_capture() {
 }
 
 #[test]
-fn binary_reaches_the_missing_nextest_downloader_without_a_fake_success() {
+fn binary_reports_a_failed_nextest_download_and_cleans_its_context() {
     let project = make_project("binary-nextest-missing");
     let environment = environment_for(&project, &Value::Null);
     let mut command = Command::new(env!("CARGO_BIN_EXE_run_fuzz_container"));
@@ -76,13 +76,19 @@ fn binary_reaches_the_missing_nextest_downloader_without_a_fake_success() {
     for (name, value) in &environment {
         command.env(name, value);
     }
+    // The program downloads for real,
+    // so a proxy address nothing listens on keeps this test off the network.
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a free local port");
+    let closed = listener.local_addr().expect("the local address");
+    drop(listener);
+    command.env("HTTPS_PROXY", format!("http://{closed}"));
     command.stdin(Stdio::null());
     let output = command.output().expect("run_fuzz_container binary starts");
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(
         stderr.contains(
-            "NativeVerificationError: No cargo-nextest 0.9.148 archive is in the cache"
+            format!("Error: Downloading {} failed: ", git_policy_cli_container_tests::source_snapshot_nextest::nextest_url()).as_str()
         ),
         "stderr was: {stderr}"
     );

@@ -539,3 +539,128 @@ That commit records each original test title and its named Rust checks.
 Type checking and lint passed on the 792 files remaining in the wrapper.
 Keep testing each remaining caller before switching it.
 No acceptance of the implementation is recorded here.
+
+## Exercising the public commands at 2026-12-22T09:48:10-05:00
+
+Codex ran the [ordinary concurrent task][published-7161] after the merge at `0b697af5a5f`.
+With the isolated tag for this run,
+Pants built the test executable of `0.6.1-alpha.135` and the new catalog image.
+Seed `1` on Git `2.56.1` gave all 39 names in order,
+37 passes and both skips for Git before `2.40`.
+The baseline control named all five planted faults.
+Garbage collection left no scratch directories at the observation point.
+This was the normal seeded task on main.
+The comparison of all three seeds used the self-contained catalog described in the December 22 record.
+
+The Rust commands at `3947b50de7a` exposed a defect shared with TypeScript.
+From the package folder,
+both versions looked for `package/git-policy/cli` under itself.
+Neither printed a reason for status `-1`.
+Both resolved the manifest when given the checkout root.
+The paired run of a missing directory and a valid manifest printed `-1` then `0`.
+
+Codex committed the failing cases at `786334d2488`.
+At `f5dc049c641` the task starts at the checkout root.
+The command includes the system error and resolved directory if it cannot run Cargo.
+The changed lines in the two captured refusals preserve every other field.
+All seven manifest checks returned zero through `native.lock.check`.
+The independent `lint.sidecar-locks` task passed too.
+
+At `4a60204b09c` the build and service proof tasks use the compiled commands.
+The active TypeScript checks now require the same profiles and proof order through Cargo.
+They passed,
+as did type checking and lint.
+Two Rust command recordings still required the old Node command in the usage message.
+At `9172fc6af77` the reader translates only the usage prefixes in the original recordings.
+All 11 affected Rust tests and Clippy passed.
+These checks replayed the proof commands in isolation.
+They started no service manager on the host.
+
+At `afd48652877` Codex added fuzz targets for the shape log,
+trace,
+policy events and the gate and control records.
+The TypeScript option and command captures first matched the original 16 targets.
+Replaying the same readers with the five additions exposed four mismatches in the Rust selection.
+All 46 selected cases passed after `ec64dc372d7` registered the targets.
+The standard checks used fixture inputs.
+They did not run a mutation campaign.
+This record cites no owner acceptance of these changes.
+
+[published-7161]: https://github.com/Aquaticats/Monochromatic/issues/7161#issuecomment-7955403613
+
+## Checking the timing and placement replacements at 2026-12-22T10:18:44-05:00
+
+The TypeScript state at `61c002156af` still contains both groups.
+Codex compared the actual calls and import graph against the intended removals.
+Pi checked each original assertion against the Rust inputs and results.
+The new [timing corpus][timing-6360] includes the original baseline,
+the case that crosses a commit bound without crossing the percentile,
+and the result of awaiting the first removal while the writer exits.
+The new controls detected the planted differences.
+The TypeScript service tests needed a shorter spelling of the same disposable runtime for their Unix sockets.
+Codex verified the directory through its open descriptor and all service cases passed.
+The verdict tests passed too.
+
+The exact comparison in `5d2ef1d0348` failed six cases.
+The JSON reader decoded some measured decimals to adjacent floating point values.
+The test dependency in `f691e359aa7` enables `float_roundtrip`.
+All 70 selected cases now pass with exact value comparisons,
+including both tests of the original pending removal and both baseline readers.
+The package lint passed.
+The lockfile stayed unchanged.
+Codex matched all 27 call sites in the performance suites to the named passing tests.
+The [dated quotation record][quoted6358] still reproduces all 24 matches using its named revision.
+Retire the TypeScript scanner's exception for the removed benchmark at the same time as its subject.
+
+Pi found 55 comparisons that had checked helper answers without all the original round results.
+The added tests include the paired program and library readings,
+the re-export count,
+nested placements and the entire claim for each changed path.
+The combined selection in `f6ce93b03b6` passed 1,483 tests.
+A separate selection passed the 50 tests under names the initial filter omitted.
+Codex matched all 224 TypeScript test locations in the removable group to 326 distinct passing Rust names.
+The work still used by the source placement and move commands stays in the checkout.
+The original command comparison and the planted failures remain part of this record.
+This record cites no owner acceptance of the implementation.
+
+[timing-6360]: ../../package/git-policy/cli.bench/fixtures/complete-measurement-controls/README.md
+[quoted6358]: ../../package/git-policy/cli/doc/every-commit-shape-issue-6358-names-measured-against-the-rule-2026-12-03.md
+
+## Running the fuzz commands for real at 2026-12-22T12:02:17-05:00
+
+Claude Code took over from Codex after its usage limit ended the session.
+`3adbea37216` started the campaign and the planted controls through Rust.
+All earlier checks of them had used stand-ins,
+and running the public tasks exposed two defects those checks had not.
+
+The Rust runner had no way to download `cargo-nextest`,
+so a checkout without a cached archive could not build the images.
+`89e01d5a2b3` downloads it over HTTPS through the client `cargo-shadow` already uses
+and shares the digest check with the gate snapshot.
+The first real download passed in the campaign.
+The firewall rule it needs is in [its record](../troubleshooting/opensnitch-asks-for-the-fuzz-runners-download-from-github.md).
+
+The planted run stopped at its first defect in both languages.
+Thirteen of the 28 defects named files that had been renamed or text that had changed.
+`48e0d0c0e68` points them at the current source,
+two of them in `package/starting-and-watching-programs/core-rust`.
+`every_planted_edit_matches_the_source_once` checks each edit in the ordinary tests.
+The recorded results are compared with only the file and edit text translated to today's places.
+
+The container campaign built all 21 targets and ran `rules_file` and `gate_record` for five seconds each,
+with 563,061 and 523,937 executions and exit 0.
+The other targets were built and not run.
+All 28 planted defects were noticed.
+The 55 fuzz and control tests and the package lint passed.
+`9f1619372f5` removes the 12 TypeScript files.
+
+Claude Code also ran `native-install.ts` against `install_wrapper`
+and `native-gate-verdict.ts` against `gate_verdict` with the same arguments.
+Exit status and both streams were identical in all 30 paired runs.
+The install runs were dry runs and refusals.
+None installed anything.
+The verdict runs read passing,
+failing and killed gates,
+a log without a verdict and a missing log.
+None had checks started beside the gate.
+This record cites no owner acceptance of these changes.

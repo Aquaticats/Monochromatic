@@ -20,6 +20,7 @@ use git_policy_cli_e2e::check_guest_slot_move_cli::{
 };
 use git_policy_cli_e2e::check_guest_slot_move_driver::run_check_guest_slot_move;
 use git_policy_cli_e2e::check_guest_slot_move_output::TerminalCheckGuestSlotMoveOutput;
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 use std::process::ExitCode;
 
 /// What:
@@ -47,7 +48,13 @@ fn main() -> ExitCode {
     };
     let request = request_of(&command);
     let environment = environment_of_process();
-    let mut runner: SupervisorProgramRunner = SupervisorProgramRunner::new();
+    let mut runner: SupervisorProgramRunner = match supervisor_runner_from_process_check_home() {
+        Ok(built) => built,
+        Err(error) => {
+            eprintln!("{}: {}", error.name(), error.message());
+            return ExitCode::FAILURE;
+        }
+    };
     let mut output = TerminalCheckGuestSlotMoveOutput;
     return match run_check_guest_slot_move(&request, &environment, &mut runner, &mut output) {
         Ok(()) => ExitCode::SUCCESS,

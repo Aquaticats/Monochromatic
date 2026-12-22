@@ -33,9 +33,9 @@ const DEFAULT_PROBE_DEADLINE: &str = "250ms";
 /// The unit count when no option gives one.
 const DEFAULT_UNIT_COUNT: &str = "4000";
 /// The reload proof's refusal when a required option is absent.
-pub const RELOAD_PROOF_USAGE: &str = "Usage: node bin/service-manager-proof.ts --image <tag> --main-wrapper <path> [--units <count>] [--probe-deadline <value>]";
+pub const RELOAD_PROOF_USAGE: &str = "Usage: pants --no-pantsd run //package/git-policy/cli:test.service-manager -- --image <tag> --main-wrapper <path> [--units <count>] [--probe-deadline <value>]";
 /// The install proof's refusal when a required option is absent.
-pub const INSTALL_PROOF_USAGE: &str = "Usage: node bin/service-manager-install-proof.ts --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]";
+pub const INSTALL_PROOF_USAGE: &str = "Usage: pants --no-pantsd run //package/git-policy/cli:test.service-manager.install -- --image <tag> --older-wrapper <path> [--candidate-wrapper <path>]";
 
 /// What:
 ///  `ReloadProofOptions` is what the reload proof command line asked for.

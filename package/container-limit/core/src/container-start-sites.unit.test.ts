@@ -276,7 +276,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   // module, the pull and the inspect of the store those builds read.
   ...[
     'package/forbidden-strings/core/BUILD',
-    'package/git-policy/cli.fuzz/bin/container.ts',
     // The rented gate's two builds and the store reads around them: the derived base is `native-test-base.ts`'s, the
     // test image is `podman build` under `buildLimitArguments`, and `pullTheBase` runs `podman pull` and
     // `podman image inspect` before either.
@@ -301,8 +300,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/config/pnpr/src/start-image.ts',
     'package/forbidden-strings/cli/bin/snapshot-image.ts',
     'package/forbidden-strings/cli/bin/test-container.ts',
-    'package/git-policy/cli.fuzz/bin/fuzz-build.ts',
-    'package/git-policy/cli.fuzz/bin/fuzz-run.ts',
     'package/git-policy/cli/bin/container-limits.ts',
     'package/git-policy/cli/bin/native-gate-container-limits.ts',
     'package/git-policy/cli/bin/native-gate-container.ts',

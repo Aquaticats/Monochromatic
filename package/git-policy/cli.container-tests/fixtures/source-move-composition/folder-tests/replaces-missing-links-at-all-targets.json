@@ -1,0 +1,395 @@
+{
+  "title": "writes a `missing-link` line for each target folder a moved folder's files stand in, and leaves no line naming the moved folder",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/parent_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture parent folder moves, and the line naming it names its targets"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"parent_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"parent_module\"\n      ],\n      \"nested_one\": [\n        \"cli\",\n        \"target_one\",\n        \"nested_one\"\n      ],\n      \"nested_two\": [\n        \"cli\",\n        \"target_two\",\n        \"nested_two\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/parent_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/parent_folder/child_folder\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 1\n        },\n        {\n          \"target\": \"cli/target_two\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nmissing-link src/native/parent_folder -> src/native/the_group\n"
+        },
+        "src/native/parent_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/child_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/child_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture's nested folder.\n//! Why:\n//!  A nested folder whose two files go to two target folders.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `nested_one.rs`:\n//!   the first nested module.\n//! - `nested_two.rs`:\n//!   the second nested module.\n\npub mod nested_one;\npub mod nested_two;\n"
+        },
+        "src/native/parent_folder/child_folder/nested_one.rs": {
+          "kind": "file",
+          "text": "//! The first nested module.\nuse crate::the_group::a_module::Named;\nuse crate::parent_folder::child_folder::nested_two::Two;\n/// Uses the group and the sibling that lands in the second target folder.\npub fn one() { let _ = (Named, Two); }\n"
+        },
+        "src/native/parent_folder/child_folder/nested_two.rs": {
+          "kind": "file",
+          "text": "//! The second nested module.\nuse crate::the_group::a_module::Named;\n/// The second value, which the first nested module reads.\npub struct Two;\npub fn two() { let _ = Named; }\n"
+        },
+        "src/native/parent_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture's parent folder.\n//! Why:\n//!  A parent folder whose nested folder goes to two target folders.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `parent_module.rs`:\n//!   the parent folder's own module.\n//! - `child_folder/`:\n//!   the nested folder.\n\npub mod parent_module;\npub mod child_folder;\n"
+        },
+        "src/native/parent_folder/parent_module.rs": {
+          "kind": "file",
+          "text": "//! The parent folder's own module.\nuse crate::the_notes::other::Other;\n/// Uses the notes folder.\npub fn parent() { let _ = Other; }\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/parent_folder",
+          "targetFolders": [
+            "target_folder",
+            "target_one",
+            "target_two"
+          ],
+          "placements": [
+            {
+              "source": "native/parent_folder/child_folder/nested_one.rs",
+              "module": "nested_one",
+              "target": "native/target_one/nested_one.rs",
+              "targetModule": "nested_one",
+              "targetFolder": "target_one",
+              "modulePath": "target_one",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/parent_folder/child_folder/nested_two.rs",
+              "module": "nested_two",
+              "target": "native/target_two/nested_two.rs",
+              "targetModule": "nested_two",
+              "targetFolder": "target_two",
+              "modulePath": "target_two",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/parent_folder/parent_module.rs",
+              "module": "parent_module",
+              "target": "native/target_folder/parent_module.rs",
+              "targetModule": "parent_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/parent_folder/child_folder/nested_one.rs",
+              "to": "src/native/target_one/nested_one.rs"
+            },
+            {
+              "from": "src/native/parent_folder/child_folder/nested_two.rs",
+              "to": "src/native/target_two/nested_two.rs"
+            },
+            {
+              "from": "src/native/parent_folder/parent_module.rs",
+              "to": "src/native/target_folder/parent_module.rs"
+            }
+          ],
+          "rewritten": [],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 6,
+            "afterLines": 8,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 3,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 5,
+              "uses": 2
+            },
+            "renamed": [
+              {
+                "from": "missing-link src/native/parent_folder -> src/native/the_group",
+                "to": [
+                  "missing-link src/native/target_one -> src/native/the_group",
+                  "missing-link src/native/target_two -> src/native/the_group"
+                ]
+              }
+            ],
+            "deleted": [],
+            "added": [
+              {
+                "line": "missing-link src/native/target_two -> src/native/the_group",
+                "usedBy": [
+                  "src/native/parent_folder/child_folder/nested_two.rs"
+                ],
+                "stoodBefore": [
+                  "src/native/parent_folder/child_folder/nested_two.rs"
+                ]
+              },
+              {
+                "line": "missing-link src/native/target_one -> src/native/target_two",
+                "usedBy": [
+                  "src/native/parent_folder/child_folder/nested_one.rs"
+                ],
+                "stoodBefore": [
+                  "src/native/parent_folder/child_folder/nested_two.rs"
+                ]
+              }
+            ]
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/target_one/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "nested_one.rs"
+              ],
+              "wroteList": false
+            },
+            {
+              "path": "src/native/target_two/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "nested_two.rs"
+              ],
+              "wroteList": false
+            },
+            {
+              "path": "src/native/target_folder/mod.rs",
+              "blockOrder": [
+                "first_module.rs",
+                "second_module.rs"
+              ],
+              "writtenOrder": [
+                "parent_module.rs"
+              ],
+              "wroteList": false,
+              "jobSentence": "The fixture folder's job sentence."
+            }
+          ],
+          "reportedTargetFolders": [
+            "The target folder 'target_folder' of 'native/parent_folder/child_folder' receives no declared module, so it gets no index",
+            "The target folder 'target_one' of 'native/parent_folder' receives no declared module, so it gets no index",
+            "The target folder 'target_two' of 'native/parent_folder' receives no declared module, so it gets no index"
+          ],
+          "splitIndexes": [
+            {
+              "source": "src/native/parent_folder/child_folder/mod.rs",
+              "targetFolder": "target_one",
+              "target": "src/native/target_one/mod.rs",
+              "modulePath": "target_one",
+              "text": "//! The first target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `nested_one.rs`:\n//!   the first nested module.\npub mod nested_one;\n",
+              "carried": [
+                "pub mod nested_one;"
+              ],
+              "reexportedNames": [],
+              "oldParagraph": "//! What:\n//!  The fixture's nested folder.\n//! Why:\n//!  A nested folder whose two files go to two target folders.",
+              "oldNoteAfterTheList": ""
+            },
+            {
+              "source": "src/native/parent_folder/child_folder/mod.rs",
+              "targetFolder": "target_two",
+              "target": "src/native/target_two/mod.rs",
+              "modulePath": "target_two",
+              "text": "//! The second target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `nested_two.rs`:\n//!   the second nested module.\npub mod nested_two;\n",
+              "carried": [
+                "pub mod nested_two;"
+              ],
+              "reexportedNames": [],
+              "oldParagraph": "//! What:\n//!  The fixture's nested folder.\n//! Why:\n//!  A nested folder whose two files go to two target folders.",
+              "oldNoteAfterTheList": ""
+            },
+            {
+              "source": "src/native/parent_folder/mod.rs",
+              "targetFolder": "target_folder",
+              "target": "src/native/target_folder/mod.rs",
+              "modulePath": "target_folder",
+              "text": "//! The fixture folder the one-target cases move into.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `parent_module.rs`:\n//!   the parent folder's own module.\npub mod parent_module;\n",
+              "carried": [
+                "pub mod parent_module;"
+              ],
+              "reexportedNames": [],
+              "oldParagraph": "//! What:\n//!  The fixture's parent folder.\n//! Why:\n//!  A parent folder whose nested folder goes to two target folders.",
+              "oldNoteAfterTheList": ""
+            }
+          ],
+          "removed": [
+            "src/native/parent_folder/child_folder/mod.rs",
+            "src/native/parent_folder/mod.rs"
+          ],
+          "formatted": [
+            "src/native/target_folder/mod.rs",
+            "src/native/target_folder/parent_module.rs",
+            "src/native/target_one/mod.rs",
+            "src/native/target_one/nested_one.rs",
+            "src/native/target_two/mod.rs",
+            "src/native/target_two/nested_two.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture parent folder moves, and the line naming it names its targets",
+            "paths": [
+              "src/native/target_one/nested_one.rs",
+              "src/native/target_two/nested_two.rs",
+              "src/native/target_folder/parent_module.rs",
+              "src/native/parent_folder/child_folder/nested_one.rs",
+              "src/native/parent_folder/child_folder/nested_two.rs",
+              "src/native/parent_folder/parent_module.rs",
+              "src/native/target_one/mod.rs",
+              "src/native/target_two/mod.rs",
+              "src/native/target_folder/mod.rs",
+              "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+              "src/native/parent_folder/child_folder/mod.rs",
+              "src/native/parent_folder/mod.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_one/nested_one.rs",
+          "src/native/target_two/nested_two.rs",
+          "src/native/target_folder/parent_module.rs",
+          "src/native/parent_folder/child_folder/nested_one.rs",
+          "src/native/parent_folder/child_folder/nested_two.rs",
+          "src/native/parent_folder/parent_module.rs",
+          "src/native/target_one/mod.rs",
+          "src/native/target_two/mod.rs",
+          "src/native/target_folder/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/parent_folder/child_folder/mod.rs",
+          "src/native/parent_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_one/nested_one.rs",
+          "src/native/target_two/nested_two.rs",
+          "src/native/target_folder/parent_module.rs",
+          "src/native/parent_folder/child_folder/nested_one.rs",
+          "src/native/parent_folder/child_folder/nested_two.rs",
+          "src/native/parent_folder/parent_module.rs",
+          "src/native/target_one/mod.rs",
+          "src/native/target_two/mod.rs",
+          "src/native/target_folder/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/parent_folder/child_folder/mod.rs",
+          "src/native/parent_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture parent folder moves, and the line naming it names its targets",
+          "--",
+          "src/native/target_one/nested_one.rs",
+          "src/native/target_two/nested_two.rs",
+          "src/native/target_folder/parent_module.rs",
+          "src/native/parent_folder/child_folder/nested_one.rs",
+          "src/native/parent_folder/child_folder/nested_two.rs",
+          "src/native/parent_folder/parent_module.rs",
+          "src/native/target_one/mod.rs",
+          "src/native/target_two/mod.rs",
+          "src/native/target_folder/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/parent_folder/child_folder/mod.rs",
+          "src/native/parent_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/parent_folder/child_folder/mod.rs`\n\nThe commit `refactor(cli): the fixture parent folder moves, and the line naming it names its targets` moved this folder.\n\n````text\n//! What:\n//!  The fixture's nested folder.\n//! Why:\n//!  A nested folder whose two files go to two target folders.\n````\n\n### `native/parent_folder/mod.rs`\n\nThe commit `refactor(cli): the fixture parent folder moves, and the line naming it names its targets` moved this folder.\n\n````text\n//! What:\n//!  The fixture's parent folder.\n//! Why:\n//!  A parent folder whose nested folder goes to two target folders.\n````\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nmissing-link src/native/target_one -> src/native/target_two\nmissing-link src/native/target_one -> src/native/the_group\nmissing-link src/native/target_two -> src/native/the_group\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/parent_folder": null,
+        "src/native/parent_folder/child_folder": null,
+        "src/native/parent_folder/child_folder/mod.rs": null,
+        "src/native/parent_folder/child_folder/nested_one.rs": null,
+        "src/native/parent_folder/child_folder/nested_two.rs": null,
+        "src/native/parent_folder/mod.rs": null,
+        "src/native/parent_folder/parent_module.rs": null,
+        "src/native/target_folder": {
+          "kind": "dir"
+        },
+        "src/native/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! The fixture folder the one-target cases move into.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `parent_module.rs`:\n//!   the parent folder's own module.\npub mod parent_module;\n"
+        },
+        "src/native/target_folder/parent_module.rs": {
+          "kind": "file",
+          "text": "//! The parent folder's own module.\nuse crate::the_notes::other::Other;\n/// Uses the notes folder.\npub fn parent() {\n    let _ = Other;\n}\n"
+        },
+        "src/native/target_one": {
+          "kind": "dir"
+        },
+        "src/native/target_one/mod.rs": {
+          "kind": "file",
+          "text": "//! The first target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `nested_one.rs`:\n//!   the first nested module.\npub mod nested_one;\n"
+        },
+        "src/native/target_one/nested_one.rs": {
+          "kind": "file",
+          "text": "//! The first nested module.\nuse crate::target_two::nested_two::Two;\nuse crate::the_group::a_module::Named;\n/// Uses the group and the sibling that lands in the second target folder.\npub fn one() {\n    let _ = (Named, Two);\n}\n"
+        },
+        "src/native/target_two": {
+          "kind": "dir"
+        },
+        "src/native/target_two/mod.rs": {
+          "kind": "file",
+          "text": "//! The second target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `nested_two.rs`:\n//!   the second nested module.\npub mod nested_two;\n"
+        },
+        "src/native/target_two/nested_two.rs": {
+          "kind": "file",
+          "text": "//! The second nested module.\nuse crate::the_group::a_module::Named;\n/// The second value, which the first nested module reads.\npub struct Two;\npub fn two() {\n    let _ = Named;\n}\n"
+        }
+      }
+    }
+  ]
+}

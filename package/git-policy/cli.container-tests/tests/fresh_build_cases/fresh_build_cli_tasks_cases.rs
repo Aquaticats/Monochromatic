@@ -249,7 +249,29 @@ fn cli_rejections_match_captured_cases() {
     }
 }
 
-/// Every captured BUILD task keeps the fresh-build step words and proof step order.
+/// Translate only the captured Node program and script.
+/// The profile, argument order and each proof's position still come from TypeScript.
+fn compiled_words(captured: &Value) -> Vec<String> {
+    let words: Vec<String> = strings(captured);
+    let [program, script, arguments @ ..] = words.as_slice() else {
+        panic!("expected a captured program and its script");
+    };
+    assert_eq!(program, "node");
+    let binary: &str = match script.as_str() {
+        "bin/native-build-fresh.ts" => "build_fresh",
+        "bin/service-manager-proof.ts" => "service_manager_proof",
+        "bin/service-manager-install-proof.ts" => "service_manager_install_proof",
+        _ => panic!("unexpected build or proof script {script}"),
+    };
+    let mut expected: Vec<String> = [
+        "cargo", "run", "--locked", "--offline", "--quiet", "--manifest-path",
+        "../cli.container-tests/Cargo.toml", "--bin", binary, "--",
+    ].into_iter().map(String::from).collect();
+    expected.extend_from_slice(arguments);
+    return expected;
+}
+
+/// Every captured BUILD task keeps the fresh-build profile and proof step order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -269,7 +291,7 @@ fn build_task_words_and_proof_step_order_match_captured_cases() {
         let target_name: String = task.replace(':', ".");
         assert_eq!(
             target_words_of(target_name.as_str()),
-            strings(&item["words"]),
+            compiled_words(&item["words"]),
             "build task {task}"
         );
     }
@@ -292,13 +314,13 @@ fn build_task_words_and_proof_step_order_match_captured_cases() {
         let first: Vec<String> = target_words_of(first_target.as_str());
         let second: Vec<String> = target_words_of(second_target.as_str());
         assert_eq!(
-            Value::Array(first.iter().cloned().map(Value::String).collect()),
-            expected_steps[0],
+            first,
+            compiled_words(&expected_steps[0]),
             "proof task {task} step 0"
         );
         assert_eq!(
-            Value::Array(second.iter().cloned().map(Value::String).collect()),
-            expected_steps[1],
+            second,
+            compiled_words(&expected_steps[1]),
             "proof task {task} step 1"
         );
         for step in [&first, &second] {

@@ -1,0 +1,27 @@
+{
+  "title": "refuses a single-item row whose item no file of its module declares, naming the row and the file",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/source_folder",
+        "dryRun": true,
+        "message": "refactor(cli): a dry run over a data holding one dead item row"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"first_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"first_module\"\n      ],\n      \"second_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"second_module\"\n      ],\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"gamma\": [\n        \"cli\",\n        \"target_two\",\n        \"the_gamma\"\n      ],\n      \"alpha_arm\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha_arm\"\n      ],\n      \"standing_module\": [\n        \"cli\",\n        \"target_two\",\n        \"standing_module\"\n      ],\n      \"a_module_of_a_folded_crate\": [\n        \"a_folded_crate\",\n        \"a_folded_folder\",\n        \"a_module_of_a_folded_crate\"\n      ],\n      \"other\": [\n        \"cli\",\n        \"the_notes\",\n        \"other\"\n      ],\n      \"sorts_after\": [\n        \"cli\",\n        \"the_notes\",\n        \"sorts_after\"\n      ],\n      \"grouped_module\": [\n        \"cli\",\n        \"a_group_folder\",\n        \"grouped_module\"\n      ],\n      \"alpha_summary\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha_summary\"\n      ],\n      \"alpha_entry\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha_entry\"\n      ],\n      \"gamma_entry\": [\n        \"cli\",\n        \"target_two\",\n        \"gamma_entry\"\n      ],\n      \"beta_summary\": [\n        \"cli\",\n        \"a_group_folder\",\n        \"beta_summary\"\n      ],\n      \"gamma_summary\": [\n        \"cli\",\n        \"target_two\",\n        \"gamma_summary\"\n      ],\n      \"grouped_file\": [\n        \"cli\",\n        \"target_one\",\n        \"grouped_file\"\n      ],\n      \"lifted_module\": [\n        \"a_lifted_crate\",\n        \"a_lifted_folder\",\n        \"lifted_module\"\n      ],\n      \"folded_module\": [\n        \"a_folded_crate\",\n        \"a_folded_folder\",\n        \"folded_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/source_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 2\n        }\n      ],\n      \"native/group_source\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {\n      \"cli/target_folder\": \"The fixture folder's job sentence.\"\n    },\n    \"rows_whose_file_is_gone\": []\n  },\n  \"items\": {\n    \"first_module::an_item_that_left\": \"target_folder\"\n  }\n}\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "'first_module::an_item_that_left' names 'an_item_that_left' in the module 'first_module', and 'src/native/source_folder/first_module.rs' declares no such item: the row places nothing"
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

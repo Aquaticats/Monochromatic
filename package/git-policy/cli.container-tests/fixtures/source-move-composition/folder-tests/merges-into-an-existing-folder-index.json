@@ -1,0 +1,272 @@
+{
+  "title": "merges a folder's index into an index the tree already holds before the move",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/first_source",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture's first source folder moves into an index that stands before it"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"first_source_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"first_source_module\"\n      ],\n      \"second_source_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"second_source_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/first_source\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/second_source\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "src/native/first_source": {
+          "kind": "dir"
+        },
+        "src/native/first_source/first_source_module.rs": {
+          "kind": "file",
+          "text": "//! The first source folder's one module.\npub fn first() {}\n"
+        },
+        "src/native/first_source/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The first_source folder of the fixture.\n//! Why:\n//!  A folder whose one file shares its target folder with another folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first_source_module.rs`:\n//!   the first_source folder's one module.\n\npub mod first_source_module;\n"
+        },
+        "src/native/second_source": {
+          "kind": "dir"
+        },
+        "src/native/second_source/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The second_source folder of the fixture.\n//! Why:\n//!  A folder whose one file shares its target folder with another folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `second_source_module.rs`:\n//!   the second_source folder's one module.\n\npub mod second_source_module;\n"
+        },
+        "src/native/second_source/second_source_module.rs": {
+          "kind": "file",
+          "text": "//! The second source folder's one module, which uses the first folder's module.\nuse crate::first_source::first_source_module::first;\n/// Uses the first folder's module, so the merged list names it before this one.\npub fn second() { first(); }\n"
+        },
+        "src/native/target_folder": {
+          "kind": "dir"
+        },
+        "src/native/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The target folder an earlier round filled.\n//! Why:\n//!  A folder that holds an index before any of this fixture's moves.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `standing_module.rs`:\n//!   the module the earlier round left here.\n\npub mod standing_module;\n"
+        },
+        "src/native/target_folder/standing_module.rs": {
+          "kind": "file",
+          "text": "//! The module the index standing before any move declares.\npub fn standing() {}\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/first_source",
+          "targetFolders": [
+            "target_folder"
+          ],
+          "placements": [
+            {
+              "source": "native/first_source/first_source_module.rs",
+              "module": "first_source_module",
+              "target": "native/target_folder/first_source_module.rs",
+              "targetModule": "first_source_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/first_source/mod.rs",
+              "module": "mod",
+              "target": "native/target_folder/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "its source folder's one target native/first_source"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/first_source/first_source_module.rs",
+              "to": "src/native/target_folder/first_source_module.rs"
+            },
+            {
+              "from": "src/native/first_source/mod.rs",
+              "to": "src/native/target_folder/mod.rs"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/native/second_source/second_source_module.rs",
+              "lines": [
+                2
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 5,
+            "afterLines": 6,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 3,
+              "uses": 2
+            },
+            "renamed": [],
+            "deleted": [],
+            "added": [
+              {
+                "line": "missing-link src/native/second_source -> src/native/target_folder",
+                "usedBy": [
+                  "src/native/second_source/second_source_module.rs"
+                ],
+                "stoodBefore": [
+                  "src/native/second_source/second_source_module.rs"
+                ]
+              }
+            ]
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/target_folder/mod.rs",
+              "blockOrder": [
+                "first_module.rs",
+                "second_module.rs"
+              ],
+              "writtenOrder": [
+                "first_source_module.rs",
+                "standing_module.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The fixture folder's job sentence."
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [
+            {
+              "source": "src/native/first_source/mod.rs",
+              "targetFolder": "target_folder",
+              "target": "src/native/target_folder/mod.rs",
+              "modulePath": "target_folder",
+              "text": "//! The fixture folder the one-target cases move into.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first_source_module.rs`:\n//!   the first_source folder's one module.\npub mod first_source_module;\n",
+              "carried": [
+                "pub mod first_source_module;"
+              ],
+              "reexportedNames": [],
+              "oldParagraph": "//! What:\n//!  The first_source folder of the fixture.\n//! Why:\n//!  A folder whose one file shares its target folder with another folder.",
+              "oldNoteAfterTheList": ""
+            }
+          ],
+          "removed": [],
+          "formatted": [
+            "src/native/second_source/second_source_module.rs",
+            "src/native/target_folder/first_source_module.rs",
+            "src/native/target_folder/mod.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture's first source folder moves into an index that stands before it",
+            "paths": [
+              "src/native/target_folder/first_source_module.rs",
+              "src/native/target_folder/mod.rs",
+              "src/native/first_source/first_source_module.rs",
+              "src/native/first_source/mod.rs",
+              "src/native/second_source/second_source_module.rs",
+              "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_folder/first_source_module.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/first_source/first_source_module.rs",
+          "src/native/first_source/mod.rs",
+          "src/native/second_source/second_source_module.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_folder/first_source_module.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/first_source/first_source_module.rs",
+          "src/native/first_source/mod.rs",
+          "src/native/second_source/second_source_module.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture's first source folder moves into an index that stands before it",
+          "--",
+          "src/native/target_folder/first_source_module.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/first_source/first_source_module.rs",
+          "src/native/first_source/mod.rs",
+          "src/native/second_source/second_source_module.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/first_source/mod.rs`\n\nThe commit `refactor(cli): the fixture's first source folder moves into an index that stands before it` moved this folder.\n\n````text\n//! What:\n//!  The first_source folder of the fixture.\n//! Why:\n//!  A folder whose one file shares its target folder with another folder.\n````\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/second_source -> src/native/target_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/first_source": null,
+        "src/native/first_source/first_source_module.rs": null,
+        "src/native/first_source/mod.rs": null,
+        "src/native/second_source/second_source_module.rs": {
+          "kind": "file",
+          "text": "//! The second source folder's one module, which uses the first folder's module.\nuse crate::target_folder::first_source_module::first;\n/// Uses the first folder's module, so the merged list names it before this one.\npub fn second() {\n    first();\n}\n"
+        },
+        "src/native/target_folder/first_source_module.rs": {
+          "kind": "file",
+          "text": "//! The first source folder's one module.\npub fn first() {}\n"
+        },
+        "src/native/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The target folder an earlier round filled.\n//! Why:\n//!  A folder that holds an index before any of this fixture's moves.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first_source_module.rs`:\n//!   the first_source folder's one module.\n//! - `standing_module.rs`:\n//!   the module the earlier round left here.\n\npub mod standing_module;\n\npub mod first_source_module;\n"
+        }
+      }
+    }
+  ]
+}

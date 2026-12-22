@@ -1,0 +1,27 @@
+{
+  "title": "refuses two source files that would end at one target name",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/split_folder",
+        "dryRun": false,
+        "message": "refactor(cli): a move that is refused"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ]\n    },\n    \"folder_placement\": {},\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "'native/split_folder/alpha.rs' and 'native/split_folder/beta.rs' would both end at 'native/target_one/alpha.rs': the data places two source files at one target name"
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

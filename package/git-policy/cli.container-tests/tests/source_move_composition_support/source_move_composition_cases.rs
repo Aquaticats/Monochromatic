@@ -110,7 +110,7 @@ fn object_of(pairs: Vec<(&str, Value)>) -> Value {
 /// ```ts
 /// { name: error.name, message: error.message }
 /// ```
-fn failure_name_and_message(failure: &SweepFailure) -> (&'static str, String) {
+pub(super) fn failure_name_and_message(failure: &SweepFailure) -> (&'static str, String) {
     return match failure {
         SweepFailure::Refusal(message) => ("SourceFolderMoveRefusalError", message.clone()),
         SweepFailure::PlacementData(message) => ("PlacementDataError", message.clone()),

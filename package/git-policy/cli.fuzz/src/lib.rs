@@ -58,3 +58,6 @@ pub mod dependent_version;
 /// event paths and the one-rule configuration of the Markdown policy,
 /// with their invariants.
 pub mod markdown;
+
+/// Checks of the real verification records shared with the generator controls.
+pub mod verification_records;

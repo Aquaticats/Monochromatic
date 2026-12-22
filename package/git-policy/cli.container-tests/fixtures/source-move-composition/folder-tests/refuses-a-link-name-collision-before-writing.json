@@ -1,0 +1,27 @@
+{
+  "title": "refuses a link whose new name the tree already holds, before its first write, and leaves the tree as it stood",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/split_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture split folder moves onto a link another move left"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "src/native/reader_folder/uses/target_one": {
+          "kind": "link",
+          "target": "../../testing"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "'src/native/reader_folder/uses/target_one' already holds a link or a file, and the move would write the link of 'src/native/reader_folder/uses/split_folder' there: the move refuses before its first write rather than replace what stands"
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

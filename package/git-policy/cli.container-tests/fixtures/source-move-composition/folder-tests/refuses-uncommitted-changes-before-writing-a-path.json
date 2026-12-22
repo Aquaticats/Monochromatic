@@ -1,0 +1,57 @@
+{
+  "title": "refuses before its first write when a path it will write holds an uncommitted change, naming it",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/source_folder",
+        "dryRun": false,
+        "message": "refactor(cli): a move whose paths hold a change"
+      },
+      "environment": {
+        "FIXTURE_GIT_STATUS": " M src/native/lib.rs\n"
+      },
+      "usesSharedCrate": true,
+      "before": {},
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "the move writes 22 paths, and 1 of them hold an uncommitted change against 0123456789abcdef0123456789abcdef01234567, so the move is refused before its first write:\nM src/native/lib.rs"
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_folder/first_module.rs",
+          "src/native/target_folder/first_module_tests.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/target_folder/odd_guest_tests.rs",
+          "src/native/target_folder/second_module.rs",
+          "src/native/target_folder/uses/testing",
+          "src/native/reader_folder/uses/target_folder",
+          "src/native/source_folder/first_module.rs",
+          "src/native/source_folder/first_module_tests.rs",
+          "src/native/source_folder/mod.rs",
+          "src/native/source_folder/odd_guest_tests.rs",
+          "src/native/source_folder/second_module.rs",
+          "src/native/source_folder/uses/testing",
+          "src/native/reader_folder/uses/source_folder",
+          "src/native/lib.rs",
+          "src/native/reader_folder/reader.rs",
+          "src/native/reader_folder/reader_three.rs",
+          "bin/fixture_paths.ts",
+          "README.md",
+          "SPEC.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ]
+      ],
+      "changes": {}
+    }
+  ]
+}

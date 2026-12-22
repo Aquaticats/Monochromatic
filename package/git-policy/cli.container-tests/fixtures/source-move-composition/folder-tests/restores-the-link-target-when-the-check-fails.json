@@ -1,0 +1,79 @@
+{
+  "title": "puts back the target a link had when the move stops after re-aiming it",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/split_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture split folder stops after its links move",
+        "checkCommand": "false"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {},
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "the check command 'false' exited 1 before the commit:\n\n\nthe move stopped before its commit and put back 17 paths to 0123456789abcdef0123456789abcdef01234567: src/native/target_two/the_gamma.rs, src/native/target_two/mod.rs, src/native/target_two/beta.rs, src/native/target_one/mod.rs, src/native/target_one/alpha_arm.rs, src/native/target_one/alpha.rs, src/native/reader_folder/reader_two.rs, src/native/reader_folder/reader_four.rs, src/native/split_folder/mod.rs, src/native/source_guard/items_nameable_from_outside_release.txt, layout-allow-list/folder-rule.txt, doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md, src/native/reader_folder/uses/split_folder, src/native/split_folder/gamma.rs, src/native/split_folder/beta.rs, src/native/split_folder/alpha_arm.rs, src/native/split_folder/alpha.rs"
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_one/alpha.rs",
+          "src/native/target_one/alpha_arm.rs",
+          "src/native/target_two/beta.rs",
+          "src/native/target_two/the_gamma.rs",
+          "src/native/reader_folder/uses/target_one",
+          "src/native/reader_folder/uses/target_two",
+          "src/native/split_folder/alpha.rs",
+          "src/native/split_folder/alpha_arm.rs",
+          "src/native/split_folder/beta.rs",
+          "src/native/split_folder/gamma.rs",
+          "src/native/reader_folder/uses/split_folder",
+          "src/native/reader_folder/reader_four.rs",
+          "src/native/reader_folder/reader_two.rs",
+          "src/native/target_one/mod.rs",
+          "src/native/target_two/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/split_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "ls-tree",
+          "--name-only",
+          "-r",
+          "0123456789abcdef0123456789abcdef01234567",
+          "--",
+          "src/native/target_one/alpha.rs",
+          "src/native/target_one/alpha_arm.rs",
+          "src/native/target_two/beta.rs",
+          "src/native/target_two/the_gamma.rs",
+          "src/native/reader_folder/uses/target_one",
+          "src/native/reader_folder/uses/target_two",
+          "src/native/split_folder/alpha.rs",
+          "src/native/split_folder/alpha_arm.rs",
+          "src/native/split_folder/beta.rs",
+          "src/native/split_folder/gamma.rs",
+          "src/native/reader_folder/uses/split_folder",
+          "src/native/reader_folder/reader_four.rs",
+          "src/native/reader_folder/reader_two.rs",
+          "src/native/target_one/mod.rs",
+          "src/native/target_two/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/split_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ]
+      ],
+      "changes": {}
+    }
+  ]
+}

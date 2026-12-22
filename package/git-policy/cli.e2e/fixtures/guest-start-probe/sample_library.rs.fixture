@@ -1,0 +1,3 @@
+pub fn sample() -> &'static str {
+    return "sample";
+}

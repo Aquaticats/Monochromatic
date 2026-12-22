@@ -1,0 +1,821 @@
+{
+  "title": "keeps a child-only index that also holds a `use` item or a list entry nothing places, rather than retire it",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/parent_folder/child_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture child folder moves before its parent"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"child_module\": [\n        \"cli\",\n        \"target_two\",\n        \"child_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/parent_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/parent_folder/child_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "src/native/parent_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/child_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/child_folder/child_module.rs": {
+          "kind": "file",
+          "text": "//! The child folder's one module.\npub fn child() {}\n"
+        },
+        "src/native/parent_folder/child_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder the parent folder declares.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\n\npub mod child_module;\n"
+        },
+        "src/native/parent_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder whose index also holds a line nothing places.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `child_folder/`\n//!\npub use a_module_nothing_places::Thing;\n\npub mod child_folder;\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/parent_folder/child_folder",
+          "targetFolders": [
+            "target_two"
+          ],
+          "placements": [
+            {
+              "source": "native/parent_folder/child_folder/child_module.rs",
+              "module": "child_module",
+              "target": "native/target_two/child_module.rs",
+              "targetModule": "child_module",
+              "targetFolder": "target_two",
+              "modulePath": "target_two",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/parent_folder/child_folder/child_module.rs",
+              "to": "src/native/target_two/child_module.rs"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/native/parent_folder/mod.rs",
+              "lines": [
+                7
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 5,
+            "afterLines": 5,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "renamed": [],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/target_two/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "child_module.rs"
+              ],
+              "wroteList": false
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [
+            {
+              "source": "src/native/parent_folder/child_folder/mod.rs",
+              "targetFolder": "target_two",
+              "target": "src/native/target_two/mod.rs",
+              "modulePath": "target_two",
+              "text": "//! The second target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\npub mod child_module;\n",
+              "carried": [
+                "pub mod child_module;"
+              ],
+              "reexportedNames": [],
+              "oldParagraph": "//! What:\n//!  The fixture folder the parent folder declares.",
+              "oldNoteAfterTheList": ""
+            }
+          ],
+          "removed": [
+            "src/native/parent_folder/child_folder/mod.rs"
+          ],
+          "formatted": [
+            "src/native/parent_folder/mod.rs",
+            "src/native/target_two/child_module.rs",
+            "src/native/target_two/mod.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture child folder moves before its parent",
+            "paths": [
+              "src/native/target_two/child_module.rs",
+              "src/native/parent_folder/child_folder/child_module.rs",
+              "src/native/parent_folder/mod.rs",
+              "src/native/target_two/mod.rs",
+              "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+              "src/native/parent_folder/child_folder/mod.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_two/child_module.rs",
+          "src/native/parent_folder/child_folder/child_module.rs",
+          "src/native/parent_folder/mod.rs",
+          "src/native/target_two/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/parent_folder/child_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_two/child_module.rs",
+          "src/native/parent_folder/child_folder/child_module.rs",
+          "src/native/parent_folder/mod.rs",
+          "src/native/target_two/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/parent_folder/child_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture child folder moves before its parent",
+          "--",
+          "src/native/target_two/child_module.rs",
+          "src/native/parent_folder/child_folder/child_module.rs",
+          "src/native/parent_folder/mod.rs",
+          "src/native/target_two/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/parent_folder/child_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/parent_folder/child_folder/mod.rs`\n\nThe commit `refactor(cli): the fixture child folder moves before its parent` moved this folder.\n\n````text\n//! What:\n//!  The fixture folder the parent folder declares.\n````\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/parent_folder/child_folder": null,
+        "src/native/parent_folder/child_folder/child_module.rs": null,
+        "src/native/parent_folder/child_folder/mod.rs": null,
+        "src/native/parent_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder whose index also holds a line nothing places.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `target_two/`\n//!\npub use a_module_nothing_places::Thing;\n\npub mod child_folder;\n"
+        },
+        "src/native/target_two": {
+          "kind": "dir"
+        },
+        "src/native/target_two/child_module.rs": {
+          "kind": "file",
+          "text": "//! The child folder's one module.\npub fn child() {}\n"
+        },
+        "src/native/target_two/mod.rs": {
+          "kind": "file",
+          "text": "//! The second target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\npub mod child_module;\n"
+        }
+      }
+    },
+    {
+      "options": {
+        "sourceFolder": "native/parent_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture parent folder's index holds a line nothing places"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"child_module\": [\n        \"cli\",\n        \"target_two\",\n        \"child_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/parent_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/parent_folder/child_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/parent_folder/child_folder/mod.rs`\n\nThe commit `refactor(cli): the fixture child folder moves before its parent` moved this folder.\n\n````text\n//! What:\n//!  The fixture folder the parent folder declares.\n````\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/parent_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder whose index also holds a line nothing places.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `target_two/`\n//!\npub use a_module_nothing_places::Thing;\n\npub mod child_folder;\n"
+        },
+        "src/native/target_two": {
+          "kind": "dir"
+        },
+        "src/native/target_two/child_module.rs": {
+          "kind": "file",
+          "text": "//! The child folder's one module.\npub fn child() {}\n"
+        },
+        "src/native/target_two/mod.rs": {
+          "kind": "file",
+          "text": "//! The second target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\npub mod child_module;\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/parent_folder",
+          "targetFolders": [
+            "target_folder"
+          ],
+          "placements": [
+            {
+              "source": "native/parent_folder/mod.rs",
+              "module": "mod",
+              "target": "native/target_folder/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "its source folder's one target native/parent_folder"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/parent_folder/mod.rs",
+              "to": "src/native/target_folder/mod.rs"
+            }
+          ],
+          "rewritten": [],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 5,
+            "afterLines": 5,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "renamed": [],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/target_folder/mod.rs",
+              "blockOrder": [
+                "first_module.rs",
+                "second_module.rs"
+              ],
+              "writtenOrder": [],
+              "wroteList": true,
+              "jobSentence": "The fixture folder's job sentence."
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [
+            "src/native/target_folder/mod.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture parent folder's index holds a line nothing places",
+            "paths": [
+              "src/native/target_folder/mod.rs",
+              "src/native/parent_folder/mod.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_folder/mod.rs",
+          "src/native/parent_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_folder/mod.rs",
+          "src/native/parent_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture parent folder's index holds a line nothing places",
+          "--",
+          "src/native/target_folder/mod.rs",
+          "src/native/parent_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "src/native/parent_folder": null,
+        "src/native/parent_folder/mod.rs": null,
+        "src/native/target_folder": {
+          "kind": "dir"
+        },
+        "src/native/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n\n//! What:\n//!  The fixture folder whose index also holds a line nothing places.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `target_two/`\n//!\npub use a_module_nothing_places::Thing;\n\npub mod child_folder;\n"
+        }
+      }
+    },
+    {
+      "options": {
+        "sourceFolder": "native/parent_folder/child_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture child folder moves before its parent"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"child_module\": [\n        \"cli\",\n        \"target_two\",\n        \"child_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/parent_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/parent_folder/child_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "src/native/parent_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/child_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/child_folder/child_module.rs": {
+          "kind": "file",
+          "text": "//! The child folder's one module.\npub fn child() {}\n"
+        },
+        "src/native/parent_folder/child_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder the parent folder declares.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\n\npub mod child_module;\n"
+        },
+        "src/native/parent_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder whose index also holds a line nothing places.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `child_folder/`\n//!\n//! - `a_module_nothing_places.rs`:\n//!   the entry nothing places.\n\npub mod child_folder;\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/parent_folder/child_folder",
+          "targetFolders": [
+            "target_two"
+          ],
+          "placements": [
+            {
+              "source": "native/parent_folder/child_folder/child_module.rs",
+              "module": "child_module",
+              "target": "native/target_two/child_module.rs",
+              "targetModule": "child_module",
+              "targetFolder": "target_two",
+              "modulePath": "target_two",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/parent_folder/child_folder/child_module.rs",
+              "to": "src/native/target_two/child_module.rs"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/native/parent_folder/mod.rs",
+              "lines": [
+                7
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 5,
+            "afterLines": 5,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "renamed": [],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/target_two/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "child_module.rs"
+              ],
+              "wroteList": false
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [
+            {
+              "source": "src/native/parent_folder/child_folder/mod.rs",
+              "targetFolder": "target_two",
+              "target": "src/native/target_two/mod.rs",
+              "modulePath": "target_two",
+              "text": "//! The second target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\npub mod child_module;\n",
+              "carried": [
+                "pub mod child_module;"
+              ],
+              "reexportedNames": [],
+              "oldParagraph": "//! What:\n//!  The fixture folder the parent folder declares.",
+              "oldNoteAfterTheList": ""
+            }
+          ],
+          "removed": [
+            "src/native/parent_folder/child_folder/mod.rs"
+          ],
+          "formatted": [
+            "src/native/parent_folder/mod.rs",
+            "src/native/target_two/child_module.rs",
+            "src/native/target_two/mod.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture child folder moves before its parent",
+            "paths": [
+              "src/native/target_two/child_module.rs",
+              "src/native/parent_folder/child_folder/child_module.rs",
+              "src/native/parent_folder/mod.rs",
+              "src/native/target_two/mod.rs",
+              "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+              "src/native/parent_folder/child_folder/mod.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_two/child_module.rs",
+          "src/native/parent_folder/child_folder/child_module.rs",
+          "src/native/parent_folder/mod.rs",
+          "src/native/target_two/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/parent_folder/child_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_two/child_module.rs",
+          "src/native/parent_folder/child_folder/child_module.rs",
+          "src/native/parent_folder/mod.rs",
+          "src/native/target_two/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/parent_folder/child_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture child folder moves before its parent",
+          "--",
+          "src/native/target_two/child_module.rs",
+          "src/native/parent_folder/child_folder/child_module.rs",
+          "src/native/parent_folder/mod.rs",
+          "src/native/target_two/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/parent_folder/child_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/parent_folder/child_folder/mod.rs`\n\nThe commit `refactor(cli): the fixture child folder moves before its parent` moved this folder.\n\n````text\n//! What:\n//!  The fixture folder the parent folder declares.\n````\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/parent_folder/child_folder": null,
+        "src/native/parent_folder/child_folder/child_module.rs": null,
+        "src/native/parent_folder/child_folder/mod.rs": null,
+        "src/native/parent_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder whose index also holds a line nothing places.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `target_two/`\n//!\n//! - `a_module_nothing_places.rs`:\n//!   the entry nothing places.\n\npub mod child_folder;\n"
+        },
+        "src/native/target_two": {
+          "kind": "dir"
+        },
+        "src/native/target_two/child_module.rs": {
+          "kind": "file",
+          "text": "//! The child folder's one module.\npub fn child() {}\n"
+        },
+        "src/native/target_two/mod.rs": {
+          "kind": "file",
+          "text": "//! The second target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\npub mod child_module;\n"
+        }
+      }
+    },
+    {
+      "options": {
+        "sourceFolder": "native/parent_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture parent folder's index holds a line nothing places"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"child_module\": [\n        \"cli\",\n        \"target_two\",\n        \"child_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/parent_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/parent_folder/child_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/parent_folder/child_folder/mod.rs`\n\nThe commit `refactor(cli): the fixture child folder moves before its parent` moved this folder.\n\n````text\n//! What:\n//!  The fixture folder the parent folder declares.\n````\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/parent_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder whose index also holds a line nothing places.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `target_two/`\n//!\n//! - `a_module_nothing_places.rs`:\n//!   the entry nothing places.\n\npub mod child_folder;\n"
+        },
+        "src/native/target_two": {
+          "kind": "dir"
+        },
+        "src/native/target_two/child_module.rs": {
+          "kind": "file",
+          "text": "//! The child folder's one module.\npub fn child() {}\n"
+        },
+        "src/native/target_two/mod.rs": {
+          "kind": "file",
+          "text": "//! The second target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\npub mod child_module;\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/parent_folder",
+          "targetFolders": [
+            "target_folder"
+          ],
+          "placements": [
+            {
+              "source": "native/parent_folder/mod.rs",
+              "module": "mod",
+              "target": "native/target_folder/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "its source folder's one target native/parent_folder"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/parent_folder/mod.rs",
+              "to": "src/native/target_folder/mod.rs"
+            }
+          ],
+          "rewritten": [],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 5,
+            "afterLines": 5,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "renamed": [],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/target_folder/mod.rs",
+              "blockOrder": [
+                "first_module.rs",
+                "second_module.rs"
+              ],
+              "writtenOrder": [],
+              "wroteList": true,
+              "jobSentence": "The fixture folder's job sentence."
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [
+            "src/native/target_folder/mod.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture parent folder's index holds a line nothing places",
+            "paths": [
+              "src/native/target_folder/mod.rs",
+              "src/native/parent_folder/mod.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_folder/mod.rs",
+          "src/native/parent_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_folder/mod.rs",
+          "src/native/parent_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture parent folder's index holds a line nothing places",
+          "--",
+          "src/native/target_folder/mod.rs",
+          "src/native/parent_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "src/native/parent_folder": null,
+        "src/native/parent_folder/mod.rs": null,
+        "src/native/target_folder": {
+          "kind": "dir"
+        },
+        "src/native/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n\n//! What:\n//!  The fixture folder whose index also holds a line nothing places.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `target_two/`\n//!\n//! - `a_module_nothing_places.rs`:\n//!   the entry nothing places.\n\npub mod child_folder;\n"
+        }
+      }
+    }
+  ]
+}

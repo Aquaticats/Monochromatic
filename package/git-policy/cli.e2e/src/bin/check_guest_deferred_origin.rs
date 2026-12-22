@@ -91,6 +91,7 @@ use git_policy_cli_e2e::check_guest_deferred_origin::{
 };
 use git_policy_cli_e2e::check_guest_deferred_origin_command::parse_deferred_origin_command;
 use git_policy_cli_e2e::check_guest_deferred_origin_environment::DeferredOriginEnvironment;
+use git_policy_cli_e2e::guest_check_home::supervisor_runner_from_process_check_home;
 
 /// Parse the command line,
 /// run the driver step and report its refusal.
@@ -128,7 +129,13 @@ fn main() -> ExitCode {
     // ```ts
     // // Node spawn inherits process.env
     // ```
-    let mut runner: SupervisorProgramRunner = SupervisorProgramRunner::new();
+    let mut runner: SupervisorProgramRunner = match supervisor_runner_from_process_check_home() {
+        Ok(built) => built,
+        Err(error) => {
+            eprintln!("{}: {}", error.name(), error.message());
+            return ExitCode::from(1);
+        }
+    };
     // What: Build the reporter that prints the shared lifecycle lines.
     // Why:  Keeping and destroy-failure lines reach stdout and stderr.
     //

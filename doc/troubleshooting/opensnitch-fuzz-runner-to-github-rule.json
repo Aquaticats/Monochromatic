@@ -1,0 +1,40 @@
+{
+  "created": "2026-12-22T11:05:16-05:00",
+  "updated": "2026-12-22T11:05:16-05:00",
+  "name": "000-allow-monochromatic-fuzz-runner-to-github",
+  "description": "run_fuzz_container, built in the Monochromatic checkout or a worktree of it, downloads the pinned cargo-nextest archive from github.com, which sends it on to release-assets.githubusercontent.com. The program checks the archive's SHA-256 before using it. Added by Claude Code with sudo on 2026-12-22 after the owner was prompted for it.",
+  "action": "allow",
+  "duration": "always",
+  "operator": {
+    "type": "list",
+    "operand": "list",
+    "data": "",
+    "sensitive": false,
+    "list": [
+      {
+        "type": "regexp",
+        "operand": "process.path",
+        "data": "^/home/[^/]+/(?:Monochromatic/(?:\\.claude/worktrees/[^/]+/)?package/git-policy/cli\\.container-tests/target/(?:debug|release)/run_fuzz_container|\\.cargo/build/[0-9a-f]{2}/[0-9a-f]+/(?:debug|release)/build/git-policy-cli-container-tests/[0-9a-f]+/out/run_fuzz_container(?:-[0-9a-f]+)?)$",
+        "sensitive": true,
+        "list": []
+      },
+      {
+        "type": "regexp",
+        "operand": "dest.host",
+        "data": "^(github\\.com|[a-z0-9.-]+\\.githubusercontent\\.com)$",
+        "sensitive": false,
+        "list": []
+      },
+      {
+        "type": "simple",
+        "operand": "dest.port",
+        "data": "443",
+        "sensitive": false,
+        "list": []
+      }
+    ]
+  },
+  "enabled": true,
+  "precedence": true,
+  "nolog": false
+}

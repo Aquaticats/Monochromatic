@@ -1,13 +1,12 @@
 //! What:
 //!  Replays the captured plant tables and every edit case against the Rust port.
 //! Why:
-//!  The plant order,
-//!  crate names,
-//!  edit text and replacement refusals must stay equal to the TypeScript capture.
+//!  The plant order and the replacement refusals must stay equal to the TypeScript capture,
+//!  while each edit has to match the source as it is now.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // assert.deepEqual(plants, captured.plants);
+//! // assert.deepEqual(plants.map(({ name }) => name), captured.plants.map(({ name }) => name));
 //! // for (const testCase of editCases) compare(planted(testCase), testCase.outcome);
 //! ```
 
@@ -28,66 +27,72 @@ use git_policy_cli_container_tests::fuzz_controls_plant_table::plants;
 use git_policy_cli_container_tests::fuzz_controls_plants_dependent_version::DEPENDENT_VERSION_PLANTS;
 use git_policy_cli_container_tests::fuzz_controls_plants_markdown::MARKDOWN_PLANTS;
 use git_policy_cli_container_tests::fuzz_controls_plants_wrapper::WRAPPER_PLANTS;
+use git_policy_cli_container_tests::fuzz_options_source_file::FuzzSourceFileFinder;
 use serde_json::Value;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
+/// The `name` of every captured plant,
+/// in order.
+fn captured_names(plants: &Value) -> Vec<String> {
+    return array(plants)
+        .iter()
+        .map(|plant| return String::from(string(field(plant, "name"))))
+        .collect();
+}
+
+/// The `name` of every plant in one table of the port,
+/// in order.
+fn table_names(plants: &[Plant]) -> Vec<String> {
+    return plants.iter().map(|plant| return String::from(plant.name)).collect();
+}
+
+/// The capture fixes which defects are planted and in what order.
+/// Where each one is planted follows the source,
+/// which `every_planted_edit_matches_the_source_once` checks.
 #[test]
-fn fuzz_controls_plant_tables_match_captured_tables() {
-    // What: `fixture_value` is the captured plants table document.
-    // Why:  It freezes every row and family in TypeScript order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const fixture = JSON.parse(readFileSync('fixtures/fuzz-controls/plants.json', 'utf8'));
-    // ```
-    let fixture_value: Value = fixture("plants.json");
-    // What: Compare the dependent-version rows field by field as JSON.
-    // Why:  A changed name,
-    //  crate,
-    //  module or edit pair would alter a planted run.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // assert.deepEqual(dependentVersionPlants, fixture.dependentVersionPlants);
-    // ```
+fn fuzz_controls_plant_tables_keep_every_captured_defect_in_order() {
+    let captured: Value = fixture("plants.json");
     assert_eq!(
-        serde_json::to_value(DEPENDENT_VERSION_PLANTS).expect("dependent plants serialize"),
-        *field(&fixture_value, "dependentVersionPlants")
+        table_names(DEPENDENT_VERSION_PLANTS),
+        captured_names(field(&captured, "dependentVersionPlants"))
     );
-    // What: Compare the Markdown rows as JSON.
-    // Why:  These rows decide later evidence indices and failure order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // assert.deepEqual(markdownPlants, fixture.markdownPlants);
-    // ```
     assert_eq!(
-        serde_json::to_value(MARKDOWN_PLANTS).expect("markdown plants serialize"),
-        *field(&fixture_value, "markdownPlants")
+        table_names(MARKDOWN_PLANTS),
+        captured_names(field(&captured, "markdownPlants"))
     );
-    // What: Compare the wrapper rows with the leading captured plants.
-    // Why:  The combined table spreads these rows first.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // assert.deepEqual(wrapperPlants, fixture.plants.slice(0, wrapperPlants.length));
-    // ```
-    let captured_plants: Vec<Value> = array(field(&fixture_value, "plants")).to_vec();
-    let wrapper_expected: Vec<Value> = captured_plants[..WRAPPER_PLANTS.len()].to_vec();
+    let combined: Vec<String> = captured_names(field(&captured, "plants"));
     assert_eq!(
-        serde_json::to_value(WRAPPER_PLANTS).expect("wrapper plants serialize"),
-        Value::Array(wrapper_expected)
+        table_names(WRAPPER_PLANTS),
+        combined[..WRAPPER_PLANTS.len()]
     );
-    // What: Compare the combined plants list with the captured complete list.
-    // Why:  The runner indexes this combined order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // assert.deepEqual(plants, fixture.plants);
-    // ```
-    assert_eq!(
-        serde_json::to_value(plants()).expect("combined plants serialize"),
-        Value::Array(captured_plants)
-    );
+    assert_eq!(table_names(plants().as_slice()), combined);
+}
+
+/// A plant whose file was renamed or whose text changed stops the whole planted run,
+/// which takes minutes and no ordinary test starts.
+/// Naming every such plant here shows it in the change that caused it.
+#[test]
+fn every_planted_edit_matches_the_source_once() {
+    let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let mut finder = FuzzSourceFileFinder::new();
+    let mut refusals: Vec<String> = Vec::new();
+    for plant in plants() {
+        let file = match finder.source_file_of_module(root.as_path(), plant.crate_name, plant.module) {
+            Ok(found) => found,
+            Err(error) => {
+                refusals.push(format!("{}: {error}", plant.name));
+                continue;
+            }
+        };
+        let original = std::fs::read_to_string(root.join(&file)).expect("the source file is readable");
+        if let Err(error) = apply_plant(&plant, file.as_str(), original.as_str()) {
+            refusals.push(error.to_string());
+        }
+    }
+    assert!(refusals.is_empty(), "{}", refusals.join("\n"));
 }
 
 #[test]

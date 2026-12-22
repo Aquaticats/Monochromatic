@@ -71,6 +71,7 @@ pub use crate::gate_proof_records::{
     GatePassedRecord,
     GateRecord,
     gate_passed_record,
+    parse_gate_record,
     read_gate_record,
 };
 

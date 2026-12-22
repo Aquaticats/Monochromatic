@@ -1,0 +1,7 @@
+//! A fixed sample library source for the guest propagation snapshot test.
+//! It keeps its exact bytes when the snapshot copy materializes it.
+
+/// Answer one fixed value.
+pub fn sample_value() -> u32 {
+    return 42;
+}

@@ -1,0 +1,373 @@
+{
+  "title": "rewrites a path that names a module by the name a #[path] line declares in an index the move splits",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/the_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the small fixture's declared module moves whole"
+      },
+      "environment": {},
+      "usesSharedCrate": false,
+      "before": {
+        "Cargo.toml": {
+          "kind": "file",
+          "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/native/lib.rs\"\n"
+        },
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"the_helpers_tests\": [\n        \"cli\",\n        \"the_moved\",\n        \"the_helpers_tests\"\n      ],\n      \"the_reader\": [\n        \"cli\",\n        \"the_moved\",\n        \"the_reader\"\n      ],\n      \"the_other\": [\n        \"cli\",\n        \"the_other_target\",\n        \"the_other\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/the_folder\": [\n        {\n          \"target\": \"cli/the_moved\",\n          \"files\": 4\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "decided": {
+          "kind": "dir"
+        },
+        "decided/native.json": {
+          "kind": "file",
+          "text": "{\n  \"native/lib.rs\": {\n    \"crate\": \"cli\",\n    \"folder\": \"\",\n    \"file\": \"lib\",\n    \"why\": \"The fixture keeps the crate root module at the top of src/.\"\n  }\n}\n"
+        },
+        "doc": {
+          "kind": "dir"
+        },
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n"
+        },
+        "layout-allow-list": {
+          "kind": "dir"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The small fixture's allow list.\n"
+        },
+        "lifts.json": {
+          "kind": "file",
+          "text": "{\n  \"lifted, in the order of the lifts\": [],\n  \"folded into the program\": []\n}\n"
+        },
+        "src": {
+          "kind": "dir"
+        },
+        "src/native": {
+          "kind": "dir"
+        },
+        "src/native/lib.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's crate root.\npub mod the_folder;\n"
+        },
+        "src/native/source_guard": {
+          "kind": "dir"
+        },
+        "src/native/source_guard/items_nameable_from_outside_release.txt": {
+          "kind": "file",
+          "text": "# The small fixture's published names.\n"
+        },
+        "src/native/the_folder": {
+          "kind": "dir"
+        },
+        "src/native/the_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's folder whose module is declared by a name its file does not carry.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_helpers_tests.rs`:\n//!   the helpers, declared under another name.\n//! - `the_reader.rs`:\n//!   the file that names the declared name.\n\n#[path = \"the_helpers_tests.rs\"]\npub(crate) mod the_helpers;\n\npub mod the_reader;\npub mod the_other;\n"
+        },
+        "src/native/the_folder/the_helpers_tests.rs": {
+          "kind": "file",
+          "text": "//! The helpers, declared under another name.\npub struct TheHelper;\n"
+        },
+        "src/native/the_folder/the_other.rs": {
+          "kind": "file",
+          "text": "//! The file that lands in the second target folder.\npub struct TheOther;\n"
+        },
+        "src/native/the_folder/the_reader.rs": {
+          "kind": "file",
+          "text": "//! The file that names the declared name.\nuse crate::the_folder::the_helpers::TheHelper;\n/// Names the declared name.\npub fn read() -> Option<TheHelper> { None }\n"
+        },
+        "target-tree.md": {
+          "kind": "file",
+          "text": "# The small fixture's target tree\n"
+        },
+        "the-group-of-each-target-folder.json": {
+          "kind": "file",
+          "text": "{\n  \"shelves\": {\n    \"the_moved\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's the_moved folder.\",\n      \"children\": [\n        \"the_moved\"\n      ]\n    },\n    \"the_other_target\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's the_other_target folder.\",\n      \"children\": [\n        \"the_other_target\"\n      ]\n    }\n  },\n  \"target_folders\": {\n    \"cli/the_moved\": {\n      \"crate\": \"cli\",\n      \"folder\": \"the_moved\",\n      \"stands_under\": \"the_moved\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The small fixture's folder whose declared module lands beside its file.\"\n    },\n    \"cli/the_other_target\": {\n      \"crate\": \"cli\",\n      \"folder\": \"the_other_target\",\n      \"stands_under\": \"the_other_target\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The small fixture's second folder, which one file of the moved folder lands in.\"\n    }\n  },\n  \"libraries\": {}\n}\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/the_folder",
+          "targetFolders": [
+            "the_moved",
+            "the_other_target"
+          ],
+          "placements": [
+            {
+              "source": "native/the_folder/the_helpers_tests.rs",
+              "module": "the_helpers_tests",
+              "target": "native/the_moved/the_helpers_tests.rs",
+              "targetModule": "the_helpers_tests",
+              "targetFolder": "the_moved",
+              "modulePath": "the_moved",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/the_folder/the_other.rs",
+              "module": "the_other",
+              "target": "native/the_other_target/the_other.rs",
+              "targetModule": "the_other",
+              "targetFolder": "the_other_target",
+              "modulePath": "the_other_target",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/the_folder/the_reader.rs",
+              "module": "the_reader",
+              "target": "native/the_moved/the_reader.rs",
+              "targetModule": "the_reader",
+              "targetFolder": "the_moved",
+              "modulePath": "the_moved",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/the_folder/the_helpers_tests.rs",
+              "to": "src/native/the_moved/the_helpers_tests.rs"
+            },
+            {
+              "from": "src/native/the_folder/the_other.rs",
+              "to": "src/native/the_other_target/the_other.rs"
+            },
+            {
+              "from": "src/native/the_folder/the_reader.rs",
+              "to": "src/native/the_moved/the_reader.rs"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/native/lib.rs",
+              "lines": [
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 0,
+            "afterLines": 0,
+            "beforeByFirstWord": {},
+            "afterByFirstWord": {},
+            "renamed": [],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 1,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/the_moved/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "the_reader.rs"
+              ],
+              "wroteList": false
+            },
+            {
+              "path": "src/native/the_other_target/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "the_other.rs"
+              ],
+              "wroteList": false
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [
+            {
+              "source": "src/native/the_folder/mod.rs",
+              "targetFolder": "the_moved",
+              "target": "src/native/the_moved/mod.rs",
+              "modulePath": "the_moved",
+              "text": "//! The small fixture's folder whose declared module lands beside its file.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_helpers_tests.rs`:\n//!   the helpers, declared under another name.\n//! - `the_reader.rs`:\n//!   the file that names the declared name.\n#[path = \"the_helpers_tests.rs\"]\npub(crate) mod the_helpers;\n\npub mod the_reader;\n",
+              "carried": [
+                "#[path = \"the_helpers_tests.rs\"]",
+                "pub(crate) mod the_helpers;",
+                "",
+                "pub mod the_reader;"
+              ],
+              "reexportedNames": [],
+              "oldParagraph": "//! The small fixture's folder whose module is declared by a name its file does not carry.",
+              "oldNoteAfterTheList": ""
+            },
+            {
+              "source": "src/native/the_folder/mod.rs",
+              "targetFolder": "the_other_target",
+              "target": "src/native/the_other_target/mod.rs",
+              "modulePath": "the_other_target",
+              "text": "//! The small fixture's second folder, which one file of the moved folder lands in.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod the_other;\n",
+              "carried": [
+                "pub mod the_other;"
+              ],
+              "reexportedNames": [],
+              "oldParagraph": "//! The small fixture's folder whose module is declared by a name its file does not carry.",
+              "oldNoteAfterTheList": ""
+            }
+          ],
+          "removed": [
+            "src/native/the_folder/mod.rs"
+          ],
+          "formatted": [
+            "src/native/lib.rs",
+            "src/native/the_moved/mod.rs",
+            "src/native/the_moved/the_helpers_tests.rs",
+            "src/native/the_moved/the_reader.rs",
+            "src/native/the_other_target/mod.rs",
+            "src/native/the_other_target/the_other.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the small fixture's declared module moves whole",
+            "paths": [
+              "src/native/the_moved/the_helpers_tests.rs",
+              "src/native/the_other_target/the_other.rs",
+              "src/native/the_moved/the_reader.rs",
+              "src/native/the_folder/the_helpers_tests.rs",
+              "src/native/the_folder/the_other.rs",
+              "src/native/the_folder/the_reader.rs",
+              "src/native/lib.rs",
+              "src/native/the_moved/mod.rs",
+              "src/native/the_other_target/mod.rs",
+              "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+              "src/native/the_folder/mod.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/the_moved/the_helpers_tests.rs",
+          "src/native/the_other_target/the_other.rs",
+          "src/native/the_moved/the_reader.rs",
+          "src/native/the_folder/the_helpers_tests.rs",
+          "src/native/the_folder/the_other.rs",
+          "src/native/the_folder/the_reader.rs",
+          "src/native/lib.rs",
+          "src/native/the_moved/mod.rs",
+          "src/native/the_other_target/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/the_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/the_moved/the_helpers_tests.rs",
+          "src/native/the_other_target/the_other.rs",
+          "src/native/the_moved/the_reader.rs",
+          "src/native/the_folder/the_helpers_tests.rs",
+          "src/native/the_folder/the_other.rs",
+          "src/native/the_folder/the_reader.rs",
+          "src/native/lib.rs",
+          "src/native/the_moved/mod.rs",
+          "src/native/the_other_target/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/the_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the small fixture's declared module moves whole",
+          "--",
+          "src/native/the_moved/the_helpers_tests.rs",
+          "src/native/the_other_target/the_other.rs",
+          "src/native/the_moved/the_reader.rs",
+          "src/native/the_folder/the_helpers_tests.rs",
+          "src/native/the_folder/the_other.rs",
+          "src/native/the_folder/the_reader.rs",
+          "src/native/lib.rs",
+          "src/native/the_moved/mod.rs",
+          "src/native/the_other_target/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/the_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/the_folder/mod.rs`\n\nThe commit `refactor(cli): the small fixture's declared module moves whole` moved this folder.\n\n````text\n//! The small fixture's folder whose module is declared by a name its file does not carry.\n````\n"
+        },
+        "src/native/lib.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's crate root.\n/// The fixture's the_moved folder.\npub mod the_moved;\n/// The fixture's the_other_target folder.\npub mod the_other_target;\n"
+        },
+        "src/native/the_folder": null,
+        "src/native/the_folder/mod.rs": null,
+        "src/native/the_folder/the_helpers_tests.rs": null,
+        "src/native/the_folder/the_other.rs": null,
+        "src/native/the_folder/the_reader.rs": null,
+        "src/native/the_moved": {
+          "kind": "dir"
+        },
+        "src/native/the_moved/mod.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's folder whose declared module lands beside its file.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_helpers_tests.rs`:\n//!   the helpers, declared under another name.\n//! - `the_reader.rs`:\n//!   the file that names the declared name.\n#[path = \"the_helpers_tests.rs\"]\npub(crate) mod the_helpers;\n\npub mod the_reader;\n"
+        },
+        "src/native/the_moved/the_helpers_tests.rs": {
+          "kind": "file",
+          "text": "//! The helpers, declared under another name.\npub struct TheHelper;\n"
+        },
+        "src/native/the_moved/the_reader.rs": {
+          "kind": "file",
+          "text": "//! The file that names the declared name.\nuse crate::the_moved::the_helpers::TheHelper;\n/// Names the declared name.\npub fn read() -> Option<TheHelper> {\n    None\n}\n"
+        },
+        "src/native/the_other_target": {
+          "kind": "dir"
+        },
+        "src/native/the_other_target/mod.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's second folder, which one file of the moved folder lands in.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\npub mod the_other;\n"
+        },
+        "src/native/the_other_target/the_other.rs": {
+          "kind": "file",
+          "text": "//! The file that lands in the second target folder.\npub struct TheOther;\n"
+        }
+      }
+    }
+  ]
+}
