@@ -19,6 +19,10 @@ import {
   startAttempt,
   writeWorktree,
 } from './worker-fixture.ts';
+import {
+  runInStagingOrder,
+  type StagingQueue,
+} from './staging-one-at-a-time-fixture.ts';
 
 //region Content
 
@@ -263,10 +267,12 @@ async function runOperation({
   context,
   operation,
   claims,
+  staging,
 }: Readonly<{
   context: ScenarioContext;
   operation: TraceOperation;
   claims: Map<string, PathClaim>;
+  staging: StagingQueue;
 }>,): Promise<AttemptRecord> {
   /**
    Paths this operation removes.
@@ -326,6 +332,7 @@ async function runOperation({
     operation,
     blockers,
     captured,
+    staging,
   },);
 }
 
@@ -350,11 +357,13 @@ async function runClaimedOperation({
   operation,
   blockers,
   captured,
+  staging,
 }: Readonly<{
   context: ScenarioContext;
   operation: TraceOperation;
   blockers: readonly Promise<void>[];
   captured: PromiseWithResolvers<void>;
+  staging: StagingQueue;
 }>,): Promise<AttemptRecord> {
   await Promise.all(blockers,);
   await applyChanges({
@@ -364,24 +373,29 @@ async function runClaimedOperation({
   if (operation.adds
     .length
     > 0) {
-    await runWrapper({
-      ...context,
-      label: `${operation.label} add`,
-      args: [
-        'add',
-        '--',
-        ...operation.adds,
-      ],
-      mustSucceed: true,
-    },);
-    operation.adds
-      .forEach(function staged(path,) {
-        context.ledger
-          .recordStaged({
-            path,
-            staged: true,
+    await runInStagingOrder({
+      queue: staging,
+      command: async function stage(): Promise<void> {
+        await runWrapper({
+          ...context,
+          label: `${operation.label} add`,
+          args: [
+            'add',
+            '--',
+            ...operation.adds,
+          ],
+          mustSucceed: true,
+        },);
+        operation.adds
+          .forEach(function staged(path,) {
+            context.ledger
+              .recordStaged({
+                path,
+                staged: true,
+              },);
           },);
-      },);
+      },
+    },);
   }
   /**
    Started explicit-path commit.
@@ -450,6 +464,10 @@ export async function runTraceOperations({
    */
   const claims = new Map<string, PathClaim>();
   /**
+   Serializes staging commands across in-flight operations.
+   */
+  const staging: StagingQueue = { tail: Promise.resolve(), };
+  /**
    Finished attempts.
    */
   const finished: AttemptRecord[] = [];
@@ -469,6 +487,7 @@ export async function runTraceOperations({
         context,
         operation,
         claims,
+        staging,
       },),);
     }
   }

@@ -1,7 +1,12 @@
 /**
  Two agents editing one file:
  far-apart hunks must both land;
- overlapping hunks may fail only as a reported replay conflict.
+ overlapping hunks fail as a reported replay conflict.
+
+ Each agent prepares its own hunk against the base while the wrapper holds it at the service-prepared phase,
+ so the first agent lands first and the second agent's captured change is replayed onto the branch:
+ far-apart independent hunks merge cleanly,
+ and overlapping independent hunks conflict.
 
  @module
  */
@@ -10,182 +15,159 @@ import {
   joinLines,
   splitLines,
 } from './content-fixture.ts';
-import type { AttemptRecord, } from './ledger-fixture.ts';
 import {
-  finishAll,
-  repositoryOptions,
-} from './scenario-helper-fixture.ts';
-import {
-  type QueuedAttempt,
-  queuedExpectation,
-  startQueued,
-} from './scenario-queue-fixture.ts';
-import {
-  allSucceeded,
-  isReportedConflict,
-  type ScenarioContext,
-  type ScenarioDefinition,
+  releasePreparedAttempt,
+  startPreparedAttempt,
+} from './prepared-commit-barrier-fixture.ts';
+import { realGit, } from './repository-fixture.ts';
+import { repositoryOptions, } from './scenario-helper-fixture.ts';
+import { settleServiceWork, } from './service-settle-fixture.ts';
+import type {
+  ScenarioContext,
+  ScenarioDefinition,
 } from './scenario-model-fixture.ts';
+import {
+  FAR_HUNK,
+  FIRST_AGENT_LABEL,
+  FIRST_HUNK,
+  LINE_SUFFIX_MAX,
+  SECOND_AGENT_LABEL,
+  SHARED_LINES,
+  SHARED_PATH,
+  overlappingSecondStart,
+  sharedHunkContent,
+} from './shared-file-hunk-fixture.ts';
+import {
+  type SharedHunkRun,
+  sharedNonOverlappingExpectations,
+  sharedOverlapExpectations,
+} from './shared-file-hunk-expectations-fixture.ts';
 import {
   readWorktree,
   writeWorktree,
 } from './worker-fixture.ts';
 
-//region Constants
-
-/**
- Lines in the shared file.
- */
-const SHARED_LINES = 60;
-
-/**
- Lines each agent rewrites.
- */
-const HUNK_LINES = 3;
-
-/**
- Range of the first agent's hunk start.
- */
-const FIRST_HUNK = {
-  min: 2,
-  max: 8,
-} as const;
-
-/**
- Range of the second agent's far-apart hunk start.
- */
-const FAR_HUNK = {
-  min: 40,
-  max: 50,
-} as const;
-
-/**
- Second agent's overlapping hunk start, inside every first hunk.
- */
-const OVERLAPPING_HUNK = 4;
-
-/**
- Largest seed-line suffix.
- */
-const LINE_SUFFIX_MAX = 9_999;
-
-//endregion Constants
-
 //region Workload
 
 /**
- Rewrites a block of lines of the shared file.
+ Prepares both agents independently against the base while both are held before the service,
+ releases the first and awaits its landing, then releases the second to replay onto the branch.
 
  @param context - scenario context
 
- @param from - first line index
-
- @param label - text marking whose edit it is
-
- @example
- ```ts
- await editSharedLines({ context, from: 2, label: 'first' });
- ```
- */
-async function editSharedLines({
-  context,
-  from,
-  label,
-}: Readonly<{
-  context: ScenarioContext;
-  from: number;
-  label: string;
-}>,): Promise<void> {
-  /**
-   Current shared lines.
-   */
-  const lines = splitLines((await readWorktree({
-    repository: context.repository,
-    path: 'shared.txt',
-  },)).bytes ?? Buffer.from('\n',),);
-  await writeWorktree({
-    ...context,
-    path: 'shared.txt',
-    bytes: joinLines(lines.map(function edit(
-      line,
-      index,
-    ) {
-      return (index >= from) && (index < (from
-        + HUNK_LINES)) ? `${label} edit ${String(index,)}` : line;
-    },),),
-  },);
-}
-
-/**
- Both agents prepare against the branch as it is, while the service is frozen:
- the first agent has edited its hunk and is queued,
- the second then edits its hunk and is queued behind it,
- and the service runs again.
- The first lands, and the second, which saw the branch before the first landed, has its captured bytes merged onto it.
-
- @param context - scenario context
+ @param firstFrom - first line the first agent edits
 
  @param secondFrom - first line the second agent edits
 
- @returns both finished attempts and the queue facts
+ @returns both finished attempts, their marker waits, the tip text, and intended content
 
  @example
  ```ts
- await runSharedFilePair({ context, secondFrom: 40 });
+ await runSharedFilePair({ context, firstFrom: 6, secondFrom: 44 });
  ```
  */
 async function runSharedFilePair({
   context,
+  firstFrom,
   secondFrom,
 }: Readonly<{
   context: ScenarioContext;
+  firstFrom: number;
   secondFrom: number;
-}>,): Promise<Readonly<{
-  attempts: readonly AttemptRecord[];
-  queued: readonly QueuedAttempt[];
-}>> {
-  await editSharedLines({
-    context,
-    from: context.random
-      .integer(FIRST_HUNK,),
-    label: 'first',
-  },);
-  context.repository
-    .service
-    .stall();
+}>,): Promise<SharedHunkRun> {
   /**
-   First agent, prepared and queued.
+   Base bytes before either agent edits.
    */
-  const first = await startQueued({
-    context,
-    label: 'first',
-    paths: ['shared.txt',],
+  const base = (await readWorktree({
+    repository: context.repository,
+    path: SHARED_PATH,
+  },)).bytes ?? Buffer.from('\n',);
+  /**
+   Intended content of both agents.
+   */
+  const content = sharedHunkContent({
+    baseLines: splitLines(base,),
+    firstFrom,
+    secondFrom,
   },);
-  await editSharedLines({
-    context,
-    from: secondFrom,
-    label: 'second',
+  await writeWorktree({
+    ...context,
+    path: SHARED_PATH,
+    bytes: Buffer.from(content.first,),
   },);
   /**
-   Second agent, prepared and queued behind the first.
+   First agent, prepared against the base and held before the service.
    */
-  const second = await startQueued({
+  const first = await startPreparedAttempt({
     context,
-    label: 'second',
-    paths: ['shared.txt',],
+    label: FIRST_AGENT_LABEL,
+    paths: [SHARED_PATH,],
   },);
-  context.repository
-    .service
-    .resume();
-  return {
-    attempts: await finishAll([
-      first.attempt,
-      second.attempt,
-    ],),
-    queued: [
-      first,
-      second,
+  await writeWorktree({
+    ...context,
+    path: SHARED_PATH,
+    bytes: Buffer.from(content.second,),
+  },);
+  /**
+   Second agent, prepared against the same base and held behind the first.
+   */
+  const second = await startPreparedAttempt({
+    context,
+    label: SECOND_AGENT_LABEL,
+    paths: [SHARED_PATH,],
+  },);
+  await releasePreparedAttempt(first.directory,);
+  /**
+   First agent, landed.
+   */
+  const firstRecord = await first.attempt
+    .finished;
+  /**
+   The scenario repository's Git directory and commit service.
+   */
+  const {
+    gitDir,
+    service,
+  } = context.repository;
+  // The first landing's after-commit records settle before its service ends.
+  await settleServiceWork(gitDir,);
+  // The agents prepared independently, so the second is treated as captured from elsewhere:
+  // a restarted service remembers no landed capture stamp, and replay decides by subsumption and merge.
+  await service.restart();
+  await releasePreparedAttempt(second.directory,);
+  /**
+   Second agent, replayed onto the branch the first landed on.
+   */
+  const secondRecord = await second.attempt
+    .finished;
+  /**
+   `shared.txt` at the branch tip.
+   */
+  const tip = await realGit({
+    repository: context.repository,
+    args: [
+      'cat-file',
+      'blob',
+      `HEAD:${SHARED_PATH}`,
     ],
+  },);
+  return {
+    attempts: [
+      firstRecord,
+      secondRecord,
+    ],
+    arrivals: [
+      {
+        label: FIRST_AGENT_LABEL,
+        arrival: first.arrival,
+      },
+      {
+        label: SECOND_AGENT_LABEL,
+        arrival: second.arrival,
+      },
+    ],
+    tip,
+    content,
   };
 }
 
@@ -204,7 +186,7 @@ async function runSharedFilePair({
 function sharedRepository(random: Parameters<ScenarioDefinition['repository']>[0],): ReturnType<ScenarioDefinition['repository']> {
   return repositoryOptions({
     seedFiles: [{
-      path: 'shared.txt',
+      path: SHARED_PATH,
       bytes: joinLines(Array.from(
         { length: SHARED_LINES, },
         function line(
@@ -231,27 +213,28 @@ function sharedRepository(random: Parameters<ScenarioDefinition['repository']>[0
 const sharedNonOverlapping: ScenarioDefinition = {
   name: 'shared-file-non-overlapping-hunks',
   group: 'concurrency',
-  summary: 'two agents commit the same file with far-apart hunks while the service is frozen, so both prepared before either landed',
+  summary: 'two agents independently prepare far-apart hunks in one file and the second replays onto the first landing',
   repository: sharedRepository,
   async run(context,) {
     /**
-     Finished attempts and queue facts.
+     First agent's hunk start.
      */
-    const {
-      attempts,
-      queued,
-    } = await runSharedFilePair({
+    const firstFrom = context.random
+      .integer(FIRST_HUNK,);
+    /**
+     Second agent's far-apart hunk start.
+     */
+    const secondFrom = context.random
+      .integer(FAR_HUNK,);
+    /**
+     Finished pair run.
+     */
+    const run = await runSharedFilePair({
       context,
-      secondFrom: context.random
-        .integer(FAR_HUNK,),
+      firstFrom,
+      secondFrom,
     },);
-    return [
-      queuedExpectation(queued,),
-      allSucceeded({
-        name: 'all-commits-succeed',
-        attempts,
-      },),
-    ];
+    return sharedNonOverlappingExpectations(run,);
   },
 };
 
@@ -261,51 +244,23 @@ const sharedNonOverlapping: ScenarioDefinition = {
 const sharedOverlapping: ScenarioDefinition = {
   name: 'shared-file-overlapping-hunks',
   group: 'concurrency',
-  summary: 'two agents rewrite the same lines while the service is frozen; one may fail only as a reported conflict',
+  summary: 'two agents independently prepare overlapping hunks in one file; the first lands and the second reports a replay conflict',
   repository: sharedRepository,
   async run(context,) {
     /**
-     Finished attempts and queue facts.
+     First agent's hunk start.
      */
-    const {
-      attempts,
-      queued,
-    } = await runSharedFilePair({
-      context,
-      secondFrom: OVERLAPPING_HUNK,
-    },);
+    const firstFrom = context.random
+      .integer(FIRST_HUNK,);
     /**
-     Attempts that failed.
+     Finished pair run.
      */
-    const failed = attempts.filter(function nonZero(attempt,) {
-      return attempt.outcome
-        .exitCode
-        !== 0;
+    const run = await runSharedFilePair({
+      context,
+      firstFrom,
+      secondFrom: overlappingSecondStart(firstFrom,),
     },);
-    return [
-      queuedExpectation(queued,),
-      {
-        name: 'one-lands',
-        holds: failed.length < attempts.length,
-        detail: 'no attempt landed',
-      },
-      {
-        name: 'conflict-reported',
-        holds: failed.every(function reportsConflict(attempt,) {
-          return isReportedConflict(attempt,);
-        },),
-        detail: failed.map(function describe(attempt,) {
-          return `${attempt.label} exited ${String(attempt.outcome
-            .exitCode,)} without a replay-conflict finding naming its path: ${attempt.outcome
-              .stderr
-              .trim()
-              .split('\n',)
-              .at(-1,)
-              ?? ''}`;
-        },)
-          .join('; ',),
-      },
-    ];
+    return sharedOverlapExpectations(run,);
   },
 };
 

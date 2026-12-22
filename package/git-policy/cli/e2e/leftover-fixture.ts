@@ -14,6 +14,14 @@
  @module
  */
 
+import {
+  lstat,
+  readdir,
+  utimes,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+import { setInterval as ticks, } from 'node:timers/promises';
+
 //region Classification
 
 /**
@@ -26,9 +34,10 @@ const PERSISTENT_CAPTURE_ENTRIES: ReadonlySet<string> = new Set([
 ],);
 
 /**
- Name prefix of the scratch directory a commit client prepares in (`cli-git-service-<id>`).
- A client removes it when it ends,
- so one that remains belongs to a client that died.
+ Name prefix of the commit's scratch directory (`monochromatic-git-policy-cli-service-<id>-<attempt>`),
+ under the repository scratch directory or at an earlier release's location.
+ A client killed before its landing leaves one until the age sweep collects it,
+ so a finished run's leftover check reports it wherever it stands.
  */
 const CLIENT_SCRATCH_PREFIX = 'monochromatic-git-policy-cli-service-';
 
@@ -103,3 +112,219 @@ export function classifyLeftovers(entries: readonly string[],): readonly string[
 }
 
 //endregion Classification
+
+//region Scratch tree age
+
+/**
+ Minutes in one hour.
+ */
+const MINUTES_PER_HOUR = 60;
+
+/**
+ Seconds in one minute.
+ */
+const SECONDS_PER_MINUTE = 60;
+
+/**
+ Milliseconds in one second.
+ */
+const MILLISECONDS_PER_SECOND = 1_000;
+
+/**
+ The abandonment age in hours.
+ */
+const SCRATCH_TREE_ABANDONED_AFTER_HOURS = 2;
+
+/**
+ How long a commit scratch tree stays before the repository sweep may remove it, in milliseconds.
+ Mirrors `SCRATCH_TREE_ABANDONED_AFTER` in
+ `src/waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/`
+ `a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`.
+ */
+export const SCRATCH_TREE_ABANDONED_AFTER_MS: number = SCRATCH_TREE_ABANDONED_AFTER_HOURS
+  * MINUTES_PER_HOUR
+  * SECONDS_PER_MINUTE
+  * MILLISECONDS_PER_SECOND;
+
+/**
+ Margin past the abandonment age so a sweep's strict comparison sees the tree as abandoned.
+ */
+const ABANDONED_AGE_MARGIN_MS = MILLISECONDS_PER_SECOND * MINUTES_PER_HOUR;
+
+/**
+ Pause between looks for the collection of abandoned scratch trees, in milliseconds.
+ */
+const SCRATCH_COLLECTION_POLL_MS = 25;
+
+/**
+ How long a scenario waits for the service to sweep an aged scratch tree, in milliseconds.
+ */
+const SCRATCH_COLLECTION_DEADLINE_MS = 5_000;
+
+/**
+ Whether one entry name in a repository scratch directory is a commit's scratch tree.
+
+ @param name - one entry name
+
+ @returns true for a current or earlier release's commit scratch tree name
+ */
+function isCommitScratchTree(name: string,): boolean {
+  return name.startsWith(CLIENT_SCRATCH_PREFIX,) || name.startsWith(EARLIER_CLIENT_SCRATCH_PREFIX,);
+}
+
+/**
+ Whether an error says a listed entry is gone.
+
+ @param error - the caught value
+
+ @returns true for the system's missing-entry error
+ */
+function isMissing(error: unknown,): boolean {
+  return Error.isError(error,)
+    && ('code' in error)
+    && (error.code === 'ENOENT');
+}
+
+/**
+ The current and earlier repository scratch directories of one common Git directory.
+
+ @param commonDir - the repository's common Git directory
+
+ @returns the two scratch directory paths
+ */
+function scratchRootsIn(commonDir: string,): readonly string[] {
+  return [
+    join(
+      commonDir,
+      'monochromatic-git-policy-cli-scratch',
+    ),
+    join(
+      commonDir,
+      'cli-git-scratch',
+    ),
+  ];
+}
+
+/**
+ Entry names in one scratch directory, none when the directory does not exist.
+
+ @param root - the scratch directory
+
+ @returns its entry names
+ */
+async function namesInScratchRoot(root: string,): Promise<readonly string[]> {
+  try {
+    return await readdir(root,);
+  }
+  catch (error: unknown) {
+    if (isMissing(error,))
+      return [];
+    throw error;
+  }
+}
+
+/**
+ Lists the commit scratch trees still in the repository scratch directory and an earlier release's folder.
+
+ @param commonDir - the repository's common Git directory
+
+ @returns entry names found
+ */
+async function scratchTreesIn(commonDir: string,): Promise<readonly string[]> {
+  /**
+   Entry names of both directories.
+   */
+  const found = await Promise.all(scratchRootsIn(commonDir,)
+    .map(namesInScratchRoot,),);
+  return found.flat()
+    .filter(isCommitScratchTree,);
+}
+
+/**
+ Ages the abandoned commit scratch trees a killed commit left so the repository sweep collects them.
+
+ A tree no request names, and a tree a dropped request leaves to its client, stays until it has not been
+ written for `SCRATCH_TREE_ABANDONED_AFTER`. A scenario that killed its only writer therefore models the
+ passage of that age before its next commit starts the sweep.
+
+ @param repository - scenario repository whose common Git directory holds the scratch trees
+
+ @example
+ ```ts
+ await ageAbandonedScratchTrees(repository);
+ ```
+ */
+export async function ageAbandonedScratchTrees(repository: Readonly<{ commonDir: string; }>,): Promise<void> {
+  /**
+   The time every abandoned tree is dated to.
+   */
+  const aged = new Date(
+    Date.now()
+      - SCRATCH_TREE_ABANDONED_AFTER_MS
+      - ABANDONED_AGE_MARGIN_MS,
+  );
+  await Promise.all(scratchRootsIn(repository.commonDir,)
+    .map(async function ageRoot(root,) {
+      /**
+       Entries of this scratch directory.
+       */
+      const names = await namesInScratchRoot(root,);
+      await Promise.all(names.filter(isCommitScratchTree,)
+        .map(async function ageTree(name,) {
+          /**
+           The entry's path.
+           */
+          const path = join(
+            root,
+            name,
+          );
+          try {
+            /**
+             The entry's own metadata, without following a link.
+             */
+            const info = await lstat(path,);
+            if (info.isDirectory()) {
+              await utimes(
+                path,
+                aged,
+                aged,
+              );
+            }
+          }
+          catch (error: unknown) {
+            if (!isMissing(error,))
+              throw error;
+          }
+        },),);
+    },),);
+}
+
+/**
+ Waits until the repository scratch directory and an earlier release's folder hold no commit scratch tree.
+
+ @param repository - scenario repository whose common Git directory holds the scratch trees
+
+ @returns the trees still there after the deadline, empty when the sweep collected them
+
+ @example
+ ```ts
+ await waitForScratchTreesCollected(repository);
+ ```
+ */
+export async function waitForScratchTreesCollected(repository: Readonly<{ commonDir: string; }>,): Promise<readonly string[]> {
+  /**
+   When the wait ends.
+   */
+  const deadline = Date.now() + SCRATCH_COLLECTION_DEADLINE_MS;
+  for await (const _tick of ticks(SCRATCH_COLLECTION_POLL_MS,)) {
+    /**
+     Trees still in the scratch directories.
+     */
+    const trees = await scratchTreesIn(repository.commonDir,);
+    if ((trees.length === 0) || (Date.now() >= deadline))
+      return trees;
+  }
+  return [];
+}
+
+//endregion Scratch tree age

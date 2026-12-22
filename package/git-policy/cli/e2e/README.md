@@ -9,11 +9,14 @@ and an invariant checker judges every run.
 
 ## How to run
 
+The [fixed replay inputs](../../cli.e2e/fixtures/concurrent-commit-suite/current-service/README.md)
+cover the unsigned seed boundaries and the original example.
+
 ```sh
 # package/git-policy/cli: run from the repository root
 pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native
-pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --seed 1
-pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --seed 1 --scenario shared-file-overlapping-hunks
+pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -- --seed 1
+pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native -- --seed 1 --scenario shared-file-overlapping-hunks
 ```
 
 - `test:e2e:concurrent:native` depends on `test:e2e:concurrent:native:image`,
@@ -86,12 +89,22 @@ they remove the stale socket file (the service does not replace one) and start a
 The scenario's wrapper environment names the runtime directory.
 
 A commit the service landed returns before its push.
-The wrapper writes a `push-<oid>` and a `maintenance-<oid>` record under `<common git dir>/monochromatic-git-policy-cli/work/pending`,
-and the service runs them on its own thread and moves them to `done` or `failed`.
-`settleServiceWork` therefore waits until no record is pending or claimed
+The wrapper writes a `push-<oid>-<branch digest>` and a `maintenance-<oid>` record
+under `<worktree git dir>/monochromatic-git-policy-cli/work/pending`.
+The push suffix contains the first 16 lowercase hex characters of SHA-256 over the full branch reference,
+so a push to another branch cannot fulfill this branch's claim.
+The service runs both records on its own thread and moves them to `done` or `failed`.
+`settleServiceWork` waits until no record is pending, claimed or recovering
 before the observation compares the remote with the local branch,
 and the checker control waits before it tampers with the landed commit.
-Records that are still pending or claimed after the wait are reported as the `after-commit-work-settles` invariant.
+An unfinished record after the wait violates `after-commit-work-settles`.
+A temporary file the writer has yet to publish is not a submitted job.
+For a kill at a claim the suite waits for the service even after its caller has exited.
+A terminal work record cannot stand in for a live claim.
+
+For a killed client's scratch directory the control sets the test directory's age past the service's grace period,
+then checks the real sweep.
+A directory that survives the sweep still fails the test.
 
 ### Instruments
 
@@ -120,11 +133,17 @@ The instruments that replace them add nothing to the release executables:
   Starting two agents under a freeze pins "both prepared before either landed";
   resuming lets them land in the order they connected.
   A freeze must stay under the client's ten-second start wait.
+- A preparation-phase pause (`prepared-commit-barrier-fixture.ts`).
+  `CLI_GIT_TEST_ONLY_PHASE_SIGNAL=service-prepared:pause:<directory>` holds a wrapper after it captured its changes
+  and before the service receives its request.
+  The shared-file scenarios hold both agents there,
+  release the first and await its landing,
+  then release the second to replay onto the branch.
 - The branch moving (`landing-kill-fixture.ts`).
   The harness reads the loose reference file of the branch and freezes the service the moment it changes,
   so the agent is still alive in its exchange with the service when it is killed.
 - The work records (`work-record-fixture.ts`).
-  The `push-<oid>` record is the durable trace of the after-commit work that the `post-commit` hook once observed:
+  The `push-<oid>-<branch digest>` record is the durable trace of the after-commit work that the `post-commit` hook once observed:
   one settled record per landed commit stands for "post-commit ran once".
 - External `SIGKILL` of the client's process group,
   or of the service,
@@ -316,6 +335,11 @@ A worker that deletes or renames away a path an in-flight worker creates
 because until that commit lands the path is in neither the deleting commit's preparation base nor its worktree,
 and native `git commit -- <path>` fails with "pathspec did not match" the same way.
 The workload then stays a valid sequential-per-path history.
+The staging commands (`git add`) of in-flight operations run one after another,
+because native Git takes the shared index's `index.lock` for each add and refuses a second add with exit 128,
+as `interleaved-index-writers` documents;
+an add still runs while another operation's targeted commit is in flight,
+including while the service holds the index for a landing.
 
 ### Scenario catalog
 
@@ -369,24 +393,22 @@ Design scenarios exercise the accepted concurrent-commit design:
 - `concurrent-trace-replay`:
   16 trace commits with 4 in flight.
 - `shared-file-non-overlapping-hunks` and `shared-file-overlapping-hunks`:
-  the first agent edits its hunk and is queued at a frozen service,
-  the second edits the same file and is queued behind it,
-  and the service resumes.
-  `agents-queued-in-order` fails when either agent settled before it connected.
-  Far-apart hunks must both land;
-  overlapping hunks may fail only with exit `1` and the `concurrent-commit/replay-conflict` `core-finding` event
-  that names the path.
-  The first lands,
-  and the second,
-  which prepared against the branch before that,
-  has the bytes it captured merged onto the branch (`src/the_commit_command/preparing_a_commit_and_running_the_git_it_needs/service_replay.rs`);
-  a write the harness makes after the second command started never appears in its commit.
+  each agent prepares its own hunk against the base while held at the preparation phase;
+  the second agent's captured bytes do not hold the first agent's edit.
+  `agents-prepared-before-either-landed` fails when either agent settled before its marker.
+  The first lands first,
+  the service restarts so its capture-order memory starts empty,
+  and the second replays onto the branch.
+  Far-apart hunks must both land and the tip must hold both edits;
+  overlapping hunks must leave the first landing in place and fail the second with exit `1`
+  and the `concurrent-commit/replay-conflict` `core-finding` event that names the path.
 - `shared-file-adjacent-edits`:
-  the first agent edits one line and is queued at a frozen service,
-  the second edits the line after it,
+  each agent prepares against the base while held at the preparation phase;
+  the second agent edits the line after the first agent's line,
   the line before it,
-  or inserts a line right after it (seeded) and is queued behind it,
+  or inserts a line right after it (seeded),
   so its captured bytes hold both edits.
+  The first lands first and the second replays onto it.
   Both must land and the tip must hold the bytes the second captured.
 - `interleaved-index-writers`:
   4 commits and 4 `git add` runs of new files in a seeded interleaving;
@@ -410,9 +432,12 @@ Design scenarios exercise the accepted concurrent-commit design:
   the lint-staged hook while 3 explicit-path agents and 1 partially staged index commit run,
   in a linked worktree.
 - `amend-during-commits`:
-  an amend races 3 commits;
-  it may land only on the parent it saw.
-  When it lands,
+  an amend races 3 commits.
+  It either replaces the commit it named or,
+  when the branch moved first,
+  lands as a new commit whose parent is the branch as it is now,
+  changing only its selected path with the amendment's own bytes
+  (`SPEC.md` "The amend a moved branch makes");
   the others replay onto the amended history,
   which auto-push merges into the remote branch when the two histories do not conflict
   (see `push-rejection-surfaced` for the conflicting case).
@@ -478,9 +503,18 @@ Design scenarios exercise the accepted concurrent-commit design:
   (`refs/worktree/cli-git-service/<batch>`) survives the recovery
   (a kill between the import and the intent leaves one that no intent names,
   and the record the landing writes beside its batch is what the restart keeps its commit with and then removes it by),
-  `the-unlanded-commit-is-kept` requires exactly one `refs/cli-git/kept/<batch>` at the two points before the branch move,
-  `the-branch-took-the-commit` requires none after it,
-  and `the-kept-commit-carries-an-agents-token` reads the commit that kept reference holds.
+  `the-unlanded-commit-is-kept` requires exactly one readable,
+  numbered `refs/cli-git/kept/<batch>` at the two points before the branch move:
+  the kept reference the recovery wrote,
+  either still standing when the follow-up ends or recorded in
+  `monochromatic-git-policy-cli-kept-references.jsonl` as pruned once the retried commit reached the branch it names,
+  and the commit it holds must exist and carry exactly one of the two agents' bracketed tokens,
+  so absence,
+  a wrong token,
+  a token from another attempt,
+  a malformed name and a dangling reference all fail,
+  `the-branch-took-the-commit` requires no kept reference at either point after the branch move,
+  and `the-kept-commit-carries-an-agents-token` reads the commit the kept reference holds.
   A kept reference is not a leftover:
   the line the person is told names it,
   so `findLeftovers` reports every other `refs/cli-git/` reference and leaves the kept ones to these expectations.
@@ -591,14 +625,13 @@ it silences only traditional hooks and leaves config hooks running
 
 ### Phase markers
 
-No scenario arms a phase marker.
-The wrapper's `CLI_GIT_TEST_ONLY_PHASE_SIGNAL` (`src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs`) names only the phases of an isolated
-merge and of a commit headed for the service,
-which the binary tests of the crate use;
+The shared-file scenarios arm `service-prepared:pause:<directory>` through
+`CLI_GIT_TEST_ONLY_PHASE_SIGNAL` (`src/waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/phase_markers_for_crash_tests.rs`)
+to hold both agents between preparation and the service.
+The binary tests of the crate use that signal for the phases of an isolated merge and of a commit headed for the service;
 the phases of the retired landing are gone.
-The only instrument this suite arms inside the release executables is the service's fault point
-(`CLI_GIT_TEST_ONLY_SERVICE_FAULT`,
-see "Commit service").
+The service's fault point (`CLI_GIT_TEST_ONLY_SERVICE_FAULT`,
+see "Commit service") is the suite's other instrument.
 
 ## Invariants
 
@@ -668,7 +701,7 @@ see "Commit service").
   and `signature-valid`:
   in the scenarios that ask for them,
   the landed message carries the trailer the message editor appended,
-  the service settled exactly one `push-<oid>` record for every commit whose wrapper exited `0`,
+  the service settled exactly one `push-<oid>-<branch digest>` record for every commit whose wrapper exited `0`,
   and `git verify-commit` accepts the commit.
 - `after-commit-work-settles`:
   no `push` or `maintenance` record is still pending or claimed when the wait for the service ends.

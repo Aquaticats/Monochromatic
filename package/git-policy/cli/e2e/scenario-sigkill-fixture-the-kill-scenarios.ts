@@ -4,6 +4,10 @@
 
 import { synthesizeText, } from './content-fixture.ts';
 import {
+  ageAbandonedScratchTrees,
+  waitForScratchTreesCollected,
+} from './leftover-fixture.ts';
+import {
   repositoryOptions,
   seedTexts,
 } from './scenario-helper-fixture.ts';
@@ -92,6 +96,8 @@ async function killAndRecover({
     victim.finished,
     bystander.finished,
   ],);
+  // A killed client leaves its scratch tree until the age sweep collects it; age it so the follow-up commit's landing sweeps it.
+  await ageAbandonedScratchTrees(context.repository,);
   await runWrapper({
     ...context,
     label: 'recovery status',
@@ -119,6 +125,7 @@ async function killAndRecover({
     paths: ['follow-up.txt',],
     mode: 'explicit',
   },)).finished;
+  await waitForScratchTreesCollected(context.repository,);
   return [
     ...expectations,
     allSucceeded({
