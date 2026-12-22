@@ -327,20 +327,6 @@ pub(super) fn is_removal(read: &ResolvedCommand) -> bool {
 }
 
 /// What:
-///  Decide whether Git named a worktree removal without force.
-/// Why:
-///  Skipping the copy still leaves the checks for work that a removal could discard.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const needsChecks = isUnforcedRemoval(command);
-/// ```
-pub(super) fn is_unforced_removal(read: &ResolvedCommand) -> bool {
-    return is_removal(read)
-        && count_of_the_force(&read.arguments[read.subcommand_index + 2..]) == 0;
-}
-
-/// What:
 ///  Carry a managed removal target when Git starts outside any worktree.
 /// Why:
 ///  A command in the Git directory can still name a clone.
