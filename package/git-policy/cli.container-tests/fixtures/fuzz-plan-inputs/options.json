@@ -1,0 +1,1988 @@
+{
+  "about": "Registered fuzz targets and parseOptions accepted and rejected arguments.",
+  "targets": [
+    {
+      "name": "global_arguments",
+      "dictionary": "arguments.dict"
+    },
+    {
+      "name": "config_loading",
+      "dictionary": "arguments.dict"
+    },
+    {
+      "name": "config_schema",
+      "dictionary": "config_schema.dict"
+    },
+    {
+      "name": "wrapper_controls",
+      "dictionary": "controls.dict"
+    },
+    {
+      "name": "batch_reply",
+      "dictionary": "batch_reply.dict"
+    },
+    {
+      "name": "stage_listing",
+      "dictionary": "stage_listing.dict"
+    },
+    {
+      "name": "rules_file",
+      "dictionary": "rules_file.dict"
+    },
+    {
+      "name": "final_newline",
+      "dictionary": "final_newline.dict"
+    },
+    {
+      "name": "owner_records",
+      "dictionary": "owner_records.dict"
+    },
+    {
+      "name": "index_lock_records",
+      "dictionary": "index_lock_records.dict"
+    },
+    {
+      "name": "owner_claim_record",
+      "dictionary": "owner_claim_record.dict"
+    },
+    {
+      "name": "dependent_version",
+      "dictionary": "dependent_version.dict"
+    },
+    {
+      "name": "linter_output",
+      "dictionary": "linter_output.dict"
+    },
+    {
+      "name": "event_path",
+      "dictionary": "event_path.dict"
+    },
+    {
+      "name": "linter_config",
+      "dictionary": "linter_config.dict"
+    },
+    {
+      "name": "dbus_reply",
+      "dictionary": "dbus_reply.dict"
+    }
+  ],
+  "cases": [
+    {
+      "id": "no-options",
+      "input": {
+        "options": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 30,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "build-only",
+      "input": {
+        "options": [
+          "--build-only"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": true,
+          "secondsPerTarget": 30,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-lower-bound",
+      "input": {
+        "options": [
+          "--seconds-per-target=1"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 1,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-upper-bound",
+      "input": {
+        "options": [
+          "--seconds-per-target=86400"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 86400,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-zero",
+      "input": {
+        "options": [
+          "--seconds-per-target=0"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--seconds-per-target=<seconds> must be a whole number from 1 to 86400."
+        }
+      }
+    },
+    {
+      "id": "seconds-above-upper-bound",
+      "input": {
+        "options": [
+          "--seconds-per-target=86401"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--seconds-per-target=<seconds> must be a whole number from 1 to 86400."
+        }
+      }
+    },
+    {
+      "id": "seconds-fraction",
+      "input": {
+        "options": [
+          "--seconds-per-target=1.5"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--seconds-per-target=<seconds> must be a whole number from 1 to 86400."
+        }
+      }
+    },
+    {
+      "id": "seconds-not-a-number",
+      "input": {
+        "options": [
+          "--seconds-per-target=abc"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--seconds-per-target=<seconds> must be a whole number from 1 to 86400."
+        }
+      }
+    },
+    {
+      "id": "seconds-empty",
+      "input": {
+        "options": [
+          "--seconds-per-target="
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--seconds-per-target=<seconds> must be a whole number from 1 to 86400."
+        }
+      }
+    },
+    {
+      "id": "seconds-surrounding-spaces",
+      "input": {
+        "options": [
+          "--seconds-per-target= 5 "
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 5,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-hexadecimal",
+      "input": {
+        "options": [
+          "--seconds-per-target=0x10"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 16,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-exponent",
+      "input": {
+        "options": [
+          "--seconds-per-target=1e2"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 100,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-infinity",
+      "input": {
+        "options": [
+          "--seconds-per-target=Infinity"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--seconds-per-target=<seconds> must be a whole number from 1 to 86400."
+        }
+      }
+    },
+    {
+      "id": "seconds-unsafe-integer",
+      "input": {
+        "options": [
+          "--seconds-per-target=9007199254740992"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--seconds-per-target=<seconds> must be a whole number from 1 to 86400."
+        }
+      }
+    },
+    {
+      "id": "seconds-leading-plus",
+      "input": {
+        "options": [
+          "--seconds-per-target=+5"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 5,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-leading-zeroes",
+      "input": {
+        "options": [
+          "--seconds-per-target=005"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 5,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-option-without-equals",
+      "input": {
+        "options": [
+          "--seconds-per-target"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Only --build-only, --seconds-per-target=<seconds> and --targets=<name,...> are accepted."
+        }
+      }
+    },
+    {
+      "id": "targets-empty",
+      "input": {
+        "options": [
+          "--targets="
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Unknown fuzz targets: ."
+        }
+      }
+    },
+    {
+      "id": "targets-one",
+      "input": {
+        "options": [
+          "--targets=global_arguments"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 30,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "targets-reversed-request-order",
+      "input": {
+        "options": [
+          "--targets=dbus_reply,global_arguments"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 30,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "targets-repeated-request-name",
+      "input": {
+        "options": [
+          "--targets=global_arguments,dbus_reply,global_arguments"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 30,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "targets-unknown-first",
+      "input": {
+        "options": [
+          "--targets=nope,global_arguments"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Unknown fuzz targets: nope."
+        }
+      }
+    },
+    {
+      "id": "targets-unknown-last",
+      "input": {
+        "options": [
+          "--targets=global_arguments,nope"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Unknown fuzz targets: nope."
+        }
+      }
+    },
+    {
+      "id": "targets-unknown-repeated",
+      "input": {
+        "options": [
+          "--targets=nope,nope"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Unknown fuzz targets: nope, nope."
+        }
+      }
+    },
+    {
+      "id": "targets-first-option-wins",
+      "input": {
+        "options": [
+          "--targets=global_arguments",
+          "--targets=dbus_reply"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 30,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "targets-first-option-unknown",
+      "input": {
+        "options": [
+          "--targets=nope",
+          "--targets=global_arguments"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Unknown fuzz targets: nope."
+        }
+      }
+    },
+    {
+      "id": "seconds-first-option-wins",
+      "input": {
+        "options": [
+          "--seconds-per-target=5",
+          "--seconds-per-target=10"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 5,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "unknown-option-before-seconds-check",
+      "input": {
+        "options": [
+          "--seconds-per-target=0",
+          "--bad"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Only --build-only, --seconds-per-target=<seconds> and --targets=<name,...> are accepted."
+        }
+      }
+    },
+    {
+      "id": "unknown-option",
+      "input": {
+        "options": [
+          "--bad"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Only --build-only, --seconds-per-target=<seconds> and --targets=<name,...> are accepted."
+        }
+      }
+    },
+    {
+      "id": "positional",
+      "input": {
+        "options": [
+          "pos"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Only --build-only, --seconds-per-target=<seconds> and --targets=<name,...> are accepted."
+        }
+      }
+    },
+    {
+      "id": "combined-options",
+      "input": {
+        "options": [
+          "--seconds-per-target=5",
+          "--build-only",
+          "--targets=dbus_reply"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": true,
+          "secondsPerTarget": 5,
+          "selectedTargets": [
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "build-only-repeated",
+      "input": {
+        "options": [
+          "--build-only",
+          "--build-only"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": true,
+          "secondsPerTarget": 30,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-negative",
+      "input": {
+        "options": [
+          "--seconds-per-target=-1"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--seconds-per-target=<seconds> must be a whole number from 1 to 86400."
+        }
+      }
+    },
+    {
+      "id": "seconds-hyphen-word",
+      "input": {
+        "options": [
+          "--seconds-per-target=--build-only"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--seconds-per-target=<seconds> must be a whole number from 1 to 86400."
+        }
+      }
+    },
+    {
+      "id": "targets-leading-hyphen",
+      "input": {
+        "options": [
+          "--targets=-x"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Unknown fuzz targets: -x."
+        }
+      }
+    },
+    {
+      "id": "double-dash",
+      "input": {
+        "options": [
+          "--"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Only --build-only, --seconds-per-target=<seconds> and --targets=<name,...> are accepted."
+        }
+      }
+    },
+    {
+      "id": "help-option",
+      "input": {
+        "options": [
+          "--help"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Only --build-only, --seconds-per-target=<seconds> and --targets=<name,...> are accepted."
+        }
+      }
+    },
+    {
+      "id": "build-only-with-value",
+      "input": {
+        "options": [
+          "--build-only=true"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Only --build-only, --seconds-per-target=<seconds> and --targets=<name,...> are accepted."
+        }
+      }
+    },
+    {
+      "id": "seconds-option-separated",
+      "input": {
+        "options": [
+          "--seconds-per-target",
+          "5"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Only --build-only, --seconds-per-target=<seconds> and --targets=<name,...> are accepted."
+        }
+      }
+    },
+    {
+      "id": "targets-option-separated",
+      "input": {
+        "options": [
+          "--targets",
+          "global_arguments"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Only --build-only, --seconds-per-target=<seconds> and --targets=<name,...> are accepted."
+        }
+      }
+    },
+    {
+      "id": "targets-unknown-empty-middle",
+      "input": {
+        "options": [
+          "--targets=global_arguments,,dbus_reply"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Unknown fuzz targets: ."
+        }
+      }
+    },
+    {
+      "id": "targets-mixed-case",
+      "input": {
+        "options": [
+          "--targets=Global_Arguments"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "Unknown fuzz targets: Global_Arguments."
+        }
+      }
+    },
+    {
+      "id": "seconds-decimal-zero",
+      "input": {
+        "options": [
+          "--seconds-per-target=5.0"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 5,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-binary",
+      "input": {
+        "options": [
+          "--seconds-per-target=0b101"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 5,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-octal",
+      "input": {
+        "options": [
+          "--seconds-per-target=0o10"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 8,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-leading-dot",
+      "input": {
+        "options": [
+          "--seconds-per-target=.5"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--seconds-per-target=<seconds> must be a whole number from 1 to 86400."
+        }
+      }
+    },
+    {
+      "id": "seconds-positive-exponent",
+      "input": {
+        "options": [
+          "--seconds-per-target=1e+2"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 100,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-tab-and-newline",
+      "input": {
+        "options": [
+          "--seconds-per-target=\t5\n"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 5,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-nbsp-and-bom",
+      "input": {
+        "options": [
+          "--seconds-per-target= 5﻿"
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "buildOnly": false,
+          "secondsPerTarget": 5,
+          "selectedTargets": [
+            {
+              "name": "global_arguments",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_loading",
+              "dictionary": "arguments.dict"
+            },
+            {
+              "name": "config_schema",
+              "dictionary": "config_schema.dict"
+            },
+            {
+              "name": "wrapper_controls",
+              "dictionary": "controls.dict"
+            },
+            {
+              "name": "batch_reply",
+              "dictionary": "batch_reply.dict"
+            },
+            {
+              "name": "stage_listing",
+              "dictionary": "stage_listing.dict"
+            },
+            {
+              "name": "rules_file",
+              "dictionary": "rules_file.dict"
+            },
+            {
+              "name": "final_newline",
+              "dictionary": "final_newline.dict"
+            },
+            {
+              "name": "owner_records",
+              "dictionary": "owner_records.dict"
+            },
+            {
+              "name": "index_lock_records",
+              "dictionary": "index_lock_records.dict"
+            },
+            {
+              "name": "owner_claim_record",
+              "dictionary": "owner_claim_record.dict"
+            },
+            {
+              "name": "dependent_version",
+              "dictionary": "dependent_version.dict"
+            },
+            {
+              "name": "linter_output",
+              "dictionary": "linter_output.dict"
+            },
+            {
+              "name": "event_path",
+              "dictionary": "event_path.dict"
+            },
+            {
+              "name": "linter_config",
+              "dictionary": "linter_config.dict"
+            },
+            {
+              "name": "dbus_reply",
+              "dictionary": "dbus_reply.dict"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "seconds-zero-width-space",
+      "input": {
+        "options": [
+          "--seconds-per-target=​5"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "--seconds-per-target=<seconds> must be a whole number from 1 to 86400."
+        }
+      }
+    }
+  ]
+}

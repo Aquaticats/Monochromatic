@@ -1,0 +1,225 @@
+{
+  "about": "Wrapper crate and entry snapshot list used by fuzz input copying.",
+  "subjectCrate": "git-policy/cli",
+  "pathCrates": [
+    "disposable-test-folders/core-rust",
+    "jsonc-edit/core-rust",
+    "catalog-specifier/core-rust",
+    "dependent-version-bump-check/core-rust",
+    "parallel-work-within-a-budget/core-rust",
+    "starting-and-watching-programs/core-rust",
+    "fix-packages-after-copying-a-folder/core-rust",
+    "forbidden-strings/cli",
+    "forbidden-strings/core",
+    "linter/monochromatic-lint",
+    "zfs/request-to-openzfs-kernel-device"
+  ],
+  "wrapperCrates": [
+    "git-policy/cli",
+    "disposable-test-folders/core-rust",
+    "jsonc-edit/core-rust",
+    "catalog-specifier/core-rust",
+    "dependent-version-bump-check/core-rust",
+    "parallel-work-within-a-budget/core-rust",
+    "starting-and-watching-programs/core-rust",
+    "fix-packages-after-copying-a-folder/core-rust",
+    "forbidden-strings/cli",
+    "forbidden-strings/core",
+    "linter/monochromatic-lint",
+    "zfs/request-to-openzfs-kernel-device"
+  ],
+  "entries": [
+    {
+      "from": "<packageRoot>/git-policy/cli/.config",
+      "to": "<root>/snapshot-context/package/git-policy/cli/.config"
+    },
+    {
+      "from": "<packageRoot>/git-policy/cli/Cargo.toml",
+      "to": "<root>/snapshot-context/package/git-policy/cli/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/git-policy/cli/Cargo.lock",
+      "to": "<root>/snapshot-context/package/git-policy/cli/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/git-policy/cli/README.md",
+      "to": "<root>/snapshot-context/package/git-policy/cli/README.md"
+    },
+    {
+      "from": "<packageRoot>/git-policy/cli/SPEC.md",
+      "to": "<root>/snapshot-context/package/git-policy/cli/SPEC.md"
+    },
+    {
+      "from": "<packageRoot>/git-policy/cli/clippy.toml",
+      "to": "<root>/snapshot-context/package/git-policy/cli/clippy.toml"
+    },
+    {
+      "from": "<packageRoot>/git-policy/cli/e2e",
+      "to": "<root>/snapshot-context/package/git-policy/cli/e2e"
+    },
+    {
+      "from": "<packageRoot>/git-policy/cli/layout-allow-list",
+      "to": "<root>/snapshot-context/package/git-policy/cli/layout-allow-list"
+    },
+    {
+      "from": "<packageRoot>/git-policy/cli/layout-placement",
+      "to": "<root>/snapshot-context/package/git-policy/cli/layout-placement"
+    },
+    {
+      "from": "<packageRoot>/git-policy/cli/src",
+      "to": "<root>/snapshot-context/package/git-policy/cli/src"
+    },
+    {
+      "from": "<packageRoot>/disposable-test-folders/core-rust/Cargo.toml",
+      "to": "<root>/snapshot-context/package/disposable-test-folders/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/disposable-test-folders/core-rust/Cargo.lock",
+      "to": "<root>/snapshot-context/package/disposable-test-folders/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/disposable-test-folders/core-rust/README.md",
+      "to": "<root>/snapshot-context/package/disposable-test-folders/core-rust/README.md"
+    },
+    {
+      "from": "<packageRoot>/disposable-test-folders/core-rust/src",
+      "to": "<root>/snapshot-context/package/disposable-test-folders/core-rust/src"
+    },
+    {
+      "from": "<packageRoot>/jsonc-edit/core-rust/Cargo.toml",
+      "to": "<root>/snapshot-context/package/jsonc-edit/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/jsonc-edit/core-rust/Cargo.lock",
+      "to": "<root>/snapshot-context/package/jsonc-edit/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/jsonc-edit/core-rust/src",
+      "to": "<root>/snapshot-context/package/jsonc-edit/core-rust/src"
+    },
+    {
+      "from": "<packageRoot>/jsonc-edit/core-rust/fixtures",
+      "to": "<root>/snapshot-context/package/jsonc-edit/core-rust/fixtures"
+    },
+    {
+      "from": "<packageRoot>/catalog-specifier/core-rust/Cargo.toml",
+      "to": "<root>/snapshot-context/package/catalog-specifier/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/catalog-specifier/core-rust/Cargo.lock",
+      "to": "<root>/snapshot-context/package/catalog-specifier/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/catalog-specifier/core-rust/src",
+      "to": "<root>/snapshot-context/package/catalog-specifier/core-rust/src"
+    },
+    {
+      "from": "<packageRoot>/catalog-specifier/core-rust/fixtures",
+      "to": "<root>/snapshot-context/package/catalog-specifier/core-rust/fixtures"
+    },
+    {
+      "from": "<packageRoot>/dependent-version-bump-check/core-rust/Cargo.toml",
+      "to": "<root>/snapshot-context/package/dependent-version-bump-check/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/dependent-version-bump-check/core-rust/Cargo.lock",
+      "to": "<root>/snapshot-context/package/dependent-version-bump-check/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/dependent-version-bump-check/core-rust/src",
+      "to": "<root>/snapshot-context/package/dependent-version-bump-check/core-rust/src"
+    },
+    {
+      "from": "<packageRoot>/parallel-work-within-a-budget/core-rust/Cargo.toml",
+      "to": "<root>/snapshot-context/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/parallel-work-within-a-budget/core-rust/Cargo.lock",
+      "to": "<root>/snapshot-context/package/parallel-work-within-a-budget/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/parallel-work-within-a-budget/core-rust/src",
+      "to": "<root>/snapshot-context/package/parallel-work-within-a-budget/core-rust/src"
+    },
+    {
+      "from": "<packageRoot>/starting-and-watching-programs/core-rust/Cargo.toml",
+      "to": "<root>/snapshot-context/package/starting-and-watching-programs/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/starting-and-watching-programs/core-rust/Cargo.lock",
+      "to": "<root>/snapshot-context/package/starting-and-watching-programs/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/starting-and-watching-programs/core-rust/src",
+      "to": "<root>/snapshot-context/package/starting-and-watching-programs/core-rust/src"
+    },
+    {
+      "from": "<packageRoot>/fix-packages-after-copying-a-folder/core-rust/Cargo.toml",
+      "to": "<root>/snapshot-context/package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/fix-packages-after-copying-a-folder/core-rust/Cargo.lock",
+      "to": "<root>/snapshot-context/package/fix-packages-after-copying-a-folder/core-rust/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/fix-packages-after-copying-a-folder/core-rust/src",
+      "to": "<root>/snapshot-context/package/fix-packages-after-copying-a-folder/core-rust/src"
+    },
+    {
+      "from": "<packageRoot>/forbidden-strings/cli/Cargo.toml",
+      "to": "<root>/snapshot-context/package/forbidden-strings/cli/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/forbidden-strings/cli/Cargo.lock",
+      "to": "<root>/snapshot-context/package/forbidden-strings/cli/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/forbidden-strings/cli/build.rs",
+      "to": "<root>/snapshot-context/package/forbidden-strings/cli/build.rs"
+    },
+    {
+      "from": "<packageRoot>/forbidden-strings/cli/src",
+      "to": "<root>/snapshot-context/package/forbidden-strings/cli/src"
+    },
+    {
+      "from": "<packageRoot>/forbidden-strings/cli/data",
+      "to": "<root>/snapshot-context/package/forbidden-strings/cli/data"
+    },
+    {
+      "from": "<packageRoot>/forbidden-strings/core/Cargo.toml",
+      "to": "<root>/snapshot-context/package/forbidden-strings/core/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/forbidden-strings/core/Cargo.lock",
+      "to": "<root>/snapshot-context/package/forbidden-strings/core/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/forbidden-strings/core/src",
+      "to": "<root>/snapshot-context/package/forbidden-strings/core/src"
+    },
+    {
+      "from": "<packageRoot>/linter/monochromatic-lint/Cargo.toml",
+      "to": "<root>/snapshot-context/package/linter/monochromatic-lint/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/linter/monochromatic-lint/Cargo.lock",
+      "to": "<root>/snapshot-context/package/linter/monochromatic-lint/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/linter/monochromatic-lint/src",
+      "to": "<root>/snapshot-context/package/linter/monochromatic-lint/src"
+    },
+    {
+      "from": "<packageRoot>/zfs/request-to-openzfs-kernel-device/Cargo.toml",
+      "to": "<root>/snapshot-context/package/zfs/request-to-openzfs-kernel-device/Cargo.toml"
+    },
+    {
+      "from": "<packageRoot>/zfs/request-to-openzfs-kernel-device/Cargo.lock",
+      "to": "<root>/snapshot-context/package/zfs/request-to-openzfs-kernel-device/Cargo.lock"
+    },
+    {
+      "from": "<packageRoot>/zfs/request-to-openzfs-kernel-device/src",
+      "to": "<root>/snapshot-context/package/zfs/request-to-openzfs-kernel-device/src"
+    }
+  ]
+}
