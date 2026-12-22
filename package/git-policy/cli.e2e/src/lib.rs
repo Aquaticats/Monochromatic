@@ -2020,3 +2020,157 @@ mod concurrent_live_workloads;
 
 /// Run the catalog with a real per-scenario service, repository and observations.
 pub mod concurrent_live_catalog;
+
+/// What:
+///  The adoption guest fixture constants, paths, bounds and marker lines.
+/// Why:
+///  Every adoption arm, its driver and its detached callers read one copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { expectedMarkers } from './adoption-guests/adoption-fixture.ts';
+/// ```
+pub mod check_guest_adoption_fixture;
+
+/// What:
+///  The adoption guest driver's command line options and recipe image words.
+/// Why:
+///  The driver keeps its own template and kernel flags with the shared scan.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const chosen = options({ argumentsRead: runArguments({ argv }) });
+/// ```
+pub mod check_guest_adoption_options;
+
+/// What:
+///  The resolved backend record and backend words one adoption run uses.
+/// Why:
+///  The arms need the provider-resolved hostname beside the backend's commands.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const backend = guestBackend();
+/// ```
+pub mod check_guest_adoption_backend;
+
+/// What:
+///  The holder-scan and snapdir guest scripts as pure builders.
+/// Why:
+///  Their unit controls and the arm drivers read the same script text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const script = holderScanScript({ chosen, log, backend });
+/// ```
+pub mod check_guest_adoption_scripts;
+
+/// What:
+///  Concrete bindings for one guest script, a detached step and a pulled log.
+/// Why:
+///  The adoption arms and other guest drivers reuse the shared operations.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pulled = await detachedStep({ chosen, script, log, timeoutMilliseconds, finishTimeoutMilliseconds });
+/// ```
+pub mod check_guest_adoption_detached;
+
+/// What:
+///  The adoption, store and killed-writer arm.
+/// Why:
+///  The guest runs its nextest filterset and the host judges its markers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pulled = await runTheAdoption({ chosen });
+/// ```
+pub mod check_guest_adoption_adoption_arm;
+
+/// What:
+///  The snapshot push and guest crate build for the three suites.
+/// Why:
+///  The adoption, add and batch suites read fixed guest folders and logs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await buildInGuest({ chosen });
+/// ```
+pub mod check_guest_adoption_crate_build;
+
+/// What:
+///  The store dataset setup and publication-fsync probe.
+/// Why:
+///  The store arms need the ZFS dataset and the probe's two markers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await storeDataset({ chosen });
+/// ```
+pub mod check_guest_adoption_store_dataset;
+
+/// What:
+///  The delegation attempt arm.
+/// Why:
+///  Its fixed attempt order and markers answer the delegated-grant question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pulled = await delegation({ chosen });
+/// ```
+pub mod check_guest_adoption_delegation_arm;
+
+/// What:
+///  The holder-scan arm driver.
+/// Why:
+///  It runs the shared holder-scan script and judges the pulled log.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pulled = await holderScanArms({ chosen });
+/// ```
+pub mod check_guest_adoption_holder_scan_arm;
+
+/// What:
+///  The snapdir property matrix arm.
+/// Why:
+///  It runs the snapdir script and refuses a log that lacks its markers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pulled = await snapdirMatrix({ chosen });
+/// ```
+pub mod check_guest_adoption_snapdir_arm;
+
+/// What:
+///  The plan step 8 sweep arm.
+/// Why:
+///  Its markers and measurements prove every sweep sub-case ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pulled = await sweepArms({ chosen });
+/// ```
+pub mod check_guest_adoption_sweep_arm;
+
+/// What:
+///  The plan step 9 unmount arm.
+/// Why:
+///  Its staging and kill markers prove every unmount case ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pulled = await unmountArms({ chosen });
+/// ```
+pub mod check_guest_adoption_unmount_arm;
+
+/// What:
+///  The adoption guest driver's step dispatch and whole-run lifecycle.
+/// Why:
+///  The entry keeps the command line's order, log creation and destroy rules.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await runTheStep(chosen);
+/// ```
+pub mod check_guest_adoption_driver;
