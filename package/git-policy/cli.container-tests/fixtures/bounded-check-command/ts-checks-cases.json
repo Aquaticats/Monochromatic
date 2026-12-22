@@ -1,0 +1,1333 @@
+{
+  "sourceCommit": "879c2d54de180254dbb6ec76b9501a296f7b9bf3",
+  "typescriptFilesCommit": "db4f20a3f8911c6689e1e0a974721e3115a9655c",
+  "normalization": {
+    "worktree": "<worktree>",
+    "scratch": "<scratch>",
+    "scope": "gpc-check-<label>-<stamp>-<token>",
+    "head": "<head>",
+    "startsSorted": true,
+    "callsSorted": true
+  },
+  "cases": [
+    {
+      "name": "prints one line per check, in the order the caller named them, and exits zero when all passed",
+      "input": {
+        "args": [
+          "//package/a:b",
+          "//package/c:d"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from\n//package/a:b: exit 0\n//package/c:d: exit 0\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-b-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:b"
+          ],
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-c-d-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/c:d"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:b"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          },
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/c:d"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "names the check that failed with its status and prints the lines that say why, exiting 2",
+      "input": {
+        "args": [
+          "//package/a:b",
+          "//package/c:d"
+        ],
+        "extraEnvironment": {
+          "CHECK_TEST_FAIL_TASK": "//package/c:d"
+        },
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 2,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from\n//package/a:b: exit 0\n//package/c:d: exit 1\nFAIL [   0.4s] (1/2) the suite a test names\nerror TS2322: Type string is not assignable to type number.\nFAIL [   0.4s] (1/2) the suite a test names\nerror TS2322: Type string is not assignable to type number.\n  at bin/a.ts:3:1\n\n\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-b-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:b"
+          ],
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-c-d-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/c:d"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:b"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          },
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/c:d"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "ends a check that outlasts its deadline by the name of its scope and exits 2",
+      "input": {
+        "args": [
+          "--deadline-seconds",
+          "1",
+          "//package/hangs"
+        ],
+        "extraEnvironment": {
+          "CHECK_TEST_HANG_TASK": "//package/hangs"
+        },
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 2,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from\n//package/hangs: stopped at its deadline, so the scope gpc-check-package-hangs-<stamp>-<token> was ended\n\n\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-hangs-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/hangs"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/hangs"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "refuses a cap systemd cannot read before any check starts",
+      "input": {
+        "args": [
+          "--unit-io-weight",
+          "30"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 1,
+        "timedOut": false,
+        "stdout": "",
+        "stderr": "the check scope's caps cannot be used: --unit-io-weight 30 is above 10, the highest disk weight a per-command control group may carry (rule RXI).\n",
+        "starts": [],
+        "pantsCalls": [],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "refuses a deadline that would not bound a check, before any scope starts",
+      "input": {
+        "args": [
+          "--deadline-seconds",
+          "0",
+          "//package/a:b"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 1,
+        "timedOut": false,
+        "stdout": "",
+        "stderr": "--deadline-seconds 0 leaves a command with no deadline at all, so a step that never answers would hold the run forever; the shortest deadline is 1 second.\n",
+        "starts": [],
+        "pantsCalls": [],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "refuses an oversized deadline before any scope starts",
+      "input": {
+        "args": [
+          "--deadline-seconds",
+          "2147484",
+          "//package/a:b"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 1,
+        "timedOut": false,
+        "stdout": "",
+        "stderr": "--deadline-seconds 2147484 is longer than 2147483 seconds, the longest delay this runtime honours; a longer one is cut to a millisecond, which would stop the first step at once.\n",
+        "starts": [],
+        "pantsCalls": [],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "prints the commit the checkout points at, so a log says what was checked",
+      "input": {
+        "args": [
+          "//package/a:b"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": "commit",
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "<worktree> at <head>\n//package/a:b: exit 0\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-b-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:b"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:b"
+            ],
+            "cwd": "<worktree>"
+          }
+        ],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": [
+          ".git",
+          "tracked.txt"
+        ]
+      }
+    },
+    {
+      "name": "reads the commit from the checkout root when it starts in a package folder",
+      "input": {
+        "args": [
+          "//package/a:b"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": "stand-in-git-root-refusal",
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": "package/a"
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "<worktree> at abcdef1234\n//package/a:b: exit 0\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-b-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:b"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:b"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [
+          {
+            "args": [
+              "-C",
+              "<scratch>",
+              "rev-parse",
+              "--short=10",
+              "HEAD"
+            ],
+            "effective": "<scratch>",
+            "refused": false
+          }
+        ],
+        "answers": null,
+        "scratchEntries": [
+          ".git",
+          "package"
+        ]
+      }
+    },
+    {
+      "name": "says the commit could not be read and why when git cannot answer",
+      "input": {
+        "args": [
+          "//package/a:b"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": "nothing",
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: git rev-parse --short=10 HEAD at the checkout root <worktree> exited 128 and said: fatal: the stand-in git cannot answer: it was told to answer nothing at all\n//package/a:b: exit 0\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-b-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:b"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:b"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [
+          {
+            "args": [
+              "-C",
+              "<worktree>",
+              "rev-parse",
+              "--short=10",
+              "HEAD"
+            ]
+          }
+        ],
+        "answers": null,
+        "scratchEntries": [
+          ".git"
+        ]
+      }
+    },
+    {
+      "name": "says the commit could not be read when git names no commit",
+      "input": {
+        "args": [
+          "//package/a:b"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": "no-commit",
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: git rev-parse --short=10 HEAD at the checkout root <worktree> exited 0 and printed no commit\n//package/a:b: exit 0\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-b-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:b"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:b"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [
+          {
+            "args": [
+              "-C",
+              "<worktree>",
+              "rev-parse",
+              "--short=10",
+              "HEAD"
+            ]
+          }
+        ],
+        "answers": null,
+        "scratchEntries": [
+          ".git"
+        ]
+      }
+    },
+    {
+      "name": "says the commit could not be read when git cannot be run",
+      "input": {
+        "args": [
+          "//package/a:b"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": true,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: git rev-parse --short=10 HEAD at the checkout root <worktree> could not be run: spawn git ENOENT\n//package/a:b: exit 0\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-b-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:b"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:b"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": [
+          ".git"
+        ]
+      }
+    },
+    {
+      "name": "refuses a passing check that printed no suite line",
+      "input": {
+        "args": [
+          "//package/a:test.unit"
+        ],
+        "extraEnvironment": {
+          "CHECK_TEST_PASS_LINES": "0"
+        },
+        "files": {
+          "package/a/suite-0.unit.test.ts": "",
+          "package/a/suite-1.unit.test.ts": ""
+        },
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 2,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from\n//package/a:test.unit: exit 0\n//package/a:test.unit: exit 0, but its output holds no [PASS] suite line, where the package holds 2 unit test files\n//package/a:test.unit: the harness prints a [PASS] line for each suite it runs, so a real run of 2 unit test files reports at least 2, and this run does not count as passed\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-test-unit-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:test.unit"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:test.unit"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": [
+          "package"
+        ]
+      }
+    },
+    {
+      "name": "refuses a passing check that reported fewer suites than the package holds files",
+      "input": {
+        "args": [
+          "//package/a:test.unit"
+        ],
+        "extraEnvironment": {
+          "CHECK_TEST_PASS_LINES": "1"
+        },
+        "files": {
+          "package/a/suite-0.unit.test.ts": "",
+          "package/a/suite-1.unit.test.ts": ""
+        },
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 2,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from\n//package/a:test.unit: exit 0\n//package/a:test.unit: exit 0, but 1 suite reported [PASS], where the package holds 2 unit test files\n//package/a:test.unit: the harness prints a [PASS] line for each suite it runs, so a real run of 2 unit test files reports at least 2, and this run does not count as passed\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-test-unit-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:test.unit"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:test.unit"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": [
+          "package"
+        ]
+      }
+    },
+    {
+      "name": "names the files the package holds and the suites that reported PASS",
+      "input": {
+        "args": [
+          "//package/a:test.unit"
+        ],
+        "extraEnvironment": {
+          "CHECK_TEST_PASS_LINES": "3"
+        },
+        "files": {
+          "package/a/suite-0.unit.test.ts": ""
+        },
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from\n//package/a:test.unit: exit 0\n//package/a:test.unit: 1 unit test file, and 3 suites reported [PASS]\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-test-unit-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:test.unit"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:test.unit"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": [
+          "package"
+        ]
+      }
+    },
+    {
+      "name": "says a passing type check reports no count of the files it checked",
+      "input": {
+        "args": [
+          "//package/a:lint.types"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from\n//package/a:lint.types: exit 0\n//package/a:lint.types: the type checker reports no count of the files it checked\n//package/a:lint.types: a build that passes prints one TSFILE line, which listEmittedFiles asks for, naming the build-info file it wrote\n//package/a:lint.types: --extendedDiagnostics is the flag that reports the count as Aggregate Files, and lint.types passes none\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-lint-types-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:lint.types"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:lint.types"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "leaves one answer per check and the record of how the run ended",
+      "input": {
+        "args": [
+          "//package/a:b",
+          "//package/a:c"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": true,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from\n//package/a:b: exit 0\n//package/a:c: exit 0\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-b-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:b"
+          ],
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-c-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:c"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:b"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          },
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:c"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [],
+        "answers": {
+          "exists": true,
+          "entries": {
+            "ended.json": {
+              "schemaVersion": 1,
+              "status": 0
+            },
+            "package-a-b.json": {
+              "schemaVersion": 1,
+              "task": "//package/a:b",
+              "scope": "gpc-check-package-a-b-<stamp>-<token>",
+              "passed": true,
+              "lines": [
+                "//package/a:b: exit 0"
+              ]
+            },
+            "package-a-c.json": {
+              "schemaVersion": 1,
+              "task": "//package/a:c",
+              "scope": "gpc-check-package-a-c-<stamp>-<token>",
+              "passed": true,
+              "lines": [
+                "//package/a:c: exit 0"
+              ]
+            }
+          },
+          "status": 0
+        },
+        "scratchEntries": [
+          "answers"
+        ]
+      }
+    },
+    {
+      "name": "leaves a failing check answer with the lines that say why and status 2",
+      "input": {
+        "args": [
+          "//package/a:b",
+          "//package/a:c"
+        ],
+        "extraEnvironment": {
+          "CHECK_TEST_FAIL_TASK": "//package/a:c"
+        },
+        "files": {},
+        "resultsDirectory": true,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 2,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from\n//package/a:b: exit 0\n//package/a:c: exit 1\nFAIL [   0.4s] (1/2) the suite a test names\nerror TS2322: Type string is not assignable to type number.\nFAIL [   0.4s] (1/2) the suite a test names\nerror TS2322: Type string is not assignable to type number.\n  at bin/a.ts:3:1\n\n\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-b-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:b"
+          ],
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-c-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:c"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:b"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          },
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:c"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [],
+        "answers": {
+          "exists": true,
+          "entries": {
+            "ended.json": {
+              "schemaVersion": 1,
+              "status": 2
+            },
+            "package-a-b.json": {
+              "schemaVersion": 1,
+              "task": "//package/a:b",
+              "scope": "gpc-check-package-a-b-<stamp>-<token>",
+              "passed": true,
+              "lines": [
+                "//package/a:b: exit 0"
+              ]
+            },
+            "package-a-c.json": {
+              "schemaVersion": 1,
+              "task": "//package/a:c",
+              "scope": "gpc-check-package-a-c-<stamp>-<token>",
+              "passed": false,
+              "lines": [
+                "//package/a:c: exit 1",
+                "FAIL [   0.4s] (1/2) the suite a test names",
+                "error TS2322: Type string is not assignable to type number.",
+                "FAIL [   0.4s] (1/2) the suite a test names",
+                "error TS2322: Type string is not assignable to type number.",
+                "  at bin/a.ts:3:1",
+                "",
+                ""
+              ]
+            }
+          },
+          "status": 2
+        },
+        "scratchEntries": [
+          "answers"
+        ]
+      }
+    },
+    {
+      "name": "writes no answer at all when no folder is named",
+      "input": {
+        "args": [
+          "//package/a:b"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 0,
+        "timedOut": false,
+        "stdout": "<worktree>: the commit could not be read: no folder at or above it holds a .git, so there is no checkout root to ask git from\n//package/a:b: exit 0\n",
+        "stderr": "",
+        "starts": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-b-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:b"
+          ]
+        ],
+        "pantsCalls": [
+          {
+            "args": [
+              "--no-pantsd",
+              "export-codegen",
+              "//package/a:b"
+            ],
+            "cwd": "<head><<head>w<head>o<head>r<head>k<head>t<head>r<head>e<head>e<head>><head>"
+          }
+        ],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "refuses an unknown option",
+      "input": {
+        "args": [
+          "--nope"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 1,
+        "timedOut": false,
+        "stdout": "",
+        "stderr": "Unknown option '--nope'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \"--nope\" This command takes --worktree, --deadline-seconds, --results-directory, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, and everything after -- is a positional argument.\n",
+        "starts": [],
+        "pantsCalls": [],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "refuses a repeated option",
+      "input": {
+        "args": [
+          "--deadline-seconds",
+          "1",
+          "--deadline-seconds",
+          "2",
+          "//package/a:b"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 1,
+        "timedOut": false,
+        "stdout": "",
+        "stderr": "--deadline-seconds is given twice, so which of the two values names the gate is unknown.\n",
+        "starts": [],
+        "pantsCalls": [],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "refuses a missing option value",
+      "input": {
+        "args": [
+          "--deadline-seconds"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 1,
+        "timedOut": false,
+        "stdout": "",
+        "stderr": "Option '--deadline-seconds <value>' argument missing This command takes --worktree, --deadline-seconds, --results-directory, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, and everything after -- is a positional argument.\n",
+        "starts": [],
+        "pantsCalls": [],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "refuses an ambiguous option value",
+      "input": {
+        "args": [
+          "--deadline-seconds",
+          "--unit-io-weight",
+          "2",
+          "//package/a:b"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 1,
+        "timedOut": false,
+        "stdout": "",
+        "stderr": "Option '--deadline-seconds' argument is ambiguous.\nDid you forget to specify the option argument for '--deadline-seconds'?\nTo specify an option argument starting with a dash use '--deadline-seconds=-XYZ'. This command takes --worktree, --deadline-seconds, --results-directory, --unit-cpu-quota, --unit-memory-max, --unit-tasks-max, --unit-io-weight, and everything after -- is a positional argument.\n",
+        "starts": [],
+        "pantsCalls": [],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "refuses a repeated worktree option",
+      "input": {
+        "args": [
+          "--worktree",
+          "/x",
+          "//package/a:b"
+        ],
+        "extraEnvironment": {},
+        "files": {},
+        "resultsDirectory": false,
+        "setupCheckout": null,
+        "noGitOnPath": false,
+        "gitMode": null,
+        "worktreeSubfolder": ""
+      },
+      "expected": {
+        "status": 1,
+        "timedOut": false,
+        "stdout": "",
+        "stderr": "--worktree is given twice, so which of the two values names the gate is unknown.\n",
+        "starts": [],
+        "pantsCalls": [],
+        "gitCalls": [],
+        "answers": null,
+        "scratchEntries": []
+      }
+    },
+    {
+      "name": "names each run's scopes for that run, so two runs of one check in one second both run",
+      "input": {
+        "simultaneousRuns": 2,
+        "args": [
+          "//package/a:b"
+        ]
+      },
+      "expected": {
+        "statuses": [
+          0,
+          0
+        ],
+        "stdoutsIncludeExit0": [
+          true,
+          true
+        ],
+        "unitCount": 2,
+        "unitsDistinct": true,
+        "normalizedUnits": [
+          "--unit=gpc-check-package-a-b-<stamp>-<token>",
+          "--unit=gpc-check-package-a-b-<stamp>-<token>"
+        ],
+        "startsThroughSeparator": [
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-b-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:b"
+          ],
+          [
+            "--user",
+            "--scope",
+            "--quiet",
+            "--expand-environment=no",
+            "--slice=app.slice",
+            "--unit=gpc-check-package-a-b-<stamp>-<token>",
+            "--property=CPUQuota=800%",
+            "--property=MemoryMax=5G",
+            "--property=TasksMax=1024",
+            "--property=IOWeight=1",
+            "--",
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//package/a:b"
+          ]
+        ]
+      }
+    }
+  ]
+}

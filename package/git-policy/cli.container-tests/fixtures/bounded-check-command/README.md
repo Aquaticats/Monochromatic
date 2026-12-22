@@ -1,0 +1,56 @@
+# Bounded check command reference corpus
+
+Captured behavior of the TypeScript modules `package/git-policy/cli/bin/native-capped-scope-command.ts`
+and `package/git-policy/cli/bin/native-ts-checks.ts`,
+plus the tests of both modules,
+before the Rust port.
+
+The bytes were captured from the TypeScript at:
+
+- repository commit `879c2d54de180254dbb6ec76b9501a296f7b9bf3`;
+- last change to those TypeScript files, commit `db4f20a3f8911c6689e1e0a974721e3115a9655c`.
+
+Every file was produced twice in separate disposable folders and compared byte for byte (`diff -r`),
+including the rejection cases.
+
+## Files
+
+- `scope-cases.json`:
+  scope names, `systemd-run` argument vectors, default caps,
+  and every cap-validation refusal and acceptance branch.
+- `check-result-cases.json`:
+  task labels, unique named checks, failure-line selection,
+  check result lines with every bound and leftover combination,
+  and commit-line outcomes.
+- `scope-run-cases.json`:
+  `runInCappedScope` outcomes for exit status and output,
+  deadline cancellation, stop refusal, accounting sampling and partial-group loss,
+  working directory, leftover child cleanup and outside-process preservation,
+  an unstartable scope program,
+  and `endCappedScope` stop statuses including an unknown unit and a missing program.
+- `ts-checks-cases.json`:
+  `native-ts-checks` CLI outcomes for passing and failing checks,
+  deadlines, cap and deadline refusals, commit lines, missing Git,
+  suite-count refusals, results-directory records, option refusals,
+  and two simultaneous runs in one second.
+
+## Normalization limits
+
+- Scope names made by the CLI carry a second-precise stamp and a random 32-hex run token.
+  Those two fields are normalized as `gpc-check-<label>-<stamp>-<token>`;
+  distinctness of two run tokens is recorded as its own boolean.
+- The checkout path is recorded as `<worktree>`, the scratch root as `<scratch>`,
+  the working directory as `<workdir>`, and the fixture short commit as `<head>`.
+- A command program's full path is recorded as `<node>` where it was Node in the capture.
+  The `systemd-run` prefix through `--` is recorded separately from the program after `--`.
+- Elapsed milliseconds vary with the host. The corpus keeps only lower-bound assertions
+  (`elapsedAtLeastMilliseconds`), never an exact duration.
+- Recorded starts, calls and directory entries are sorted where concurrent checks make their order unattributable.
+- `readAt` in a scope accounting sample is not compared; the numeric fields and counters are.
+- No Markdown file digest is recorded here.
+
+## Limits
+
+- The `endCappedScope` timeout sentence needs its fixed sixty-second deadline to occur in the TypeScript,
+  so no capture case waits for it; the port tests that branch through its injectable stop runner.
+- The committed corpus contains no generator. The two capture scripts stayed in the run scratch folder.
