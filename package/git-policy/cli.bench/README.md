@@ -7,4 +7,13 @@ It adds no executable to the wrapper's release archive.
 
 Use `pants --no-pantsd export-codegen //package/git-policy/cli.bench:lint` to check all Cargo targets.
 Use `pants --no-pantsd export-codegen //package/git-policy/cli.bench:test` for nextest.
-The existing commands remain active until the comparisons are complete.
+Use `pants --no-pantsd export-codegen //package/git-policy/cli:native.perf` to build and measure the release.
+For a particular executable,
+use `pants --no-pantsd run //package/git-policy/cli.bench:measure`
+followed by `-- --binary <absolute-path-to-wrapper>` and any
+[measurement options](src/measure_git_options.rs).
+
+The recorded timing tests parse JSON using `serde_json` with `float_roundtrip` enabled in the test build.
+They compare all samples,
+computed reports and verdicts exactly.
+The elapsed times of new runs depend on the machine.

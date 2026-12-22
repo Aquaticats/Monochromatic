@@ -60,7 +60,7 @@ A decided row is found by its key,
 the file's path under `src/` with the data's level in front of it,
 and by the place the row sends the file to:
 the target folder's own name and the file name the row gives.
-Both readings are in `bin/the-crate-split-rounds-left-placement-rules.ts`,
+Both readings use [the row lookup](../../cli.container-tests/src/split_placement_destinations_row_lookup.rs),
 the one order the split's rounds and the move share.
 A row whose file a lift took out of the program crate keeps the path the file came from,
 which no tree of the program holds,
@@ -108,8 +108,8 @@ a plain `mod` line of that folder's own index file,
 and the crate's `Cargo.toml`,
 whose `[[test]]` sections name the root of a test target.
 The command that counts the split reads the same three places,
-in `bin/the-crate-split-rounds-left-subjects-of-sidecars.ts`,
-and `bin/native-source-folder-placement.ts` is the tool that places a file by them.
+using [the sidecar subjects](../../cli.container-tests/src/split_rust_source_paths_sidecar_subjects.rs).
+[File placement](../../cli.container-tests/src/source_placement.rs) uses those subjects.
 A file a `#[path]` line names follows the file that holds the line,
 wherever the sidecar's own name would have sent it.
 A file the folder's index declares with a `mod` line follows that index like any other sidecar,
@@ -143,7 +143,7 @@ and its `why` says that it is test-only.
 A row whose file a lift moved out of the program crate stands at neither end the crate's own `src` holds:
 its key is the path the file came from and its place is the one it was sent to,
 and the file now stands in a package of its own.
-`bin/the-crate-split-rounds-left-placement-faults.ts` reads such a row as one at neither end,
+[The row checks](../../cli.container-tests/src/split_placement_destinations_faults.rs) find neither end of such a row,
 and no line of the split's command prints that list yet,
 so a library lifted by round 10 keeps its rows as the record of the move they name and the fault list holds
 them until a round widens that reading to the packages.

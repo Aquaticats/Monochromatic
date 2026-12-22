@@ -10591,8 +10591,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
     the two gates of 2026-11-21 that ended by a signal nobody attributed are in
     `doc/troubleshooting/git-policy-cli-container-gate-on-a-zfs-host.md`,
     cause J).
-- `native:perf` builds the release executable and measures the latency it adds to forwarded Git commands and to
-  commits (explicit-path and service,
+- `pants --no-pantsd export-codegen //package/git-policy/cli:native.perf` builds the release executable.
+  It measures the latency the wrapper adds to forwarded Git commands and to commits (explicit-path and service,
   unsigned and SSH-signed),
   with paired direct-Git samples in disposable repositories.
   It reports the median,
@@ -10605,15 +10605,16 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   or when any sample fails.
   A broken commit round is named with its round number and what real Git took in it,
   so the line says which round and against which bound.
-  The reasons are the text of a thrown error (`bin/native-perf-verdict.ts`),
-  so a failed run needs no separately assigned exit status.
-  `-- --output <file>` stores the raw samples (baselines live in `perf/`;
+  [The Rust verdict](../cli.bench/src/latency_verdict.rs) reports sample failures before bound violations.
+  For options use `pants --no-pantsd run //package/git-policy/cli.bench:measure`,
+  followed by `-- --binary <absolute-path-to-wrapper>` and the desired options.
+  `--output <file>` stores the raw samples (baselines live in `perf/`,
   `schemaVersion` 2 adds the paired deltas and names each scenario's `kind`,
   and `schemaVersion` 3 adds each scenario's `pairedRounds`,
   the two times of every round the commit requirement is judged on).
-  The judging lives in `bin/native-perf-judge.ts`,
-  and `bin/native-perf-judge.unit.test.ts` runs it on the recorded baseline,
-  edited to break each bound.
+  The [latency checks](../cli.bench/src/latency_judging.rs) run on the
+  [recorded baseline](../cli.bench/tests/timing_and_scratch_controls/recorded_baseline.rs)
+  and on [edits that break each bound](../cli.bench/tests/timing_and_scratch_controls/derived_judge_cases.rs).
   Options for measuring a commit at the size the person commits at
   (`doc/planning/cli-git-commit-latency-under-disk-pressure.md`):
   `--shape <repository>` makes every fixture a reflink copy of a prepared repository without remotes (a clone of the main
@@ -10642,8 +10643,11 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
 - `native:lock:members` records a changed dependency list or version in `Cargo.lock` without moving any other locked
   version.
   `native:lock:check` asks cargo whether every manifest the gate builds still resolves against its own lockfile
-  (`bin/native-lock-check.ts`,
-  replacing the scratch scripts `locked-check.ts` and `lock-refresh.ts`).
+  through [the lock checker](../cli.container-tests/src/bin/check_tool_locks.rs).
+  The Pants task uses paths from the checkout root.
+  When a directory or Cargo is unavailable,
+  the report includes the directory and the system error.
+  The remaining manifests still get checked.
   It prints one line per manifest with cargo's status,
   the directory and cargo's first error,
   and `--refresh` first re-resolves only the entries a raised floor made unsatisfiable,
