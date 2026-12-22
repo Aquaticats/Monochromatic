@@ -1,0 +1,4 @@
+//! The module a sibling line of the declaring module declares.
+
+/// The item a sibling module reaches.
+pub const ITEM: u8 = 1;

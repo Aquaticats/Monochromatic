@@ -1,0 +1,4 @@
+//! A file of the library whose block comment opens a list it never closes.
+
+/* What:     `use crate::one_module::{ONE,` is a list the comment never closes. */
+use crate::one_module::TWO;

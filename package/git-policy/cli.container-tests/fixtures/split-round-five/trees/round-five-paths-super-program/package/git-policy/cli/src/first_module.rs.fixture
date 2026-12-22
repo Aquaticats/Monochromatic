@@ -1,0 +1,4 @@
+//! A module the plan places in the first library.
+
+/// A name the file inside this module reaches.
+pub const SIBLING: u8 = 1;

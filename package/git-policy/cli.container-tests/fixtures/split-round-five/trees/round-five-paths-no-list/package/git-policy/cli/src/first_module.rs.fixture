@@ -1,0 +1,7 @@
+//! A module the plan places in the first library.
+
+/// A record whose field holds a name of the program.
+pub struct Holder {
+    /// The name it holds.
+    pub held: u8,
+}

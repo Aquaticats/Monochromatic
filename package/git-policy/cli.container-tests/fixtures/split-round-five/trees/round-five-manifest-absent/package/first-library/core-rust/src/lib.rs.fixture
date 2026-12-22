@@ -1,0 +1,3 @@
+//! A file of a folder no manifest declares, which names the program crate.
+
+use monochromatic_git_policy_cli::one_module::ONE;

@@ -1,0 +1,6 @@
+//! A module the plan places in the second library.
+
+/// What the library above it holds, which the order lets this one reach.
+pub fn reaches() -> u8 {
+    return super::first_module::SIBLING;
+}

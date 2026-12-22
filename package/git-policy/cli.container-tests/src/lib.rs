@@ -3414,3 +3414,48 @@ pub mod split_lifted_path_claims_readings;
 /// Why:
 ///  One import reaches every record and function this group ported.
 pub mod split_lifted_path_claims;
+
+/// What:
+///  The typed refusal of round five's reading of the crate split.
+/// Why:
+///  Callers read the TypeScript error class name,
+///  sentence,
+///  code and path through one channel.
+pub mod split_round_five_error;
+
+/// What:
+///  The placed files and module lookups round five collects.
+/// Why:
+///  Crate relative paths resolve against these module chains and placements.
+pub mod split_round_five_known;
+
+/// What:
+///  The counted paths of crate and lifted package library files.
+/// Why:
+///  Round five counts every path a library file writes.
+pub mod split_round_five_files;
+
+/// What:
+///  The uses and forbidden entries round five finds.
+/// Why:
+///  The printed reason and verdict read one typed record.
+pub mod split_round_five_found;
+
+/// What:
+///  The reason sentence and done verdict of round five.
+/// Why:
+///  Every count and first forbidden entry prints in one stable sentence.
+pub mod split_round_five_reason;
+
+/// What:
+///  Round five of the crate split.
+/// Why:
+///  Step five reads whether each library stands alone.
+pub mod split_round_five_reading;
+
+/// What:
+///  The public facade of the split round five group.
+/// Why:
+///  One import reaches round five,
+///  its records and its refusal for follow-up bindings.
+pub mod split_round_five;

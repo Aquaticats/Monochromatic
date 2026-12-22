@@ -1,0 +1,6 @@
+//! A file of the first library that leans on the module above it.
+
+/// What the module above this file holds.
+pub fn leaning() -> u8 {
+    return super::SIBLING;
+}

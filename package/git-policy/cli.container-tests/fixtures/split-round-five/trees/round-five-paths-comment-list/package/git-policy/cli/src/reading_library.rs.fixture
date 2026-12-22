@@ -1,0 +1,5 @@
+//! A file of the first library whose comment quotes a list.
+
+// What:     `use crate::one_module::{ONE,
+//           TWO};` imports two names.
+use crate::one_module::ONE;

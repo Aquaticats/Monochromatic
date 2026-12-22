@@ -1,0 +1,4 @@
+//! A file of the first library whose comment opens a list it never closes.
+
+// What:     `use crate::foundation::{` is a list the comment never closes.
+use crate::one_module::ONE;

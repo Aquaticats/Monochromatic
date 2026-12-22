@@ -1,0 +1,8 @@
+{
+  "lifted, in the order of the lifts": [
+    "a-library-above",
+    "a-library-below"
+  ],
+  "folded into the program": [],
+  "decided": "the fixture's own decision"
+}

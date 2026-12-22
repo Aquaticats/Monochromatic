@@ -1,0 +1,17 @@
+{
+  "name": "round-five-extra-first-few-ellipsis",
+  "operation": "roundFive",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 5,
+      "round": "split-libraries-stand-alone",
+      "done": false,
+      "read": {
+        "count": 1,
+        "noun": "library files"
+      },
+      "reason": "4 paths in library files (crate::4, super::0, self::0, a crate name::0), of which 4 are entries of a brace list: 4 name the program (crate::4, super::0, self::0, a crate name::0), 0 name a library the order puts below their own (crate::0, super::0, self::0, a crate name::0), and 0 cannot be placed (crate::0, super::0, self::0, a crate name::0); 0 name a library the order puts above their own, which the plan lets a library use (crate::0, super::0, self::0, a crate name::0), and 0 name the file's own crate, which is not counted (crate::0, super::0, self::0, a crate name::0); the reading looked in package/git-policy/cli/src or in a lifted library's package under package/<job>/core-rust/src; first: reading_library.rs: crate::one_module::ONE, reading_library.rs: crate::one_module::TWO, reading_library.rs: crate::one_module::THREE, ...; it does not read whether a lifted package builds without the program"
+    }
+  }
+}

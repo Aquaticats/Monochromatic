@@ -1,0 +1,3 @@
+//! A file of the first library whose one entry ends in two trailing commas.
+
+use crate::{foundation::{lazy_runtime::X,},};

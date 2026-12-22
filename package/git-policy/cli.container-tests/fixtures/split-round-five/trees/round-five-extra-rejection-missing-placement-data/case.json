@@ -1,0 +1,13 @@
+{
+  "name": "round-five-extra-rejection-missing-placement-data",
+  "operation": "roundFive",
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "ENOENT",
+      "path": "<root>/doc/planning/cli-git-source-layout-groups.json"
+    }
+  }
+}

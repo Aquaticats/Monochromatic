@@ -1,0 +1,17 @@
+{
+  "after_the_reformat": {
+    "placements": {
+      "one_module": [
+        "cli",
+        "reading_the_command",
+        "one_module"
+      ],
+      "reading_library": [
+        "first-library",
+        "reading_a_library",
+        "reading_library"
+      ]
+    },
+    "folder_placement": {}
+  }
+}
