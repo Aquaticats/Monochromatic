@@ -1024,3 +1024,37 @@ pub mod guest_script_detached_start;
 
 /// Waiting for a detached guest script and judging its pulled log.
 pub mod guest_script_detached_await;
+
+/// Gate container roles,
+/// ordered counters and memory reading records.
+pub mod gate_measurements_types;
+
+/// Where one gate container's control group lives in this host's hierarchy.
+pub mod gate_measurements_cgroup_path;
+
+/// Counter parsing and one container's own memory accounting.
+pub mod gate_measurements_cgroup_memory;
+
+/// The gate container memory watch and its memory kill line.
+pub mod gate_measurements_memory;
+
+/// Process naming,
+/// status reading and heaviest-first container processes.
+pub mod gate_measurements_processes;
+
+/// Gate evidence directory discovery,
+/// appended log reads and container ID files.
+pub mod gate_measurements_evidence;
+
+/// Records one gate peak recording keeps and writes.
+pub mod gate_measurements_peaks_types;
+
+/// Log reading,
+/// role sampling and JSON peak lines for one poll.
+pub mod gate_measurements_peaks_reading;
+
+/// Recording gate container peaks until every role ends or the deadline comes.
+pub mod gate_measurements_peaks_recording;
+
+/// The `native-gate-container-peaks` command line and closing line.
+pub mod gate_measurements_peaks_cli;
