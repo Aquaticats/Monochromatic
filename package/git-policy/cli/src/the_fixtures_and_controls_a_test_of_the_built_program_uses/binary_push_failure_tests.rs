@@ -1234,3 +1234,67 @@ fn a_held_service_push_lets_its_committed_worktree_be_removed() {
     );
     remove_settled(&setup.fixture);
 }
+
+/// Verify that a linked checkout's configuration still selects its own remote.
+/// Its main checkout has the same remote name with a different URL.
+fn push_using_worktree_configuration(
+    fixture_name: &str,
+    relative: bool,
+) {
+    let setup = setup(fixture_name);
+    let linked = linked_worktree(&setup, "feature");
+    let own = linked_git_dir(&setup, &linked);
+    let destination = setup.fixture.root.join("linked-backup.git");
+    git(
+        &setup.fixture,
+        &setup.fixture.root,
+        &["init", "--bare", "--quiet", destination.to_str().expect("UTF-8")],
+    );
+    git(
+        &setup.fixture,
+        &setup.repo,
+        &["config", "extensions.worktreeConfig", "true"],
+    );
+    let address = if relative {
+        "../linked-backup.git"
+    } else {
+        destination.to_str().expect("UTF-8")
+    };
+    git(
+        &setup.fixture,
+        &linked,
+        &["config", "--worktree", "remote.origin.pushurl", address],
+    );
+    setup.service.serve(&setup.fixture, &own);
+    let commit = commit_through_service_in(&setup, &linked, "linked only\n");
+    wait_until_settled_in(&own, "refs/heads/feature", &commit);
+    let actual = git(&setup.fixture, &destination, &["rev-parse", "refs/heads/feature"]);
+    assert_eq!(
+        String::from_utf8_lossy(&actual.stdout).trim(),
+        commit,
+        "the destination set in this worktree must receive its exact commit"
+    );
+    let other = run_direct(
+        &setup.fixture,
+        &setup.remote,
+        &["show-ref", "--verify", "--quiet", "refs/heads/feature"],
+    );
+    assert_eq!(
+        other.code,
+        Some(1),
+        "the main checkout's destination must not receive the worktree's ref"
+    );
+    remove_settled(&setup.fixture);
+}
+
+/// A worktree-specific address must win even when the transfer starts outside the checkout.
+#[test]
+fn a_service_push_uses_the_linked_worktrees_own_remote() {
+    push_using_worktree_configuration("linked-push-url", false);
+}
+
+/// An address relative to the linked worktree still means the same repository.
+#[test]
+fn a_service_push_keeps_a_relative_address_relative_to_its_worktree() {
+    push_using_worktree_configuration("relative-linked-push-url", true);
+}
