@@ -53,6 +53,3 @@ Also running:
   the AT Driver endpoint (branch `feat/nested-wayland-session-cli-orca-at-driver`).
 - `pi-orca-audible-voice`:
   audible voice as an opt-in (branch `feat/nested-wayland-session-cli-orca-audible-voice`).
-- `pi-orca-qt-title`:
-  why a Qt window with startup focus is announced without its title
-  (branch `fix/nested-wayland-session-cli-orca-qt-window-title`).
