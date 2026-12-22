@@ -1,14 +1,33 @@
 {
   "command": "node",
-  "entry": "dist/final/node/cli.mjs",
+  "entry": "dist/readme-cli.mjs",
   "installInHome": true,
   "build": [
     {
-      "program": "pants",
+      "program": "./node_modules/.bin/rolldown",
       "arguments": [
-        "--no-pantsd",
-        "export-codegen",
-        "//package/dependency-catalog/cli-cube:build"
+        "package/dependency-catalog/cli-cube/src/cli.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--external",
+        "rolldown",
+        "--file",
+        "package/dependency-catalog/cli-cube/dist/readme-cli.mjs"
+      ]
+    },
+    {
+      "program": "./node_modules/.bin/rolldown",
+      "arguments": [
+        "package/dependency-catalog/cli-cube/src/script/controller.ts",
+        "--platform",
+        "browser",
+        "--format",
+        "iife",
+        "--minify",
+        "--file",
+        "package/dependency-catalog/cli-cube/dist/readme-controller.mjs"
       ]
     }
   ]

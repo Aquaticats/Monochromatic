@@ -15,6 +15,23 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 const PROMPT = 'recorder@recording:~$ ';
 
 /**
+ Package folder name under the invented home's node_modules.
+ */
+const INSTALLED_PACKAGE =
+  'node_modules/@monochromatic-dev/dependency-catalog-cli-cube';
+
+/**
+ Shell start-up that maps the manifest's bin name to the installed entry,
+ because the recorder stages the package in the home without linking bins.
+ */
+const BASHRC = [
+  'deps-cube() {',
+  `  node "$HOME/${INSTALLED_PACKAGE}/dist/readme-cli.mjs" "$@"`,
+  '}',
+  '',
+].join('\n',);
+
+/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -23,6 +40,22 @@ const scenario: Scenario = {
   columns: 100,
   rows: 15,
   sampleFiles: [
+    {
+      path: '.bashrc',
+      content: BASHRC,
+    },
+    {
+      path: `${INSTALLED_PACKAGE}/package.json`,
+      content: '{"name":"@monochromatic-dev/dependency-catalog-cli-cube"}\n',
+    },
+    {
+      path: `${INSTALLED_PACKAGE}/src/script/controller.ts`,
+      content: 'import \'../../dist/readme-controller.mjs\';\n',
+    },
+    {
+      path: `${INSTALLED_PACKAGE}/src/styles.css`,
+      from: 'files/cube-page-styles.css',
+    },
     {
       path: 'pnpm-workspace.yaml',
       from: 'files/workspace-pnpm-workspace.yaml',

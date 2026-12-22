@@ -16,12 +16,14 @@ See `../../../doc/decision/deps-cube.md` for the design rationale.
 
 ## What it does
 
-The recordings use an invented catalog and invented cached probe answers for its two packages,
+The recording uses an invented catalog and invented cached probe answers for its two packages,
 standing in for the npm registry and GitHub API.
 The recorded command is `deps-cube`,
 the package's bin entry installed in the recording home.
+The scenario's shell start-up maps that name to the installed entry.
 A terminal cannot show the rendered 3D page:
 open the path printed after `Saved to` in a browser to see the scene and its control panel.
+Each run writes its own timestamped report file and leaves earlier ones in place.
 
 Run the command from a folder with a `pnpm-workspace.yaml` catalog:
 
@@ -37,16 +39,11 @@ Run the command from a folder with a `pnpm-workspace.yaml` catalog:
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
-Running the command again keeps the first report and writes a second timestamped file:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/dependency-catalog/cli-cube/asset/readme/keep-each-report.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/keep-each-report-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/keep-each-report-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/keep-each-report-still-light.svg">
-<img src="asset/readme/keep-each-report-animated-light.svg" width="1024" height="464" alt="Terminal recording: deps-cube runs twice on the invented catalog and saves a separate timestamped HTML report each time.">
-</picture>
-</a>
+Known page defects in the generated HTML with this sample catalog:
+double-click zooms in instead of resetting the view as the panel help says
+([issue #7229](https://github.com/Aquaticats/Monochromatic/issues/7229)),
+and the non-GitHub package starts off-screen in the unknown cluster and cannot be made visible by zooming out
+([issue #7230](https://github.com/Aquaticats/Monochromatic/issues/7230)).
 
 ## Usage
 
@@ -126,7 +123,7 @@ gl `OrbitController`):
 drag rotates,
 shift-drag pans,
 scroll zooms,
-double-click resets.
+double-click zooms in.
 The initial view centres on the spatial data box and zooms its diagonal into view.
 
 Click any glyph to pin a tooltip beside the chart;
