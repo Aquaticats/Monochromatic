@@ -19,7 +19,8 @@ pants --no-pantsd run //package/git-policy/cli.container-tests:test.selected -- 
   --test split_library_code_uses_crate_names_cases \
   --test split_library_code_uses_library_file_uses_cases \
   --test split_library_code_uses_typescript_cases \
-  --test split_library_code_uses_direct_cases
+  --test split_library_code_uses_direct_cases \
+  --test split_library_code_uses_fixture_index
 ```
 
 The package lint is:
