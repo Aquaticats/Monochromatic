@@ -42,7 +42,8 @@ and the fall-short sentences.
 ## Fixture groups
 
 - `bases/<name>/`:
-  shared fixture trees, stored with every file name suffixed `.fixture`.
+  shared fixture trees,
+  stored with every file name suffixed `.fixture`.
   The materializer strips that suffix into a disposable folder.
   The suffix keeps ignored component names such as `target` and `meta.json` out of the corpus,
   and keeps sample Rust and manifest bytes unchanged by formatters.
@@ -144,12 +145,14 @@ facts on their own fixture trees:
 - `the same tree reads lifted once a row of the plan's data names the library`;
 - `every placed file standing at the path its row names reads lifted, and both lines read done`.
 
-Round 13's controls that cross the comment, literal and dependency-table boundary include:
+Round 13's controls that cross the comment,
+literal and dependency-table boundary include:
 
 - round 13 reads done when a lifted library's file names a crate only in a comment,
   and no line is named as one the library took;
 - round 13 does not read done when a lifted library's file names sysinfo,
-  no program file names it, and the manifest holds sysinfo,
+  no program file names it,
+  and the manifest holds sysinfo,
   and the line names the crate the library took;
 - round 13 reads done when a lifted library's file's code names path_bytes only
   and the manifest holds the bytes line,
@@ -157,7 +160,8 @@ Round 13's controls that cross the comment, literal and dependency-table boundar
 
 ## Limitations and gaps
 
-- The capture helper is not committed (`SCR`, `NMJ`).
+- The capture helper is not committed (`SCR`,
+  `NMJ`).
   The committed corpus and `index.json` are the durable oracle.
 - The unreadable-folder rejection keeps the stable error name and a normalized operating-system
   detail.

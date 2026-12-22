@@ -85,7 +85,8 @@ use crate::split_syntax_in_code_lines::name_in_tree;
 ///  `text_outside_its_comments_and_literals` replaces every string and comment piece with spaces.
 ///  The sibling raw text reader would keep commented crate names.
 /// Why:
-///  A crate path a file writes is read only from its code, as the TypeScript scan does.
+///  A crate path a file writes is read only from its code,
+/// as the TypeScript scan does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -225,16 +226,19 @@ pub struct PackageFacts {
 pub struct LiftedPackageHolds<'a> {
     /// Repository root the package folders and relative paths are read from.
     pub root: &'a Path,
-    /// The library's job name, which the plan gives its package folder.
+    /// The library's job name,
+    /// which the plan gives its package folder.
     pub library: &'a str,
-    /// The library's manifest text, whole.
+    /// The library's manifest text,
+    /// whole.
     pub manifest: &'a str,
     /// Whether a manifest stands and declares a package.
     pub manifest_stands: bool,
     /// Each source of the library's own package,
     /// keyed by its absolute path in sorted order.
     pub texts: &'a BTreeMap<PathBuf, String>,
-    /// Every library the plan lifts, which its files may name as a crate.
+    /// Every library the plan lifts,
+    /// which its files may name as a crate.
     pub sibling_libraries: &'a [String],
     /// Package names a lifted package may not depend on.
     pub program_packages: &'a [String],

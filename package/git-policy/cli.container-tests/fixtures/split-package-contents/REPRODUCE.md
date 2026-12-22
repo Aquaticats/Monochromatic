@@ -17,7 +17,8 @@ The steps that produced this corpus were:
    under the run's scratch area,
    stripping the `.fixture` suffix,
    and invoke the public TypeScript functions with those inputs.
-4. Write one fresh capture directory holding `bases/`, `cases/` and normalized `case.json` records.
+4. Write one fresh capture directory holding `bases/`,
+   `cases/` and normalized `case.json` records.
 5. Run the same capture a second time into a separate fresh directory.
 6. Compare the two directories with `diff --recursive`.
    Both captures matched byte for byte.

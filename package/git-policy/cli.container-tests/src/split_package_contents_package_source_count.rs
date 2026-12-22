@@ -15,7 +15,8 @@
 /// What:
 ///  `library_package_folder_of` turns a root and library job name into
 ///  `package/<job>/core-rust`.
-///  The sibling manifest path helper appends `Cargo.toml`, which this count does not need.
+///  The sibling manifest path helper appends `Cargo.toml`,
+/// which this count does not need.
 /// Why:
 ///  The source count walks the same package folder the fact reading inspects.
 ///
