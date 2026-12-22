@@ -1,9 +1,11 @@
 //! What:
-//!  The runnable install proof command: starts one disposable machine,
+//!  The runnable install proof command:
+//!  starts one disposable machine,
 //!  installs the candidate over the older release and prints whether no wrapper
 //!  unit failed and two concurrent commits each landed once.
 //! Why:
-//!  This is the Rust port of `bin/service-manager-install-proof.ts`; its flags,
+//!  This is the Rust port of `bin/service-manager-install-proof.ts`;
+//!  its flags,
 //!  command words and verdict sentences are preserved with clap collecting the
 //!  command arguments and the captured pair rules deciding their values.
 //!

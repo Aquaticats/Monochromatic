@@ -1,9 +1,10 @@
 //! What:
-//!  Replays the committed fake command records, printed outcomes and generated
+//!  Replays the committed fake command records,
+//!  printed outcomes and generated
 //!  unit files of both service-manager proofs against the Rust port.
 //! Why:
-//!  The captured TypeScript run is the durable behavioral oracle; the Rust
-//!  proof must preserve command words,
+//!  The captured TypeScript run is the durable behavioral oracle;
+//!  the Rust proof must preserve command words,
 //!  rejection paths,
 //!  verdicts and generated unit text without starting any real container or
 //!  service manager.

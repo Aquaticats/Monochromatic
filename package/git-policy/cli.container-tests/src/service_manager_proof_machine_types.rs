@@ -1,9 +1,12 @@
 //! What:
-//!  Typed records the proof commands share: one machine, one kept machine,
+//!  Typed records the proof commands share:
+//!  one machine,
+//!  one kept machine,
 //!  the injected container identity and one trimmed command answer.
 //! Why:
 //!  The TypeScript types `Machine` and `RunAnswer` and the container name
-//!  derivation are read by every proof step; keeping them free of execution
+//!  derivation are read by every proof step;
+//!  keeping them free of execution
 //!  lets the machine and context modules use them without a loop.
 //!
 //! In TS you'd write (pseudocode):
@@ -16,7 +19,8 @@ use std::path::PathBuf;
 /// What:
 ///  `Machine` names one disposable proof container and the unit count it holds.
 /// Why:
-///  Every `podman exec`, `podman cp` and `podman rm` names the container,
+///  Every `podman exec`,
+///  `podman cp` and `podman rm` names the container,
 ///  and reports print the unit count the fixture loaded.
 ///
 /// In TS you'd write (pseudocode):
@@ -25,7 +29,8 @@ use std::path::PathBuf;
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct Machine {
-    /// The container's name, which every command of its proof names.
+    /// The container's name,
+    /// which every command of its proof names.
     pub container: String,
     /// How many transient units the machine was asked to hold.
     pub units: f64,
@@ -96,7 +101,8 @@ pub fn container_name_of(identity: ContainerIdentity) -> String {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RunAnswer {
-    /// The command's exit status, with a missing status read as one.
+    /// The command's exit status,
+    /// with a missing status read as one.
     pub status: i32,
     /// The command's standard output with JavaScript whitespace trimmed.
     pub stdout: String,

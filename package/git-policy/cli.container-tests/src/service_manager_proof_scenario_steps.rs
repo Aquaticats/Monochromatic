@@ -1,8 +1,11 @@
 //! What:
-//!  The scenario's commit, desktop-reading and parallel-caller steps.
+//!  The scenario's commit,
+//!  desktop-reading and parallel-caller steps.
 //! Why:
 //!  The reload proof runs one commit after another through both releases and
-//!  worktrees, reads the desktop after each, and runs four callers at once;
+//!  worktrees,
+//!  reads the desktop after each,
+//!  and runs four callers at once;
 //!  these steps own the scripts and report lines that record each outcome.
 //!
 //! In TS you'd write (pseudocode):
@@ -33,7 +36,8 @@ const REPORTED_TAIL_LINES: usize = 6;
 /// What:
 ///  `ArmSteps` is the machine and the report lists one scenario arm fills.
 /// Why:
-///  The step functions read the machine and append to steps, failures and deaths.
+///  The step functions read the machine and append to steps,
+///  failures and deaths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -41,9 +45,11 @@ const REPORTED_TAIL_LINES: usize = 6;
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct ArmSteps {
-    /// The machine this arm owns, which its steps name.
+    /// The machine this arm owns,
+    /// which its steps name.
     pub machine: Machine,
-    /// One line per step, in the order they ran.
+    /// One line per step,
+    /// in the order they ran.
     pub steps: Vec<String>,
     /// The commits that did not land.
     pub failures: Vec<String>,
@@ -62,7 +68,8 @@ pub struct ArmSteps {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Step {
-    /// The step's name, which its report line leads with.
+    /// The step's name,
+    /// which its report line leads with.
     pub label: String,
     /// The release directory holding `git`.
     pub release: String,
@@ -160,7 +167,8 @@ pub fn record_step(
 }
 
 /// What:
-///  `attempt_commit` runs one step, records a failed commit and reads the desktop.
+///  `attempt_commit` runs one step,
+///  records a failed commit and reads the desktop.
 /// Why:
 ///  Both the commit failure and the desktop reading are report entries of the step.
 ///
@@ -225,7 +233,8 @@ pub fn callers_step(
 /// What:
 ///  `commit_steps` runs the scenario's steps one after another in order.
 /// Why:
-///  Each commit lands on the branch the previous one moved, so the steps
+///  Each commit lands on the branch the previous one moved,
+///  so the steps
 ///  cannot run concurrently.
 ///
 /// In TS you'd write (pseudocode):

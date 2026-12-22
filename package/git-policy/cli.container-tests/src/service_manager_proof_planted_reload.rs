@@ -1,7 +1,8 @@
 //! What:
 //!  The fixture's own planted manager-wide reload and the reading of what it did.
 //! Why:
-//!  Without a reload shown to end the unrelated desktop, the release's zero
+//!  Without a reload shown to end the unrelated desktop,
+//!  the release's zero
 //!  reload count would prove nothing about a manager that reads every unit.
 //!
 //! In TS you'd write (pseudocode):
@@ -24,7 +25,8 @@ use std::time::Duration;
 
 /// How many times the fixture reads the desktop after its planted reload.
 const PLANTED_END_READS: u32 = 50;
-/// How long each read waits, in milliseconds.
+/// How long each read waits,
+/// in milliseconds.
 const PLANTED_END_READ_PAUSE_MILLISECONDS: u64 = 200;
 
 /// What:
@@ -43,7 +45,8 @@ pub struct PlantedReload {
     pub recorded: i64,
     /// Whether the desktop stand-in and its target ended after it.
     pub ended_the_desktop: bool,
-    /// The stand-in's state after the reads, as `describe` writes it.
+    /// The stand-in's state after the reads,
+    /// as `describe` writes it.
     pub state: String,
 }
 

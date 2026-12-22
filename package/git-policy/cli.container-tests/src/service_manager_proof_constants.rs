@@ -1,8 +1,11 @@
 //! What:
-//!  Paths, names, bounds and earlier-release constants shared by both
+//!  Paths,
+//!  names,
+//!  bounds and earlier-release constants shared by both
 //!  service-manager proofs.
 //! Why:
-//!  The TypeScript modules export these constants, and generated scripts,
+//!  The TypeScript modules export these constants,
+//!  and generated scripts,
 //!  commands and printed reports spell them exactly.
 //!
 //! In TS you'd write (pseudocode):
@@ -187,7 +190,8 @@ pub const RELEASE_SEED_PATH: &str = "/opt/release-seed";
 /// ```
 pub const WORKTREE_FIRST_PATH: &str = "/work/one";
 
-/// The second worktree, which is a second commit service instance.
+/// The second worktree,
+/// which is a second commit service instance.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -233,7 +237,8 @@ pub const RELEASE_PATHS: ReleasePaths = ReleasePaths {
 pub struct WorktreePaths {
     /// The first worktree of the scratch repository.
     pub first: &'static str,
-    /// The second worktree, which is a second commit service instance.
+    /// The second worktree,
+    /// which is a second commit service instance.
     pub second: &'static str,
 }
 

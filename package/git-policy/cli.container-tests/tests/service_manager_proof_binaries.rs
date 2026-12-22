@@ -2,7 +2,9 @@
 //!  Exercises the actual proof binaries on their command-line rejection paths.
 //! Why:
 //!  Both commands must refuse missing options with the captured usage sentence
-//!  before any machine, container or external program starts; these tests run
+//!  before any machine,
+//!  container or external program starts;
+//!  these tests run
 //!  the built binaries through the shared supervisor under a short bound.
 //!
 //! In TS you'd write (pseudocode):
@@ -27,7 +29,8 @@ fn run_binary(binary: &str, words: &[&str]) -> Output {
         .expect("proof binary starts and finishes");
 }
 
-/// Assert a refusal exits one, prints nothing on stdout and the usage on stderr.
+/// Assert a refusal exits one,
+/// prints nothing on stdout and the usage on stderr.
 fn assert_usage_refusal(output: &Output, usage: &str) {
     assert_eq!(output.status.code(), Some(1));
     assert!(

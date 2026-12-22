@@ -38,7 +38,8 @@ static NEXT_FOLDER: AtomicU64 = AtomicU64::new(0);
 ///  `DisposableFolder` is a uniquely named folder under the crate target folder.
 /// Why:
 ///  Tests write generated unit files and machine identity files in a disposable
-///  folder removed on drop, never in the host temporary or user state.
+///  folder removed on drop,
+///  never in the host temporary or user state.
 pub struct DisposableFolder {
     /// Absolute path of this test's folder.
     path: PathBuf,

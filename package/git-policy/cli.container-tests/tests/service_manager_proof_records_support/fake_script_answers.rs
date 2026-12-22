@@ -1,8 +1,10 @@
 //! What:
 //!  The scripted state and answers a fake `podman exec` returns during replay.
 //! Why:
-//!  The service-manager proof tests need no real container, manager, bus or
-//!  installation; these rules reproduce the fake stand-in's captured answers.
+//!  The service-manager proof tests need no real container,
+//!  manager,
+//!  bus or installation;
+//!  these rules reproduce the fake stand-in's captured answers.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -14,7 +16,8 @@ use git_policy_cli_container_tests::service_manager_proof_constants::CONTAINER_R
 use git_policy_cli_container_tests::service_manager_proof_unit_text::earlier_service_text;
 use std::collections::BTreeMap;
 
-/// One fake manager and container state, reset when `podman run` starts.
+/// One fake manager and container state,
+/// reset when `podman run` starts.
 #[derive(Clone, Debug, Default)]
 pub struct FakeState {
     /// Whether the desktop stand-in units are active.
@@ -27,7 +30,8 @@ pub struct FakeState {
     pub rev_list_calls: u64,
     /// How many system-manager readiness checks happened.
     pub system_checks: u64,
-    /// Output files background commits wrote, keyed by change name.
+    /// Output files background commits wrote,
+    /// keyed by change name.
     pub background_outputs: BTreeMap<String, String>,
 }
 

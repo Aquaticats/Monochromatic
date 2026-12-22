@@ -1,8 +1,11 @@
 //! What:
-//!  The commit, worktree, journal and wrapper steps of the install proof.
+//!  The commit,
+//!  worktree,
+//!  journal and wrapper steps of the install proof.
 //! Why:
-//!  The install proof commits through two releases in two worktrees, reads the
-//!  manager's journal and failed units, and puts wrappers into the container.
+//!  The install proof commits through two releases in two worktrees,
+//!  reads the manager's journal and failed units,
+//!  and puts wrappers into the container.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

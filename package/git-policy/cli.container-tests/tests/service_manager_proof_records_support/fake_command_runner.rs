@@ -4,7 +4,8 @@
 //! Why:
 //!  The proof tests need no real container,
 //!  service manager,
-//!  bus or installation; this runner records every command word and returns
+//!  bus or installation;
+//!  this runner records every command word and returns
 //!  scripted outcomes from the captured scenario's state.
 //!
 //! In TS you'd write (pseudocode):
@@ -36,7 +37,8 @@ pub struct FakeCommandRunner {
     scenario: String,
     /// Mutable container and manager state for this run.
     state: FakeState,
-    /// Every full command word array, including the `podman` program word.
+    /// Every full command word array,
+    /// including the `podman` program word.
     calls: Rc<RefCell<Vec<Vec<String>>>>,
 }
 

@@ -25,9 +25,10 @@ The committed TypeScript sources it covers are:
 - `package/git-policy/cli/bin/service-manager-scenario-steps.ts`
 - `package/git-policy/cli/bin/service-manager-scenario.ts`
 - `package/git-policy/cli/bin/service-manager-worktrees.ts`
-- The imported helpers `container-limits.ts`, `native-container-scratch.ts`,
-  `native-verification-process.ts`, `command-deadline.ts` and
-  `process-group-stop.ts` in the same folder.
+- The imported helpers `container-limits.ts`,
+  `native-container-scratch.ts`,
+  `native-verification-process.ts`,
+  `command-deadline.ts` and `process-group-stop.ts` in the same folder.
 
 The fixture terms cover the TypeScript tests in:
 
@@ -42,9 +43,11 @@ The fixture terms cover the TypeScript tests in:
   exported constants,
   the earlier service unit text,
   `worktreeScript` and `starter` lines,
-  desktop `describe`, `isAlive` and `reloadDuration` cases,
+  desktop `describe`,
+  `isAlive` and `reloadDuration` cases,
   install option parsing including every rejection sentence,
-  `statusOf`, `nonEmptyLines` and `countsOfJournalLines` cases,
+  `statusOf`,
+  `nonEmptyLines` and `countsOfJournalLines` cases,
   and `isTransportFailure` cases.
 - `service-proof-runs.json`:
   `service-manager-proof.ts` runs over fake command records,
@@ -102,15 +105,16 @@ The only normalizations applied are:
   `<container>`;
 - the host scratch folder holding the machine identity file is written
   `<scratch>`;
-- `podman` is the implied program word, so recorded arguments begin at the
+- `podman` is the implied program word,
+  so recorded arguments begin at the
   subcommand;
 - `CONTAINER_LIMIT_DISK_WEIGHT=off` is fixed for deterministic shared limit
   arguments;
 - the fake `date +%s` answers `1760000000` so the journal read is stable;
 - the fake manager log uses one fixed finished reload line.
 
-Generated unit files are stored under their container path in `files`, and
-their bytes are exact for the captured probe deadlines and earlier release.
+Generated unit files are stored under their container path in `files`,
+and their bytes are exact for the captured probe deadlines and earlier release.
 No clock reading,
 process id,
 host path,
@@ -129,7 +133,8 @@ Limits of the corpus:
 - `planted-not-killed` takes its documented wait in the TypeScript capture,
   while the fixture records only its readings and verdict.
 - Container removal in the TypeScript proof uses parallel promises;
-  each captured run starts one machine, so ordering among several removals is
+  each captured run starts one machine,
+  so ordering among several removals is
   not fixed by this corpus.
 
 The capture generator and fake `podman` are disposable and not committed.

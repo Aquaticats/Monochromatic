@@ -1,9 +1,14 @@
 //! What:
-//!  The typed context every proof step runs in: command runner, printer,
-//!  sleeper, kept machines, scratch folder and injected disk-weight settings.
+//!  The typed context every proof step runs in:
+//!  command runner,
+//!  printer,
+//!  sleeper,
+//!  kept machines,
+//!  scratch folder and injected disk-weight settings.
 //! Why:
 //!  The TypeScript module keeps a module-global `kept` list and prints through
-//!  `console`; passing one context makes those effects explicit so tests can
+//!  `console`;
+//!  passing one context makes those effects explicit so tests can
 //!  replay fake command records and generated files in disposable folders.
 //!
 //! In TS you'd write (pseudocode):
@@ -134,7 +139,8 @@ impl ProofSleeper for SystemSleeper {
 /// What:
 ///  `ProofContextSetup` carries the effect-free settings of one proof context.
 /// Why:
-///  Grouping the scratch folder, container identity and injected environment
+///  Grouping the scratch folder,
+///  container identity and injected environment
 ///  keeps the constructor small and the test setup readable.
 pub struct ProofContextSetup {
     /// Disposable folder holding machine identity files.
@@ -143,17 +149,19 @@ pub struct ProofContextSetup {
     pub identity: ContainerIdentity,
     /// Whether the run was asked to keep its containers for diagnosis.
     pub keep_containers: bool,
-    /// Injected environment for shared disk-weight arguments; absent reads the process.
+    /// Injected environment for shared disk-weight arguments;
+    /// absent reads the process.
     pub disk_weight_environment: Option<BTreeMap<String, String>>,
 }
 
 /// What:
 ///  `ProofContext` owns every effect a proof run makes.
 /// Why:
-///  The TypeScript wrote through module globals and child processes; one
-///  explicit context makes each run independent and testable.
+///  The TypeScript wrote through module globals and child processes;
+///  one explicit context makes each run independent and testable.
 pub struct ProofContext {
-    /// The program runner, real or scripted.
+    /// The program runner,
+    /// real or scripted.
     runner: Box<dyn ProofCommandRunner>,
     /// Where report and error lines go.
     printer: Box<dyn ProofPrinter>,
@@ -167,7 +175,8 @@ pub struct ProofContext {
     identity: ContainerIdentity,
     /// Whether the run was asked to keep its containers for diagnosis.
     keep_containers: bool,
-    /// Injected environment for shared disk-weight arguments; absent reads the process.
+    /// Injected environment for shared disk-weight arguments;
+    /// absent reads the process.
     disk_weight_environment: Option<BTreeMap<String, String>>,
 }
 
@@ -191,7 +200,9 @@ impl ProofContext {
     /// What:
     ///  `new` builds a context from injected parts.
     /// Why:
-    ///  Production and tests hand in their own runner, printer, sleeper,
+    ///  Production and tests hand in their own runner,
+    ///  printer,
+    ///  sleeper,
     ///  scratch folder and identity readings.
     pub fn new(
         runner: Box<dyn ProofCommandRunner>,
@@ -247,7 +258,8 @@ impl ProofContext {
         return self.scratch_base.as_path();
     }
 
-    /// Return the disk-weight environment injection, if any.
+    /// Return the disk-weight environment injection,
+    /// if any.
     pub fn disk_weight_environment(&self) -> Option<&BTreeMap<String, String>> {
         return self.disk_weight_environment.as_ref();
     }
@@ -345,7 +357,8 @@ impl ProofContext {
     ///  `stop_machine` removes one machine's container and its identity file.
     /// Why:
     ///  A container whose init is a system manager does not end with the client
-    ///  that started it, so it is ended by name.
+    ///  that started it,
+    ///  so it is ended by name.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -385,7 +398,8 @@ impl ProofContext {
     }
 
     /// What:
-    ///  `remove_kept_machines` removes every machine this run started, or reports each kept one.
+    ///  `remove_kept_machines` removes every machine this run started,
+    ///  or reports each kept one.
     /// Why:
     ///  A failing proof must not leave a container holding a manager and its units.
     ///

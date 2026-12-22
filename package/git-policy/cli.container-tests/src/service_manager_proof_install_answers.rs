@@ -1,6 +1,7 @@
 //! What:
-//!  The typed readers of the install proof's container text answers: a commit
-//!  status line, a failed-unit listing and journal line counts.
+//!  The typed readers of the install proof's container text answers:
+//!  a commit status line,
+//!  a failed-unit listing and journal line counts.
 //! Why:
 //!  The install proof judges its machine on these three host-side readings,
 //!  so every reader is pure and testable without any container.
@@ -28,7 +29,8 @@ const START_LIMIT_MARKER: &str = "start-limit-hit";
 ///  `is_signed_integer` accepts an optional minus and at least one ASCII digit.
 /// Why:
 ///  The status reader accepts only `status=-15` or `status=007` shapes and
-///  refuses plus signs, spaces and trailing words.
+///  refuses plus signs,
+///  spaces and trailing words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,9 +50,11 @@ fn is_signed_integer(text: &str) -> bool {
 }
 
 /// What:
-///  `status_of` reads the status a background commit wrote, or one when absent.
+///  `status_of` reads the status a background commit wrote,
+///  or one when absent.
 /// Why:
-///  A printout with no valid whole-line status answers one, which counts as a
+///  A printout with no valid whole-line status answers one,
+///  which counts as a
 ///  commit that did not land.
 ///
 /// In TS you'd write (pseudocode):
@@ -96,7 +100,8 @@ pub fn non_empty_lines(listed: &str) -> Vec<String> {
 }
 
 /// What:
-///  `JournalCounts` counts starts, EXEC failures and start-limit hits.
+///  `JournalCounts` counts starts,
+///  EXEC failures and start-limit hits.
 /// Why:
 ///  The install proof prints and judges these three counts together.
 ///
@@ -136,7 +141,8 @@ fn count_holding(lines: &[&str], needle: &str) -> usize {
 /// What:
 ///  `counts_of_journal_lines` counts the three markers in one journal read.
 /// Why:
-///  The install proof requires at least one start, no EXEC failure and no
+///  The install proof requires at least one start,
+///  no EXEC failure and no
 ///  start-limit hit from its own machine journal.
 ///
 /// In TS you'd write (pseudocode):

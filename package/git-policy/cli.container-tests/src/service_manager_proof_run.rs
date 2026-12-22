@@ -1,5 +1,7 @@
 //! What:
-//!  The reload proof's arm runner, retry rule, printed report and verdict.
+//!  The reload proof's arm runner,
+//!  retry rule,
+//!  printed report and verdict.
 //! Why:
 //!  The runnable reload proof starts one arm on a disposable machine,
 //!  retries only container-runtime transport failures on a fresh machine,
@@ -73,7 +75,9 @@ fn run_arm(
 ///  `run_arm_again` retries an arm only when the container runtime refused a session.
 /// Why:
 ///  A loaded podman may lose a session in a container holding thousands of units;
-///  that reports the host, not the wrapper, so the arm starts fresh.
+///  that reports the host,
+///  not the wrapper,
+///  so the arm starts fresh.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,9 +114,12 @@ fn run_arm_again(
 }
 
 /// What:
-///  `print_report` prints every step, reload, failure and desktop death of one arm.
+///  `print_report` prints every step,
+///  reload,
+///  failure and desktop death of one arm.
 /// Why:
-///  A failed run still says what the arm saw, which separates an empty fixture
+///  A failed run still says what the arm saw,
+///  which separates an empty fixture
 ///  from one that proves the defect gone.
 ///
 /// In TS you'd write (pseudocode):
@@ -216,10 +223,11 @@ fn run_proof_inner(
 }
 
 /// What:
-///  `run_proof` runs the measured arm, removes every container and returns the verdict.
+///  `run_proof` runs the measured arm,
+///  removes every container and returns the verdict.
 /// Why:
-///  The removal runs whether the verdict passed or the run threw, matching the
-///  TypeScript `await using` cleanup.
+///  The removal runs whether the verdict passed or the run threw,
+///  matching the TypeScript `await using` cleanup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

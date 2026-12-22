@@ -34,7 +34,9 @@ use serde_json::Value;
 use std::fs;
 use std::time::Duration;
 
-/// Replay the captured machine command cases: retry, ask and stop.
+/// Replay the captured machine command cases:
+/// retry,
+/// ask and stop.
 pub fn replay_machine_commands() {
     let fixture: Value = load_fixture("machine-commands.json");
     let container: &str = "capture-container";

@@ -2,7 +2,9 @@
 //!  The command-line pair readers of both service-manager proof commands.
 //! Why:
 //!  Both TypeScript entries read option/value pairs with the last occurrence
-//!  winning, refuse only when a required option is absent, and print one exact
+//!  winning,
+//!  refuse only when a required option is absent,
+//!  and print one exact
 //!  usage sentence on refusal.
 //!
 //! In TS you'd write (pseudocode):
@@ -38,7 +40,9 @@ pub const INSTALL_PROOF_USAGE: &str = "Usage: node bin/service-manager-install-p
 /// What:
 ///  `ReloadProofOptions` is what the reload proof command line asked for.
 /// Why:
-///  The image, installed wrapper, unit count and probe deadline all reach
+///  The image,
+///  installed wrapper,
+///  unit count and probe deadline all reach
 ///  machine or scenario steps.
 ///
 /// In TS you'd write (pseudocode):
@@ -72,7 +76,8 @@ pub struct InstallProofOptions {
     pub image: String,
     /// The build of the release the account had before this one.
     pub older_wrapper: String,
-    /// The release the install puts in place, when the caller names one.
+    /// The release the install puts in place,
+    /// when the caller names one.
     pub candidate_wrapper: Option<String>,
 }
 
@@ -100,7 +105,8 @@ fn option_pairs(argv: &[String]) -> BTreeMap<String, String> {
 /// What:
 ///  `reload_proof_options` reads the reload proof command line.
 /// Why:
-///  The proof starts a container, so missing required options end the run before
+///  The proof starts a container,
+///  so missing required options end the run before
 ///  any machine exists with the exact usage sentence.
 ///
 /// In TS you'd write (pseudocode):

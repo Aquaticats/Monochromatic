@@ -1,9 +1,11 @@
 //! What:
-//!  The desktop stand-in, its state and the manager reload records the reload
+//!  The desktop stand-in,
+//!  its state and the manager reload records the reload
 //!  proof judges.
 //! Why:
 //!  The harm the incident showed was an unrelated desktop service and its bound
-//!  target ending; every proof step reads both and the manager's reload log.
+//!  target ending;
+//!  every proof step reads both and the manager's reload log.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -19,10 +21,12 @@ use crate::service_manager_proof_error::ServiceManagerProofError;
 use crate::service_manager_proof_machine_types::Machine;
 
 /// What:
-///  `DesktopState` holds the desktop service's state, its bound target's state
+///  `DesktopState` holds the desktop service's state,
+///  its bound target's state
 ///  and the bus name's owner.
 /// Why:
-///  The proof judges both unit states and the bus name owner, not a log line.
+///  The proof judges both unit states and the bus name owner,
+///  not a log line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -34,7 +38,8 @@ pub struct DesktopState {
     pub service: String,
     /// The target's `ActiveState`.
     pub target: String,
-    /// The owner of the bus name, or `none`.
+    /// The owner of the bus name,
+    /// or `none`.
     pub owner: String,
 }
 
@@ -192,7 +197,8 @@ pub fn desktop(
 }
 
 /// What:
-///  `start_desktop` writes the stand-in units, starts them and reads their state.
+///  `start_desktop` writes the stand-in units,
+///  starts them and reads their state.
 /// Why:
 ///  The stand-in must exist before the steps that would end it.
 ///

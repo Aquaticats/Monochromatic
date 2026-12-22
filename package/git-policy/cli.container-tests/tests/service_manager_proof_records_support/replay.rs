@@ -1,8 +1,9 @@
 //! What:
-//!  The replay of the committed service-manager proof runs, machine commands
-//!  and generated unit files against the Rust port.
+//!  The replay of the committed service-manager proof runs,
+//!  machine commands and generated unit files against the Rust port.
 //! Why:
-//!  The captured JSON is the durable oracle; every command word,
+//!  The captured JSON is the durable oracle;
+//!  every command word,
 //!  printed line,
 //!  error and generated unit file must match it.
 //!

@@ -1,10 +1,14 @@
 //! What:
 //!  The service unit text of an earlier release that the reload proof's
-//!  fixture writes into its disposable machine, and the names beside it.
+//!  fixture writes into its disposable machine,
+//!  and the names beside it.
 //! Why:
 //!  A machine that installed `0.6.1-alpha.14` carries a text no release under
-//!  test wrote; the proof writes this copy so its first steps meet that
-//!  migration. The text is data, not logic.
+//!  test wrote;
+//!  the proof writes this copy so its first steps meet that
+//!  migration.
+//!  The text is data,
+//!  not logic.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

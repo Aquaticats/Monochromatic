@@ -1,9 +1,12 @@
 //! What:
-//!  The command execution seam, its bounded runner and its outcome record.
+//!  The command execution seam,
+//!  its bounded runner and its outcome record.
 //! Why:
 //!  Production starts `podman` through the shared process supervisor under a
-//!  ceiling, while tests inject recorded command answers without starting
-//!  any container, service manager or bus.
+//!  ceiling,
+//!  while tests inject recorded command answers without starting
+//!  any container,
+//!  service manager or bus.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -30,9 +33,11 @@ use std::time::Duration;
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct CommandOutcome {
-    /// The exit code, or absent when a signal ended the child.
+    /// The exit code,
+    /// or absent when a signal ended the child.
     pub status: Option<i32>,
-    /// The signal name or description, or absent when it exited by itself.
+    /// The signal name or description,
+    /// or absent when it exited by itself.
     pub signal: Option<String>,
     /// Captured standard output text.
     pub stdout: String,
@@ -44,7 +49,8 @@ pub struct CommandOutcome {
 ///  `ProofCommandRunner` is the seam that starts one program and returns its outcome.
 /// Why:
 ///  Production runs the shared bounded supervisor and tests return scripted
-///  command records, so the proof code itself never starts a process.
+///  command records,
+///  so the proof code itself never starts a process.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,7 +91,8 @@ pub fn program_step_name(program: &str, args: &[String]) -> String {
 ///  `RealCommandRunner` starts actual programs through the shared supervisor.
 /// Why:
 ///  The runnable proof commands must not call `std::process::Command::output`
-///  or any unbounded wait; this is the one production process path.
+///  or any unbounded wait;
+///  this is the one production process path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

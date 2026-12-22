@@ -1,8 +1,11 @@
 //! What:
-//!  One arm of the reload proof's scenario: the machine, its preparation,
+//!  One arm of the reload proof's scenario:
+//!  the machine,
+//!  its preparation,
 //!  the planted reload and the six commits and callers it runs.
 //! Why:
-//!  The arm owns the report a proof prints and judges, and the TypeScript
+//!  The arm owns the report a proof prints and judges,
+//!  and the TypeScript
 //!  `newArm` pairs preparation with the measured steps.
 //!
 //! In TS you'd write (pseudocode):
@@ -41,9 +44,13 @@ use crate::service_manager_proof_unit_text::earlier_service_text;
 use crate::service_manager_proof_worktrees::make_worktrees;
 
 /// What:
-///  `ArmReport` is what one arm did, which is what the judgement reads.
+///  `ArmReport` is what one arm did,
+///  which is what the judgement reads.
 /// Why:
-///  The proof prints and judges reloads, steps, failures, deaths and the
+///  The proof prints and judges reloads,
+///  steps,
+///  failures,
+///  deaths and the
 ///  planted reload's own result.
 ///
 /// In TS you'd write (pseudocode):
@@ -52,11 +59,13 @@ use crate::service_manager_proof_worktrees::make_worktrees;
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ArmReport {
-    /// The arm's name, which its report leads with.
+    /// The arm's name,
+    /// which its report leads with.
     pub name: String,
     /// Every reload the manager ran after the planted one during the arm.
     pub reloads: Vec<String>,
-    /// One line per step, in order.
+    /// One line per step,
+    /// in order.
     pub steps: Vec<String>,
     /// The commits that did not land.
     pub failures: Vec<String>,
@@ -67,7 +76,8 @@ pub struct ArmReport {
 }
 
 /// What:
-///  `Arm` holds one arm's machine, name and report it is filling.
+///  `Arm` holds one arm's machine,
+///  name and report it is filling.
 /// Why:
 ///  The script steps and the planted reload append to the same report lists.
 ///
@@ -77,9 +87,11 @@ pub struct ArmReport {
 /// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct Arm {
-    /// One line per step, the commit failures and the desktop deaths.
+    /// One line per step,
+    /// the commit failures and the desktop deaths.
     pub state: ArmSteps,
-    /// The arm's name, which its report leads with.
+    /// The arm's name,
+    /// which its report leads with.
     pub name: String,
     /// How many reloads ran before the release's measured steps began.
     pub counted_from: usize,
@@ -127,7 +139,8 @@ impl Arm {
 /// What:
 ///  `new_arm` builds one arm around its machine and name.
 /// Why:
-///  The proof names its arm `this worktree`, and tests can use any name.
+///  The proof names its arm `this worktree`,
+///  and tests can use any name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,8 +161,9 @@ pub fn new_arm(machine: Machine, name: &str) -> Arm {
 }
 
 /// What:
-///  `prepare_arm` puts both releases in the machine, makes worktrees, seeds
-///  them through the installed release and writes the earlier unit text.
+///  `prepare_arm` puts both releases in the machine,
+///  makes worktrees,
+///  seeds them through the installed release and writes the earlier unit text.
 /// Why:
 ///  The machine then carries both the installed provisioning and a service
 ///  text no release under test wrote.
@@ -235,8 +249,11 @@ pub fn prepare_arm(
 }
 
 /// What:
-///  `run_arm` starts the desktop, plants one reload, restarts the desktop and
-///  runs the scenario steps, counting reloads after the plant.
+///  `run_arm` starts the desktop,
+///  plants one reload,
+///  restarts the desktop and
+///  runs the scenario steps,
+///  counting reloads after the plant.
 /// Why:
 ///  These are the measured steps whose zero reload count the proof judges.
 ///

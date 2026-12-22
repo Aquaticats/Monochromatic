@@ -1,9 +1,11 @@
 //! What:
-//!  Starts and provisions the disposable proof container, waits for its system
+//!  Starts and provisions the disposable proof container,
+//!  waits for its system
 //!  manager and loads the transient units a reload costs time over.
 //! Why:
 //!  Both proofs run against one machine whose manager has thousands of units;
-//!  starting it is the first step of each proof, and every command word here
+//!  starting it is the first step of each proof,
+//!  and every command word here
 //!  is part of the captured reference behavior.
 //!
 //! In TS you'd write (pseudocode):
@@ -58,7 +60,9 @@ pub const MACHINE_IDENTITY_TEXT: &str = "0123456789abcdef0123456789abcdef\n";
 /// What:
 ///  `machine_limit_arguments` builds the container bounds through the shared mutation engine.
 /// Why:
-///  Memory, CPU, process and disk-weight options live in one shared implementation.
+///  Memory,
+///  CPU,
+///  process and disk-weight options live in one shared implementation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -83,7 +87,10 @@ pub fn machine_limit_arguments(context: &ProofContext) -> Vec<String> {
 /// What:
 ///  `machine_run_arguments` builds the exact `podman run` command for a proof machine.
 /// Why:
-///  The container name, identity mount, network isolation, system manager init
+///  The container name,
+///  identity mount,
+///  network isolation,
+///  system manager init
 ///  and image are all captured command words.
 ///
 /// In TS you'd write (pseudocode):
@@ -119,7 +126,8 @@ pub fn machine_run_arguments(
 
 /// What:
 ///  `machine_setup_script` is the script that prepares the runtime folders,
-///  starts the private session bus and user manager, and waits for its socket.
+///  starts the private session bus and user manager,
+///  and waits for its socket.
 /// Why:
 ///  The wrapper proof may reach only the manager inside its own container.
 ///
@@ -151,7 +159,8 @@ pub fn machine_setup_script() -> String {
 
 /// What:
 ///  `machine_load_units_script` is the script that starts the requested transient
-///  units, reloads the manager and counts its listed units.
+///  units,
+///  reloads the manager and counts its listed units.
 /// Why:
 ///  The loaded unit count is what makes a manager-wide reload cost time.
 ///
@@ -186,7 +195,8 @@ pub fn machine_load_units_script(units: f64) -> String {
 /// What:
 ///  `wait_for_system_manager` waits until the container's init manager is up.
 /// Why:
-///  A manager still starting cannot start a user manager; the wait is bounded.
+///  A manager still starting cannot start a user manager;
+///  the wait is bounded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -212,7 +222,9 @@ pub fn wait_for_system_manager(
 }
 
 /// What:
-///  `start_machine` starts the container, keeps it for cleanup, waits for its
+///  `start_machine` starts the container,
+///  keeps it for cleanup,
+///  waits for its
 ///  manager and loads its transient units.
 /// Why:
 ///  The TypeScript `startMachine` is the one entry both proofs use to make a

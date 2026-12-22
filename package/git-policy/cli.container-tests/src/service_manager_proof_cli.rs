@@ -1,9 +1,11 @@
 //! What:
 //!  Clap-backed raw argument collection for the two proof command entries.
 //! Why:
-//!  The package parses command arguments with clap, while the TypeScript pair
-//!  readers are the compatibility contract for accepted flags, last-wins
-//!  repeats and negative paths; clap receives the process words and the pair
+//!  The package parses command arguments with clap,
+//!  while the TypeScript pair
+//!  readers are the compatibility contract for accepted flags,
+//!  last-wins repeats and negative paths;
+//!  clap receives the process words and the pair
 //!  reader interprets them.
 //!
 //! In TS you'd write (pseudocode):

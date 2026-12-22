@@ -1,10 +1,14 @@
 //! What:
-//!  The install proof's steps and judgement: an install over the previous
-//!  release leaves no wrapper unit failing, and two concurrent commits across
+//!  The install proof's steps and judgement:
+//!  an install over the previous
+//!  release leaves no wrapper unit failing,
+//!  and two concurrent commits across
 //!  the upgrade each land once.
 //! Why:
-//!  The proof reads the container manager's own journal, failed units and
-//!  commit count; every step and refusal sentence is the captured contract.
+//!  The proof reads the container manager's own journal,
+//!  failed units and
+//!  commit count;
+//!  every step and refusal sentence is the captured contract.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -291,10 +295,12 @@ pub fn prove(
 }
 
 /// What:
-///  `run_install_proof` starts the machine, runs the proof and prints its verdict.
+///  `run_install_proof` starts the machine,
+///  runs the proof and prints its verdict.
 /// Why:
 ///  The runnable install proof command is this sequence with the candidate
-///  resolved from its option, environment or default path.
+///  resolved from its option,
+///  environment or default path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

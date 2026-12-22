@@ -1,9 +1,11 @@
 //! What:
-//!  The runnable reload proof command: starts one disposable machine, runs the
-//!  prepared scenario and prints the verdict for a Git command that must ask a
+//!  The runnable reload proof command:
+//!  starts one disposable machine,
+//!  runs the prepared scenario and prints the verdict for a Git command that must ask a
 //!  user service manager for no manager-wide reload.
 //! Why:
-//!  This is the Rust port of `bin/service-manager-proof.ts`; its flags,
+//!  This is the Rust port of `bin/service-manager-proof.ts`;
+//!  its flags,
 //!  command words and verdict sentences are preserved with clap collecting the
 //!  command arguments and the captured pair rules deciding their values.
 //!
