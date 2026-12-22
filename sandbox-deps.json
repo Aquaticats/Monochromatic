@@ -93,6 +93,10 @@
         "kind": "workspace",
         "path": "package/open-code-review-issue/cli"
       },
+      "@monochromatic-dev/pi-plugin-resource-limit": {
+        "kind": "workspace",
+        "path": "package/pi-plugin/resource-limit"
+      },
       "@monochromatic-dev/pi-plugin-spawn": {
         "kind": "workspace",
         "path": "package/pi-plugin/spawn"
@@ -5049,6 +5053,10 @@
         "kind": "store",
         "version": "1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
       },
+      "@monochromatic-dev/agent-harness-shared-agent-spawn": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/agent-spawn"
+      },
       "@monochromatic-dev/async-time-core": {
         "kind": "workspace",
         "path": "package/async-time/core"
@@ -5382,6 +5390,10 @@
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
         "version": "1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+      },
+      "@monochromatic-dev/agent-harness-shared-agent-spawn": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/agent-spawn"
       },
       "@monochromatic-dev/agent-harness-shared-shell-command-analyzer": {
         "kind": "workspace",

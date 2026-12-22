@@ -560,6 +560,9 @@ importers:
       '@monochromatic-dev/open-code-review-issue-cli':
         specifier: workspace:*
         version: link:package/open-code-review-issue/cli
+      '@monochromatic-dev/pi-plugin-resource-limit':
+        specifier: workspace:*
+        version: link:package/pi-plugin/resource-limit
       '@monochromatic-dev/pi-plugin-spawn':
         specifier: workspace:*
         version: link:package/pi-plugin/spawn
@@ -4603,6 +4606,9 @@ importers:
 
   package/pi-plugin/resource-limit:
     dependencies:
+      '@monochromatic-dev/agent-harness-shared-agent-spawn':
+        specifier: workspace:*
+        version: link:../../agent-harness-shared/agent-spawn
       '@monochromatic-dev/async-time-core':
         specifier: workspace:*
         version: link:../../async-time/core
@@ -4878,6 +4884,9 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: 'catalog:'
         version: 1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)
+      '@monochromatic-dev/agent-harness-shared-agent-spawn':
+        specifier: workspace:*
+        version: link:../../agent-harness-shared/agent-spawn
       '@monochromatic-dev/agent-harness-shared-shell-command-analyzer':
         specifier: workspace:*
         version: link:../../agent-harness-shared/shell-command-analyzer
