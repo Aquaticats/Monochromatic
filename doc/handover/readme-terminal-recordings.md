@@ -14,7 +14,6 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
-- `package/cargo-shadow/cli`.
 - `package/env-local-json/core`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
@@ -41,7 +40,8 @@ and may change `package/terminal-recording`.
 `package/search-shadow/cli`,
 `package/environment/launcher`,
 `package/git-clone-size/cli`,
-`package/chromapm/cli` and `package/fy/cli-rust`.
+`package/chromapm/cli`,
+`package/fy/cli-rust` and `package/cargo-shadow/cli`.
 
 ## When you change the output of a recorded tool
 
