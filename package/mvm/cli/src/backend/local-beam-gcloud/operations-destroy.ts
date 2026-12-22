@@ -13,6 +13,7 @@ import { VM_PREFIX, } from '../../config.ts';
 import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import {
+  NO_PROVIDER_RECORD,
   PROVIDER_NAMES,
   type ProviderName,
 } from '../provider-records.ts';
@@ -112,12 +113,23 @@ export async function destroyOverChain({
    */
   const failures: string[] = [];
   /**
+   Listings nobody could read. One of a provider the machine never stood on is no reason to call a finished destroy
+   failed, so what they are worth is decided once the destroys are done.
+   */
+  const unread: {
+    readonly provider: ProviderName;
+    readonly sentence: string;
+  }[] = [];
+  /**
    Providers whose listing succeeded.
    */
   const readable = before.filter(function ok(listing,) {
     if (listing.failure === '')
       return true;
-    failures.push(`${providerLabel(listing.provider,)} listing failed: ${listing.failure}`,);
+    unread.push({
+      provider: listing.provider,
+      sentence: `${providerLabel(listing.provider,)} listing failed: ${listing.failure}`,
+    },);
     return false;
   },);
   /**
@@ -142,8 +154,9 @@ export async function destroyOverChain({
       );
     }
   }
-  if ((matches.length === 0) && (record === undefined)
-    && (failures.length === 0)) {
+  if ((matches.length === 0) && (record === NO_PROVIDER_RECORD)
+    && (failures.length === 0)
+    && (unread.length === 0)) {
     throw new Error(
       `no mvm-managed machine named ${name} stands on local, Beam or Google Cloud, and no provider record names it`,
     );
@@ -154,7 +167,10 @@ export async function destroyOverChain({
   const after = await listAllProviders(ctx.providers,);
   for (const listing of after) {
     if (listing.failure !== '') {
-      failures.push(`${providerLabel(listing.provider,)} listing failed after the destroy: ${listing.failure}`,);
+      unread.push({
+        provider: listing.provider,
+        sentence: `${providerLabel(listing.provider,)} listing failed after the destroy: ${listing.failure}`,
+      },);
     }
     else if (listing.machines
       .some(function same(vm,) {
@@ -165,16 +181,43 @@ export async function destroyOverChain({
       );
     }
   }
+  /**
+   Whether this call ended the machine where its record puts it and that provider then listed it no more. The record is
+   written by the create, so no other provider is owed a look.
+   */
+  const goneWhereRecorded = (record !== NO_PROVIDER_RECORD)
+    && matches.some(function onTheRecordedProvider(match,) {
+      return match.provider === record.provider;
+    },)
+    && after.some(function listsItNoMore(listing,) {
+      return (listing.provider === record.provider)
+        && (listing.failure === '')
+        && listing.machines
+          .every(function isAnother(vm,) {
+            return vm.name !== name;
+          },);
+    },);
+  for (const listing of unread) {
+    if ((record !== NO_PROVIDER_RECORD) && goneWhereRecorded
+      && (listing.provider !== record.provider)) {
+      rl.warn(
+        `${listing.sentence}. ${VM_PREFIX}${name} stood on ${providerLabel(record.provider,)} and is gone from there, so this destroy is done`,
+      );
+    }
+    else {
+      failures.push(listing.sentence,);
+    }
+  }
   if (failures.length > 0) {
     throw new Error(
       `${failures.join('; ')}. The provider record was left in place; run \`mvm --backend local-beam-gcloud destroy ${name}\` to sweep every provider`,
     );
   }
-  if (record !== undefined) {
+  if (record !== NO_PROVIDER_RECORD) {
     await ctx.records
       .remove(name,);
   }
-  rl.info(`VM ${name} destroyed: no provider of the chain lists ${VM_PREFIX}${name} any more`,);
+  rl.info(`VM ${name} destroyed: no provider whose listing could be read names ${VM_PREFIX}${name} any more`,);
 }
 
 /**

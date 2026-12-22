@@ -197,6 +197,27 @@ export const DEFAULT_FLOOR_VCPUS: number = 4;
 export const DEFAULT_FLOOR_MEMORY_GIB: number = 8;
 
 /**
+ Size, in gibibytes, of the disk a Linux machine gets where mvm chooses it: on
+ this host and on Google Cloud.
+
+ A machine whose create wrote no numbers has to hold this repository's own build,
+ which is why it gets the two floors above. A 20 GiB disk did not: on 2026-12-22 a
+ whole gate of the Git wrapper filled one on Google Cloud before its test suite
+ started. On 2026-12-10 the same gate had run to its end on an OVHcloud machine with
+ 50 GB (`package/git-policy/cli/doc/the-gate-after-the-split-2026-12-10.md`), and
+ Beam's machines come with 50 GiB.
+
+ On this host the disk is thin, so the number is what a guest may write and not
+ what it takes.
+
+ @example
+ ```ts
+ DEFAULT_LINUX_DISK_GIB; // 50
+ ```
+ */
+export const DEFAULT_LINUX_DISK_GIB: number = 50;
+
+/**
  The floors a create has in effect, and whose they are.
  
  A backend reads this instead of the bare request wherever it either chooses a

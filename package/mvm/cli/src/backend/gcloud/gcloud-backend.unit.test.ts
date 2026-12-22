@@ -32,7 +32,9 @@ import {
   CREDENTIAL_NAMES_BY_BACKEND,
   diskOfRecord,
   disksFromListAnswer,
+  DEFAULT_LINUX_DISK_GIB,
   GCLOUD_BOOT_DISK_SIZE_GB,
+  GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
   GCLOUD_COMMAND_ENV,
   GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_DEFAULT_IMAGE_PROJECT,
@@ -584,7 +586,8 @@ await describe({
          */
         const prices = fixtureGcloudPriceListRead();
         expect(FIXTURE_PRICE_READ_ON,).toBe('2026-12-19',);
-        expect(GCLOUD_BOOT_DISK_SIZE_GB,).toBe(20,);
+        expect(GCLOUD_BOOT_DISK_SIZE_GB,).toBe(DEFAULT_LINUX_DISK_GIB,);
+        expect(GCLOUD_RUN_COMMIT_DISK_SIZE_GB,).toBeLessThan(DEFAULT_LINUX_DISK_GIB,);
         expect(GCLOUD_DEFAULT_IMAGE_FAMILY,).toBe('ubuntu-2404-lts-amd64',);
         expect(GCLOUD_DEFAULT_IMAGE_PROJECT,).toBe('ubuntu-os-cloud',);
         expect(GCLOUD_GUEST_ACCOUNT,).toBe('ubuntu',);

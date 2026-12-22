@@ -259,21 +259,16 @@ export async function gcloudClone({
      */
     // oxlint-disable-next-line no-await-in-loop -- spot first, standard in the same zone on a capacity refusal
     const answer = await runGcloud({
-      args: [
-        'compute',
-        'instances',
-        'create',
-        fullDestination,
-        ...gcloudCreateArgs({
-          attempt,
-          labels,
-          model,
-          projectArgs: project.projectArgs,
-          publicKey,
-          route,
-          snapshot: snapshotName,
-        },),
-      ],
+      args: gcloudCreateArgs({
+        attempt,
+        fullName: fullDestination,
+        labels,
+        model,
+        projectArgs: project.projectArgs,
+        publicKey,
+        route,
+        snapshot: snapshotName,
+      },),
       deadlineMs: GCLOUD_CREATE_TIMEOUT_MS,
     },);
     if ((!answer.timedOut) && (answer.status === 0)) {

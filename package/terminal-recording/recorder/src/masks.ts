@@ -29,7 +29,7 @@ export type TextMask = {
  Two replays made at different moments differ here and nowhere else.
  */
 // oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed clock syntax over one recorded session; no nested quantifiers, linear scan.
-const CLOCK_PATTERN = /(?:\d{4}-\d{2}-\d{2}[T ](?:\d{2}:\d{2}:\d{2}|\d{6})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?|(?<!\d)\d{2}:\d{2}:\d{2}(?:\.\d+)?(?!\d))/gu;
+const CLOCK_PATTERN = /(?:\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z|\d{4}-\d{2}-\d{2}[T ](?:\d{2}:\d{2}:\d{2}|\d{6})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?|(?<!\d)\d{2}:\d{2}:\d{2}(?:\.\d+)?(?!\d))/gu;
 
 /**
  Duration-shaped text: a number followed by a time unit.
@@ -73,7 +73,7 @@ const LOG_FILE_PATTERN = /\d{4}-\d{2}-\d{2}\/\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}
 export const CLOCK_MASK: TextMask = {
   name: 'clock',
   description:
-    'ISO 8601 date-times, including colon-stripped basic times, and times of day with seconds, including after ANSI style sequences',
+    'ISO 8601 date-times, including colon-stripped basic times and hyphen-separated times, and times of day with seconds, including after ANSI style sequences',
   apply: function applyClockMask(text,): string {
     return text.replaceAll(
       CLOCK_PATTERN,
