@@ -115,6 +115,115 @@ This measures the launch controller and native helper.
 The final Pi tool and terminal still need verification.
 No owner acceptance of this implementation is recorded.
 
+## Checking the live controller on 2026-12-22T06:50:27-05:00
+
+Codex tested the implementation through `f56b81a94ae` from the workspace command.
+These are checks of a disposable activation.
+The global installation is still inactive.
+No owner acceptance of this revision is recorded.
+
+### Observed limits and shutdown
+
+Inside a disposable Linux guest Codex compared the native monitor's SHA256 with the local release build.
+It ran in a separate systemd scope for each check,
+with the nonce,
+profile,
+actual group and start reply required before launching the child.
+The normal run exited 0 and recorded zero memory events.
+With a 64 MiB ceiling and no swap,
+the monitor reported signal 9,
+one out-of-memory event and one kill before returning 137.
+With 32 descriptors a child opened 29 more and received `EMFILE`.
+At three tasks the next child received `EAGAIN` and `pids.events` counted one refusal.
+Compressing and reading back the monitor inside the guest at a two percent quota changed
+`nr_throttled` from 23 to 43.
+These fixture limits do not set the installed profiles.
+
+A foreground Bash call exited with a quiet descendant still reading a pipe.
+The next call saw that process in the original command scope with 4096 descriptors,
+512 tasks,
+a CPU quota of 200000 per 100000,
+2 GiB high memory,
+4 GiB maximum and no swap.
+A nested Pi stayed within the parent slice.
+The descendant and slice disappeared at session shutdown.
+Separate clean input closure,
+termination,
+hangup and interrupt probes returned 0,
+143,
+129 and 130 with no new endpoints or ownership records.
+A killed controller left a stopped child visible.
+The reaper skipped its populated scope and the next launch removed the marker after the last child ended.
+
+### Starting a command
+
+Codex launched `/usr/bin/true` 50 times per band without a shell.
+Every measured launch sat between direct commands.
+The control for that launch was the mean of the adjacent times.
+The percentile uses the nearest rank.
+Figures are milliseconds.
+The standard deviation uses the entire band.
+
+- In the controller process the added time averaged 21.062,
+  with deviation 9.954,
+  range 11.746 to 87.908,
+  median 19.257 and 95th percentile 26.180.
+  The ratio to the control ranged from 9.881 to 47.252 with median 14.230.
+- In the real Pi process direct time averaged 1.811,
+  with deviation 0.610,
+  range 1.097 to 4.320,
+  median 1.672 and 95th percentile 3.273.
+  The integrated time averaged 70.405,
+  with deviation 17.073,
+  range 28.881 to 138.501,
+  median 68.292 and 95th percentile 95.436.
+  Added time averaged 68.594,
+  with deviation 16.943,
+  range 25.608 to 136.976,
+  median 66.895 and 95th percentile 93.862.
+  The ratio ranged from 8.824 to 90.847 with median 39.402.
+
+In an instrumented Pi band the median time from spawning `systemd-run` to the monitor connecting was 55.551.
+Checking the effective limits and replying took 0.676 at the median.
+A separate trace of `systemd-run` with `prlimit` spent 37.715 waiting for the user manager
+before it sent the unit request.
+Even a scope without the monitor or extra properties took 9.78 to 70.98.
+One trace does not establish how much of every launch was spent in that wait.
+
+### A command scope prepared in advance
+
+Codex tried a fresh single-use scope for each launch with the existing monitor held at its ready message.
+Queueing the scope first cost 38.606 to 179.343,
+with median 71.728 and 95th percentile 115.415.
+Once it was ready,
+the measured time from the final budget check through completion averaged 5.296,
+with deviation 5.363,
+range 1.222 to 31.830,
+median 3.482 and 95th percentile 16.594.
+The direct control averaged 3.443,
+with deviation 1.965,
+range 1.163 to 11.252,
+median 2.948 and 95th percentile 8.610.
+Added time averaged 1.853,
+with deviation 4.514,
+range −3.417 to 27.002,
+median 0.602 and 95th percentile 9.765.
+The ratio to the control ranged from 0.472 to 3.469 with median 1.231.
+Including preparation,
+the full 95th percentile was 122.026.
+The fixed test executable was known in advance.
+This experiment does not prove a Bash adapter can accept an arbitrary later command within the target.
+
+Codex proposes preparing at most one idle command scope per active Pi session.
+The helper would receive one argument vector,
+working directory and environment over its own inherited pipe when a command arrives.
+It must verify the directory and the controller must recheck the actual limits before releasing that command.
+The existing private socket carries the acknowledgement and result.
+Concurrent requests without a prepared helper would use their own new scopes.
+Every helper would serve at most one invocation and would end on shutdown or loss of its parent.
+The alternative is to keep creating every scope on request and avoid idle helpers.
+The present 25 ms acceptance criterion still applies until the owner decides.
+
 ## Goal
 
 Run Pi and every subprocess it starts under fixed Linux resource controls.
