@@ -13,7 +13,10 @@
 
 import type { Expectations, } from './scenario-model-fixture.ts';
 import type { ScenarioRepository, } from './repository-fixture.ts';
-import { workRecordPlacements, } from './work-record-fixture.ts';
+import {
+  pushRecordId,
+  workRecordPlacements,
+} from './work-record-fixture.ts';
 
 //region Constants
 
@@ -73,18 +76,27 @@ async function itemsOf({
   repository,
   commit,
 }: Readonly<{
-  repository: ScenarioRepository;
+  repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>;
   commit: string;
 }>,): Promise<readonly Readonly<{
   id: string;
   placements: Awaited<ReturnType<typeof workRecordPlacements>>
 }>[]> {
   return await Promise.all(CLAIMED_KINDS.map(async function placementsOf(kind,) {
+    /**
+     Only a push distinguishes two destinations of the same commit.
+     */
+    const id = kind === 'push'
+      ? pushRecordId({
+        branch: repository.branch,
+        commit,
+      },)
+      : `${kind}-${commit}`;
     return {
-      id: `${kind}-${commit}`,
+      id,
       placements: await workRecordPlacements({
         repository,
-        id: `${kind}-${commit}`,
+        id,
       },),
     };
   },),);
@@ -125,7 +137,7 @@ export async function claimsAtKill({
   repository,
   commit,
 }: Readonly<{
-  repository: ScenarioRepository;
+  repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>;
   commit: string;
 }>,): Promise<ClaimsAtKill> {
   /**
@@ -152,7 +164,10 @@ export async function claimsAtKill({
     claimed,
     expectation: {
       name: 'service-killed-holding-the-push-claim',
-      holds: claimed.includes(`push-${commit}`,),
+      holds: claimed.includes(pushRecordId({
+        branch: repository.branch,
+        commit,
+      },),),
       detail: items.map(function describe(item,) {
         return `${item.id}: ${describePlacements(item.placements,)}`;
       },)
@@ -183,7 +198,7 @@ export async function claimsRunExpectation({
   commit,
   claimed,
 }: Readonly<{
-  repository: ScenarioRepository;
+  repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>;
   commit: string;
   claimed: readonly string[];
 }>,): Promise<Expectations[number]> {

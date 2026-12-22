@@ -7,21 +7,24 @@
 import {
   mkdir,
   readdir,
-  readFile,
-  rename,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import {
+  claimChild,
+  completeChild,
+  completedChildren,
+  NOTHING_TO_REPORT,
+  writeInitialChild,
+} from '@monochromatic-dev/agent-harness-shared-agent-spawn/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   byPidDir,
-  reportedStatePath,
   type Environment,
   type PidMapping,
   spawnsDir,
-  spawnStatePath,
   type SpawnState,
 } from './paths.ts';
 
@@ -33,30 +36,6 @@ import {
 const l = tagged({ tag: 'pi-spawn:state', },);
 
 //endregion Module logger
-
-//region Sentinels
-
-/**
- Sentinel returned when no spawn result is ready to inject.
- 
- @example
- ```typescript
- if (result === NOTHING_TO_REPORT) return;
- ```
- */
-const NOTHING_TO_REPORT: unique symbol = Symbol('spawn-pi/nothing-to-report',);
-
-/**
- Sentinel returned by a per-candidate read for an entry that does not become a parent result.
- 
- @example
- ```typescript
- if (candidate === SKIPPED_CHILD) return;
- ```
- */
-const SKIPPED_CHILD: unique symbol = Symbol('spawn-pi/child-skipped-during-scan',);
-
-//endregion Sentinels
 
 //region PID mapping
 
@@ -149,17 +128,10 @@ async function writeInitialSpawnState(
     readonly env?: Environment;
   },
 ): Promise<void> {
-  await mkdir(
-    spawnsDir(env,),
-    { recursive: true, },
-  );
-  await writeFile(
-    spawnStatePath({
-      spawnId: state.spawnId,
-      env,
-    },),
-    serializeStateValue(state,),
-  );
+  await writeInitialChild({
+    directory: spawnsDir(env,),
+    record: state,
+  },);
 }
 
 /**
@@ -192,41 +164,12 @@ async function claimSpawn(
   },
 ): Promise<void> {
   try {
-    /**
-     Raw state written by CLI before child launched.
-     */
-    const raw = await readFile(
-      spawnStatePath({
-        spawnId,
-        env,
-      },),
-      'utf8',
-    );
-    /* oxlint-disable typescript/no-unsafe-type-assertion -- trusted JSON file written by spawn-pi CLI. */
-    /**
-     Parsed spawn state before child ownership claim.
-     */
-    const state = JSON.parse(raw,) as SpawnState;
-    /* oxlint-enable typescript/no-unsafe-type-assertion */
-
-    if (state.sessionId !== '')
-      return;
-
-    /**
-     State after child session ownership claim.
-     */
-    const updated: SpawnState = {
-      ...state,
+    await claimChild({
+      directory: spawnsDir(env,),
+      spawnId,
       sessionId,
-      sessionFile,
-    };
-    await writeFile(
-      spawnStatePath({
-        spawnId,
-        env,
-      },),
-      JSON.stringify(updated,),
-    );
+      transcript: sessionFile,
+    },);
   }
   catch (error: unknown) {
     // Stale environment or consumed state file: continue without claiming.
@@ -268,41 +211,12 @@ async function completeSpawn(
   },
 ): Promise<void> {
   try {
-    /**
-     Raw state claimed by child session.
-     */
-    const raw = await readFile(
-      spawnStatePath({
-        spawnId,
-        env,
-      },),
-      'utf8',
-    );
-    /* oxlint-disable typescript/no-unsafe-type-assertion -- trusted JSON file written by spawn-pi modules. */
-    /**
-     Parsed spawn state ready for owner check.
-     */
-    const state = JSON.parse(raw,) as SpawnState;
-    /* oxlint-enable typescript/no-unsafe-type-assertion */
-
-    if (state.sessionId !== sessionId)
-      return;
-
-    /**
-     State holding the latest child result for parent consumption.
-     */
-    const updated: SpawnState = {
-      ...state,
+    await completeChild({
+      directory: spawnsDir(env,),
+      spawnId,
+      sessionId,
       lastMessage,
-      status: 'stopped',
-    };
-    await writeFile(
-      spawnStatePath({
-        spawnId,
-        env,
-      },),
-      JSON.stringify(updated,),
-    );
+    },);
   }
   catch (error: unknown) {
     // Missing or already-consumed spawn state: continue without completing.
@@ -317,38 +231,6 @@ async function completeSpawn(
 //endregion Spawn state writes
 
 //region Completed child consumption
-
-/**
- Formats completed child state into parent-visible context.
- 
- @param state - completed {@link SpawnState}.
- 
- @returns model-visible result text for parent Pi session.
- 
- @example
- ```typescript
- formatSpawnResult(state);
- ```
- */
-function formatSpawnResult(state: SpawnState,): string {
-  /**
-   Last assistant text captured from child Pi.
-   */
-  const { lastMessage, } = state;
-  /**
-   Whether child Pi produced assistant text worth forwarding.
-   */
-  const hasLastMessage = lastMessage.length > 0;
-
-  return [
-    `Spawned Pi session completed (spawnId: ${state.spawnId}):`,
-    `Session ID: ${state.sessionId}`,
-    `Session file: ${state.sessionFile}`,
-    hasLastMessage
-      ? `Last assistant message:\n${lastMessage}`
-      : 'No assistant message was produced.',
-  ].join('\n',);
-}
 
 /**
  Reads spawn state directory, handling missing directories as empty state.
@@ -415,102 +297,6 @@ function spawnIdFromJsonFilename(filename: string,): string {
 }
 
 /**
- Reads one candidate spawn file, optionally consuming it, when it belongs to the target parent.
- 
- @param filename - directory entry under active spawn state directory.
- 
- @param parentSessionId - parent Pi session identifier to match.
- 
- @param consume - whether matching JSON file is renamed to reported marker.
- 
- @param env - {@link Environment} values controlling source directory.
- 
- @returns formatted result for matching stopped child, or {@link SKIPPED_CHILD} when skipped.
- 
- @example
- ```typescript
- await consumeMatchingChild({ filename: 'abc.json', parentSessionId: 'p', consume: true });
- ```
- */
-async function consumeMatchingChild(
-  {
-    filename,
-    parentSessionId,
-    consume,
-    env = process.env,
-  }: {
-    readonly filename: string;
-    readonly parentSessionId: string;
-    readonly consume: boolean;
-    readonly env?: Environment;
-  },
-): Promise<string | typeof SKIPPED_CHILD> {
-  if (!isSpawnJsonFilename(filename,))
-    return SKIPPED_CHILD;
-
-  /**
-   Spawn identifier derived from filename.
-   */
-  const spawnId = spawnIdFromJsonFilename(filename,);
-  try {
-    /**
-     Raw candidate state text.
-     */
-    const raw = await readFile(
-      spawnStatePath({
-        spawnId,
-        env,
-      },),
-      'utf8',
-    );
-    /* oxlint-disable typescript/no-unsafe-type-assertion -- trusted JSON file written by spawn-pi modules. */
-    /**
-     Parsed candidate state used for parent and status filtering.
-     */
-    const state = JSON.parse(raw,) as SpawnState;
-    /* oxlint-enable typescript/no-unsafe-type-assertion */
-
-    if ((state.parentSessionId !== parentSessionId) || (state.status !== 'stopped'))
-      return SKIPPED_CHILD;
-
-    if (consume) {
-      try {
-        await rename(
-          spawnStatePath({
-            spawnId,
-            env,
-          },),
-          reportedStatePath({
-            spawnId,
-            env,
-          },),
-        );
-      }
-      catch (error: unknown) {
-        // Lost the race to consume this child: skip without reporting it.
-        tagged({
-          tag: consumeMatchingChild.name,
-          l,
-        },)
-          .debug(`Could not consume spawn state for ${spawnId}: ${String(error,)}`,);
-        return SKIPPED_CHILD;
-      }
-    }
-
-    return formatSpawnResult(state,);
-  }
-  catch (error: unknown) {
-    // Unreadable or malformed candidate state: skip it.
-    tagged({
-      tag: consumeMatchingChild.name,
-      l,
-    },)
-      .debug(`Could not read spawn state for ${spawnId}: ${String(error,)}`,);
-    return SKIPPED_CHILD;
-  }
-}
-
-/**
  Scans the spawn directory concurrently for stopped children of a parent session and optionally
  consumes them.
  
@@ -538,37 +324,11 @@ async function checkCompletedChildren(
     readonly env?: Environment;
   },
 ): Promise<string | typeof NOTHING_TO_REPORT> {
-  /**
-   Directory entries under active spawn state directory.
-   */
-  const entries = await readSpawnsDir(env,);
-  if (entries === NOTHING_TO_REPORT)
-    return NOTHING_TO_REPORT;
-
-  /**
-   Candidate results read concurrently, one slot per directory entry.
-   */
-  const candidates = await Promise.all(entries.map(
-    function readCandidate(filename,): Promise<string | typeof SKIPPED_CHILD> {
-      return consumeMatchingChild({
-        filename,
-        parentSessionId,
-        consume,
-        env,
-      },);
-    },
-  ),);
-
-  /**
-   Matching formatted results with skipped candidates removed.
-   */
-  const results = candidates.filter(function isPresent(result,): result is string {
-    return result !== SKIPPED_CHILD;
+  return await completedChildren({
+    directory: spawnsDir(env,),
+    parentSessionId,
+    consume,
   },);
-
-  return results.length === 0
-    ? NOTHING_TO_REPORT
-    : results.join('\n\n---\n\n',);
 }
 
 //endregion Completed child consumption
@@ -577,11 +337,14 @@ export {
   checkCompletedChildren,
   claimSpawn,
   completeSpawn,
-  formatSpawnResult,
   isSpawnJsonFilename,
-  NOTHING_TO_REPORT,
   readSpawnsDir,
   spawnIdFromJsonFilename,
   writeInitialSpawnState,
   writePidMapping,
 };
+
+export {
+  formatSpawnResult,
+  NOTHING_TO_REPORT,
+} from '@monochromatic-dev/agent-harness-shared-agent-spawn/ts';

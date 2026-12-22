@@ -5111,6 +5111,10 @@
         "kind": "workspace",
         "path": "package/agent-harness-shared/agent-spawn"
       },
+      "@monochromatic-dev/agent-harness-shared-config-file": {
+        "kind": "workspace",
+        "path": "package/agent-harness-shared/config-file"
+      },
       "@monochromatic-dev/agent-harness-shared-session-discovery": {
         "kind": "workspace",
         "path": "package/agent-harness-shared/session-discovery"

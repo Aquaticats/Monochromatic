@@ -479,10 +479,10 @@ fn worktree_records_for_changes(
         // ```ts
         // const loaded = await loadBlobBatch({ gitPath, cwd, oids: pending.map((p) => p.oid) });
         // ```
-        let oids: Vec<String> = pending
-            .iter()
-            .map(|entry: &(Vec<u8>, String, String, Rc<[u8]>, String)| return entry.4.clone())
-            .collect();
+        let mut oids: Vec<String> = Vec::with_capacity(pending.len());
+        for (_, _, _, _, entry_oid) in &pending {
+            oids.push(entry_oid.clone());
+        }
         let loaded: std::collections::HashMap<String, Vec<u8>> =
             load_blob_batch(context, cwd, oids.as_slice(), None).map_err(GitFailure)?;
         for (path, git_mode, original_oid, original, entry_oid) in pending {

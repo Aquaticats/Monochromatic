@@ -1,8 +1,9 @@
 /**
  Behavior of the SessionStart hook that reaches the user and the installed CLI:
- a PATH warning travels as `systemMessage`, a home symlink counts as already on
- PATH, the auto-symlink points at the committed CLI bundle, and that bundle runs
- outside the workspace.
+ a missing command warns as `systemMessage` with workspace PATH and standalone
+ instructions, no home link or bin directory is created or changed, an
+ available command stays silent, and the built hook bundle carries the same
+ behavior while the CLI bundle runs outside the workspace.
 
  @module
  */
@@ -11,13 +12,16 @@ import {
   spawnSync,
 } from 'node:child_process';
 import {
+  existsSync,
+} from 'node:fs';
+import {
   chmod,
   copyFile,
   mkdir,
   mkdtemp,
-  readlink,
+  readFile,
   rm,
-  symlink,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -40,6 +44,14 @@ import {
 const HANDLER_PATH = fileURLToPath(new URL('hook-session-start.ts', import.meta.url,),);
 
 /**
+ Committed built hook bundle in the sibling claude-spawn plugin package.
+ */
+const BUILT_HOOK_BUNDLE_PATH = fileURLToPath(new URL(
+  '../../../../claude-spawn/bundle/node/index.mjs',
+  import.meta.url,
+),);
+
+/**
  Directory whose `node_modules` resolves the handler's workspace dependencies.
  */
 const SOURCE_ROOT = fileURLToPath(new URL('../../..', import.meta.url,),);
@@ -55,7 +67,7 @@ const CLI_BUNDLE_PATH = fileURLToPath(new URL('../../../../claude-spawn/bundle/n
 const HOOK_DIRECTORY = join('bundle', 'node');
 
 /**
- CLI target the symlink must name inside a plugin root.
+ CLI target named in standalone instructions inside a plugin root.
  */
 const BUNDLE_CLI_TARGET = join('bundle', 'node', 'cli.mjs',);
 
@@ -73,6 +85,18 @@ const HANDLER_SCRIPT = [
 ].join('\n',);
 
 /**
+ One parsed SessionStart event input handed to the built hook bundle.
+ */
+const SESSION_START_EVENT = {
+  hook_event_name: 'SessionStart',
+  session_id: 'session-start-test',
+  transcript_path: '/tmp/session-start-transcript.jsonl',
+  cwd: '/tmp',
+  permission_mode: 'default',
+  source: 'startup',
+};
+
+/**
  Disposable plugin root and home for one handler run.
  */
 type HandlerFixture = {
@@ -84,7 +108,7 @@ type HandlerFixture = {
 
 /**
  Creates a disposable home and plugin root carrying both possible CLI targets.
- 
+
  @returns fixture that removes itself when its scope ends
  */
 async function makeHandlerFixture(): Promise<HandlerFixture> {
@@ -117,9 +141,9 @@ async function makeHandlerFixture(): Promise<HandlerFixture> {
 
 /**
  Runs the real hook handler in a child process with a controlled environment.
- 
+
  @param options - home, PATH, and plugin hook directory handed to the child
- 
+
  @returns captured status, stdout, and stderr
  */
 function runHandler({
@@ -170,6 +194,53 @@ function runHandler({
 }
 
 /**
+ Runs the committed built hook bundle with one SessionStart event on stdin.
+
+ @param options - home and PATH handed to the built hook
+
+ @returns captured status, stdout, and stderr
+ */
+function runBuiltHook({
+  home,
+  path,
+}: {
+  readonly home: string;
+  readonly path: string;
+}): {
+  readonly status: number;
+  readonly stderr: string;
+  readonly stdout: string;
+} {
+  /**
+   Built hook process run, bounded so a hung import cannot stall the suite.
+   */
+  const result = spawnSync(
+    process.execPath,
+    [BUILT_HOOK_BUNDLE_PATH,],
+    {
+      cwd: SOURCE_ROOT,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        HOME: home,
+        PATH: path,
+        MONOCHROMATIC_LOG_FILE: 'off',
+        MONOCHROMATIC_VERBOSE: 'false',
+      },
+      input: JSON.stringify(SESSION_START_EVENT,),
+      timeout: 30_000,
+    },
+  );
+  if (result.error !== undefined)
+    throw result.error;
+  return {
+    status: result.status ?? (-1),
+    stderr: result.stderr,
+    stdout: result.stdout,
+  };
+}
+
+/**
  Companion fixture home for the standalone CLI run.
  */
 type CliRunFixture = {
@@ -179,7 +250,7 @@ type CliRunFixture = {
 
 /**
  Copies the committed CLI bundle into an empty directory.
- 
+
  @returns disposable directory holding only the copied bundle
  */
 async function makeStandaloneCliFixture(): Promise<CliRunFixture> {
@@ -199,12 +270,56 @@ async function makeStandaloneCliFixture(): Promise<CliRunFixture> {
   };
 }
 
+/**
+ Creates a conflicting personal file at the retired home link path.
+
+ @param home - disposable home that receives the file
+
+ @returns path and text of the conflicting file
+ */
+async function makeConflictingHomeFile(home: string,): Promise<{
+  readonly path: string;
+  readonly text: string;
+}> {
+  /**
+   User-local bin directory holding the conflicting personal command file.
+   */
+  const localBin = join(
+    home,
+    '.local',
+    'bin',
+  );
+  await mkdir(
+    localBin,
+    { recursive: true, },
+  );
+  /**
+   Conflicting file at the retired home link path.
+   */
+  const path = join(
+    localBin,
+    'spawn-claude',
+  );
+  /**
+   Text that must survive the hook run unchanged.
+   */
+  const text = 'user-owned spawn-claude script\n';
+  await writeFile(
+    path,
+    text,
+  );
+  return {
+    path,
+    text,
+  };
+}
+
 await describe({
   name: 'claude-spawn SessionStart output',
   concurrency: 1,
   children: [
     it({
-      name: 'reports the PATH warning as a systemMessage object',
+      name: 'reports the missing-command warning with workspace PATH remedy and standalone instructions',
       fn: async function testWarningObject(): Promise<void> {
         await using fixture = await makeHandlerFixture();
         /**
@@ -229,11 +344,49 @@ await describe({
          */
         const warning = (result as { readonly systemMessage?: unknown }).systemMessage;
         expect(warning,).toBeTypeOf('string',);
-        expect(String(warning,),).toContain('not on PATH',);
+        expect(String(warning,),).toContain('[claude-spawn]',);
+        expect(String(warning,),).toContain('export PATH="$PWD/node_modules/.bin:$PATH"',);
+        expect(String(warning,),).toContain('standalone',);
+        expect(String(warning,),).toContain(resolve(fixture.pluginRoot, BUNDLE_CLI_TARGET,),);
+        /**
+         Home-local directory that must stay absent.
+         */
+        const localDir = join(
+          fixture.home,
+          '.local',
+        );
+        expect(existsSync(localDir,),).toBe(false,);
       },
     },),
     it({
-      name: 'returns an empty JSON object when spawn-claude is already on PATH',
+      name: 'leaves an existing conflicting file unchanged and does not chmod the CLI bundle',
+      fn: async function testConflictingFileUnchanged(): Promise<void> {
+        await using fixture = await makeHandlerFixture();
+        /**
+         Conflicting personal file at the retired home link path.
+         */
+        const conflicting = await makeConflictingHomeFile(fixture.home,);
+        /**
+         Committed CLI bundle target whose mode must stay unchanged.
+         */
+        const bundlePath = join(fixture.pluginRoot, BUNDLE_CLI_TARGET,);
+        /**
+         Mode of the fixture CLI bundle before the hook runs.
+         */
+        const modeBefore = (await stat(bundlePath,)).mode;
+        const run = runHandler({
+          home: fixture.home,
+          path: join(fixture.home, 'missing-bin',),
+          hookDir: fixture.hookDir,
+        },);
+        expect(run.status,).toBe(0,);
+        expect(JSON.parse(run.stdout,),).toHaveProperty('systemMessage',);
+        expect(await readFile(conflicting.path, 'utf8',),).toBe(conflicting.text,);
+        expect((await stat(bundlePath,)).mode,).toBe(modeBefore,);
+      },
+    },),
+    it({
+      name: 'returns an empty JSON object and creates no home link when spawn-claude is already on PATH',
       fn: async function testAlreadyOnPath(): Promise<void> {
         await using fixture = await makeHandlerFixture();
         /**
@@ -250,54 +403,38 @@ await describe({
         },);
         expect(run.status,).toBe(0,);
         expect(JSON.parse(run.stdout,),).toEqual({},);
-      },
-    },),
-    it({
-      name: 'symlinks the committed CLI bundle rather than raw source',
-      fn: async function testSymlinkTarget(): Promise<void> {
-        await using fixture = await makeHandlerFixture();
-        runHandler({
-          home: fixture.home,
-          path: join(fixture.home, 'missing-bin',),
-          hookDir: fixture.hookDir,
-        },);
         /**
-         Target the hook wrote into the user's local bin directory.
+         Home-local directory that must stay absent.
          */
-        const target = await readlink(join(
+        const localDir = join(
           fixture.home,
           '.local',
-          'bin',
-          'spawn-claude',
-        ),);
-        expect(target,).toBe(resolve(fixture.pluginRoot, BUNDLE_CLI_TARGET,),);
+        );
+        expect(existsSync(localDir,),).toBe(false,);
       },
     },),
     it({
-      name: 'accepts a PATH spelling that resolves to the local bin through a home symlink',
-      fn: async function testHomeSymlinkDuality(): Promise<void> {
+      name: 'built hook bundle warns, leaves a conflicting file unchanged, and creates no link',
+      fn: async function testBuiltHookBundle(): Promise<void> {
         await using fixture = await makeHandlerFixture();
         /**
-         Real home directory behind the symlink the environment names.
+         Conflicting personal file at the retired home link path.
          */
-        const realHome = join(fixture.home, 'real-home',);
-        /**
-         Home spelling handed to the hook through HOME.
-         */
-        const aliasHome = join(fixture.home, 'alias-home',);
-        await mkdir(realHome, { recursive: true, },);
-        await symlink(realHome, aliasHome,);
-        /**
-         PATH entry naming the real spelling of the local bin directory.
-         */
-        const realLocalBin = join(realHome, '.local', 'bin',);
-        const run = runHandler({
-          home: aliasHome,
-          path: realLocalBin,
-          hookDir: fixture.hookDir,
+        const conflicting = await makeConflictingHomeFile(fixture.home,);
+        const run = runBuiltHook({
+          home: fixture.home,
+          path: join(fixture.home, 'missing-bin',),
         },);
         expect(run.status,).toBe(0,);
-        expect(JSON.parse(run.stdout,),).toEqual({},);
+        const output: unknown = JSON.parse(run.stdout,);
+        expect(output,).toHaveProperty('systemMessage',);
+        /**
+         Warning text the built hook bundle emitted.
+         */
+        const warning = (output as { readonly systemMessage?: unknown }).systemMessage;
+        expect(String(warning,),).toContain('[claude-spawn]',);
+        expect(String(warning,),).toContain('node_modules/.bin',);
+        expect(await readFile(conflicting.path, 'utf8',),).toBe(conflicting.text,);
       },
     },),
     it({

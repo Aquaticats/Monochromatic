@@ -2974,7 +2974,7 @@ jobs:
   #   `monochromatic-git-policy-cli zfs-root <mode>` select every mode.
   #   cargo-binstall refuses an archive that lacks any `[[bin]]` of the crate (a second `cli-git-service` bin
   #   added on 2026-11-01 turned the catalog-specifiers workflow red).
-  #   `package/git-policy/cli/bin/native-release-bins.unit.test.ts` fails when this job, Cargo.toml,
+  #   `//package/git-policy/cli.container-tests:test.release-bins` fails when this job, Cargo.toml,
   #   releasable-crates.json and chromapm.lock.json list different executables.
   # - The crate links forbidden-strings by path in the repository and by version on crates.io once packaged, so the
   #   publish job waits until the required forbidden-strings release is in the crates.io index, which lets one push
@@ -3194,7 +3194,7 @@ jobs:
         stage_dir="${crate}-${VERSION}-${TARGET}"
         mkdir -p "dist/${stage_dir}"
         # The one declared executable: cargo-binstall refuses an archive that lacks any `[[bin]]` of the crate, and
-        # `bin/native-release-bins.unit.test.ts` reads the `bin=` lines as the packaged set.
+        # The Rust release guard reads the `bin=` lines as the packaged set.
         bin='monochromatic-git-policy-cli'
         cp "package/git-policy/cli/target/${TARGET}/release/${bin}" "dist/${stage_dir}/"
         cp package/git-policy/cli/README.md "dist/${stage_dir}/"

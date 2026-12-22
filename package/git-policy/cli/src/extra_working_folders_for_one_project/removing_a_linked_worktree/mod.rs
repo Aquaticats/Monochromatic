@@ -58,6 +58,9 @@
 //! - `worktree_removal_nested_repository.rs`:
 //!   the branches a nested repository holds,
 //!   named in that same log before the removal that takes the repository deletes their objects.
+//! - `worktree_removal_deletions_for_service_work.rs`:
+//!   the deletion-record fingerprint tied to one service work item,
+//!   so only a retry of that work skips unchanged entries.
 //! - `worktree_removal_deletions.rs`:
 //!   the entries a removal takes from a worktree,
 //!   named in the repository's log before anything of them goes.
@@ -155,6 +158,8 @@
 //! - `worktree_remove_registry.rs`:
 //!   which registration of the invoking repository a worktree directory belongs to,
 //!   and whether Git would pick that same worktree for the name the person typed.
+//! - `worktree_deletions_when_git_removes_a_registered_worktree.rs`:
+//!   resolve the registration for a deletion Git performs.
 //! - `worktree_removal_leftover_main_rules.rs`:
 //!   main's files and ignore rules,
 //!   read once and placed in a temporary work tree for Git's check-ignore.
@@ -203,6 +208,11 @@
 //! - `worktree_removal_held_worktrees.rs`:
 //!   whether a worktree whose removal found its clone held still has a running holder,
 //!   and the retry a command starts once every recorded holder is gone.
+//! - `worktree_branch_tips_merged_into_a_destination.rs`:
+//!   the current destination and exact tip for each queued landing.
+//! - `worktree_landed_kept_retry.rs`:
+//!   the durable record of a landed worktree a sweep kept,
+//!   which a later landed sweep examines again with the current guards.
 //! - `worktree_remove_hand_over_finished_removal.rs`:
 //!   the finish of one service removal once its path proved the worktree gone.
 //! - `worktree_remove_hand_over.rs`:
@@ -480,6 +490,9 @@ pub mod worktree_remove_hand_over_subvolume_delete;
 
 pub mod worktree_remove_registry;
 
+/// Delegated removal of a registered working directory.
+pub(crate) mod worktree_deletions_when_git_removes_a_registered_worktree;
+
 /// The proof that a removal may go,
 /// made again immediately before the destruction.
 pub mod worktree_removal_second_look;
@@ -537,6 +550,10 @@ pub mod worktree_removal_clears_the_ahead_pool;
 /// The branches a nested repository holds,
 /// named in that same log before the removal that takes the repository deletes their objects.
 pub mod worktree_removal_nested_repository;
+
+/// The deletion-record fingerprint tied to one service work item,
+/// so only a retry of that work skips unchanged entries.
+pub(crate) mod worktree_removal_deletions_for_service_work;
 
 /// The entries a removal takes from a worktree,
 /// named in the repository's log before anything of them goes.
@@ -624,6 +641,12 @@ pub(crate) mod worktree_removal_leftover_folder;
 /// Whether a held worktree's recorded holders still run,
 /// and the retry a command starts once they are gone.
 pub(crate) mod worktree_removal_held_worktrees;
+
+/// Branch tips still present in the original merge destination.
+pub(crate) mod worktree_branch_tips_merged_into_a_destination;
+
+/// Queued landing checks and records kept for subsequent removal sweeps.
+pub(crate) mod worktree_landed_kept_retry;
 
 /// The finish of one service removal once its path proved the worktree gone.
 pub(crate) mod worktree_remove_hand_over_finished_removal;

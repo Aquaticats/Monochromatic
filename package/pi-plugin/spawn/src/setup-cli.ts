@@ -1,16 +1,10 @@
 /**
- User-local spawn-pi CLI symlink setup.
+ Spawn-pi PATH check and warning text.
  
  @module
  */
 
 import { execFile, } from 'node:child_process';
-import {
-  chmod,
-  mkdir,
-  symlink,
-  unlink,
-} from 'node:fs/promises';
 import {
   basename,
   dirname,
@@ -24,7 +18,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 //region Module helpers
 
 /**
- Module logger tagged for spawn-pi CLI setup.
+ Module logger tagged for spawn-pi CLI lookup.
  */
 const l = tagged({ tag: 'pi-spawn:setup-cli', },);
 
@@ -40,7 +34,7 @@ const execFileAsync = promisify(execFile,);
 //region Sentinels
 
 /**
- Sentinel returned when no CLI setup warning needs to be shown.
+ Sentinel returned when `spawn-pi` is already discoverable on PATH.
  
  @example
  ```typescript
@@ -220,13 +214,13 @@ async function cliIsOnPath(env: NodeJS.ProcessEnv = process.env,): Promise<boole
 }
 
 /**
- Symlinks `spawn-pi` into user-local bin when no CLI is on PATH.
+ Warns when `spawn-pi` is not discoverable on PATH without changing user files.
  
- @param extensionPath - current extension entry path.
+ @param extensionPath - current extension entry path, named in standalone instructions.
  
- @param env - environment values used for `HOME` and `PATH`.
+ @param env - environment values used for command lookup.
  
- @returns warning text, or {@link NO_CLI_SETUP_WARNING} when setup is complete.
+ @returns warning text, or {@link NO_CLI_SETUP_WARNING} when the command is on PATH.
  
  @mutates env - `cliIsOnPath` can pass environment storage across native process launch.
  
@@ -248,84 +242,15 @@ async function autoSetupCli(
     return NO_CLI_SETUP_WARNING;
 
   /**
-   CLI path that symlink should execute with Node shebang.
+   CLI path named by the standalone install instruction.
    */
   const cliSource = cliPathFromExtensionPath(extensionPath,);
-  /**
-   User-local bin directory.
-   */
-  const localBin = join(
-    env.HOME
-      ?? '/tmp',
-    '.local',
-    'bin',
-  );
-  /**
-   Destination symlink path for command discovery.
-   */
-  const symlinkPath = join(
-    localBin,
-    'spawn-pi',
-  );
-
-  try {
-    await mkdir(
-      localBin,
-      { recursive: true, },
-    );
-
-    /**
-     Unix executable permission bits.
-     */
-    const EXECUTABLE_PERMISSION = 0o755;
-    await chmod(
-      cliSource,
-      EXECUTABLE_PERMISSION,
-    );
-
-    try {
-      await unlink(symlinkPath,);
-    }
-    catch (error: unknown) {
-      // Missing stale symlink is acceptable; nothing to remove before re-linking.
-      tagged({
-        tag: autoSetupCli.name,
-        l,
-      },)
-        .debug(`No stale symlink to remove at ${symlinkPath}: ${String(error,)}`,);
-    }
-
-    await symlink(
-      cliSource,
-      symlinkPath,
-    );
-
-    /**
-     PATH entries available to current process.
-     */
-    const pathDirs = (env.PATH ?? '').split(':',);
-    return pathDirs.includes(localBin,)
-      ? NO_CLI_SETUP_WARNING
-      : [
-        '[spawn-pi] Symlinked spawn-pi to ~/.local/bin/spawn-pi,',
-        'but ~/.local/bin is not on PATH. Add it to your shell profile:',
-        '  export PATH="$HOME/.local/bin:$PATH"',
-      ].join('\n',);
-  }
-  catch (error: unknown) {
-    // Symlink creation failed; surface a manual-setup warning instead.
-    tagged({
-      tag: autoSetupCli.name,
-      l,
-    },)
-      .debug(`Could not auto-setup spawn-pi CLI: ${String(error,)}`,);
-    return [
-      '[spawn-pi] Could not auto-setup spawn-pi CLI.',
-      `Symlink target: ${cliSource}`,
-      `Symlink path: ${symlinkPath}`,
-      'Create the symlink manually or add the package bin directory to PATH.',
-    ].join('\n',);
-  }
+  return [
+    '[spawn-pi] spawn-pi was not found on PATH.',
+    'From the Monochromatic workspace root, add the workspace command directory to PATH:',
+    '  export PATH="$PWD/node_modules/.bin:$PATH"',
+    `For a standalone install, add a spawn-pi command for ${cliSource} to a directory on PATH.`,
+  ].join('\n',);
 }
 
 //endregion CLI setup

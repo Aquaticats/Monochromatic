@@ -167,6 +167,7 @@ fn a_settled_creation_from_the_main_checkout_copies_its_ignored_state() {
         remove_plan: None,
         removal_target: None,
         removal_force: 0,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     let created: ForwardedRun = run_forwarded_git(
@@ -307,6 +308,7 @@ fn a_settled_run_that_cannot_ask_git_fails_with_the_reason() {
         remove_plan: None,
         removal_target: None,
         removal_force: 0,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     match run_forwarded_git(
@@ -357,6 +359,7 @@ fn a_forwarded_removal_asks_for_the_removed_worktrees_units_to_be_stopped() {
         }),
         removal_target: Some(worktree.clone()),
         removal_force: 0,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     let asked: std::cell::RefCell<Vec<WorktreeAboutToGo>> = std::cell::RefCell::new(Vec::new());
@@ -438,6 +441,7 @@ fn a_finished_bound_slots_removal_stops_its_units_and_takes_its_shadow_pool() {
         }),
         removal_target: Some(worktree.clone()),
         removal_force: 0,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     let asked: std::cell::RefCell<Vec<WorktreeAboutToGo>> = std::cell::RefCell::new(Vec::new());
@@ -532,6 +536,7 @@ fn a_forwarded_removal_takes_the_removed_worktrees_shadow_pool_with_it() {
         }),
         removal_target: Some(worktree.clone()),
         removal_force: 0,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
@@ -657,6 +662,7 @@ fn btrfs_a_ladder_step_that_waits_on_a_filter_ends_at_its_ceiling() {
         remove_plan: None,
         removal_target: None,
         removal_force: 0,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     let mut overlay: Vec<(OsString, OsString)> = isolated_overlay();
@@ -760,6 +766,7 @@ fn a_persons_own_read_tree_is_not_ended_at_the_ladder_ceiling() {
         remove_plan: None,
         removal_target: None,
         removal_force: 0,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     CEILING_FOR_THIS_THREAD
@@ -931,6 +938,7 @@ fn btrfs_a_snapshot_leaves_nothing_left_out_in_the_new_worktree() {
         remove_plan: None,
         removal_target: None,
         removal_force: 0,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     let made: ForwardedRun = run_forwarded_git(
@@ -1031,6 +1039,7 @@ fn a_folder_a_writer_fills_after_gits_own_removal_is_taken_again_and_the_command
         }),
         removal_target: Some(worktree.clone()),
         removal_force: 1,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     // What: the journal the copy leaves before its first entry, naming `node_modules` as a root it
@@ -1118,6 +1127,7 @@ fn a_folder_this_removal_may_not_take_after_gits_own_removal_fails_the_command_w
         }),
         removal_target: Some(worktree.clone()),
         removal_force: 1,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     let written: PathBuf = worktree.clone();
@@ -1198,6 +1208,7 @@ fn removal_facts(
         }),
         removal_target: Some(worktree.to_path_buf()),
         removal_force: 0,
+        removal_settings: Vec::new(),
         quiet: false,
     };
 }
@@ -1567,8 +1578,7 @@ fn a_typed_removal_git_performs_records_a_nested_repository_it_takes() {
 /// What:
 ///  A typed removal of a dirty worktree stays Git's refusal,
 ///  keeps the files,
-///  and names the
-///  ignored entry in the deletion record before Git starts.
+///  and names the ignored entry in the deletion record before Git starts.
 /// Why:
 ///  The record is evidence of intent before deletion,
 ///  not proof the command succeeded,
@@ -1874,6 +1884,7 @@ fn a_removal_spelling_the_wrapper_does_not_serve_is_still_gits() {
         remove_plan: None,
         removal_target: Some(elsewhere.clone()),
         removal_force: 2,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     // The folder goes between the plan and the answer, and nothing about it was ever a worktree.

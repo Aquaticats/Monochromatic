@@ -1,0 +1,139 @@
+[
+  {
+    "changes": [
+      {
+        "status": "A",
+        "srcMode": "000000",
+        "dstMode": "100755",
+        "srcOid": "0000000000000000000000000000000000000000",
+        "dstOid": "2f74b43537d3b9f56670ead030fe61f90ec9a945",
+        "path": "bin/tool",
+        "added": "binary",
+        "deleted": 0
+      },
+      {
+        "status": "A",
+        "srcMode": "000000",
+        "dstMode": "100644",
+        "srcOid": "0000000000000000000000000000000000000000",
+        "dstOid": "6b9238df70987ebc77fe5a8d028eca878ac1fe68",
+        "path": "docs/guide.md",
+        "added": 3,
+        "deleted": 0
+      },
+      {
+        "status": "A",
+        "srcMode": "000000",
+        "dstMode": "120000",
+        "srcOid": "0000000000000000000000000000000000000000",
+        "dstOid": "4d1e5f5a96095b8798784d92d17788b0dbfd6d1c",
+        "path": "link",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "status": "A",
+        "srcMode": "000000",
+        "dstMode": "100644",
+        "srcOid": "0000000000000000000000000000000000000000",
+        "dstOid": "10b961ad963604811a8842ba7da40feb9c077580",
+        "path": "old.txt",
+        "added": 1,
+        "deleted": 0
+      },
+      {
+        "status": "A",
+        "srcMode": "000000",
+        "dstMode": "100644",
+        "srcOid": "0000000000000000000000000000000000000000",
+        "dstOid": "6689328f94cab317e58f01e45dc6db65af881b19",
+        "path": "src/one.ts",
+        "added": 3,
+        "deleted": 0
+      }
+    ]
+  },
+  {
+    "changes": [
+      {
+        "status": "M",
+        "srcMode": "100755",
+        "dstMode": "100755",
+        "srcOid": "2f74b43537d3b9f56670ead030fe61f90ec9a945",
+        "dstOid": "23a8fd4b3a63c3bfc5760e71ca1d96e94ca616af",
+        "path": "bin/tool",
+        "added": "binary",
+        "deleted": 0
+      },
+      {
+        "status": "R",
+        "srcMode": "100644",
+        "dstMode": "100644",
+        "srcOid": "6b9238df70987ebc77fe5a8d028eca878ac1fe68",
+        "dstOid": "6b9238df70987ebc77fe5a8d028eca878ac1fe68",
+        "path": "docs/handbook.md",
+        "fromPath": "docs/guide.md",
+        "added": 0,
+        "deleted": 0
+      },
+      {
+        "status": "D",
+        "srcMode": "100644",
+        "dstMode": "000000",
+        "srcOid": "10b961ad963604811a8842ba7da40feb9c077580",
+        "dstOid": "0000000000000000000000000000000000000000",
+        "path": "old.txt",
+        "added": 0,
+        "deleted": 1
+      },
+      {
+        "status": "M",
+        "srcMode": "100644",
+        "dstMode": "100644",
+        "srcOid": "6689328f94cab317e58f01e45dc6db65af881b19",
+        "dstOid": "9fc60ceef248895a4b295d97467720b2e3ecc919",
+        "path": "src/one.ts",
+        "added": 2,
+        "deleted": 0
+      }
+    ]
+  },
+  {
+    "changes": [
+      {
+        "status": "T",
+        "srcMode": "120000",
+        "dstMode": "100644",
+        "srcOid": "4d1e5f5a96095b8798784d92d17788b0dbfd6d1c",
+        "dstOid": "23063741c1b38b6b5d274618c711b0120cde53ce",
+        "path": "link",
+        "added": 1,
+        "deleted": 1
+      },
+      {
+        "status": "A",
+        "srcMode": "000000",
+        "dstMode": "100644",
+        "srcOid": "0000000000000000000000000000000000000000",
+        "dstOid": "7538cdcc86f0b421534a9669ea9d759ad1e94d59",
+        "path": "nested/deep/file.txt",
+        "added": 2,
+        "deleted": 0
+      }
+    ]
+  },
+  {
+    "changes": [
+      {
+        "status": "M",
+        "srcMode": "100644",
+        "dstMode": "100755",
+        "srcOid": "9fc60ceef248895a4b295d97467720b2e3ecc919",
+        "dstOid": "9fc60ceef248895a4b295d97467720b2e3ecc919",
+        "path": "src/one.ts",
+        "added": 0,
+        "deleted": 0
+      }
+    ]
+  }
+]

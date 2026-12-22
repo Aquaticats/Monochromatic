@@ -6,7 +6,6 @@
  @module
  */
 
-import { spawn, } from 'node:child_process';
 import { randomUUID, } from 'node:crypto';
 
 // TODO: deprecate Optique
@@ -25,8 +24,10 @@ import { string, } from '@optique/core/valueparser';
 // TODO: deprecate Optique
 import { runSync, } from '@optique/run';
 import {
+  launchTerminal,
   SPAWN_COUNTERS,
   spawnChainDecision,
+  TerminalLaunchError,
 } from '@monochromatic-dev/agent-harness-shared-agent-spawn/ts';
 
 import {
@@ -34,14 +35,13 @@ import {
   SESSION_NOT_FOUND_WARNING,
   type SpawnPiArgs,
   terminalInvocation,
-  type TerminalInvocation,
 } from './cli-core.ts';
 import { SPAWN_ID_ENV, } from './constants.ts';
 import {
   findCallingSession,
   SESSION_NOT_FOUND,
 } from './session-finder.ts';
-import { writeInitialSpawnState, } from './state.ts';
+import { spawnsDir, } from './paths.ts';
 
 //region Parser
 
@@ -95,48 +95,6 @@ const args = runSync(
 //endregion Parser
 
 //region Launch helpers
-
-/**
- Launches terminal-exec as a detached visible child process.
- 
- @param options - Working directory, environment, and terminal invocation.
- 
- @example
- ```typescript
- launchDetachedTerminal({ cwd: '/repo', env: process.env, invocation });
- ```
- */
-function launchDetachedTerminal(
-  options: {
-    readonly cwd: string;
-    readonly env: Readonly<NodeJS.ProcessEnv>;
-    readonly invocation: TerminalInvocation;
-  },
-): void {
-  /**
-   Launch values extracted after naming native process boundary.
-   */
-  const {
-    cwd,
-    env,
-    invocation,
-  } = options;
-  /**
-   Detached terminal-exec process for visible child Pi session.
-   */
-  const proc = spawn(
-    invocation.command,
-    invocation.args,
-    {
-      cwd,
-      env: { ...env, },
-      detached: true,
-      stdio: 'ignore',
-    },
-  );
-
-  proc.unref();
-}
 
 /**
  Builds spawn-pi argument object without parser-produced undefined slots.
@@ -208,6 +166,12 @@ async function launchPiSession(childDepth: number,): Promise<void> {
   const identity = await findCallingSession();
 
   if (identity === SESSION_NOT_FOUND) {
+    // The caller can itself be a spawned agent. An unlinked session owns
+    // no result and must never claim an ancestor's pending record.
+    Reflect.deleteProperty(
+      childEnvironment,
+      SPAWN_ID_ENV,
+    );
     console.error(SESSION_NOT_FOUND_WARNING,);
 
     /**
@@ -215,10 +179,11 @@ async function launchPiSession(childDepth: number,): Promise<void> {
      */
     const invocation = terminalInvocation({ args: spawnArgs, },);
 
-    launchDetachedTerminal({
+    await launchTerminal({
+      product: 'pi',
       cwd,
       env: childEnvironment,
-      invocation,
+      ...invocation,
     },);
 
     console.log(JSON.stringify({ resultForwarding: false, },),);
@@ -237,8 +202,6 @@ async function launchPiSession(childDepth: number,): Promise<void> {
       cwd,
     },);
 
-    await writeInitialSpawnState({ state, },);
-
     /**
      Terminal invocation used to open child Pi.
      */
@@ -248,13 +211,18 @@ async function launchPiSession(childDepth: number,): Promise<void> {
       identity,
     },);
 
-    launchDetachedTerminal({
+    await launchTerminal({
+      product: 'pi',
       cwd,
+      pending: {
+        directory: spawnsDir(),
+        record: state,
+      },
       env: {
         ...childEnvironment,
         [SPAWN_ID_ENV]: spawnId,
       },
-      invocation,
+      ...invocation,
     },);
 
     console.log(JSON.stringify({ spawnId, },),);
@@ -269,11 +237,19 @@ const chain = spawnChainDecision({
   env: process.env,
 },);
 if ('diagnostic' in chain) {
-  process.stderr.write(`${chain.diagnostic}\n`,);
+  process.stderr
+    .write(`${chain.diagnostic}\n`,);
   process.exitCode = 1;
 }
 else {
-  await launchPiSession(chain.childDepth,);
+  try {
+    await launchPiSession(chain.childDepth,);
+  } catch (error) {
+    if (!(error instanceof TerminalLaunchError)) throw error;
+    process.stderr
+      .write(`${error.message}\n`,);
+    process.exitCode = 1;
+  }
 }
 
 //endregion Launch

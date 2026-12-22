@@ -72,9 +72,9 @@ type ExtensionContextOptions = {
    */
   readonly hasUI?: boolean;
   /**
-   Notifications captured from fake UI.
+   Notifications captured from fake UI, appended to the caller's array when given.
    */
-  readonly notifications?: readonly NotificationRecord[];
+  readonly notifications?: NotificationRecord[];
 };
 
 //endregion Handler types
@@ -97,9 +97,7 @@ function createExtensionContext(options: Readonly<ExtensionContextOptions>,): Ex
   /**
    Notification records shared with fake UI.
    */
-  const notifications: NotificationRecord[] = [
-    ...(options.notifications ?? []),
-  ];
+  const notifications: NotificationRecord[] = options.notifications ?? [];
 
   /**
    Minimal context implementing members used by spawn-pi.

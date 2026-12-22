@@ -1,0 +1,140 @@
+//! What:
+//!  What one examined worktree came to,
+//!  put into the sweep's answer,
+//!  and the retry record remembered or forgotten by that answer.
+//! Why:
+//!   A worktree kept now is tried again by a later sweep,
+//!  one handed over is remembered until the service finishes it,
+//!  and one that is gone or cannot be proven the wrapper made is answered for.
+//!  The current candidate and a remembered one record the same facts,
+//!  and one value keeps the booking function within a readable parameter count.
+//!  It is a file of its own because the sweep that drives it is over the line limit.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! type OutcomeOfOne = { branch: string; examined: Examined; past: string[] };
+//! recordExamined(place, registration, outcome, sweep);
+//! ```
+
+use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::RegisteredWorktree;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::Examined;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::HandedOverWorktree;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::KeptWorktree;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedPlace;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweep;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::RemovedAroundWorktree;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::RemovedWorktree;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::UnfinishedWorktree;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::UnprovenWorktree;
+
+/// What:
+///  What one examined worktree came to,
+///  with the branch and past programs its outcome needs.
+/// Why:
+///  The current candidate and a remembered one record the same facts,
+///  and one value keeps the booking function within a readable parameter count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type OutcomeOfOne = { branch: string; examined: Examined; past: string[] };
+/// ```
+pub(super) struct OutcomeOfOne<'a> {
+    /// The branch the worktree held.
+    pub(super) branch: &'a str,
+    /// What the examination came to.
+    pub(super) examined: Examined,
+    /// The programs its process proof went past.
+    pub(super) past: Vec<String>,
+}
+
+/// What:
+///  Put what one examined worktree came to into the sweep's answer,
+///  and remember or forget its retry record by that answer.
+/// Why:
+///  A worktree kept now is tried again by a later sweep,
+///  one handed over is remembered until the service finishes it,
+///  and one that is gone or cannot be proven the wrapper made is answered for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// recordExamined(place, registration, outcome, sweep)
+/// ```
+pub(super) fn record_examined(
+    place: &LandedPlace<'_>,
+    one: &RegisteredWorktree,
+    outcome: OutcomeOfOne<'_>,
+    sweep: &mut LandedSweep,
+) {
+    let OutcomeOfOne {
+        branch,
+        examined,
+        past,
+    } = outcome;
+    match examined {
+        Examined::Removed => {
+            forget_kept(place.common_dir, one.worktree.as_path());
+            sweep.removed.push(RemovedWorktree {
+                worktree: one.worktree.clone(),
+                branch: branch.to_owned(),
+                past_programs: past,
+            });
+        }
+        Examined::RemovedAround(left) => {
+            forget_kept(place.common_dir, one.worktree.as_path());
+            sweep.removed_around.push(RemovedAroundWorktree {
+                worktree: one.worktree.clone(),
+                branch: branch.to_owned(),
+                left,
+                past_programs: past,
+            });
+        }
+        Examined::EmptiedAround => {
+            forget_kept(place.common_dir, one.worktree.as_path());
+            sweep.removed_emptied.push(RemovedWorktree {
+                worktree: one.worktree.clone(),
+                branch: branch.to_owned(),
+                past_programs: past,
+            });
+        }
+        Examined::Unfinished(report) => {
+            forget_kept(place.common_dir, one.worktree.as_path());
+            sweep.unfinished.push(UnfinishedWorktree {
+                worktree: one.worktree.clone(),
+                branch: branch.to_owned(),
+                report,
+                past_programs: past,
+            });
+        }
+        Examined::Refused(report) => {
+            sweep.refused.push(KeptWorktree {
+                worktree: one.worktree.clone(),
+                branch: branch.to_owned(),
+                why: report,
+            });
+        }
+        Examined::Handed(record) => {
+            sweep.handed_over.push(HandedOverWorktree {
+                worktree: one.worktree.clone(),
+                branch: branch.to_owned(),
+                record,
+                past_programs: past,
+            });
+        }
+        Examined::Kept(why) => {
+            sweep.kept.push(KeptWorktree {
+                worktree: one.worktree.clone(),
+                branch: branch.to_owned(),
+                why,
+            });
+        }
+        Examined::Unproven => {
+            forget_kept(place.common_dir, one.worktree.as_path());
+            sweep.unproven.push(UnprovenWorktree {
+                worktree: one.worktree.clone(),
+                branch: branch.to_owned(),
+            });
+        }
+        Examined::Held => sweep.held += 1,
+    }
+}

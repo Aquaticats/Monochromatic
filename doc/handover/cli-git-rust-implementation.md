@@ -47,6 +47,13 @@ The [worktree cleanup record][holders] distinguishes open service files from pro
 Keep the [shared libvirt service][daemon] independent of the lifetime of each Pi client.
 Use a fresh run for verification because a running guard retains the source it copied at startup.
 
+#### Port the Git verification tools
+
+The [current Rust port](../planning/git-wrapper-rust-port-current-work.md) covers all of issue 6360.
+The [original answer](../decision/git-wrapper-typescript-port-and-current-scope.md) includes the recommended choices.
+Capture the reference fixtures and build the sidecars before deleting any TypeScript.
+Keep the separate mutation campaign hold and native platform holds.
+
 #### Check delivery and ordinary use
 
 - **Keep edits during recovery.**

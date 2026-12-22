@@ -1,0 +1,2087 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "revision": "4f99689a7756fec443314b6917628f6f9f565143",
+    "files": [
+      "package/git-policy/cli/e2e/seeded-random-fixture.ts",
+      "package/git-policy/cli/e2e/seeded-schedule-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-index-writer-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-helper-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-concurrent-paths-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-hooked-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-sigkill-fixture-the-kill-points.ts",
+      "package/git-policy/cli/e2e/scenario-service-kill-fixture.ts",
+      "package/git-policy/cli/e2e/scenario-model-fixture.ts"
+    ]
+  },
+  "normalization": {
+    "normalizedFields": [],
+    "note": "No output field is normalized. Inputs are fixed seeds, labels, numbers, strings, and arrays; source references use repository-relative paths. No timing, duration, temporary path, runtime version, user, host, or machine identifier is recorded."
+  },
+  "encoding": {
+    "uint32": "decimal value plus zero-padded lowercase 8-hex-digit hex",
+    "float64": "JSON number value plus IEEE-754 binary64 big-endian 16-hex-digit bitsHex; next() also records exact rawUint32/rawHex = value * 2^32",
+    "integers": "JSON decimal integer values are exact within the safe-integer range used by these vectors"
+  },
+  "planStartOffsets": {
+    "accepted": [
+      {
+        "id": "empty-count-zero-seed-0",
+        "randomSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 0,
+          "effectiveSeedHex": "00000000"
+        },
+        "count": 0,
+        "maxJitterMs": 30,
+        "offsets": [],
+        "nextAfter": {
+          "value": 0.26642920868471265,
+          "bitsHex": "3fd10d2d18800000",
+          "rawUint32": 1144304738,
+          "rawHex": "4434b462"
+        }
+      },
+      {
+        "id": "unit-count-five-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "count": 5,
+        "maxJitterMs": 30,
+        "offsets": [
+          19,
+          0,
+          16,
+          30,
+          30
+        ],
+        "nextAfter": {
+          "value": 0.281103502959013,
+          "bitsHex": "3fd1fd998c000000",
+          "rawUint32": 1207330352,
+          "rawHex": "47f66630"
+        }
+      },
+      {
+        "id": "max-jitter-boundary-seed-4294967295",
+        "randomSource": {
+          "rootSeed": 4294967295,
+          "rootSeedHex": "ffffffff",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 4294967295,
+          "effectiveSeedHex": "ffffffff"
+        },
+        "count": 4,
+        "maxJitterMs": 40,
+        "offsets": [
+          36,
+          7,
+          29,
+          38
+        ],
+        "nextAfter": {
+          "value": 0.8452364315744489,
+          "bitsHex": "3feb0c2d45e00000",
+          "rawUint32": 3630262831,
+          "rawHex": "d8616a2f"
+        }
+      },
+      {
+        "id": "zero-jitter-seed-0",
+        "randomSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 0,
+          "effectiveSeedHex": "00000000"
+        },
+        "count": 3,
+        "maxJitterMs": 0,
+        "offsets": [
+          0,
+          0,
+          0
+        ],
+        "nextAfter": {
+          "value": 0.1462021479383111,
+          "bitsHex": "3fc2b6c082000000",
+          "rawUint32": 627933444,
+          "rawHex": "256d8104"
+        }
+      },
+      {
+        "id": "fractional-count-floors-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "count": 2.5,
+        "maxJitterMs": 10,
+        "note": "Array.from coerces length 2.5 to 2.",
+        "offsets": [
+          6,
+          0
+        ],
+        "nextAfter": {
+          "value": 0.5274470399599522,
+          "bitsHex": "3fe0e0d89d600000",
+          "rawUint32": 2265367787,
+          "rawHex": "8706c4eb"
+        }
+      },
+      {
+        "id": "negative-count-empty-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "count": -1,
+        "maxJitterMs": 10,
+        "note": "Array.from coerces negative length to 0.",
+        "offsets": [],
+        "nextAfter": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        }
+      },
+      {
+        "id": "zero-count-invalid-max-no-draw-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "count": 0,
+        "maxJitterMs": -1,
+        "note": "No integer range is checked when count is zero.",
+        "offsets": [],
+        "nextAfter": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        }
+      }
+    ],
+    "rejected": [
+      {
+        "id": "negative-max-seed-0",
+        "randomSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 0,
+          "effectiveSeedHex": "00000000"
+        },
+        "count": 1,
+        "maxJitterMs": -1,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "invalid integer range 0..-1"
+        },
+        "nextAfterError": {
+          "value": 0.26642920868471265,
+          "bitsHex": "3fd10d2d18800000",
+          "rawUint32": 1144304738,
+          "rawHex": "4434b462"
+        },
+        "controlNext": {
+          "value": 0.26642920868471265,
+          "bitsHex": "3fd10d2d18800000",
+          "rawUint32": 1144304738,
+          "rawHex": "4434b462"
+        }
+      },
+      {
+        "id": "fractional-max-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "count": 1,
+        "maxJitterMs": 1.5,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "invalid integer range 0..1.5"
+        },
+        "nextAfterError": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        },
+        "controlNext": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        }
+      },
+      {
+        "id": "unsafe-max-seed-4294967295",
+        "randomSource": {
+          "rootSeed": 4294967295,
+          "rootSeedHex": "ffffffff",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 4294967295,
+          "effectiveSeedHex": "ffffffff"
+        },
+        "count": 1,
+        "maxJitterMs": 9007199254740992,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "invalid integer range 0..9007199254740992"
+        },
+        "nextAfterError": {
+          "value": 0.8964226141106337,
+          "bitsHex": "3fecaf7e7a600000",
+          "rawUint32": 3850105811,
+          "rawHex": "e57bf3d3"
+        },
+        "controlNext": {
+          "value": 0.8964226141106337,
+          "bitsHex": "3fecaf7e7a600000",
+          "rawUint32": 3850105811,
+          "rawHex": "e57bf3d3"
+        }
+      }
+    ]
+  },
+  "interleaveSequences": {
+    "accepted": [
+      {
+        "id": "empty-lengths-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "lengths": [],
+        "steps": [],
+        "nextAfter": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        }
+      },
+      {
+        "id": "zero-lengths-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "lengths": [
+          0,
+          0
+        ],
+        "steps": [],
+        "nextAfter": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        }
+      },
+      {
+        "id": "two-and-one-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "lengths": [
+          2,
+          1
+        ],
+        "steps": [
+          {
+            "actor": 0,
+            "position": 0
+          },
+          {
+            "actor": 0,
+            "position": 1
+          },
+          {
+            "actor": 1,
+            "position": 0
+          }
+        ],
+        "nextAfter": {
+          "value": 0.9810509674716741,
+          "bitsHex": "3fef64c4ffa00000",
+          "rawUint32": 4213581821,
+          "rawHex": "fb2627fd"
+        }
+      },
+      {
+        "id": "three-two-four-seed-8",
+        "randomSource": {
+          "rootSeed": 8,
+          "rootSeedHex": "00000008",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 8,
+          "effectiveSeedHex": "00000008"
+        },
+        "lengths": [
+          3,
+          2,
+          4
+        ],
+        "steps": [
+          {
+            "actor": 0,
+            "position": 0
+          },
+          {
+            "actor": 2,
+            "position": 0
+          },
+          {
+            "actor": 1,
+            "position": 0
+          },
+          {
+            "actor": 2,
+            "position": 1
+          },
+          {
+            "actor": 1,
+            "position": 1
+          },
+          {
+            "actor": 0,
+            "position": 1
+          },
+          {
+            "actor": 2,
+            "position": 2
+          },
+          {
+            "actor": 0,
+            "position": 2
+          },
+          {
+            "actor": 2,
+            "position": 3
+          }
+        ],
+        "nextAfter": {
+          "value": 0.06013806466944516,
+          "bitsHex": "3faeca6a9a000000",
+          "rawUint32": 258291021,
+          "rawHex": "0f65354d"
+        }
+      },
+      {
+        "id": "two-two-seed-0",
+        "randomSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 0,
+          "effectiveSeedHex": "00000000"
+        },
+        "lengths": [
+          2,
+          2
+        ],
+        "steps": [
+          {
+            "actor": 0,
+            "position": 0
+          },
+          {
+            "actor": 0,
+            "position": 1
+          },
+          {
+            "actor": 1,
+            "position": 0
+          },
+          {
+            "actor": 1,
+            "position": 1
+          }
+        ],
+        "nextAfter": {
+          "value": 0.46732782293111086,
+          "bitsHex": "3fdde8b2f5000000",
+          "rawUint32": 2007157716,
+          "rawHex": "77a2cbd4"
+        }
+      },
+      {
+        "id": "two-two-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "lengths": [
+          2,
+          2
+        ],
+        "steps": [
+          {
+            "actor": 1,
+            "position": 0
+          },
+          {
+            "actor": 0,
+            "position": 0
+          },
+          {
+            "actor": 1,
+            "position": 1
+          },
+          {
+            "actor": 0,
+            "position": 1
+          }
+        ],
+        "nextAfter": {
+          "value": 0.9683778982143849,
+          "bitsHex": "3feefcf3a5600000",
+          "rawUint32": 4159151403,
+          "rawHex": "f7e79d2b"
+        }
+      },
+      {
+        "id": "two-two-seed-4294967295",
+        "randomSource": {
+          "rootSeed": 4294967295,
+          "rootSeedHex": "ffffffff",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 4294967295,
+          "effectiveSeedHex": "ffffffff"
+        },
+        "lengths": [
+          2,
+          2
+        ],
+        "steps": [
+          {
+            "actor": 1,
+            "position": 0
+          },
+          {
+            "actor": 0,
+            "position": 0
+          },
+          {
+            "actor": 1,
+            "position": 1
+          },
+          {
+            "actor": 0,
+            "position": 1
+          }
+        ],
+        "nextAfter": {
+          "value": 0.8452364315744489,
+          "bitsHex": "3feb0c2d45e00000",
+          "rawUint32": 3630262831,
+          "rawHex": "d8616a2f"
+        }
+      },
+      {
+        "id": "three-actors-with-zero-seed-2",
+        "randomSource": {
+          "rootSeed": 2,
+          "rootSeedHex": "00000002",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 2,
+          "effectiveSeedHex": "00000002"
+        },
+        "lengths": [
+          3,
+          0,
+          2
+        ],
+        "steps": [
+          {
+            "actor": 2,
+            "position": 0
+          },
+          {
+            "actor": 0,
+            "position": 0
+          },
+          {
+            "actor": 0,
+            "position": 1
+          },
+          {
+            "actor": 2,
+            "position": 1
+          },
+          {
+            "actor": 0,
+            "position": 2
+          }
+        ],
+        "nextAfter": {
+          "value": 0.6308333419729024,
+          "bitsHex": "3fe42fc967a00000",
+          "rawUint32": 2709408573,
+          "rawHex": "a17e4b3d"
+        }
+      },
+      {
+        "id": "four-four-seed-0",
+        "randomSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 0,
+          "effectiveSeedHex": "00000000"
+        },
+        "lengths": [
+          4,
+          4
+        ],
+        "steps": [
+          {
+            "actor": 0,
+            "position": 0
+          },
+          {
+            "actor": 0,
+            "position": 1
+          },
+          {
+            "actor": 0,
+            "position": 2
+          },
+          {
+            "actor": 0,
+            "position": 3
+          },
+          {
+            "actor": 1,
+            "position": 0
+          },
+          {
+            "actor": 1,
+            "position": 1
+          },
+          {
+            "actor": 1,
+            "position": 2
+          },
+          {
+            "actor": 1,
+            "position": 3
+          }
+        ],
+        "nextAfter": {
+          "value": 0.45600721263326705,
+          "bitsHex": "3fdd2f38e0400000",
+          "rawUint32": 1958536065,
+          "rawHex": "74bce381"
+        }
+      },
+      {
+        "id": "negative-length-coerced-empty-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "lengths": [
+          -1
+        ],
+        "note": "Negative total length is coerced to zero by Array.from.",
+        "steps": [],
+        "nextAfter": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        }
+      },
+      {
+        "id": "negative-actor-length-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "lengths": [
+          2,
+          -1
+        ],
+        "note": "Out-of-domain negative actor length; TS schedules only actor 0 once.",
+        "steps": [
+          {
+            "actor": 0,
+            "position": 0
+          }
+        ],
+        "nextAfter": {
+          "value": 0.002735721180215478,
+          "bitsHex": "3f66693920000000",
+          "rawUint32": 11749833,
+          "rawHex": "00b349c9"
+        }
+      }
+    ],
+    "rejected": [
+      {
+        "id": "fractional-length-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "lengths": [
+          2.5
+        ],
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "invalid integer range 0..1.5"
+        },
+        "nextAfterError": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        },
+        "controlNext": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        }
+      }
+    ]
+  },
+  "planFaultOffset": {
+    "accepted": [
+      {
+        "id": "unit-seed-2-min-20-max-25",
+        "randomSource": {
+          "rootSeed": 2,
+          "rootSeedHex": "00000002",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 2,
+          "effectiveSeedHex": "00000002"
+        },
+        "minMs": 20,
+        "maxMs": 25,
+        "offset": 24,
+        "nextAfter": {
+          "value": 0.32499843230471015,
+          "bitsHex": "3fd4ccc639800000",
+          "rawUint32": 1395857638,
+          "rawHex": "533318e6"
+        }
+      },
+      {
+        "id": "kill-window-seed-0",
+        "randomSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 0,
+          "effectiveSeedHex": "00000000"
+        },
+        "minMs": 20,
+        "maxMs": 600,
+        "offset": 174,
+        "nextAfter": {
+          "value": 0.0003297457005828619,
+          "bitsHex": "3f359c3700000000",
+          "rawUint32": 1416247,
+          "rawHex": "00159c37"
+        }
+      },
+      {
+        "id": "kill-window-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "minMs": 20,
+        "maxMs": 600,
+        "offset": 384,
+        "nextAfter": {
+          "value": 0.002735721180215478,
+          "bitsHex": "3f66693920000000",
+          "rawUint32": 11749833,
+          "rawHex": "00b349c9"
+        }
+      },
+      {
+        "id": "kill-window-seed-4294967295",
+        "randomSource": {
+          "rootSeed": 4294967295,
+          "rootSeedHex": "ffffffff",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 4294967295,
+          "effectiveSeedHex": "ffffffff"
+        },
+        "minMs": 20,
+        "maxMs": 600,
+        "offset": 540,
+        "nextAfter": {
+          "value": 0.189478256739676,
+          "bitsHex": "3fc840d2d2000000",
+          "rawUint32": 813802916,
+          "rawHex": "3081a5a4"
+        }
+      },
+      {
+        "id": "service-window-seed-0",
+        "randomSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 0,
+          "effectiveSeedHex": "00000000"
+        },
+        "minMs": 0,
+        "maxMs": 5,
+        "offset": 1,
+        "nextAfter": {
+          "value": 0.0003297457005828619,
+          "bitsHex": "3f359c3700000000",
+          "rawUint32": 1416247,
+          "rawHex": "00159c37"
+        }
+      },
+      {
+        "id": "service-window-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "minMs": 0,
+        "maxMs": 5,
+        "offset": 3,
+        "nextAfter": {
+          "value": 0.002735721180215478,
+          "bitsHex": "3f66693920000000",
+          "rawUint32": 11749833,
+          "rawHex": "00b349c9"
+        }
+      },
+      {
+        "id": "service-window-seed-4294967295",
+        "randomSource": {
+          "rootSeed": 4294967295,
+          "rootSeedHex": "ffffffff",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 4294967295,
+          "effectiveSeedHex": "ffffffff"
+        },
+        "minMs": 0,
+        "maxMs": 5,
+        "offset": 5,
+        "nextAfter": {
+          "value": 0.189478256739676,
+          "bitsHex": "3fc840d2d2000000",
+          "rawUint32": 813802916,
+          "rawHex": "3081a5a4"
+        }
+      },
+      {
+        "id": "single-point-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "minMs": 50,
+        "maxMs": 50,
+        "offset": 50,
+        "nextAfter": {
+          "value": 0.002735721180215478,
+          "bitsHex": "3f66693920000000",
+          "rawUint32": 11749833,
+          "rawHex": "00b349c9"
+        }
+      },
+      {
+        "id": "negative-window-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "minMs": -5,
+        "maxMs": 5,
+        "offset": 1,
+        "nextAfter": {
+          "value": 0.002735721180215478,
+          "bitsHex": "3f66693920000000",
+          "rawUint32": 11749833,
+          "rawHex": "00b349c9"
+        }
+      }
+    ],
+    "rejected": [
+      {
+        "id": "inverted-window-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "minMs": 5,
+        "maxMs": 4,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "invalid integer range 5..4"
+        },
+        "nextAfterError": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        },
+        "controlNext": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        }
+      },
+      {
+        "id": "fractional-min-seed-1",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 1,
+          "effectiveSeedHex": "00000001"
+        },
+        "minMs": 1.5,
+        "maxMs": 2,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "invalid integer range 1.5..2"
+        },
+        "nextAfterError": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        },
+        "controlNext": {
+          "value": 0.6270739405881613,
+          "bitsHex": "3fe410fd5e600000",
+          "rawUint32": 2693262067,
+          "rawHex": "a087eaf3"
+        }
+      },
+      {
+        "id": "fractional-max-seed-4294967295",
+        "randomSource": {
+          "rootSeed": 4294967295,
+          "rootSeedHex": "ffffffff",
+          "forkLabels": [],
+          "forkDerivations": [],
+          "effectiveSeed": 4294967295,
+          "effectiveSeedHex": "ffffffff"
+        },
+        "minMs": 0,
+        "maxMs": 1.5,
+        "error": {
+          "isSeededRandomError": true,
+          "isError": true,
+          "name": "SeededRandomError",
+          "message": "invalid integer range 0..1.5"
+        },
+        "nextAfterError": {
+          "value": 0.8964226141106337,
+          "bitsHex": "3fecaf7e7a600000",
+          "rawUint32": 3850105811,
+          "rawHex": "e57bf3d3"
+        },
+        "controlNext": {
+          "value": 0.8964226141106337,
+          "bitsHex": "3fecaf7e7a600000",
+          "rawUint32": 3850105811,
+          "rawHex": "e57bf3d3"
+        }
+      }
+    ]
+  },
+  "realSchedulingSamples": {
+    "note": "Scenario labels use the fixed sample Git release input 2.56.0. Each source chain follows runScenario: deriveSeed({seed, label: `${scenario.name}@${gitVersion}`}), then fork labels from the ScenarioContext workload source.",
+    "samples": [
+      {
+        "id": "interleaved-index-writers@2.56.0-seed-0",
+        "scenario": {
+          "name": "interleaved-index-writers",
+          "gitVersion": "2.56.0",
+          "label": "interleaved-index-writers@2.56.0"
+        },
+        "seed": 0,
+        "seedHex": "00000000",
+        "randomSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [
+            "interleaved-index-writers@2.56.0",
+            "workload",
+            "interleave"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 0,
+              "parentSeedHex": "00000000",
+              "label": "interleaved-index-writers@2.56.0",
+              "derivedSeed": 3570646891,
+              "derivedSeedHex": "d4d3bf6b"
+            },
+            {
+              "parentSeed": 3570646891,
+              "parentSeedHex": "d4d3bf6b",
+              "label": "workload",
+              "derivedSeed": 3043981527,
+              "derivedSeedHex": "b56f78d7"
+            },
+            {
+              "parentSeed": 3043981527,
+              "parentSeedHex": "b56f78d7",
+              "label": "interleave",
+              "derivedSeed": 3572217614,
+              "derivedSeedHex": "d4ebb70e"
+            }
+          ],
+          "effectiveSeed": 3572217614,
+          "effectiveSeedHex": "d4ebb70e"
+        },
+        "inputs": {
+          "lengths": [
+            4,
+            4
+          ]
+        },
+        "steps": [
+          {
+            "actor": 0,
+            "position": 0
+          },
+          {
+            "actor": 0,
+            "position": 1
+          },
+          {
+            "actor": 1,
+            "position": 0
+          },
+          {
+            "actor": 1,
+            "position": 1
+          },
+          {
+            "actor": 1,
+            "position": 2
+          },
+          {
+            "actor": 1,
+            "position": 3
+          },
+          {
+            "actor": 0,
+            "position": 2
+          },
+          {
+            "actor": 0,
+            "position": 3
+          }
+        ],
+        "nextAfter": {
+          "value": 0.347023902926594,
+          "bitsHex": "3fd635a3be800000",
+          "rawUint32": 1490456314,
+          "rawHex": "58d68efa"
+        }
+      },
+      {
+        "id": "interleaved-index-writers@2.56.0-seed-1",
+        "scenario": {
+          "name": "interleaved-index-writers",
+          "gitVersion": "2.56.0",
+          "label": "interleaved-index-writers@2.56.0"
+        },
+        "seed": 1,
+        "seedHex": "00000001",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [
+            "interleaved-index-writers@2.56.0",
+            "workload",
+            "interleave"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 1,
+              "parentSeedHex": "00000001",
+              "label": "interleaved-index-writers@2.56.0",
+              "derivedSeed": 455961158,
+              "derivedSeedHex": "1b2d6a46"
+            },
+            {
+              "parentSeed": 455961158,
+              "parentSeedHex": "1b2d6a46",
+              "label": "workload",
+              "derivedSeed": 2478353096,
+              "derivedSeedHex": "93b8aac8"
+            },
+            {
+              "parentSeed": 2478353096,
+              "parentSeedHex": "93b8aac8",
+              "label": "interleave",
+              "derivedSeed": 904532547,
+              "derivedSeedHex": "35ea1243"
+            }
+          ],
+          "effectiveSeed": 904532547,
+          "effectiveSeedHex": "35ea1243"
+        },
+        "inputs": {
+          "lengths": [
+            4,
+            4
+          ]
+        },
+        "steps": [
+          {
+            "actor": 1,
+            "position": 0
+          },
+          {
+            "actor": 0,
+            "position": 0
+          },
+          {
+            "actor": 1,
+            "position": 1
+          },
+          {
+            "actor": 0,
+            "position": 1
+          },
+          {
+            "actor": 0,
+            "position": 2
+          },
+          {
+            "actor": 1,
+            "position": 2
+          },
+          {
+            "actor": 0,
+            "position": 3
+          },
+          {
+            "actor": 1,
+            "position": 3
+          }
+        ],
+        "nextAfter": {
+          "value": 0.4804564085789025,
+          "bitsHex": "3fdebfcc3c800000",
+          "rawUint32": 2063544562,
+          "rawHex": "7aff30f2"
+        }
+      },
+      {
+        "id": "interleaved-index-writers@2.56.0-seed-4294967295",
+        "scenario": {
+          "name": "interleaved-index-writers",
+          "gitVersion": "2.56.0",
+          "label": "interleaved-index-writers@2.56.0"
+        },
+        "seed": 4294967295,
+        "seedHex": "ffffffff",
+        "randomSource": {
+          "rootSeed": 4294967295,
+          "rootSeedHex": "ffffffff",
+          "forkLabels": [
+            "interleaved-index-writers@2.56.0",
+            "workload",
+            "interleave"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 4294967295,
+              "parentSeedHex": "ffffffff",
+              "label": "interleaved-index-writers@2.56.0",
+              "derivedSeed": 1759187092,
+              "derivedSeedHex": "68db1094"
+            },
+            {
+              "parentSeed": 1759187092,
+              "parentSeedHex": "68db1094",
+              "label": "workload",
+              "derivedSeed": 3875680285,
+              "derivedSeedHex": "e702301d"
+            },
+            {
+              "parentSeed": 3875680285,
+              "parentSeedHex": "e702301d",
+              "label": "interleave",
+              "derivedSeed": 2516996152,
+              "derivedSeedHex": "96065038"
+            }
+          ],
+          "effectiveSeed": 2516996152,
+          "effectiveSeedHex": "96065038"
+        },
+        "inputs": {
+          "lengths": [
+            4,
+            4
+          ]
+        },
+        "steps": [
+          {
+            "actor": 1,
+            "position": 0
+          },
+          {
+            "actor": 1,
+            "position": 1
+          },
+          {
+            "actor": 0,
+            "position": 0
+          },
+          {
+            "actor": 0,
+            "position": 1
+          },
+          {
+            "actor": 1,
+            "position": 2
+          },
+          {
+            "actor": 0,
+            "position": 2
+          },
+          {
+            "actor": 1,
+            "position": 3
+          },
+          {
+            "actor": 0,
+            "position": 3
+          }
+        ],
+        "nextAfter": {
+          "value": 0.276326083811,
+          "bitsHex": "3fd1af5399400000",
+          "rawUint32": 1186811493,
+          "rawHex": "46bd4e65"
+        }
+      },
+      {
+        "id": "concurrent-disjoint-paths@2.56.0-seed-0",
+        "scenario": {
+          "name": "concurrent-disjoint-paths",
+          "gitVersion": "2.56.0",
+          "label": "concurrent-disjoint-paths@2.56.0"
+        },
+        "seed": 0,
+        "seedHex": "00000000",
+        "workerCountSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [
+            "concurrent-disjoint-paths@2.56.0",
+            "workload"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 0,
+              "parentSeedHex": "00000000",
+              "label": "concurrent-disjoint-paths@2.56.0",
+              "derivedSeed": 2935560821,
+              "derivedSeedHex": "aef91a75"
+            },
+            {
+              "parentSeed": 2935560821,
+              "parentSeedHex": "aef91a75",
+              "label": "workload",
+              "derivedSeed": 1031852757,
+              "derivedSeedHex": "3d80d2d5"
+            }
+          ],
+          "effectiveSeed": 1031852757,
+          "effectiveSeedHex": "3d80d2d5"
+        },
+        "offsetsSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [
+            "concurrent-disjoint-paths@2.56.0",
+            "workload",
+            "offsets"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 0,
+              "parentSeedHex": "00000000",
+              "label": "concurrent-disjoint-paths@2.56.0",
+              "derivedSeed": 2935560821,
+              "derivedSeedHex": "aef91a75"
+            },
+            {
+              "parentSeed": 2935560821,
+              "parentSeedHex": "aef91a75",
+              "label": "workload",
+              "derivedSeed": 1031852757,
+              "derivedSeedHex": "3d80d2d5"
+            },
+            {
+              "parentSeed": 1031852757,
+              "parentSeedHex": "3d80d2d5",
+              "label": "offsets",
+              "derivedSeed": 2242338034,
+              "derivedSeedHex": "85a75cf2"
+            }
+          ],
+          "effectiveSeed": 2242338034,
+          "effectiveSeedHex": "85a75cf2"
+        },
+        "inputs": {
+          "workerRange": {
+            "min": 4,
+            "max": 8
+          },
+          "workerCount": 4,
+          "maxJitterMs": 40
+        },
+        "workerCountHex": "00000004",
+        "workloadNextAfterCount": {
+          "value": 0.18401420419104397,
+          "bitsHex": "3fc78dc706800000",
+          "rawUint32": 790334989,
+          "rawHex": "2f1b8e0d"
+        },
+        "offsets": [
+          24,
+          24,
+          30,
+          32
+        ],
+        "nextAfter": {
+          "value": 0.460436366032809,
+          "bitsHex": "3fdd77ca17800000",
+          "rawUint32": 1977559134,
+          "rawHex": "75df285e"
+        }
+      },
+      {
+        "id": "concurrent-disjoint-paths@2.56.0-seed-1",
+        "scenario": {
+          "name": "concurrent-disjoint-paths",
+          "gitVersion": "2.56.0",
+          "label": "concurrent-disjoint-paths@2.56.0"
+        },
+        "seed": 1,
+        "seedHex": "00000001",
+        "workerCountSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [
+            "concurrent-disjoint-paths@2.56.0",
+            "workload"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 1,
+              "parentSeedHex": "00000001",
+              "label": "concurrent-disjoint-paths@2.56.0",
+              "derivedSeed": 470825460,
+              "derivedSeedHex": "1c1039f4"
+            },
+            {
+              "parentSeed": 470825460,
+              "parentSeedHex": "1c1039f4",
+              "label": "workload",
+              "derivedSeed": 2094661100,
+              "derivedSeedHex": "7cd9fdec"
+            }
+          ],
+          "effectiveSeed": 2094661100,
+          "effectiveSeedHex": "7cd9fdec"
+        },
+        "offsetsSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [
+            "concurrent-disjoint-paths@2.56.0",
+            "workload",
+            "offsets"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 1,
+              "parentSeedHex": "00000001",
+              "label": "concurrent-disjoint-paths@2.56.0",
+              "derivedSeed": 470825460,
+              "derivedSeedHex": "1c1039f4"
+            },
+            {
+              "parentSeed": 470825460,
+              "parentSeedHex": "1c1039f4",
+              "label": "workload",
+              "derivedSeed": 2094661100,
+              "derivedSeedHex": "7cd9fdec"
+            },
+            {
+              "parentSeed": 2094661100,
+              "parentSeedHex": "7cd9fdec",
+              "label": "offsets",
+              "derivedSeed": 902056906,
+              "derivedSeedHex": "35c44bca"
+            }
+          ],
+          "effectiveSeed": 902056906,
+          "effectiveSeedHex": "35c44bca"
+        },
+        "inputs": {
+          "workerRange": {
+            "min": 4,
+            "max": 8
+          },
+          "workerCount": 8,
+          "maxJitterMs": 40
+        },
+        "workerCountHex": "00000008",
+        "workloadNextAfterCount": {
+          "value": 0.08119500405155122,
+          "bitsHex": "3fb4c9321f000000",
+          "rawUint32": 348729887,
+          "rawHex": "14c9321f"
+        },
+        "offsets": [
+          37,
+          4,
+          12,
+          4,
+          8,
+          9,
+          34,
+          39
+        ],
+        "nextAfter": {
+          "value": 0.15191290667280555,
+          "bitsHex": "3fc371e1d3000000",
+          "rawUint32": 652460966,
+          "rawHex": "26e3c3a6"
+        }
+      },
+      {
+        "id": "concurrent-disjoint-paths@2.56.0-seed-4294967295",
+        "scenario": {
+          "name": "concurrent-disjoint-paths",
+          "gitVersion": "2.56.0",
+          "label": "concurrent-disjoint-paths@2.56.0"
+        },
+        "seed": 4294967295,
+        "seedHex": "ffffffff",
+        "workerCountSource": {
+          "rootSeed": 4294967295,
+          "rootSeedHex": "ffffffff",
+          "forkLabels": [
+            "concurrent-disjoint-paths@2.56.0",
+            "workload"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 4294967295,
+              "parentSeedHex": "ffffffff",
+              "label": "concurrent-disjoint-paths@2.56.0",
+              "derivedSeed": 1032825306,
+              "derivedSeedHex": "3d8fa9da"
+            },
+            {
+              "parentSeed": 1032825306,
+              "parentSeedHex": "3d8fa9da",
+              "label": "workload",
+              "derivedSeed": 2261520504,
+              "derivedSeedHex": "86cc1078"
+            }
+          ],
+          "effectiveSeed": 2261520504,
+          "effectiveSeedHex": "86cc1078"
+        },
+        "offsetsSource": {
+          "rootSeed": 4294967295,
+          "rootSeedHex": "ffffffff",
+          "forkLabels": [
+            "concurrent-disjoint-paths@2.56.0",
+            "workload",
+            "offsets"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 4294967295,
+              "parentSeedHex": "ffffffff",
+              "label": "concurrent-disjoint-paths@2.56.0",
+              "derivedSeed": 1032825306,
+              "derivedSeedHex": "3d8fa9da"
+            },
+            {
+              "parentSeed": 1032825306,
+              "parentSeedHex": "3d8fa9da",
+              "label": "workload",
+              "derivedSeed": 2261520504,
+              "derivedSeedHex": "86cc1078"
+            },
+            {
+              "parentSeed": 2261520504,
+              "parentSeedHex": "86cc1078",
+              "label": "offsets",
+              "derivedSeed": 2875544874,
+              "derivedSeedHex": "ab65552a"
+            }
+          ],
+          "effectiveSeed": 2875544874,
+          "effectiveSeedHex": "ab65552a"
+        },
+        "inputs": {
+          "workerRange": {
+            "min": 4,
+            "max": 8
+          },
+          "workerCount": 6,
+          "maxJitterMs": 40
+        },
+        "workerCountHex": "00000006",
+        "workloadNextAfterCount": {
+          "value": 0.8787117591127753,
+          "bitsHex": "3fec1e681f800000",
+          "rawUint32": 3774038268,
+          "rawHex": "e0f340fc"
+        },
+        "offsets": [
+          31,
+          40,
+          30,
+          13,
+          3,
+          7
+        ],
+        "nextAfter": {
+          "value": 0.8370309208985418,
+          "bitsHex": "3feac8f511e00000",
+          "rawUint32": 3595020431,
+          "rawHex": "d647a88f"
+        }
+      },
+      {
+        "id": "sigkill-offset@2.56.0-seed-0",
+        "scenario": {
+          "name": "sigkill-offset",
+          "gitVersion": "2.56.0",
+          "label": "sigkill-offset@2.56.0"
+        },
+        "seed": 0,
+        "seedHex": "00000000",
+        "randomSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [
+            "sigkill-offset@2.56.0",
+            "workload",
+            "kill"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 0,
+              "parentSeedHex": "00000000",
+              "label": "sigkill-offset@2.56.0",
+              "derivedSeed": 2779245049,
+              "derivedSeedHex": "a5a7e9f9"
+            },
+            {
+              "parentSeed": 2779245049,
+              "parentSeedHex": "a5a7e9f9",
+              "label": "workload",
+              "derivedSeed": 3318685981,
+              "derivedSeedHex": "c5cf211d"
+            },
+            {
+              "parentSeed": 3318685981,
+              "parentSeedHex": "c5cf211d",
+              "label": "kill",
+              "derivedSeed": 4112095453,
+              "derivedSeedHex": "f51998dd"
+            }
+          ],
+          "effectiveSeed": 4112095453,
+          "effectiveSeedHex": "f51998dd"
+        },
+        "inputs": {
+          "minMs": 20,
+          "maxMs": 600
+        },
+        "offset": 373,
+        "nextAfter": {
+          "value": 0.6189571435097605,
+          "bitsHex": "3fe3ce7f36200000",
+          "rawUint32": 2658400689,
+          "rawHex": "9e73f9b1"
+        }
+      },
+      {
+        "id": "sigkill-offset@2.56.0-seed-1",
+        "scenario": {
+          "name": "sigkill-offset",
+          "gitVersion": "2.56.0",
+          "label": "sigkill-offset@2.56.0"
+        },
+        "seed": 1,
+        "seedHex": "00000001",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [
+            "sigkill-offset@2.56.0",
+            "workload",
+            "kill"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 1,
+              "parentSeedHex": "00000001",
+              "label": "sigkill-offset@2.56.0",
+              "derivedSeed": 3374531978,
+              "derivedSeedHex": "c923458a"
+            },
+            {
+              "parentSeed": 3374531978,
+              "parentSeedHex": "c923458a",
+              "label": "workload",
+              "derivedSeed": 3403860156,
+              "derivedSeedHex": "cae2c8bc"
+            },
+            {
+              "parentSeed": 3403860156,
+              "parentSeedHex": "cae2c8bc",
+              "label": "kill",
+              "derivedSeed": 1441784225,
+              "derivedSeedHex": "55efe1a1"
+            }
+          ],
+          "effectiveSeed": 1441784225,
+          "effectiveSeedHex": "55efe1a1"
+        },
+        "inputs": {
+          "minMs": 20,
+          "maxMs": 600
+        },
+        "offset": 533,
+        "nextAfter": {
+          "value": 0.30901767895556986,
+          "bitsHex": "3fd3c6f216400000",
+          "rawUint32": 1327220825,
+          "rawHex": "4f1bc859"
+        }
+      },
+      {
+        "id": "sigkill-offset@2.56.0-seed-4294967295",
+        "scenario": {
+          "name": "sigkill-offset",
+          "gitVersion": "2.56.0",
+          "label": "sigkill-offset@2.56.0"
+        },
+        "seed": 4294967295,
+        "seedHex": "ffffffff",
+        "randomSource": {
+          "rootSeed": 4294967295,
+          "rootSeedHex": "ffffffff",
+          "forkLabels": [
+            "sigkill-offset@2.56.0",
+            "workload",
+            "kill"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 4294967295,
+              "parentSeedHex": "ffffffff",
+              "label": "sigkill-offset@2.56.0",
+              "derivedSeed": 549045896,
+              "derivedSeedHex": "20b9c688"
+            },
+            {
+              "parentSeed": 549045896,
+              "parentSeedHex": "20b9c688",
+              "label": "workload",
+              "derivedSeed": 2329459728,
+              "derivedSeedHex": "8ad8bc10"
+            },
+            {
+              "parentSeed": 2329459728,
+              "parentSeedHex": "8ad8bc10",
+              "label": "kill",
+              "derivedSeed": 2144148612,
+              "derivedSeedHex": "7fcd1c84"
+            }
+          ],
+          "effectiveSeed": 2144148612,
+          "effectiveSeedHex": "7fcd1c84"
+        },
+        "inputs": {
+          "minMs": 20,
+          "maxMs": 600
+        },
+        "offset": 330,
+        "nextAfter": {
+          "value": 0.13672437542118132,
+          "bitsHex": "3fc1802f30800000",
+          "rawUint32": 587226721,
+          "rawHex": "23005e61"
+        }
+      },
+      {
+        "id": "sigkill-service-offset@2.56.0-seed-0",
+        "scenario": {
+          "name": "sigkill-service-offset",
+          "gitVersion": "2.56.0",
+          "label": "sigkill-service-offset@2.56.0"
+        },
+        "seed": 0,
+        "seedHex": "00000000",
+        "randomSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [
+            "sigkill-service-offset@2.56.0",
+            "workload",
+            "kill"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 0,
+              "parentSeedHex": "00000000",
+              "label": "sigkill-service-offset@2.56.0",
+              "derivedSeed": 368426051,
+              "derivedSeedHex": "15f5bc43"
+            },
+            {
+              "parentSeed": 368426051,
+              "parentSeedHex": "15f5bc43",
+              "label": "workload",
+              "derivedSeed": 3562937913,
+              "derivedSeedHex": "d45e1e39"
+            },
+            {
+              "parentSeed": 3562937913,
+              "parentSeedHex": "d45e1e39",
+              "label": "kill",
+              "derivedSeed": 1643506845,
+              "derivedSeedHex": "61f5ec9d"
+            }
+          ],
+          "effectiveSeed": 1643506845,
+          "effectiveSeedHex": "61f5ec9d"
+        },
+        "inputs": {
+          "minMs": 0,
+          "maxMs": 5
+        },
+        "offset": 2,
+        "nextAfter": {
+          "value": 0.3689171390142292,
+          "bitsHex": "3fd79c56a1c00000",
+          "rawUint32": 1584487047,
+          "rawHex": "5e715a87"
+        }
+      },
+      {
+        "id": "sigkill-service-offset@2.56.0-seed-1",
+        "scenario": {
+          "name": "sigkill-service-offset",
+          "gitVersion": "2.56.0",
+          "label": "sigkill-service-offset@2.56.0"
+        },
+        "seed": 1,
+        "seedHex": "00000001",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [
+            "sigkill-service-offset@2.56.0",
+            "workload",
+            "kill"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 1,
+              "parentSeedHex": "00000001",
+              "label": "sigkill-service-offset@2.56.0",
+              "derivedSeed": 3374300736,
+              "derivedSeedHex": "c91fbe40"
+            },
+            {
+              "parentSeed": 3374300736,
+              "parentSeedHex": "c91fbe40",
+              "label": "workload",
+              "derivedSeed": 1355487546,
+              "derivedSeedHex": "50cb193a"
+            },
+            {
+              "parentSeed": 1355487546,
+              "parentSeedHex": "50cb193a",
+              "label": "kill",
+              "derivedSeed": 1299773125,
+              "derivedSeedHex": "4d78f6c5"
+            }
+          ],
+          "effectiveSeed": 1299773125,
+          "effectiveSeedHex": "4d78f6c5"
+        },
+        "inputs": {
+          "minMs": 0,
+          "maxMs": 5
+        },
+        "offset": 1,
+        "nextAfter": {
+          "value": 0.8505849747452885,
+          "bitsHex": "3feb37fdfb200000",
+          "rawUint32": 3653234649,
+          "rawHex": "d9bfefd9"
+        }
+      },
+      {
+        "id": "sigkill-service-offset@2.56.0-seed-4294967295",
+        "scenario": {
+          "name": "sigkill-service-offset",
+          "gitVersion": "2.56.0",
+          "label": "sigkill-service-offset@2.56.0"
+        },
+        "seed": 4294967295,
+        "seedHex": "ffffffff",
+        "randomSource": {
+          "rootSeed": 4294967295,
+          "rootSeedHex": "ffffffff",
+          "forkLabels": [
+            "sigkill-service-offset@2.56.0",
+            "workload",
+            "kill"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 4294967295,
+              "parentSeedHex": "ffffffff",
+              "label": "sigkill-service-offset@2.56.0",
+              "derivedSeed": 1855864246,
+              "derivedSeedHex": "6e9e3db6"
+            },
+            {
+              "parentSeed": 1855864246,
+              "parentSeedHex": "6e9e3db6",
+              "label": "workload",
+              "derivedSeed": 3841680855,
+              "derivedSeedHex": "e4fb65d7"
+            },
+            {
+              "parentSeed": 3841680855,
+              "parentSeedHex": "e4fb65d7",
+              "label": "kill",
+              "derivedSeed": 3272369561,
+              "derivedSeedHex": "c30c6599"
+            }
+          ],
+          "effectiveSeed": 3272369561,
+          "effectiveSeedHex": "c30c6599"
+        },
+        "inputs": {
+          "minMs": 0,
+          "maxMs": 5
+        },
+        "offset": 1,
+        "nextAfter": {
+          "value": 0.9652983408886939,
+          "bitsHex": "3feee3b958a00000",
+          "rawUint32": 4145924805,
+          "rawHex": "f71dcac5"
+        }
+      },
+      {
+        "id": "hooks-config-concurrent@2.56.0-seed-0",
+        "scenario": {
+          "name": "hooks-config-concurrent",
+          "gitVersion": "2.56.0",
+          "label": "hooks-config-concurrent@2.56.0"
+        },
+        "seed": 0,
+        "seedHex": "00000000",
+        "randomSource": {
+          "rootSeed": 0,
+          "rootSeedHex": "00000000",
+          "forkLabels": [
+            "hooks-config-concurrent@2.56.0",
+            "workload",
+            "offsets"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 0,
+              "parentSeedHex": "00000000",
+              "label": "hooks-config-concurrent@2.56.0",
+              "derivedSeed": 3359006393,
+              "derivedSeedHex": "c8365eb9"
+            },
+            {
+              "parentSeed": 3359006393,
+              "parentSeedHex": "c8365eb9",
+              "label": "workload",
+              "derivedSeed": 2470594805,
+              "derivedSeedHex": "934248f5"
+            },
+            {
+              "parentSeed": 2470594805,
+              "parentSeedHex": "934248f5",
+              "label": "offsets",
+              "derivedSeed": 826671135,
+              "derivedSeedHex": "3146001f"
+            }
+          ],
+          "effectiveSeed": 826671135,
+          "effectiveSeedHex": "3146001f"
+        },
+        "inputs": {
+          "workerCount": 4,
+          "maxJitterMs": 40
+        },
+        "offsets": [
+          18,
+          29,
+          11,
+          31
+        ],
+        "nextAfter": {
+          "value": 0.354207570431754,
+          "bitsHex": "3fd6ab563ac00000",
+          "rawUint32": 1521309931,
+          "rawHex": "5aad58eb"
+        }
+      },
+      {
+        "id": "hooks-config-concurrent@2.56.0-seed-1",
+        "scenario": {
+          "name": "hooks-config-concurrent",
+          "gitVersion": "2.56.0",
+          "label": "hooks-config-concurrent@2.56.0"
+        },
+        "seed": 1,
+        "seedHex": "00000001",
+        "randomSource": {
+          "rootSeed": 1,
+          "rootSeedHex": "00000001",
+          "forkLabels": [
+            "hooks-config-concurrent@2.56.0",
+            "workload",
+            "offsets"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 1,
+              "parentSeedHex": "00000001",
+              "label": "hooks-config-concurrent@2.56.0",
+              "derivedSeed": 2026574004,
+              "derivedSeedHex": "78cb10b4"
+            },
+            {
+              "parentSeed": 2026574004,
+              "parentSeedHex": "78cb10b4",
+              "label": "workload",
+              "derivedSeed": 2488863386,
+              "derivedSeedHex": "94590a9a"
+            },
+            {
+              "parentSeed": 2488863386,
+              "parentSeedHex": "94590a9a",
+              "label": "offsets",
+              "derivedSeed": 104281547,
+              "derivedSeedHex": "063735cb"
+            }
+          ],
+          "effectiveSeed": 104281547,
+          "effectiveSeedHex": "063735cb"
+        },
+        "inputs": {
+          "workerCount": 4,
+          "maxJitterMs": 40
+        },
+        "offsets": [
+          29,
+          19,
+          10,
+          7
+        ],
+        "nextAfter": {
+          "value": 0.9013145121280104,
+          "bitsHex": "3fecd79188200000",
+          "rawUint32": 3871116353,
+          "rawHex": "e6bc8c41"
+        }
+      },
+      {
+        "id": "hooks-config-concurrent@2.56.0-seed-4294967295",
+        "scenario": {
+          "name": "hooks-config-concurrent",
+          "gitVersion": "2.56.0",
+          "label": "hooks-config-concurrent@2.56.0"
+        },
+        "seed": 4294967295,
+        "seedHex": "ffffffff",
+        "randomSource": {
+          "rootSeed": 4294967295,
+          "rootSeedHex": "ffffffff",
+          "forkLabels": [
+            "hooks-config-concurrent@2.56.0",
+            "workload",
+            "offsets"
+          ],
+          "forkDerivations": [
+            {
+              "parentSeed": 4294967295,
+              "parentSeedHex": "ffffffff",
+              "label": "hooks-config-concurrent@2.56.0",
+              "derivedSeed": 437689738,
+              "derivedSeedHex": "1a169d8a"
+            },
+            {
+              "parentSeed": 437689738,
+              "parentSeedHex": "1a169d8a",
+              "label": "workload",
+              "derivedSeed": 1130424595,
+              "derivedSeedHex": "4360e913"
+            },
+            {
+              "parentSeed": 1130424595,
+              "parentSeedHex": "4360e913",
+              "label": "offsets",
+              "derivedSeed": 348533237,
+              "derivedSeedHex": "14c631f5"
+            }
+          ],
+          "effectiveSeed": 348533237,
+          "effectiveSeedHex": "14c631f5"
+        },
+        "inputs": {
+          "workerCount": 4,
+          "maxJitterMs": 40
+        },
+        "offsets": [
+          14,
+          11,
+          32,
+          23
+        ],
+        "nextAfter": {
+          "value": 0.8395902004558593,
+          "bitsHex": "3feaddec44a00000",
+          "rawUint32": 3606012453,
+          "rawHex": "d6ef6225"
+        }
+      }
+    ]
+  }
+}

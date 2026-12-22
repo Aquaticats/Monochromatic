@@ -1,0 +1,4 @@
+{
+  "name": "CommitShapeTraceError",
+  "message": "batch-check line has no size: abc missing"
+}

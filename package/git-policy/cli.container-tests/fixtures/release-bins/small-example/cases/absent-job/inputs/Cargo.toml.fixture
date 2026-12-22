@@ -1,0 +1,7 @@
+[package]
+name = "monochromatic-git-policy-cli"
+version = "0.0.0"
+
+[[bin]]
+name = "monochromatic-git-policy-cli"
+path = "src/main.rs"

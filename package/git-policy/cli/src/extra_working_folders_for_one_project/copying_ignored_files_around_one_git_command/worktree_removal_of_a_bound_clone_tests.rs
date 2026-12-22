@@ -119,6 +119,7 @@ fn facts_of(bound: &RegisteredSlot) -> CopyFacts {
         }),
         removal_target: Some(bound.slot.clone()),
         removal_force: 1,
+        removal_settings: Vec::new(),
         quiet: false,
     };
 }
@@ -142,6 +143,7 @@ fn facts_of_the_fixture(fixture: &RemovalFixture) -> CopyFacts {
         }),
         removal_target: Some(fixture.slot_path.clone()),
         removal_force: 1,
+        removal_settings: Vec::new(),
         quiet: false,
     };
 }

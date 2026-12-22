@@ -323,6 +323,7 @@ fn a_non_writer_with_a_copy_runs_settled() {
         remove_plan: None,
         removal_target: None,
         removal_force: 0,
+        removal_settings: Vec::new(),
         quiet: false,
     });
     assert!(

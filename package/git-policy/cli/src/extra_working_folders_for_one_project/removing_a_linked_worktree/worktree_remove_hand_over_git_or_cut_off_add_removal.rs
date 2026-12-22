@@ -187,7 +187,16 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
                         );
                     }
                     RemoveOutcome::LeftToGit => {}
-                    RemoveOutcome::LeftToGitAfterRecording => recorded = true,
+                    RemoveOutcome::LeftToGitAfterRecording(fingerprint) => {
+                        if let Some(written_fingerprint) = fingerprint.as_deref() {
+                            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions_for_service_work::remember_recorded_deletions_for_work_item(
+                                item.git_dir.as_path(),
+                                item,
+                                written_fingerprint,
+                            );
+                        }
+                        recorded = true;
+                    }
                 }
             }
             Ok(false) => {}
@@ -222,11 +231,12 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
         );
     }
     if !recorded {
-        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes_for_service_work(
             context,
             item.git_dir.as_path(),
             registration.admin.as_path(),
             target,
+            item,
         );
     }
     let mut arguments: Vec<OsString> = vec![OsString::from("worktree"), OsString::from("remove")];

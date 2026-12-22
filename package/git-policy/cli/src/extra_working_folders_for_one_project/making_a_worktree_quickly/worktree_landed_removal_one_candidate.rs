@@ -36,7 +36,7 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     SecondLook,
     why_the_worktree_stays_and_the_programs_it_went_past,
 };
-use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::hand_over_worktree_removal;
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake_hand_over::hand_over_worktree_removal_recording;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_operations::RemoveOperations;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome;
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_request_and_last_look::RemoveRequest;
@@ -128,7 +128,7 @@ fn remove_here_or_hand_over(
         common_dir: place.common_dir,
         last_look: Some(&look),
     };
-    match remove_with(operations, &request) {
+    let recorded_deletions: Option<String> = match remove_with(operations, &request) {
         RemoveOutcome::Removed => {
             crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
                 TAG,
@@ -145,15 +145,17 @@ fn remove_here_or_hand_over(
         // The volume went away during the pass, so the emptied root went with one `rmdir` and nothing of this removal's
         // deleted files is what freed the space its snapshot held: the sweep says so in its own line.
         RemoveOutcome::RemovedAroundNothingLeft => return Attempt::EmptiedAround,
-        RemoveOutcome::LeftToGit | RemoveOutcome::LeftToGitAfterRecording => {}
-    }
-    let record: WorkItem = match hand_over_worktree_removal(
+        RemoveOutcome::LeftToGit => None,
+        RemoveOutcome::LeftToGitAfterRecording(fingerprint) => fingerprint,
+    };
+    let record: WorkItem = match hand_over_worktree_removal_recording(
         place.context,
         place.git_dir,
         one.worktree.as_path(),
         one.admin.as_path(),
         source_root,
         told,
+        recorded_deletions.as_deref(),
     ) {
         Ok(record) => record,
         Err(reason) => return Attempt::Kept(reason),
@@ -238,7 +240,7 @@ pub(crate) fn examine_and_remove(
     registered: &[RegisteredWorktree],
     operations: &dyn RemoveOperations,
     past: &mut Vec<String>,
-    landing: Option<&super::worktree_landed_kept_retry::RememberedKept>,
+    landing: Option<&crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::RememberedKept>,
 ) -> Examined {
     let Some(creation) = creation_for_removal(place.common_dir, &one.admin, &one.worktree) else {
         return Examined::Unproven;
@@ -247,7 +249,7 @@ pub(crate) fn examine_and_remove(
     // finishes immediately may retire the record before the sweep returns.
     let source_root = match landing {
         Some(record) => {
-            if let Err(reason) = super::worktree_landed_kept_retry::remember_kept(place.common_dir, record) {
+            if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(place.common_dir, record) {
                 return Examined::Kept(reason);
             }
             record.source_root.as_deref()
@@ -283,7 +285,7 @@ pub(crate) fn examine_and_remove(
     // can retire a retry without cancelling a removal already in flight.
     if let Some(record) = landing {
         // Even a first sweep may have waited in the queue through a rewind.
-        match super::worktree_landed_kept_retry::landing_still_stands(
+        match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_branch_tips_merged_into_a_destination::landing_still_stands(
             place.context, place.common_dir, record,
         ) {
             Ok(true) => {}
@@ -295,7 +297,7 @@ pub(crate) fn examine_and_remove(
             }
             Err(reason) => return Examined::Kept(reason),
         }
-        if let Err(reason) = super::worktree_landed_kept_retry::remember_kept(&one.admin, record) {
+        if let Err(reason) = crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remember_kept(&one.admin, record) {
             return Examined::Kept(reason);
         }
     }

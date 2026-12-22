@@ -1,0 +1,168 @@
+{
+  "source": "package/git-policy/cli/bin/native-perf-verdict.ts",
+  "capturedAtRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "cases": [
+    {
+      "id": "verdict-clean",
+      "operation": "assertPerfVerdict",
+      "input": {
+        "failures": [],
+        "violations": []
+      },
+      "expected": {
+        "value": null
+      }
+    },
+    {
+      "id": "verdict-one-failure-with-status",
+      "operation": "assertPerfVerdict",
+      "input": {
+        "failures": [
+          {
+            "scenario": "forward",
+            "wrapped": true,
+            "sample": 3,
+            "status": 128,
+            "stderr": "fatal: not a git repository"
+          }
+        ],
+        "violations": []
+      },
+      "expected": {
+        "error": {
+          "name": "PerfSamplesFailedError",
+          "message": "1 sample failed, so the run measured too little to judge:\nforward (wrapped) round 3 exited 128: fatal: not a git repository"
+        }
+      }
+    },
+    {
+      "id": "verdict-two-failures-without-status",
+      "operation": "assertPerfVerdict",
+      "input": {
+        "failures": [
+          {
+            "scenario": "status",
+            "wrapped": false,
+            "sample": 0,
+            "stderr": "timed out"
+          },
+          {
+            "scenario": "commit-service",
+            "wrapped": true,
+            "sample": 4,
+            "stderr": "exit 1"
+          }
+        ],
+        "violations": []
+      },
+      "expected": {
+        "error": {
+          "name": "PerfSamplesFailedError",
+          "message": "2 samples failed, so the run measured too little to judge:\nstatus (direct) round 0 exited nonzero: timed out\ncommit-service (wrapped) round 4 exited nonzero: exit 1"
+        }
+      }
+    },
+    {
+      "id": "verdict-one-forwarded-violation",
+      "operation": "assertPerfVerdict",
+      "input": {
+        "failures": [],
+        "violations": [
+          {
+            "scenario": "forward",
+            "statistic": "added p95",
+            "value": 2500,
+            "limit": 2000
+          }
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "PerfBoundsExceededError",
+          "message": "1 requirement was not met:\nOVER BOUND: forward added p95 2500.0 ms >= 2000.0 ms"
+        }
+      }
+    },
+    {
+      "id": "verdict-one-commit-violation",
+      "operation": "assertPerfVerdict",
+      "input": {
+        "failures": [],
+        "violations": [
+          {
+            "scenario": "commit-service",
+            "statistic": "paired commit delta",
+            "value": 6001,
+            "limit": 6000,
+            "round": 0,
+            "nativeMilliseconds": 3000
+          }
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "PerfBoundsExceededError",
+          "message": "1 requirement was not met:\nOVER BOUND: commit-service paired commit delta 6001.0 ms >= 6000.0 ms (round 0, native Git 3000.0 ms)"
+        }
+      }
+    },
+    {
+      "id": "verdict-two-violations",
+      "operation": "assertPerfVerdict",
+      "input": {
+        "failures": [],
+        "violations": [
+          {
+            "scenario": "forward",
+            "statistic": "added p95",
+            "value": 2500,
+            "limit": 2000
+          },
+          {
+            "scenario": "commit-service",
+            "statistic": "paired commit delta",
+            "value": 6001,
+            "limit": 6000,
+            "round": 0,
+            "nativeMilliseconds": 3000
+          }
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "PerfBoundsExceededError",
+          "message": "2 requirements were not met:\nOVER BOUND: forward added p95 2500.0 ms >= 2000.0 ms\nOVER BOUND: commit-service paired commit delta 6001.0 ms >= 6000.0 ms (round 0, native Git 3000.0 ms)"
+        }
+      }
+    },
+    {
+      "id": "verdict-failures-before-violations",
+      "operation": "assertPerfVerdict",
+      "input": {
+        "failures": [
+          {
+            "scenario": "forward",
+            "wrapped": true,
+            "sample": 3,
+            "status": 128,
+            "stderr": "fatal: not a git repository"
+          }
+        ],
+        "violations": [
+          {
+            "scenario": "forward",
+            "statistic": "added p95",
+            "value": 2500,
+            "limit": 2000
+          }
+        ]
+      },
+      "expected": {
+        "error": {
+          "name": "PerfSamplesFailedError",
+          "message": "1 sample failed, so the run measured too little to judge:\nforward (wrapped) round 3 exited 128: fatal: not a git repository"
+        }
+      }
+    }
+  ]
+}

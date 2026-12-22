@@ -1579,8 +1579,7 @@ run the real Git unchanged.
    Git removes it.
   Every removal,
      whether this wrapper destroys the tree or hands it to Git,
-   names each ignored entry it is about to delete in
-   `monochromatic-git-policy-cli-worktree-deletions.jsonl`
+   names each ignored entry it is about to delete in `monochromatic-git-policy-cli-worktree-deletions.jsonl`
    under the common Git directory before anything of the worktree goes.
    A whole ignored directory is one entry,
    and one holding a repository of its own adds one line per branch with the reference and the object it names.
@@ -1844,8 +1843,7 @@ Git compares individually listed files with the source worktree.
 **A wholly ignored directory and everything inside it go with the clone.**
 That includes a repository nested in such a directory.
 Before unmounting,
-the service records the ignored entries in
-`monochromatic-git-policy-cli-worktree-deletions.jsonl`
+the service records the ignored entries in `monochromatic-git-policy-cli-worktree-deletions.jsonl`
 under the common Git directory,
 as every removal does before its deletion.
 

@@ -1,0 +1,123 @@
+{
+  "suite": "lockedRustToolchainFromText",
+  "side": "host",
+  "source": [
+    "package/test-harness/core-matrix/src/locked-rust-toolchain.ts",
+    "package/git-policy/cli/bin/native-test-base.ts"
+  ],
+  "normalization": "The engine-provided JSON.parse error text after \"is not JSON: \" is recorded as <JSON.parse error>; all other characters are actual TS output.",
+  "cases": [
+    {
+      "name": "reads the captured repository lock",
+      "input": {
+        "source": "chromapm.lock.json",
+        "sha256": "97a26988817cfb2c8cbbe908937f8f64e6d69fc6a05baced22baf48ad8ba8088"
+      },
+      "outcome": {
+        "ok": true,
+        "value": "nightly-2026-12-21"
+      }
+    },
+    {
+      "name": "reads a dated nightly from a minimal lock",
+      "input": {
+        "text": "{\"tools\":{\"rust\":{\"version\":\"nightly-2026-11-30\"}}}"
+      },
+      "outcome": {
+        "ok": true,
+        "value": "nightly-2026-11-30"
+      }
+    },
+    {
+      "name": "lock input \"\"",
+      "input": {
+        "text": ""
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "LockedRustToolchainError",
+          "message": "chromapm.lock.json is not JSON: <JSON.parse error>"
+        }
+      }
+    },
+    {
+      "name": "lock input \"not json\"",
+      "input": {
+        "text": "not json"
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "LockedRustToolchainError",
+          "message": "chromapm.lock.json is not JSON: <JSON.parse error>"
+        }
+      }
+    },
+    {
+      "name": "lock input \"{}\"",
+      "input": {
+        "text": "{}"
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "LockedRustToolchainError",
+          "message": "chromapm.lock.json has no tools.rust.version string"
+        }
+      }
+    },
+    {
+      "name": "lock input \"{\\\"tools\\\":{}}\"",
+      "input": {
+        "text": "{\"tools\":{}}"
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "LockedRustToolchainError",
+          "message": "chromapm.lock.json has no tools.rust.version string"
+        }
+      }
+    },
+    {
+      "name": "lock input \"{\\\"tools\\\":{\\\"rust\\\":{}}}\"",
+      "input": {
+        "text": "{\"tools\":{\"rust\":{}}}"
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "LockedRustToolchainError",
+          "message": "chromapm.lock.json has no tools.rust.version string"
+        }
+      }
+    },
+    {
+      "name": "lock input \"{\\\"tools\\\":{\\\"rust\\\":{\\\"version\\\":\\\"\\\"}}}\"",
+      "input": {
+        "text": "{\"tools\":{\"rust\":{\"version\":\"\"}}}"
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "LockedRustToolchainError",
+          "message": "chromapm.lock.json has no tools.rust.version string"
+        }
+      }
+    },
+    {
+      "name": "lock input \"{\\\"tools\\\":{\\\"rust\\\":{\\\"version\\\":5}}}\"",
+      "input": {
+        "text": "{\"tools\":{\"rust\":{\"version\":5}}}"
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "LockedRustToolchainError",
+          "message": "chromapm.lock.json has no tools.rust.version string"
+        }
+      }
+    }
+  ]
+}

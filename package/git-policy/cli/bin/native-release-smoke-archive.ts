@@ -31,7 +31,7 @@ import { NativeReleaseSmokeError, } from './native-release-smoke-error.ts';
 
 /**
  The executable a release archive carries: the crate's only `[[bin]]`, which is also the name the archive's folder
- repeats (`Cargo.toml`; `bin/native-release-bins.unit.test.ts` holds the crate to one executable).
+ repeats in `Cargo.toml`. The Rust release guard checks the archive list against that manifest.
  */
 export const archiveExecutableName = 'monochromatic-git-policy-cli';
 

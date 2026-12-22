@@ -1,7 +1,9 @@
 /**
  Node programs the container suite registers as config hooks and installs as editors.
 
- Hooks and editors are Node programs rather than shell scripts (AGENTS.md SCR).
+ Run the same Node executable that started the container suite.
+ Under Git the image's `env node` interpreter failed before a single marker was written.
+ The executable in the test image has a whitespace-free absolute path.
  Every hook appends one JSON line per run to `hooks.jsonl`,
  writes a `<token>.<event>` marker,
  and blocks while a `<token>.<event>.hold` file exists until `<token>.<event>.release` appears,
@@ -26,7 +28,7 @@ import { join, } from 'node:path';
  then Git's hook arguments.
  `E2E_HOOK_MODE=lint-staged` adds lint-staged's backup-stash and hide-unstaged sequence to `pre-commit`.
  */
-export const HOOK_PROGRAM: string = String.raw`#!/usr/bin/env node
+export const HOOK_PROGRAM: string = String.raw`#!${process.execPath}
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -78,7 +80,7 @@ if (event === 'pre-commit' && process.env.E2E_HOOK_MODE === 'lint-staged') {
  Editor that holds the message file open until released,
  so a real-Git `commit` keeps `index.lock` for as long as the scenario needs.
  */
-export const HOLDING_EDITOR_PROGRAM: string = String.raw`#!/usr/bin/env node
+export const HOLDING_EDITOR_PROGRAM: string = String.raw`#!${process.execPath}
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -101,7 +103,7 @@ fs.writeFileSync(process.argv[2], 'e2e editor commit [' + token + ']\n');
  At each point it blocks while `<token>.<point>.hold` exists, until `<token>.<point>.release` appears.
  `E2E_EDITOR_TRAILER=1` makes it append the trailer `E2E-Editor-Checked: yes` to the message.
  */
-export const SCRIPTED_EDITOR_PROGRAM: string = String.raw`#!/usr/bin/env node
+export const SCRIPTED_EDITOR_PROGRAM: string = String.raw`#!${process.execPath}
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');

@@ -12,18 +12,11 @@
  @module
  */
 
-import {
-  type ChildProcess,
-  spawn,
-} from 'node:child_process';
 import { randomUUID, } from 'node:crypto';
-import { once, } from 'node:events';
 import {
-  mkdir,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
+  launchTerminal,
+  TerminalLaunchError,
+} from '@monochromatic-dev/agent-harness-shared-agent-spawn/ts';
 
 // TODO: deprecate Optique
 import { object, } from '@optique/core/constructs';
@@ -42,7 +35,7 @@ import { string, } from '@optique/core/valueparser';
 import { runSync, } from '@optique/run';
 
 import {
-  SPAWNS_DIR,
+  spawnsDir,
   type SpawnState,
 } from '../handler/claude-spawn/paths.ts';
 import {
@@ -54,7 +47,6 @@ import {
   spawnChainDecision,
 } from '../handler/claude-spawn/spawn-recursion-guard.ts';
 import { splitWhitespace, } from '@monochromatic-dev/agent-harness-shared-text-scan/ts';
-import type { ReadonlyDeep, } from 'type-fest';
 
 /**
  Marker the claude-spawn plugin's CLI shim imports so a bundler keeps this
@@ -116,73 +108,6 @@ const args = runSync(
  Launcher binary the child session is started through.
  */
 const LAUNCHER = 'terminal-exec' as const;
-
-/**
- Sentinel the launch wait answers with when the launcher started.
- 
- A unique symbol rather than a boolean because the failure arm carries an error:
- one value distinguishes "started" from "failed with this reason".
- */
-const LAUNCHER_STARTED: unique symbol = Symbol('spawn-claude/launcher-started-the-child-process',);
-
-/**
- Waits for the launcher to answer the spawn attempt.
- 
- `spawn` reports a launch failure (a missing or non-executable binary, a sandbox
- denial) as an `'error'` event rather than a throw, and an unanswered `'error'`
- event kills the process with a raw stack trace. Waiting for either answer also
- means the state file this CLI pre-created is never left behind by a launcher
- that never ran.
- 
- @param proc - child process the launcher was spawned as
- 
- @returns {@link LAUNCHER_STARTED} once the launcher is running, otherwise the failure
- */
-async function firstLauncherFailure(proc: ChildProcess,): Promise<ReadonlyDeep<Error> | typeof LAUNCHER_STARTED> {
-  try {
-    await once(
-      proc,
-      'spawn',
-    );
-    return LAUNCHER_STARTED;
-  }
-  catch (error: unknown) {
-    return Error.isError(error,)
-      ? error
-      : new Error(String(error,),);
-  }
-}
-
-/**
- Reports a launcher that never started and removes the state file written for it.
- 
- The state file records status `running`, and nothing ever rewrites a file for a
- child that never launched, so leaving it behind means every hook event of every
- session re-reads it forever.
- 
- @param spawnId - identifier of the spawn that failed
- 
- @param failure - error the launcher reported
- */
-async function discardFailedSpawn(
-  {
-    spawnId,
-    failure,
-  }: {
-    readonly spawnId: string;
-    readonly failure: ReadonlyDeep<Error>;
-  },
-): Promise<void> {
-  process.stderr
-    .write(`spawn-claude: could not start ${LAUNCHER}, so no child session was spawned; the spawn state file was removed: ${failure.message}\n`,);
-  await rm(
-    join(
-      SPAWNS_DIR,
-      `${spawnId}.json`,
-    ),
-    { force: true, },
-  );
-}
 
 /**
  Thrown when the calling Claude session cannot be found, so no child session
@@ -257,11 +182,6 @@ async function launchChildSession({
    */
   const spawnId = randomUUID();
 
-  await mkdir(
-    SPAWNS_DIR,
-    { recursive: true, },
-  );
-
   /**
    Pre-create the spawn state file before launching the child.
    
@@ -278,65 +198,35 @@ async function launchChildSession({
     lastMessage: '',
   };
 
-  await writeFile(
-    join(
-      SPAWNS_DIR,
-      `${spawnId}.json`,
-    ),
-    JSON.stringify(initialState,),
-  );
-
-  /**
-   Detached child process running the spawned Claude session in a terminal instance.
-   */
-  const proc = spawn(
-    LAUNCHER,
-    [
-      '--',
-      'claude',
-      ...extraArgs,
-      prompt,
-    ],
-    {
+  try {
+    await launchTerminal({
+      product: 'claude',
+      command: LAUNCHER,
+      args: [
+        '--',
+        'claude',
+        ...extraArgs,
+        prompt,
+      ],
       cwd,
       env: {
         ...process.env,
         [SPAWN_DEPTH_ENV]: String(childDepth,),
         CLAUDE_SPAWN_ID: spawnId,
       },
-      detached: true,
-      stdio: 'ignore',
-    },
-  );
-
-  /**
-   Whether the launcher started, or why it did not.
-   */
-  const launch = await firstLauncherFailure(proc,);
-
-  if (launch === LAUNCHER_STARTED) {
-    // A later launcher failure still reaches a listener instead of killing the
-    // CLI with an unhandled 'error' event.
-    proc.once(
-      'error',
-      function reportLateLauncherFailure(error: ReadonlyDeep<Error>,): void {
-        void discardFailedSpawn({
-          spawnId,
-          failure: error,
-        },);
+      pending: {
+        directory: spawnsDir(),
+        record: initialState,
       },
-    );
-    proc.unref();
-
-    console.log(JSON.stringify({ spawnId, },),);
+    },);
+  } catch (error) {
+    if (!(error instanceof TerminalLaunchError)) throw error;
+    process.stderr
+      .write(`${error.message}\n`,);
+    process.exitCode = 1;
     return;
   }
-
-  await discardFailedSpawn({
-    spawnId,
-    failure: launch,
-  },);
-  process.exitCode = 1;
+  console.log(JSON.stringify({ spawnId, },),);
 }
 
 /**

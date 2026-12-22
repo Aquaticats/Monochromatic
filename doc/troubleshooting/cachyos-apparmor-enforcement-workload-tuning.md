@@ -6695,3 +6695,29 @@ The rebuild approval covered the daemon.
 There was no separate answer about this profile change.
 
 [opensnitch-cache-rebuild]: opensnitch-daemon-memory-grows-with-the-square-of-a-process-chains-depth.md
+
+## Joining PDFs under `~/Plain` on 2026-12-21T20:46:36-05:00
+
+Claude Code added `/etc/apparmor.d/local/pdfunite` and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/pdfunite
+owner @{HOME}/Plain/** rw,
+owner @{HOME}/temp/agent/** rw,
+```
+
+The denial, cause and tradeoff are in
+[the `pdfunite` record](apparmor-pdfunite-cannot-read-pdfs-outside-the-xdg-user-folders.md).
+
+## Splitting PDFs under `~/Plain` on 2026-12-21T21:34:59-05:00
+
+Claude Code added `/etc/apparmor.d/local/pdfseparate` and reloaded the profile:
+
+```text
+# /etc/apparmor.d/local/pdfseparate
+owner @{HOME}/Plain/** r,
+owner @{HOME}/temp/agent/** rw,
+```
+
+The denial and tradeoff are in
+[the `pdfunite` record](apparmor-pdfunite-cannot-read-pdfs-outside-the-xdg-user-folders.md).

@@ -265,7 +265,7 @@ so the manifest,
 the release job,
 the release list and the toolchain lock name one executable and nothing else
 (`src/checking_the_source_tree_against_the_rules/release_bins_tests.rs`,
-`bin/native-release-bins.unit.test.ts`).
+`//package/git-policy/cli.container-tests:test.release-bins`).
 The root modes are modes of this file,
 and root reaches them two ways
 (`doc/decision/cli-git-zfs-the-zed-hook-name-selects-a-root-mode-and-oomd-reads-cgroups.md`;

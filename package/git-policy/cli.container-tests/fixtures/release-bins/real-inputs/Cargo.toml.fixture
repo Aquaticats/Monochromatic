@@ -1,0 +1,386 @@
+[package]
+name = "monochromatic-git-policy-cli"
+version = "0.6.1-alpha.129"
+edition = "2024"
+description = "Repository-owned Git policy wrapper: forwards Git commands and checks commits against configured policies."
+license = "LGPL-3.0-or-later"
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+# The package holds the crate's own sources and the files its tests read, and nothing else of this
+# folder. It says what stays out, not what stays in, because an `include` list cannot keep the walk out
+# of a `uses/` link: cargo answers "keep" for every directory before it asks the include matcher, so it
+# descends each link (`src/sources/path.rs`, `_list_files`, `if is_dir { return true; }` of cargo
+# 1.102.0-nightly), and this tree's 305 source folders and 2,473 links leave the folder
+# `worktree_clone_prune_pointer` reachable by 280,164,951 chains of links. Under `exclude` the directory
+# is asked first and the walk never enters the link (measured with the same cargo: an `include` list
+# holding `!src/**/uses/**` gave no answer within 240 seconds, and this list answers in about two
+# seconds). `exclude` is read only while `include` is empty, which is why this manifest holds no
+# `include` list (`doc/planning/cli-git-source-layout-target-tree.md`, section "Cargo packaging facts
+# that bear on the tree").
+exclude = [
+  # A `uses/` link is a folder-tree aid (`AGENTS.md` rule `LYD`): the folder it names already stands in
+  # the package under its own path, so a published link would publish that folder once for each chain of
+  # links above it.
+  "**/uses",
+  # What is left of this folder is development-only: the TypeScript tooling and its fixtures, the
+  # package's own documents, the two layout lists the linter and the split rounds read, and the
+  # container recipe. Their 1,360 tracked paths carry 55.8 MiB beside the 61.2 MiB the package keeps.
+  "/.config",
+  "/BUILD",
+  "/DESIGN.md",
+  "/bin",
+  "/doc",
+  "/e2e",
+  "/layout-allow-list",
+  "/layout-placement",
+  "/native-test-base",
+  "/native-test-base.Containerfile",
+  "/package.json",
+  "/perf",
+  "/tsconfig.json",
+  # A fixture a control of this crate writes beside its subject is no source either: Git's own
+  # three-way merge leaves these six kinds, and the three paths after them are read by controls of this
+  # crate rather than published.
+  "src/**/*.base",
+  "src/**/*.ours",
+  "src/**/*.theirs",
+  "src/**/*.status",
+  "src/**/*.out",
+  "src/**/*.resolved",
+  "src/repository_link_check/repository_link_shared_table.json",
+  "src/source_guard/no_lifted_library_file_names_a_program_push_stop_its_locks_or_its_waits.txt",
+  "src/source_guard/test_waits_not_yet_bounded/README.md",
+  # No pattern above may swallow these, which the packaged crate's own tests read: `include_str!` embeds
+  # the child-start ledger `src/source_guard/test_children_not_yet_owned.txt`, the published-surface list
+  # `src/source_guard/items_nameable_from_outside_release.txt`, the layout ledger
+  # `src/source_guard/the_policy_folder_stands_no_more.txt` and the name policy's table
+  # `src/running_every_check_in_order/the_built_in_policies/name_description_agreement/verdict-per-name.tsv`,
+  # so a packaged crate needs each in the archive; the sidecar that reads the child-start ledger needs it too.
+  # Two controls read `clippy.toml` and `SPEC.md` from the crate root at run time
+  # (`checking_the_source_tree_against_the_rules/typed_ban_configuration_tests.rs`, and
+  # `what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance_tests`
+  # with `making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_identity_store_tests`),
+  # and the fixtures of `src/dependent_version/dependent_version_fixtures/*.json` and
+  # `src/lock/index_lock_restart_manager.ps1` are read beside their controls.
+  # `checking_the_source_tree_against_the_rules/packaged_uses_links_tests.rs` reads this package's list and
+  # refuses a path outside `src/` and the crate root, so a folder added here is a red control, not a
+  # silently published one.
+]
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/git-policy/cli"
+
+[lib]
+name = "git_policy_cli"
+path = "src/lib.rs"
+
+# The release holds this one executable (the owner, 2026-11-23: "One program only, ever"), and the ZFS route's root
+# modes are modes of it: plan step 19's setup installs one root-owned regular file under the ZED history event's own
+# name for root, every mode with a word is reached through the words `monochromatic-git-policy-cli zfs-root <mode>`,
+# and ZED's own start of that file's link, with no argument, is the clone-mount sweep
+# (doc/decision/cli-git-zfs-one-program-only-the-root-modes-join-the-wrapper.md).
+# cargo-binstall refuses an archive that lacks any `[[bin]]` of the crate, and `bin/native-release-bins.unit.test.ts`
+# holds the four lists that count the executables together.
+# The artifact is deliberately not named `git`: a `target/*/git` or a tool `bin/git` on PATH would shadow Git by accident.
+# The repository's mise tool entry links it as `git` in a per-worktree directory after installing it.
+# The resident commit service (doc/planning/cli-git-resident-service.md) is a mode of this executable,
+# `monochromatic-git-policy-cli monochromatic-git-policy-cli service run`, which the operating system starts on demand
+# through socket activation and the wrapper never starts.
+[[bin]]
+name = "monochromatic-git-policy-cli"
+path = "src/main.rs"
+
+# cargo-binstall's default URL is {repo}/releases/download/v{version}/{name}-{target}-v{version},
+# but this repository tags each crate's release monochromatic-git-policy-cli-v<version> and names the archive
+# monochromatic-git-policy-cli-<version>-<target>, so without this table mise falls back to compiling from source.
+# Only Linux archives are released, and only for the GNU targets; any other target compiles from source.
+# `bin-dir` names each declared `[[bin]]` through `{ bin }`, so one archive entry unpacks the one executable.
+# doc/troubleshooting/mise-cargo-binstall-falls-back-to-compiling.md has the evidence.
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/{ name }-v{ version }/{ name }-{ version }-{ target }{ archive-suffix }"
+bin-dir = "{ name }-{ version }-{ target }/{ bin }{ binary-ext }"
+pkg-fmt = "tgz"
+
+# Consumer-level controls that start the built executable against real Git.
+[[test]]
+name = "native_binary"
+path = "src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_tests.rs"
+
+# A consumer of the candidate and scanner layers that can reach only the library's public interface.
+[[test]]
+name = "native_candidates"
+path = "src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/candidate_consumer_tests.rs"
+
+# Off by default and never enabled by a shipped build: the clone conversion fence's measurement-only routes (options C
+# and D of doc/planning/cli-git-clone-rung-conversion-fence.md) are compiled only for a report that times the options, so
+# no setting can reach a route the shipped code does not take.
+[features]
+measurement-routes = []
+# The start probe's deadline variable (`CLI_GIT_TEST_ONLY_START_PROBE_DEADLINE_MS`) is compiled out of the release,
+# because a variable that can raise the bound turns a missed deadline into a pass and a unit's `Environment=` line can
+# set one. The one control whose point is a step that finishes after the shipped bound builds this feature, so the
+# release and the control are told apart by the manifest and never by a variable
+# (doc/decision/cli-git-zfs-root-modes-the-eleven-choices-of-the-one-program-design.md, choice 11).
+start-probe-raised-deadline = []
+# Forwarded commands and waiting callers can retry a missed event through the running commit server on Linux.
+# The measurements and the ceiling are in doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md.
+# A build without default features is the comparison that retires answered attempts without asking for another sweep.
+default = ["zfs-lost-event-nudge"]
+zfs-lost-event-nudge = []
+# Every `CLI_GIT_TEST_ONLY_*` variable the release code reads is compiled out of the release, because a variable that arms
+# a fault can kill or stall the commit service and a unit's `Environment=` line can set one. Every read goes through
+# `waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs`, which answers nothing without this feature; the controls that arm a variable, and
+# the gate that runs them, build with it, so the release and the controls are told apart by the manifest and never by a
+# variable (doc/decision/cli-git-test-only-switches-compiled-out-of-release.md).
+test-only-switches = []
+
+[dependencies]
+# The handler's typed /dev/zfs requests, and the ABI gate the wrapper and its root modes run before their first ioctl, are this
+# repository's own binding rather than OpenZFS's CDDL library or a started `zfs` program
+# (doc/planning/cli-git-zfs-worktree-design-proposal.md, "Binding crate and compatibility"). The dependency is pinned
+# exactly because a published manifest keeps the version; the handler's modes that make requests arrive in steps 6 to 9,
+# and the two modes this step wires refuse first.
+monochromatic-zfs-request-to-openzfs-kernel-device = { path = "../../zfs/request-to-openzfs-kernel-device", version = "=0.1.0-alpha.1" }
+# The native tool uses the already adopted comment-preserving JSONC foundation.
+monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.2.1" }
+# The job budget library: the parallel runner, the process's one runtime and its bound on blocking jobs, which round
+# 11 lifted out of this crate (`doc/planning/cli-git-source-layout-target-tree.md`, "Which libraries are lifted"). The
+# program's release files ask it for the runtime and for a place of the bound, so it is a dependency of the program and
+# not a test-only one.
+monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1" }
+# The program watch library: a started child awaited through a pidfd, the signals relayed to it, the output kept in
+# files, the watcher that ends a program showing no sign of work, and the process facts a lock scan reads. Round 11
+# lifted it out of this crate (`doc/planning/cli-git-source-layout-target-tree.md`, "Which libraries are lifted"), and
+# the program's release files start children and read their end, so it is a dependency of the program and not a
+# test-only one.
+monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
+# The copied-folder repair library: the repair a new worktree's installed packages get, the report it prints, the words
+# of a command a person finishes a repair with, and the one spelling of a path inside such a command. Round 11 lifted it
+# out of this crate as its last lift (`doc/planning/cli-git-source-layout-target-tree.md`, "Which libraries are lifted"),
+# and the program's release files run the repair and print its report, so it is a dependency of the program and not a
+# test-only one.
+monochromatic-fix-packages-after-copying-a-folder = { path = "../../fix-packages-after-copying-a-folder/core-rust", version = "=0.1.0-alpha.1" }
+# The dependent-version planner the `mono/dependent-version-bump` check reads: the policy-bound lifecycle, decision
+# and commit path stay in this crate, and the planning of a dependent's bump is round 11's third lift
+# (`doc/planning/cli-git-source-layout-target-tree.md`, "Which libraries are lifted"). The program's own test modules
+# read its in-memory workspace, so the dependency is not test-only.
+monochromatic-dependent-version-bump-check = { path = "../../dependent-version-bump-check/core-rust", version = "=0.1.0" }
+# The pure catalog specifier rule behind the `mono/catalog-specifiers` policy: manifest bytes in, findings out.
+# The pnpm wrapper shares it, so the policy never re-implements the grammar (doc/handover/catalog-specifier-policy.md).
+monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }
+# The repository's own scanner, linked in-process instead of spawned: `src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/the_forbidden_strings_scanner.rs`
+# loads its rules once per invocation and scans candidate bytes through `Scanner::scan`.
+# Its catch boundaries need this crate's effective profile to unwind; `scanner_adapter.rs` refuses to build otherwise.
+forbidden-strings = { path = "../../forbidden-strings/cli", version = "=0.7.0" }
+# The Markdown policy's linter, linked in-process instead of spawned: `src/running_every_check_in_order/fixing_markdown_in_process/markdown_linter.rs` calls
+# `monochromatic_lint::run_embedded::fix_source`, the executable's own `--stdin --fix` code, on a guarded thread.
+# Without its default `semantic` feature: the rust-analyzer backend is not used by Markdown, and linking it made
+# every start of this executable slower (doc/planning/cli-git-rust-implementation.md, "Markdown policy in process").
+monochromatic-lint = { path = "../../linter/monochromatic-lint", version = "=0.5.2-alpha.35", default-features = false }
+# Lock, journal and work records are JSON read and written with `serde_json`.
+# The scanner already links this exact version, so it adds no package to the lockfile.
+serde_json = { workspace = true }
+# Unguessable lock tokens and unique scratch names, the incumbent's `randomUUID`, from the operating system's source.
+# Already in the lockfile through the scanner's `tempfile`.
+getrandom = { workspace = true }
+# The standards-review shadow run's one HTTPS call, in-process instead of `node` and `fetch`
+# (doc/planning/cli-git-standards-review-port.md, "HTTP client choice"), on the process's tokio runtime (owner, 2026-11-07: "Adopt tokio,
+# do not adopt ureq, use the `hyper` set of https libs."): `hyper` with `hyper-util`'s legacy client and `hyper-rustls`, `aws-lc-rs` for TLS and the embedded Mozilla roots, so nothing is
+# read from the system. The client builds its own `rustls` configuration with `webpki-roots` directly. The owner chose aws-lc-rs over ring on 2026-12-15
+# (doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md, "The wrapper moves from ring to aws-lc");
+# both the client and the loopback TLS server of its controls build their configuration with `rustls::crypto::aws_lc_rs::default_provider()`.
+# The connector takes that configuration through `with_tls_config`.
+hyper = { workspace = true, default-features = false, features = ["client", "http1"] }
+hyper-util = { workspace = true, default-features = false, features = ["client", "client-legacy", "http1", "tokio"] }
+hyper-rustls = { workspace = true, default-features = false, features = ["http1", "aws-lc-rs", "tls12"] }
+http-body-util = { workspace = true }
+bytes = { workspace = true }
+tower-service = { workspace = true }
+webpki-roots = { workspace = true }
+rustls = { workspace = true, default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+# The user manager's D-Bus client (`the_programs_a_machine_start_runs_and_the_dataset_it_reads/talking_to_the_per_person_service_manager_over_the_session_bus/systemd_dbus.rs`), on the process's tokio runtime, as the owner chose (2026-11-07: "zbus 6,
+# and I suppose the lack of a blocking api can be worked around."). Its own `tokio` feature picks the runtime that is current.
+zbus = { workspace = true, default-features = false, features = ["tokio"] }
+# Git stores every loose object and every packed entry as a zlib stream; the in-process repository reads
+# (`src/repo_read_*`) inflate them with this pure Rust decoder instead of starting `git cat-file`.
+# It adds two packages (itself and `adler2`) to the lockfile; the measurement is in
+# doc/planning/cli-git-in-process-reads.md.
+miniz_oxide = { workspace = true, default-features = false, features = ["with-alloc"] }
+# The diff behind the word-level second merge pass (`src/combining_two_versions_of_the_same_file/merging_text_by_line_and_by_word/word_merge.rs`): `capture_diff_slices` with the Myers
+# algorithm, nothing else of the crate. Apache-2.0, no dependencies of its own, one package added to the lockfile.
+# The owner chose a merge of the wrapper's own on this crate over a port of Jujutsu's code and over linking `jj-lib`
+# (doc/planning/cli-git-merge-auto-resolution.md, "merge-code options measured"); the tests keep it equal to Jujutsu's results.
+similar = { workspace = true, default-features = false }
+
+# The runtime the wrapper's waits move onto, step by step (doc/planning/git-policy-cli-full-tokio.md, owner's answers of
+# 2026-11-07): lazily built on first need, multi-thread, sized to the wrapper's budget. The children are started with the
+# standard library and awaited through a pidfd (`rt`, `net` for `AsyncFd`), so tokio's own `process` and `signal` features
+# stay off: its process type can report a failed start after the child has started, and its signal handling cannot read
+# who sent a signal (the plan, "What tokio cannot do as the code needs").
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "net", "time", "io-util", "sync", "macros"] }
+
+# The one output a lifted library's lines reach: a library names no file of this program, so it says its lines through
+# `tracing`, and this program installs the output that builds and masks them (`waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/debug_and_warning_lines_on_standard_error.rs`; the owner's
+# answer of 2026-11-07 on how a library writes log lines).
+tracing = { workspace = true }
+
+# The SHA-1 and SHA-256 digests of the index checksum, the lock claims and the content hashes, from the published RustCrypto
+# crates in place of the hand-written functions (owner, 2026-11-07: "Digests: sha1 + sha2"). `sha2` is already in the lockfile.
+sha1 = { workspace = true }
+sha2 = { workspace = true }
+
+# Time stamps (`waits_logs_names_and_checksums_used_everywhere/text_time_and_records_written_like_javascript/utc_time_stamps_like_javascript.rs`, the saved-copy names of `saving_copies_of_what_a_command_would_throw_away/keeping_the_copies_and_audit_of_discarded_work/discarded_prune_stamps.rs`) from the published
+# calendar crate in place of the hand-written one (owner, 2026-11-07: "Time stamps: jiff"). The removal's `started` field is
+# an ISO 8601 second with this machine's own UTC offset (`SPEC.md`, "The origin cleanup record"), so `tz-system` is named
+# here: without it this crate's own clock answers `TimeZone::unknown()`, which behaves like UTC. Measured 2026-11-29 with
+# jiff 1.0.3 alone, features `["std"]` and `TZ=Asia/Tokyo`, the offset printed was `+00`; this crate's build reads the zone
+# already, because the scanner's `gix-date` asks jiff for its default features, and a dependency's features are not this
+# crate's promise (`started_moment_tests.rs` holds the offset's meaning). The zone database stays off: the machine's own
+# `/etc/localtime` needs none and no `TZ` name is resolved from a database.
+jiff = { workspace = true, default-features = false, features = ["std", "tz-system"] }
+
+
+# `sigaction` with signal details, `kill` and process-group facts, which the standard library does not expose.
+# Already in the lockfile through the scanner's dependencies.
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }
+# Linux calls the standard library does not expose, as the owner chose over hand-written `libc` calls (2026-11-07, "Linux calls:
+# rustix"): the limits a runtime build reads (`getrlimit`), the pidfd, the directory sync (`fsync`) and, in the steps that follow,
+# the inotify watch and the directory-relative file calls. Already in the lockfile through `tempfile`.
+# The pseudo-terminal a typed network command's error stream gets when the wrapper's own is a terminal is opened through the
+# `pty` feature, its settings (the output processing the design clears, the window size) through `termios`, and the wait that
+# ends the relay when the child does through `event`; every one of them is a feature of the same locked crate and adds no
+# dependency.
+rustix = { workspace = true, features = ["process", "fs", "thread", "pty", "termios", "event"] }
+# The `markdown/autofix` policy's `exclude` patterns are gitignore syntax; the linter it runs and the
+# scanner above match them with this crate's gitignore matcher, already locked through the scanner.
+ignore = { workspace = true }
+# `scratch_location::scratch_file` makes the anonymous private file that holds the captured output of a Git child
+# (`bounded_push`, `bounded_query`, `lfs_upload`, `service_hold_retry`) with its exclusive temporary-file call;
+# it is already locked through the scanner's `gix-tempfile`.
+tempfile = { workspace = true }
+
+[dev-dependencies]
+# The test-only half of this crate's fixtures: the disposable folder of one test, the helper child processes
+# that die with it, the output sinks it throws away, the watchdog that ends a run showing no work, and the
+# waits a control gives up under. It is the crate split's ninth library and stands below every other one, so
+# it is a `path` dependency pinned exactly like every other crate of this repository's own; no release file
+# names it, which is why it is a dev-dependency (doc/planning/cli-git-source-layout-target-tree.md, section
+# "disposable-test-folders", and round 10 of the split).
+monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }
+
+# The two test-only switches the library carries: a control's stated answer for a job, the process-wide count of jobs
+# waiting for a place, the room a control gives the process, and the two modules that start a test body in a child of
+# its own. A `#[cfg(test)]` module of a dependency is not compiled when this crate builds its tests, so this build
+# asks for the feature that compiles them (`package/parallel-work-within-a-budget/core-rust/Cargo.toml`).
+monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-within-a-budget/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
+# The program watch library's own test hooks: the stop a control records on its thread, the step a control decides
+# about, and the reading of the run-progress limit a control holds. A `#[cfg(test)]` module of a dependency is not
+# compiled when the depending crate builds its tests, so this crate's test target asks for the feature that compiles
+# them (`package/starting-and-watching-programs/core-rust/Cargo.toml`), the way it asks the job budget library.
+monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
+# The copied-folder repair library's own test hooks: the seams a control of this crate holds a tool's start with, the
+# notices a control reads back, the error the next exchange of a displaced lock is refused with, and the ceiling this
+# crate's controls give a real shell they start. A `#[cfg(test)]` module of a dependency is not compiled when this crate
+# builds its tests, so this build asks for the feature that compiles them
+# (`package/fix-packages-after-copying-a-folder/core-rust/Cargo.toml`).
+monochromatic-fix-packages-after-copying-a-folder = { path = "../../fix-packages-after-copying-a-folder/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+# Starting an executable that is not in the page cache reads most of the file from disk in one fault, so a smaller
+# executable is a shorter first start after eviction or install. Stripping the symbol tables cut the release build's
+# first-start read from 9.45 MiB to 8.09 MiB. Fat link-time optimization with one code generation unit would read
+# 7.43 MiB but lengthens the release build, so it is not adopted. The numbers and the method are in
+# doc/troubleshooting/native-binary-tests-hit-the-shared-bound-under-host-load.md.
+[profile.release]
+panic = "unwind"
+overflow-checks = true
+strip = "symbols"
+
+# The scanner's `build.rs` precompiles its embedded baseline through the forbidden-regex
+# build-dependency, which Cargo builds at `opt-level = 0` by default.
+# Profiles are read only from this workspace root, so the scanner manifest's own build-override
+# does not reach this crate; see ../../forbidden-strings/cli/Cargo.toml for the measurement
+# (390.8s unoptimized against 98.5s at `opt-level = 3`, identical output).
+[profile.release.build-override]
+opt-level = 3
+
+[profile.dev.build-override]
+opt-level = 3
+
+# Development and test builds trade debug detail for disk, and the package table below gives this crate's own units
+# their incremental data back. Measured 2026-11-13 on this package, one clean tree at a time, running the build and
+# the two test compiles an agent of this package runs, under a scope capped at 600% CPU, 12G of memory and
+# IOWeight 1 (the whole table, the method and the backtrace each candidate gives are in
+# doc/development-profile-measurements.md):
+#   Cargo default profile          5885 MiB  build 124.8 s wall, 512.5 s CPU
+#   debug = "line-tables-only"     3516 MiB
+#   debug = false                  2648 MiB  but backtrace frames lose file and line
+#   incremental = false            2885 MiB
+#   both settings below            1562 MiB  build  83.2 s wall, 377.8 s CPU
+# Line tables keep file and line in every backtrace frame, which `debug = false` loses, so they stay.
+# Incremental data was the largest single part (2813 MiB of 5885 MiB), so it was the setting to give up while a
+# build tree, and not this machine's memory, was what limited how many agents work here: without it a first build is
+# faster, and only the rebuild after an edit loses, 23.5 s for the binary here. That premise ended when the home
+# moved to the 3.5 TB drive on 2026-11-17 (doc/handover/agents-at-once-on-this-machine.md, "The cap now") and this
+# machine's memory became the limit the records name
+# (doc/troubleshooting/desktop-freezes-while-many-agent-runs-thrash-zram-swap.md). So the owner's answers of
+# 2026-11-28 keep these two lines and buy the data back for this crate's own units only
+# (doc/decision/owner-answers-of-2026-11-28-guests-swap-drives-removal-and-releases.md, "The wrapper's development
+# profile and the cleanup service"). The release profile is untouched.
+[profile.dev]
+debug = "line-tables-only"
+incremental = false
+
+# Form D of doc/planning/cli-git-development-profile-after-the-move-to-the-new-drive.md: this crate's units are
+# incremental under both the development and the test build, and no other crate's are, because a package override
+# reaches one package's own units and the six path crates and every registry crate keep none. It costs 2325 MiB in a
+# round's build folder and a first library test build at 1.24 of the time the same build takes without the data, and
+# it buys a rebuild after an edit at 0.44 to 0.64 of that rebuild's wall and 0.25 to 0.49 of its processor time
+# (every cell and the method are in doc/development-profile-measurements.md under "The recommended form measured on
+# its own, 2026-11-28"). What it cannot reach: a `--release` build, which is what the guests make, and the gate's
+# image, which sets CARGO_INCREMENTAL=0 and CARGO_PROFILE_DEV_DEBUG=0 in its own environment and overrides both
+# tables here (bin/native-test-containerfile.ts). Cargo keys this table by package name, so renaming the package
+# without renaming the line stops the line from applying, and Cargo says so: "profile package spec `...` in profile
+# `dev` did not match any packages".
+[profile.dev.package.monochromatic-git-policy-cli]
+incremental = true
+
+# The native implementation keeps the repository's standalone Cargo ownership convention.
+[workspace]
+
+# Generated by file-enforcer from rust-catalog.toml; edit the catalog, not this table (doc/decision/rust-dependency-catalog.md).
+[workspace.dependencies]
+bytes = ">=1.12.2"
+getrandom = ">=0.4.4"
+http-body-util = ">=0.1.5"
+hyper = { version = ">=1.13.1", default-features = false }
+hyper-rustls = { version = ">=0.27.11", default-features = false }
+hyper-util = { version = ">=0.1.22", default-features = false }
+ignore = ">=0.4.35"
+jiff = { version = ">=1.1.1", default-features = false }
+libc = ">=0.2.192"
+miniz_oxide = { version = ">=0.9.1", default-features = false }
+rustix = ">=1.1.6"
+rustls = { version = ">=0.23.49", default-features = false }
+serde_json = ">=1.0.157"
+sha1 = ">=0.11.0"
+sha2 = ">=0.11.3"
+similar = { version = ">=3.3.0", default-features = false }
+tempfile = ">=3.27.0"
+tokio = ">=1.54.2"
+tower-service = ">=0.3.3"
+tracing = ">=0.1.45"
+webpki-roots = ">=1.0.12"
+zbus = { version = ">=6.8.0", default-features = false }
+
+# Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.
+[lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = ["cfg(dylint_lib, values(any()))"]

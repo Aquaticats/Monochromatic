@@ -70,9 +70,14 @@ rebuild only after editing sources:
 pants --no-pantsd export-codegen //package/claude-code-plugin/claude-spawn:build.js.node
 ```
 
-The SessionStart hook symlinks `bundle/node/cli.mjs`,
-a self-contained bundle of `src/cli.ts`,
-so marketplace installs without `node_modules` get a working `spawn-claude`.
+The SessionStart hook checks for `spawn-claude` on `PATH` and warns with the workspace PATH remedy and standalone instructions when absent.
+It never creates,
+replaces,
+chmods or deletes a command,
+command target,
+home link or bin directory.
+`bundle/node/cli.mjs` is a self-contained bundle of `src/cli.ts`,
+so marketplace installs without `node_modules` have a CLI to put on `PATH` as `spawn-claude`.
 
 ## Usage
 
@@ -178,8 +183,7 @@ the child session self-reports its state through the shared hook infrastructure:
   claims spawn ownership by filling in `sessionId` on the pre-created spawn file
   (only if `sessionId` is empty,
    preventing stale `CLAUDE_SPAWN_ID` env vars from hijacking unrelated sessions);
-   auto-symlinks `spawn-claude` CLI;
-  a missing PATH entry or a symlink failure is reported to the user through `systemMessage`
+   warns through `systemMessage` with workspace PATH and standalone instructions when `spawn-claude` is not on `PATH`
 - **Stop**:
    updates the child's `lastMessage` and sets `status: "stopped"` (child sessions,
   guarded by `sessionId` match);

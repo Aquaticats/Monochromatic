@@ -1,0 +1,805 @@
+{
+  "about": "passingGateEvidence over gate evidence directories: manifest.json and passed.json are accepted as proof only for the asked image, with tests and Clippy true and with gate limits at least the campaign limits.",
+  "captureRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-proof.ts",
+    "package/git-policy/cli/bin/native-gate-container-limits.ts",
+    "package/git-policy/cli/bin/container-limits.ts",
+    "package/mutation-test/cli-cargo-mutants/src/container-limits.ts",
+    "package/mutation-test/cli-cargo-mutants/src/fs-guards.ts"
+  ],
+  "recordKind": "Gate evidence directory holding manifest.json and passed.json",
+  "parsedInto": "the first proving gate directory name in name order, or none",
+  "acceptedAsEvidence": "conditional: accepted as proof only when the manifest names the asked image, passed tests and clippy are true, any passed image matches, and the gate limits are at least the campaign limits; otherwise rejected",
+  "hostRequirements": {
+    "disk-weight-arguments": "container-limits.ts diskWeightArguments() must return [\"--blkio-weight=10\", \"--cgroup-conf=io.weight=10\"], as it does on a host whose cgroup exposes io.weight; the case that carries requiresHost depends on it"
+  },
+  "normalizedFields": [
+    "The absolute path of the disposable scratch root a case materializes is replaced by <root> in every message.",
+    "Appended runtime error text in a reader message is replaced by <runtime-error>; the message up to the colon stays verbatim.",
+    "Captured diagnostics (stdout and stderr) are sorted, because the reader starts directory checks concurrently and makes no order promise between them."
+  ],
+  "cases": [
+    {
+      "name": "accepted-full-manifest-with-runner-limits",
+      "operation": "passing-gate-evidence",
+      "requiresHost": "disk-weight-arguments",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\",\n    \"--blkio-weight=10\",\n    \"--cgroup-conf=io.weight=10\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\",\n    \"--blkio-weight=10\",\n    \"--cgroup-conf=io.weight=10\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": "native-passed",
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-record-without-runner-disk-weight",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": "native-passed",
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-older-passed-record-without-image",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": "native-passed",
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-passed-record-extra-fields-ignored",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"note\": \"extra field\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": "native-passed",
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-campaign-memory-in-other-unit",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4096m",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": "native-passed",
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-campaign-more-of-both",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "8g",
+          "pidsLimit": 2048
+        }
+      },
+      "expected": {
+        "provedDirectory": "native-passed",
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-first-passing-directory-in-name-order",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-a-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-a-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n",
+          "native-b-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-b-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": "native-a-passed",
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-passing-after-failed-and-other-digest",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-a-failed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-b-other/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-b-other/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n}\n",
+          "native-c-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-c-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": "native-c-passed",
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-ignores-mutation-campaign-directory",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-mutation-0123456789ab/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-mutation-0123456789ab/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n",
+          "native-good/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-good/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": "native-good",
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-ignores-non-gate-directory-prefix",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "not-native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "not-native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n",
+          "native-real/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-real/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": "native-real",
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "accepted-despite-torn-failed-directory",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-a-torn/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-a-torn/passed.json": "{\"tests\": true",
+          "native-b-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-b-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": "native-b-passed",
+        "stdout": [],
+        "stderr": [
+          "Evidence record <root>/native-a-torn/passed.json is not usable as proof: <runtime-error>"
+        ]
+      }
+    },
+    {
+      "name": "rejected-stale-distinct-digest-in-passed-record",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-manifest-names-another-digest",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-passed-tests-false",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": false,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-passed-clippy-false",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": false,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-passed-clippy-missing",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-passed-tests-not-boolean",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": \"true\",\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-absent-passed-record",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-absent-manifest",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-empty-evidence-root",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {},
+        "rootExists": true,
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-absent-evidence-root",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {},
+        "rootExists": false,
+        "evidenceRoot": "absent/evidence",
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-torn-passed-record",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\"tests\": true"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": [
+          "Evidence record <root>/native-passed/passed.json is not usable as proof: <runtime-error>"
+        ]
+      }
+    },
+    {
+      "name": "rejected-torn-manifest-record",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\"image\": \"x",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": [
+          "Evidence record <root>/native-passed/manifest.json is not usable as proof: <runtime-error>"
+        ]
+      }
+    },
+    {
+      "name": "rejected-passed-record-is-json-array",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "[]\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-manifest-is-json-array",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "[]\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-passed-record-is-json-scalar",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "true\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-manifest-limits-empty",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-no-limits/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [],\n  \"clippyLimits\": [],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-no-limits/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [
+          "Gate evidence <root>/native-no-limits passed on this image but does not record its memory and process limits, so it is not used as proof."
+        ],
+        "stderr": [
+          "The recorded container arguments do not hold exactly one --memory= and one --pids-limit=, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-manifest-pids-not-whole",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-pids-many/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--memory=4g\",\n    \"--pids-limit=many\"\n  ],\n  \"clippyLimits\": [\n    \"--memory=8g\",\n    \"--pids-limit=many\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-pids-many/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [
+          "Gate evidence <root>/native-pids-many passed on this image but does not record its memory and process limits, so it is not used as proof."
+        ],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-manifest-memory-zero",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-memory-zero/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--memory=0\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--memory=8g\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-memory-zero/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [
+          "Gate evidence <root>/native-memory-zero passed on this image but does not record its memory and process limits, so it is not used as proof."
+        ],
+        "stderr": [
+          "The recorded memory limit 0 cannot be compared: CargoMutantsToolingError: 0 is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        ]
+      }
+    },
+    {
+      "name": "rejected-manifest-unwritten-argument",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-swap/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\",\n    \"--memory-swap=9g\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\",\n    \"--memory-swap=9g\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-swap/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [
+          "Gate evidence <root>/native-swap passed on this image but does not record its memory and process limits, so it is not used as proof."
+        ],
+        "stderr": [
+          "The recorded container arguments hold \"--memory-swap=9g\", which the runners do not write, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-manifest-other-disk-weight",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-weight/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\",\n    \"--blkio-weight=11\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\",\n    \"--blkio-weight=11\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-weight/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [
+          "Gate evidence <root>/native-weight passed on this image but does not record its memory and process limits, so it is not used as proof."
+        ],
+        "stderr": [
+          "The recorded container arguments hold \"--blkio-weight=11\", which the runners do not write, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-manifest-repeated-memory-bound",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-duplicate/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--memory=1g\",\n    \"--memory=4g\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--memory=8g\",\n    \"--memory=8g\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-duplicate/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [
+          "Gate evidence <root>/native-duplicate passed on this image but does not record its memory and process limits, so it is not used as proof."
+        ],
+        "stderr": [
+          "The recorded container arguments do not hold exactly one --memory= and one --pids-limit=, so the effective limits cannot be established."
+        ]
+      }
+    },
+    {
+      "name": "rejected-manifest-missing-image",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-no-image/manifest.json": "{\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ]\n}\n",
+          "native-no-image/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-passed-image-null",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": null\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-campaign-lower-process-limit",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "4g",
+          "pidsLimit": 512
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [
+          "Gate evidence <root>/native-passed passed on this image at --memory 4g --pids-limit 1024, but this campaign runs at --memory 4g --pids-limit 512; with less than the gate had, its failures may be limits and not mutants, so the baseline runs."
+        ],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-campaign-lower-memory",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "1500m",
+          "pidsLimit": 1024
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [
+          "Gate evidence <root>/native-passed passed on this image at --memory 4g --pids-limit 1024, but this campaign runs at --memory 1500m --pids-limit 1024; with less than the gate had, its failures may be limits and not mutants, so the baseline runs."
+        ],
+        "stderr": []
+      }
+    },
+    {
+      "name": "rejected-campaign-lower-both",
+      "operation": "passing-gate-evidence",
+      "input": {
+        "files": {
+          "native-passed/manifest.json": "{\n  \"base\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n  \"baseTag\": \"localhost/git-policy-native-test-base:fixture-tag\",\n  \"cachyosImage\": \"docker.io/cachyos/cachyos-v4:latest\",\n  \"cachyosImageId\": \"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"fixtureRoot\": {\n    \"path\": \"/work/package/git-policy/cli/target/gate-fixtures\",\n    \"mount\": \"rw,size=768m,mode=1777\"\n  },\n  \"limits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=4g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"clippyLimits\": [\n    \"--rm\",\n    \"--init\",\n    \"--network=none\",\n    \"--memory=8g\",\n    \"--cpus=4\",\n    \"--pids-limit=1024\"\n  ],\n  \"run\": {\n    \"id\": \"native-fixture\",\n    \"label\": \"dev.monochromatic.git-policy.gate-run=native-fixture\",\n    \"containers\": []\n  },\n  \"user\": \"1000:1000\"\n}\n",
+          "native-passed/passed.json": "{\n  \"tests\": true,\n  \"clippy\": true,\n  \"image\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}\n"
+        },
+        "image": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "limits": {
+          "memory": "2g",
+          "pidsLimit": 512
+        }
+      },
+      "expected": {
+        "provedDirectory": null,
+        "stdout": [
+          "Gate evidence <root>/native-passed passed on this image at --memory 4g --pids-limit 1024, but this campaign runs at --memory 2g --pids-limit 512; with less than the gate had, its failures may be limits and not mutants, so the baseline runs."
+        ],
+        "stderr": []
+      }
+    }
+  ]
+}

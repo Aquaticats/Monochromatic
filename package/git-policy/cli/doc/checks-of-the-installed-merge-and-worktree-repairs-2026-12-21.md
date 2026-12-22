@@ -142,15 +142,13 @@ Both Clippy configurations passed.
 The checkout and default test directory are on ZFS.
 The separate `/mnt/encrypted` mount is Btrfs with `user_subvol_rm_allowed`.
 Git reported `Permission denied` on `git init` at a new fixture path on that mount.
-Codex ran the tests with that fixture directory bound privately under `~/temp/agent`
-in a temporary test service.
+Codex ran the tests with that fixture directory bound privately under `~/temp/agent` in a temporary test service.
 The path reported Btrfs in the service and ZFS outside.
 No profile changed.
 The selected `native.test.host.btrfs` run passed 136 tests,
 including both named subvolume removal controls and both old-identity cases.
 The [encrypted guest checks][proof128] cover the recovery path.
-These selections and the binary tests covered the changed paths for the
-[alpha release decision][alpha-gate].
+These selections and the binary tests covered the changed paths for the [alpha release decision][alpha-gate].
 Codex did not run the full container gate.
 
 [Release run 50920591824](https://github.com/Aquaticats/Monochromatic/actions/runs/50920591824)
@@ -162,22 +160,27 @@ Codex verified the x86-64 checksum and GitHub attestation against the signed com
 An extra `git monochromatic-git-policy-cli --version` probe returned usage.
 `git --version` and `git monochromatic-git-policy-cli zfs-root --version` reported the installed version.
 The root handler matched the archive and the managed executable byte for byte after atomic replacement.
-`doctor` passed handler installation, configuration and folders.
+`doctor` passed handler installation,
+configuration and folders.
 It also reported old registration and inventory records and service or journal state for 13,408 removed worktrees.
 That count does not identify active services.
 
 ### Rebuilding a commit after the branch advanced
 
 For [issue 7155](https://github.com/Aquaticats/Monochromatic/issues/7155)
-Codex used a disposable repository with its own home, runtime directory and commit service.
+Codex used a disposable repository with its own home,
+runtime directory and commit service.
 Git could not start Node directly as a clean filter.
 A `cat` filter reading an empty named pipe before the source bytes held the first read instead.
 A concurrent commit advanced the branch before the pipe was closed.
-The installed wrapper reported the branch move, the rejected build and the actual landed commit.
+The installed wrapper reported the branch move,
+the rejected build and the actual landed commit.
 The commands also used `--literal-pathspecs`.
 `GitRequest::own_pathspecs` removes caller modes from both the environment and the forwarded options.
 
-- After a winning change to the manifest, the committed version, index and worktree all gave `0.0.164`.
+- After a winning change to the manifest,
+  the committed version,
+  index and worktree all gave `0.0.164`.
 - After an unrelated winner all three gave `0.0.168`.
 - An intervening edit and deletion survived separately.
   The initial edit assertion expected another bump.

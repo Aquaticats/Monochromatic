@@ -1,0 +1,320 @@
+{
+  "about": "Gate log text reduced to the verdict lines a person reads, through verdictLinesOf, isInterestingLine and tailLinesOf.",
+  "captureRevision": "4f99689a7756fec443314b6917628f6f9f565143",
+  "sources": [
+    "package/git-policy/cli/bin/native-gate-verdict-reader.ts",
+    "package/git-policy/cli/bin/native-gate-unit.ts"
+  ],
+  "recordKind": "Gate log text read into verdict lines",
+  "parsedInto": "the interesting lines printed for a gate verdict",
+  "acceptedAsEvidence": "never as campaign proof: the printed exit-status line is the gate own status, not an image pass record",
+  "normalizedFields": [],
+  "cases": [
+    {
+      "name": "accepted-finished-failing-gate-log",
+      "operation": "verdict-lines-of",
+      "input": {
+        "text": "   Compiling monochromatic-git-policy-cli\n        PASS [   0.176s] (1/2) monochromatic-git-policy-cli a::b\n        FAIL [   1.204s] (2/2) monochromatic-git-policy-cli c::d\nerror: test failed, to rerun pass `--lib`\n     Summary [ 1000.412s] 2 tests run: 1 passed, 1 failed\ngate-exit-status=1\n"
+      },
+      "expected": {
+        "lines": [
+          "        FAIL [   1.204s] (2/2) monochromatic-git-policy-cli c::d",
+          "error: test failed, to rerun pass `--lib`",
+          "     Summary [ 1000.412s] 2 tests run: 1 passed, 1 failed",
+          "gate-exit-status=1"
+        ]
+      }
+    },
+    {
+      "name": "accepted-finished-passing-gate-log-drops-progress",
+      "operation": "verdict-lines-of",
+      "input": {
+        "text": "   Compiling monochromatic-git-policy-cli\n        PASS [   0.176s] (1/2) monochromatic-git-policy-cli a::b\n     Summary [ 1000.412s] 2 tests run: 2 passed\ngate-exit-status=0\n"
+      },
+      "expected": {
+        "lines": [
+          "     Summary [ 1000.412s] 2 tests run: 2 passed",
+          "gate-exit-status=0"
+        ]
+      }
+    },
+    {
+      "name": "accepted-repeated-interesting-line-printed-once",
+      "operation": "verdict-lines-of",
+      "input": {
+        "text": "error: same\nmiddle\nerror: same\n"
+      },
+      "expected": {
+        "lines": [
+          "error: same"
+        ]
+      }
+    },
+    {
+      "name": "accepted-last-forty-interesting-lines-kept",
+      "operation": "verdict-lines-of",
+      "input": {
+        "text": "error: failure 1\nerror: failure 2\nerror: failure 3\nerror: failure 4\nerror: failure 5\nerror: failure 6\nerror: failure 7\nerror: failure 8\nerror: failure 9\nerror: failure 10\nerror: failure 11\nerror: failure 12\nerror: failure 13\nerror: failure 14\nerror: failure 15\nerror: failure 16\nerror: failure 17\nerror: failure 18\nerror: failure 19\nerror: failure 20\nerror: failure 21\nerror: failure 22\nerror: failure 23\nerror: failure 24\nerror: failure 25\nerror: failure 26\nerror: failure 27\nerror: failure 28\nerror: failure 29\nerror: failure 30\nerror: failure 31\nerror: failure 32\nerror: failure 33\nerror: failure 34\nerror: failure 35\nerror: failure 36\nerror: failure 37\nerror: failure 38\nerror: failure 39\nerror: failure 40\nerror: failure 41\nerror: failure 42\nerror: failure 43\nerror: failure 44\nerror: failure 45"
+      },
+      "expected": {
+        "lines": [
+          "error: failure 6",
+          "error: failure 7",
+          "error: failure 8",
+          "error: failure 9",
+          "error: failure 10",
+          "error: failure 11",
+          "error: failure 12",
+          "error: failure 13",
+          "error: failure 14",
+          "error: failure 15",
+          "error: failure 16",
+          "error: failure 17",
+          "error: failure 18",
+          "error: failure 19",
+          "error: failure 20",
+          "error: failure 21",
+          "error: failure 22",
+          "error: failure 23",
+          "error: failure 24",
+          "error: failure 25",
+          "error: failure 26",
+          "error: failure 27",
+          "error: failure 28",
+          "error: failure 29",
+          "error: failure 30",
+          "error: failure 31",
+          "error: failure 32",
+          "error: failure 33",
+          "error: failure 34",
+          "error: failure 35",
+          "error: failure 36",
+          "error: failure 37",
+          "error: failure 38",
+          "error: failure 39",
+          "error: failure 40",
+          "error: failure 41",
+          "error: failure 42",
+          "error: failure 43",
+          "error: failure 44",
+          "error: failure 45"
+        ]
+      }
+    },
+    {
+      "name": "accepted-empty-log-has-no-verdict-lines",
+      "operation": "verdict-lines-of",
+      "input": {
+        "text": ""
+      },
+      "expected": {
+        "lines": []
+      }
+    },
+    {
+      "name": "accepted-fail-status-line",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "        FAIL [   1.204s] (2/2) monochromatic-git-policy-cli c::d"
+      },
+      "expected": {
+        "interesting": true
+      }
+    },
+    {
+      "name": "rejected-failure-word-is-not-a-fail-tag",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "   FAILURE: not a tag"
+      },
+      "expected": {
+        "interesting": false
+      }
+    },
+    {
+      "name": "accepted-sigkill-status-line",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "        SIGKILL [   1.000s] monochromatic-git-policy-cli c::d"
+      },
+      "expected": {
+        "interesting": true
+      }
+    },
+    {
+      "name": "rejected-sigkilled-word-is-not-a-tag",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "SIGKILLED process"
+      },
+      "expected": {
+        "interesting": false
+      }
+    },
+    {
+      "name": "accepted-sigabrt-status-line",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "        SIGABRT [   1.000s] monochromatic-git-policy-cli c::d"
+      },
+      "expected": {
+        "interesting": true
+      }
+    },
+    {
+      "name": "accepted-timeout-status-line",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "        TIMEOUT [   1.000s] monochromatic-git-policy-cli c::d"
+      },
+      "expected": {
+        "interesting": true
+      }
+    },
+    {
+      "name": "rejected-timeouts-word-is-not-a-tag",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "TIMEOUTS"
+      },
+      "expected": {
+        "interesting": false
+      }
+    },
+    {
+      "name": "accepted-error-line",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "error: test failed, to rerun pass `--lib`"
+      },
+      "expected": {
+        "interesting": true
+      }
+    },
+    {
+      "name": "rejected-indented-error-line",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": " error: indented"
+      },
+      "expected": {
+        "interesting": false
+      }
+    },
+    {
+      "name": "accepted-summary-line",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "     Summary [ 1000.412s] 2 tests run: 1 passed, 1 failed"
+      },
+      "expected": {
+        "interesting": true
+      }
+    },
+    {
+      "name": "accepted-gate-exit-status-line",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "gate-exit-status=1"
+      },
+      "expected": {
+        "interesting": true
+      }
+    },
+    {
+      "name": "accepted-line-carrying-summary-and-marker",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "Summary [ 1s] gate-exit-status=0"
+      },
+      "expected": {
+        "interesting": true
+      }
+    },
+    {
+      "name": "rejected-compiling-line",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "   Compiling monochromatic-git-policy-cli"
+      },
+      "expected": {
+        "interesting": false
+      }
+    },
+    {
+      "name": "rejected-pass-status-line",
+      "operation": "is-interesting-line",
+      "input": {
+        "line": "        PASS [   0.176s] (1/2) monochromatic-git-policy-cli a::b"
+      },
+      "expected": {
+        "interesting": false
+      }
+    },
+    {
+      "name": "accepted-tail-lines-drop-the-trailing-newline",
+      "operation": "tail-lines-of",
+      "input": {
+        "text": "one\ntwo\nthree\n",
+        "count": 2
+      },
+      "expected": {
+        "lines": [
+          "two",
+          "three"
+        ]
+      }
+    },
+    {
+      "name": "accepted-tail-lines-more-than-present",
+      "operation": "tail-lines-of",
+      "input": {
+        "text": "one\ntwo\n",
+        "count": 8
+      },
+      "expected": {
+        "lines": [
+          "one",
+          "two"
+        ]
+      }
+    },
+    {
+      "name": "accepted-tail-lines-empty-text",
+      "operation": "tail-lines-of",
+      "input": {
+        "text": "",
+        "count": 3
+      },
+      "expected": {
+        "lines": []
+      }
+    },
+    {
+      "name": "accepted-tail-lines-without-trailing-newline",
+      "operation": "tail-lines-of",
+      "input": {
+        "text": "a\nb",
+        "count": 1
+      },
+      "expected": {
+        "lines": [
+          "b"
+        ]
+      }
+    },
+    {
+      "name": "accepted-tail-lines-single-newline-keeps-one-empty-line",
+      "operation": "tail-lines-of",
+      "input": {
+        "text": "\n",
+        "count": 3
+      },
+      "expected": {
+        "lines": [
+          ""
+        ]
+      }
+    }
+  ]
+}

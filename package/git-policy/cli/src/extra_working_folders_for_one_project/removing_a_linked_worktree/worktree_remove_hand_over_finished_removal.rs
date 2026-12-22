@@ -31,7 +31,7 @@ pub(super) fn finished_removing(
 ) -> Verdict {
     forget_begun(item.git_dir.as_path(), item.id().as_str());
     clear_the_held_record_of(item.git_dir.as_path(), Path::new(item.parent.as_str()));
-    crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::forget_kept(
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept(
         item.git_dir.as_path(),
         Path::new(item.parent.as_str()),
     );

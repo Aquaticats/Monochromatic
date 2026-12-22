@@ -3315,3 +3315,155 @@ fn an_upgrade_keeps_a_registration_whose_old_device_pair_names_another_worktree(
     assert_eq!(std::fs::read_to_string(&path).expect("the older record"), foreign);
     remove(&linked.root);
 }
+
+/// A second deletion record of one worktree skips the unchanged entries the first one already named,
+/// and names the entries again when a person changed what the removal takes.
+/// Why:
+///  The first service attempt can leave the worktree where it is,
+///  and a later attempt must still name a changed ignored entry while the unchanged shared record is not written twice.
+#[test]
+fn a_deletion_record_names_changed_entries_on_a_later_attempt_and_skips_an_unchanged_one() {
+    let linked: Linked = a_repository_with_a_linked_worktree_and_ignore_rules(
+        "worktree-deletion-record-changed",
+        ".env\n*.log\n",
+    );
+    let secret: &[u8] = b"SECRET=1\n";
+    std::fs::write(linked.repo_root().join(".env"), secret)
+        .expect("the source worktree's ignored file");
+    std::fs::write(linked.worktree.join(".env"), secret)
+        .expect("the worktree's ignored file");
+    let context: GitContext = git_context();
+    let admin: PathBuf = linked.common.join("worktrees").join("topic");
+    let log: PathBuf = linked.common.join(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::DELETIONS_LOG,
+    );
+    let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes_for_service_work(
+        &context,
+        linked.common.as_path(),
+        admin.as_path(),
+        linked.worktree.as_path(),
+        &item,
+    );
+    let first: String = std::fs::read_to_string(log.as_path())
+        .expect("the first attempt names the ignored entry");
+    let first_lines: Vec<&str> = first.lines().collect();
+    assert_eq!(
+        first_lines.len(),
+        1,
+        "the first attempt writes one line for one ignored entry: {first}"
+    );
+    let parsed: serde_json::Value =
+        serde_json::from_str(first_lines[0]).expect("the ignored entry line is JSON");
+    assert_eq!(parsed["takes"].as_str(), Some(".env"));
+    assert_eq!(parsed["worktree"].as_str(), linked.worktree.to_str());
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes_for_service_work(
+        &context,
+        linked.common.as_path(),
+        admin.as_path(),
+        linked.worktree.as_path(),
+        &item,
+    );
+    let unchanged: String =
+        std::fs::read_to_string(log.as_path()).expect("the deletion record still stands");
+    assert_eq!(
+        unchanged.lines().count(),
+        1,
+        "the same unchanged entries are not written again: {unchanged}"
+    );
+    std::fs::write(linked.worktree.join("new.log"), b"a later ignored entry\n")
+        .expect("an ignored entry a person added later");
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes_for_service_work(
+        &context,
+        linked.common.as_path(),
+        admin.as_path(),
+        linked.worktree.as_path(),
+        &item,
+    );
+    let changed: String =
+        std::fs::read_to_string(log.as_path()).expect("the deletion record still stands");
+    let changed_lines: Vec<&str> = changed.lines().collect();
+    assert_eq!(
+        changed_lines.len(),
+        3,
+        "the later attempt names the changed reading: {changed}"
+    );
+    for line in changed_lines {
+        let changed_parsed: serde_json::Value =
+            serde_json::from_str(line).expect("every deletion line is JSON");
+        assert!(changed_parsed["takes"].is_string());
+    }
+    assert!(
+        changed.contains("\"takes\":\"new.log\""),
+        "the later attempt names the entry a person added: {changed}"
+    );
+    remove(linked.root.as_path());
+}
+
+/// What:
+///  An ordinary typed removal and a new service work item log their own lines even for unchanged names.
+/// Why:
+///  Only a retry of the same service item may skip a duplicate;
+///  another intent,
+///  even with the same ignored entries,
+///  must record that it took them.
+#[test]
+fn an_ordinary_removal_and_a_new_work_item_each_log_the_same_unchanged_entries() {
+    let linked: Linked = a_repository_with_a_linked_worktree_and_ignore_rules(
+        "worktree-deletion-record-different-intent",
+        ".env\n",
+    );
+    let secret: &[u8] = b"SECRET=1\n";
+    std::fs::write(linked.repo_root().join(".env"), secret)
+        .expect("the source worktree's ignored file");
+    std::fs::write(linked.worktree.join(".env"), secret)
+        .expect("the worktree's ignored file");
+    let context: GitContext = git_context();
+    let admin: PathBuf = linked.common.join("worktrees").join("topic");
+    let log: PathBuf = linked.common.join(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::DELETIONS_LOG,
+    );
+    let item: WorkItem = handed_over(&linked, Some(linked.repo_root().as_path()));
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes_for_service_work(
+        &context,
+        linked.common.as_path(),
+        admin.as_path(),
+        linked.worktree.as_path(),
+        &item,
+    );
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes(
+        &context,
+        linked.common.as_path(),
+        admin.as_path(),
+        linked.worktree.as_path(),
+    );
+    let after_typed: String =
+        std::fs::read_to_string(log.as_path()).expect("the typed removal names the entries");
+    assert_eq!(
+        after_typed.lines().count(),
+        2,
+        "the ordinary typed removal logs the same names again: {after_typed}"
+    );
+    let mut later: WorkItem = item.clone();
+    later.created = String::from("a later hand-over's creation time");
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_takes_for_service_work(
+        &context,
+        linked.common.as_path(),
+        admin.as_path(),
+        linked.worktree.as_path(),
+        &later,
+    );
+    let after_new: String =
+        std::fs::read_to_string(log.as_path()).expect("the new work item names the entries");
+    assert_eq!(
+        after_new.lines().count(),
+        3,
+        "a new service work item logs the same names again: {after_new}"
+    );
+    for line in after_new.lines() {
+        let parsed: serde_json::Value =
+            serde_json::from_str(line).expect("every deletion line is JSON");
+        assert_eq!(parsed["takes"].as_str(), Some(".env"));
+    }
+    remove(linked.root.as_path());
+}

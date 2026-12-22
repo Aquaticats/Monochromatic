@@ -1,0 +1,52 @@
+{
+  "suite": "native-layered-build generated lines",
+  "side": "guest instruction text generated on host",
+  "source": [
+    "package/git-policy/cli/bin/native-layered-build.ts"
+  ],
+  "imageRootDirectory": "image-root",
+  "imagePackageRoot": "/work/package",
+  "builderPreludeLines": [
+    {
+      "name": "captured environment string",
+      "input": {
+        "environment": "HOME=/opt/tester-home CARGO_NET_OFFLINE=true"
+      },
+      "output": [
+        "RUN [\"sh\",\"-c\",\"mkdir --parents /opt/tester-home/.cargo && chown --recursive 1000:1000 /opt/tester-home\"]",
+        "ENV HOME=/opt/tester-home CARGO_NET_OFFLINE=true",
+        "USER 1000:1000"
+      ]
+    }
+  ],
+  "touchedCargoRun": [
+    {
+      "name": "one source directory with simple arguments",
+      "input": {
+        "touchedPaths": [
+          "/work/package/git-policy/cli/src"
+        ],
+        "cargoArguments": [
+          "build",
+          "--locked"
+        ]
+      },
+      "output": "RUN [\"sh\",\"-c\",\"find '/work/package/git-policy/cli/src' -type f -exec touch {} + && cargo 'build' '--locked'\"]"
+    },
+    {
+      "name": "hostile shell words stay single-quoted",
+      "input": {
+        "touchedPaths": [
+          "/work/package/it's sources"
+        ],
+        "cargoArguments": [
+          "nextest",
+          "two words",
+          "it's",
+          "$(not-run)"
+        ]
+      },
+      "output": "RUN [\"sh\",\"-c\",\"find '/work/package/it'\\\\''s sources' -type f -exec touch {} + && cargo 'nextest' 'two words' 'it'\\\\''s' '$(not-run)'\"]"
+    }
+  ]
+}

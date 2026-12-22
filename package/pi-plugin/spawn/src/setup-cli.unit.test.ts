@@ -1,6 +1,8 @@
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
+  readFileSync,
   writeFileSync,
 } from 'node:fs';
 import { stat, } from 'node:fs/promises';
@@ -26,9 +28,49 @@ import {
 } from './test-support.ts';
 
 /**
- Owner execute bit Git records for a tracked executable file.
+ Permission bits of a created fixture CLI whose mode must stay untouched.
  */
-const GIT_EXECUTABLE_BIT = 0o100;
+const FIXTURE_CLI_MODE = 0o600;
+
+/**
+ Permission bits covered by a file mode comparison.
+ */
+const FILE_MODE_MASK = 0o777;
+
+/**
+ Permission bits of an executable fixture command.
+ */
+const EXECUTABLE_FIXTURE_MODE = 0o755;
+
+/**
+ Creates a fixture package whose `src/cli.ts` is the standalone CLI target.
+
+ @param packageDir - disposable package root
+
+ @returns absolute path of the created fixture CLI
+ */
+function writeFixtureCli(packageDir: string,): string {
+  mkdirSync(
+    join(
+      packageDir,
+      'src',
+    ),
+    { recursive: true, },
+  );
+  /**
+   Path of the fixture CLI named in the package's warning.
+   */
+  const cliPath = join(
+    packageDir,
+    'src',
+    'cli.ts',
+  );
+  writeFileSync(
+    cliPath,
+    '#!/usr/bin/env node\n',
+  );
+  return cliPath;
+}
 
 await describe({
   name: '',
@@ -85,9 +127,37 @@ await describe({
       name: cliIsOnPath.name,
       children: [
         it({
-          name: 'returns a boolean for current PATH',
-          fn: async function testCliIsOnPath() {
-            expect(typeof await cliIsOnPath(),).toBe('boolean',);
+          name: 'reports false when PATH holds no spawn-pi executable',
+          fn: async function testCliAbsent() {
+            expect(await cliIsOnPath({
+              PATH: '/usr/bin:/bin',
+              HOME: '/nonexistent',
+            },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'reports true when PATH holds an executable spawn-pi',
+          fn: async function testCliPresent() {
+            await using binDir = await tempDir({ prefix: 'spawn-pi-path-bin-', },);
+            /**
+             Fixture spawn-pi command placed on PATH.
+             */
+            const commandPath = join(
+              binDir.path,
+              'spawn-pi',
+            );
+            writeFileSync(
+              commandPath,
+              '#!/bin/sh\n',
+            );
+            chmodSync(
+              commandPath,
+              EXECUTABLE_FIXTURE_MODE,
+            );
+            expect(await cliIsOnPath({
+              PATH: `${binDir.path}:/usr/bin:/bin`,
+              HOME: '/nonexistent',
+            },),).toBe(true,);
           },
         },),
       ],
@@ -96,51 +166,16 @@ await describe({
       name: autoSetupCli.name,
       children: [
         it({
-          name: 'keeps the tracked source cli executable so setup cannot dirty the worktree',
-          fn: async function testSourceCliExecutable() {
-            /**
-             Mode bits of the tracked source entered in source-mode development.
-             */
-            const sourceCli = await stat(new URL('cli.ts', import.meta.url, ), );
-            expect((sourceCli.mode & GIT_EXECUTABLE_BIT) !== 0, ).toBe(true, );
-          },
-        },),
-        it({
-          name: 'symlinks source cli into user local bin when command is absent',
-          fn: async function testAutoSetupCli() {
+          name: 'warns with workspace PATH remedy and standalone instructions when command is absent',
+          fn: async function testMissingCommandWarning() {
             await using packageDir = await tempDir({ prefix: 'spawn-pi-package-', },);
             await using homeDir = await tempDir({ prefix: 'spawn-pi-home-', },);
-            using _path = envVar({
-              name: 'PATH',
-              value: '/usr/bin:/bin',
-            },);
-
-            mkdirSync(
-              join(
-                packageDir.path,
-                'src',
-              ),
-              { recursive: true, },
-            );
-            writeFileSync(
-              join(
-                packageDir.path,
-                'src',
-                'cli.ts',
-              ),
-              '#!/usr/bin/env node\n',
-            );
-
             /**
-             User-local bin path expected by auto setup.
+             Fixture CLI path named in the standalone instruction.
              */
-            const localBin = join(
-              homeDir.path,
-              '.local',
-              'bin',
-            );
+            const cliPath = writeFixtureCli(packageDir.path,);
             /**
-             CLI setup result.
+             Warning text returned when PATH has no spawn-pi command.
              */
             const result = await autoSetupCli({
               extensionPath: join(
@@ -150,19 +185,148 @@ await describe({
               ),
               env: {
                 HOME: homeDir.path,
-                PATH: localBin,
+                PATH: '/usr/bin:/bin',
               },
             },);
             /**
-             Symlink expected from automatic setup.
+             User-local bin directory the retired setup used to create.
              */
-            const symlinkPath = join(
+            const localBin = join(
+              homeDir.path,
+              '.local',
+              'bin',
+            );
+
+            expect(result,).toBeTypeOf('string',);
+            expect(result,).toContain('[spawn-pi]',);
+            expect(result,).toContain('export PATH="$PWD/node_modules/.bin:$PATH"',);
+            expect(result,).toContain('standalone',);
+            expect(result,).toContain(cliPath,);
+            /**
+             Home-local directory the retired setup used to create.
+             */
+            const localDir = join(
+              homeDir.path,
+              '.local',
+            );
+            /**
+             Retired home link path.
+             */
+            const linkPath = join(
               localBin,
               'spawn-pi',
             );
+            expect(existsSync(localDir,),).toBe(false,);
+            expect(existsSync(linkPath,),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'leaves an existing conflicting file unchanged and does not chmod the command target',
+          fn: async function testExistingFilePreserved() {
+            await using packageDir = await tempDir({ prefix: 'spawn-pi-package-', },);
+            await using homeDir = await tempDir({ prefix: 'spawn-pi-home-', },);
+            /**
+             Fixture CLI whose permission bits must stay as written.
+             */
+            const cliPath = writeFixtureCli(packageDir.path,);
+            chmodSync(
+              cliPath,
+              FIXTURE_CLI_MODE,
+            );
+            /**
+             User-local bin directory holding a conflicting personal script.
+             */
+            const localBin = join(
+              homeDir.path,
+              '.local',
+              'bin',
+            );
+            mkdirSync(
+              localBin,
+              { recursive: true, },
+            );
+            /**
+             Conflicting file at the retired symlink path.
+             */
+            const conflictingPath = join(
+              localBin,
+              'spawn-pi',
+            );
+            writeFileSync(
+              conflictingPath,
+              'user-owned spawn-pi script\n',
+            );
+            /**
+             Warning text returned when PATH has no spawn-pi command.
+             */
+            const result = await autoSetupCli({
+              extensionPath: join(
+                packageDir.path,
+                'src',
+                'index.ts',
+              ),
+              env: {
+                HOME: homeDir.path,
+                PATH: '/usr/bin:/bin',
+              },
+            },);
+            /**
+             Mode of the fixture CLI after the PATH check.
+             */
+            const cliStats = await stat(cliPath,);
+
+            expect(result,).toBeTypeOf('string',);
+            expect(readFileSync(conflictingPath, 'utf8',),)
+              .toBe('user-owned spawn-pi script\n',);
+            expect(cliStats.mode & FILE_MODE_MASK,).toBe(FIXTURE_CLI_MODE,);
+          },
+        },),
+        it({
+          name: 'stays silent and creates no home link when the command is on PATH',
+          fn: async function testAvailableCommandNoWarning() {
+            await using packageDir = await tempDir({ prefix: 'spawn-pi-package-', },);
+            await using homeDir = await tempDir({ prefix: 'spawn-pi-home-', },);
+            await using binDir = await tempDir({ prefix: 'spawn-pi-bin-', },);
+            writeFixtureCli(packageDir.path,);
+            /**
+             Fixture spawn-pi command placed on PATH.
+             */
+            const commandPath = join(
+              binDir.path,
+              'spawn-pi',
+            );
+            writeFileSync(
+              commandPath,
+              '#!/bin/sh\n',
+            );
+            chmodSync(
+              commandPath,
+              EXECUTABLE_FIXTURE_MODE,
+            );
+            /**
+             Result when `which spawn-pi` finds the fixture command.
+             */
+            const result = await autoSetupCli({
+              extensionPath: join(
+                packageDir.path,
+                'src',
+                'index.ts',
+              ),
+              env: {
+                HOME: homeDir.path,
+                PATH: `${binDir.path}:/usr/bin:/bin`,
+              },
+            },);
 
             expect(result,).toBe(NO_CLI_SETUP_WARNING,);
-            expect(existsSync(symlinkPath,),).toBe(true,);
+            /**
+             Home-local directory that must stay absent.
+             */
+            const localDir = join(
+              homeDir.path,
+              '.local',
+            );
+            expect(existsSync(localDir,),).toBe(false,);
           },
         },),
       ],

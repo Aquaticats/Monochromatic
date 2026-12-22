@@ -163,6 +163,7 @@ fn a_removal_around_a_volume_that_stands_answers_success_and_is_not_read_as_a_wr
         }),
         removal_target: Some(worktree.clone()),
         removal_force: 1,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(
@@ -267,6 +268,7 @@ fn a_folder_git_did_not_remove_is_kept_and_the_run_reports_gits_own_success() {
             Some(common.as_path()),
         ),
         removal_force: 0,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     let finished: ForwardedRun = run_forwarded_git_with_its_own_steps(

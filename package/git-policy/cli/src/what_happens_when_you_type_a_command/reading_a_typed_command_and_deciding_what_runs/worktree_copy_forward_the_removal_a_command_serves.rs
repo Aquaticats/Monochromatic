@@ -199,7 +199,6 @@ pub(crate) fn a_typed_removal_of_git_work_refused(
 #[cfg(all(unix, target_os = "linux"))]
 pub(super) fn remove_by_subvolume(
     real_git: &Path,
-    arguments: &[OsString],
     overlay: &[(OsString, OsString)],
     facts: &CopyFacts,
 ) -> Option<ServedAnswer> {
@@ -213,7 +212,7 @@ pub(super) fn remove_by_subvolume(
         crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext {
             real_git: real_git.to_path_buf(),
             overlay: overlay.to_vec(),
-            global_prefix: crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments::configuration_for_another_worktree(arguments),
+            global_prefix: facts.removal_settings.clone(),
             common_dir: None,
             step_record: CurrentStepRecord::nothing(),
         };
@@ -231,14 +230,14 @@ pub(super) fn remove_by_subvolume(
             {
                 return Some(done);
             }
-            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::record_the_entries_a_removal_git_performs_takes(
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_deletions_when_git_removes_a_registered_worktree::record_the_entries_a_removal_git_performs_takes(
                 &context,
                 common_dir,
                 plan.target.as_path(),
             );
             return None;
         }
-        RemoveOutcome::LeftToGitAfterRecording => {
+        RemoveOutcome::LeftToGitAfterRecording(_) => {
             return crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_already_the_state::the_removal_is_already_the_state(facts);
         }
         RemoveOutcome::Removed | RemoveOutcome::DestroyedInPlace => {

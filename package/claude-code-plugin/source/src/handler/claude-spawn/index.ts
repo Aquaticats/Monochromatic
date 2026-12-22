@@ -3,7 +3,8 @@
  
  Dispatches across SessionStart, Stop, SessionEnd, PreToolUse, PostToolUse,
  and PostToolUseFailure. SessionStart writes PID-to-session mapping, claims
- spawn ownership, and auto-symlinks the spawn-claude CLI. Stop updates child
+ spawn ownership, and warns when the spawn-claude CLI is absent from PATH.
+ Stop updates child
  `lastMessage` (child sessions) or consumes completed children by blocking
  with reason text (parent sessions). All other consuming events deliver
  completed-child results via `additionalContext`.
@@ -16,21 +17,17 @@ import type {
   HookOutputBase,
 } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
 import type { ReadonlyDeep, } from 'type-fest';
+
 import {
-  readFile,
-  writeFile,
-} from 'node:fs/promises';
-import { join, } from 'node:path';
+  completeChild,
+  completedChildren,
+  NOTHING_TO_REPORT,
+} from '@monochromatic-dev/agent-harness-shared-agent-spawn/ts';
 
 import { handleSessionStart, } from './hook-session-start.ts';
 import {
-  checkCompletedChildren,
-  NOTHING_TO_REPORT,
-} from './inject.ts';
-import {
-  parseSpawnState,
-  SPAWNS_DIR,
-  type SpawnState,
+  type Environment,
+  spawnsDir,
 } from './paths.ts';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -73,60 +70,35 @@ type ClaudeSpawnOutput = {
  @param sessionId - Claude Code session identifier of the child session
  
  @param lastMessage - text of the child's last assistant message
+ 
+ @param env - environment values selecting the spawns directory and spawn ID
  */
 async function updateChildOnStop(
   {
     sessionId,
     lastMessage,
+    env = process.env,
   }: {
     readonly sessionId: string;
     readonly lastMessage: string;
+    readonly env?: Environment;
   },
 ): Promise<void> {
   /**
    Spawn correlation id injected by the CLI when this Claude was a child; absent in normal runs.
    */
-  const spawnId = process.env
+  const spawnId = env
     .CLAUDE_SPAWN_ID;
   if (spawnId === undefined)
     return;
 
-  /**
-   Path to the child's spawn-state JSON file under `SPAWNS_DIR`.
-   */
-  const filePath = join(
-    SPAWNS_DIR,
-    `${spawnId}.json`,
-  );
-
   try {
-    /**
-     Current on-disk state text, parsed below to confirm ownership before rewriting.
-     */
-    const existing = await readFile(
-      filePath,
-      'utf8',
-    );
-    /**
-     Parsed spawn state; only the spawn-claude CLI writes this file.
-     */
-    const state = parseSpawnState(existing,);
-
-    if (state.sessionId
-      === sessionId) {
-      /**
-       New state with `status: 'stopped'` and the final assistant message recorded.
-       */
-      const updated: SpawnState = {
-        ...state,
-        lastMessage,
-        status: 'stopped',
-      };
-      await writeFile(
-        filePath,
-        JSON.stringify(updated,),
-      );
-    }
+    await completeChild({
+      directory: spawnsDir(env,),
+      spawnId,
+      sessionId,
+      lastMessage,
+    },);
   }
   catch (error: unknown) {
     // A missing file is ordinary here: another hook already consumed this child,
@@ -146,22 +118,29 @@ async function updateChildOnStop(
  file update has been performed.
  
  - On parent sessions with completed children and no in-flight stop hook,
-   checks {@link checkCompletedChildren} and returns a `block` decision
-   carrying the formatted child-result text.
+   consumes completed children and returns a `block` decision carrying the
+   formatted child-result text.
  - Otherwise returns an empty pass-through.
  
  @param event - parsed Stop {@link HookInput} event payload
  
+ @param env - environment values selecting the spawns directory
+ 
  @returns block decision with child results, or empty pass-through
  */
-async function stopResponse(
-  event: ReadonlyDeep<Extract<HookInput, { hook_event_name: 'Stop'; }>>,
-): Promise<ClaudeSpawnOutput> {
+async function stopResponse({
+  event,
+  env = process.env,
+}: {
+  readonly event: ReadonlyDeep<Extract<HookInput, { hook_event_name: 'Stop'; }>>;
+  readonly env?: Environment;
+},): Promise<ClaudeSpawnOutput> {
   if (!event.stop_hook_active) {
     /**
      Formatted child-result text consumed atomically; {@link NOTHING_TO_REPORT} when nothing pending.
      */
-    const context = await checkCompletedChildren({
+    const context = await completedChildren({
+      directory: spawnsDir(env,),
       parentSessionId: event.session_id,
       consume: true,
     },);
@@ -188,17 +167,26 @@ async function stopResponse(
 /**
  Builds the additionalContext-bearing response for non-Stop, non-Session*
  delivery hooks (PreToolUse, PostToolUse, PostToolUseFailure, etc.), using
- {@link checkCompletedChildren} to look up pending results.
+ the shared completed-child scan to look up pending results.
  
  @param event - any {@link HookInput} event other than SessionStart, Stop, SessionEnd
  
+ @param env - environment values selecting the spawns directory
+ 
  @returns hook response carrying child-result text, or empty pass-through
  */
-async function additionalContextResponse(event: ReadonlyDeep<HookInput>,): Promise<ClaudeSpawnOutput> {
+async function additionalContextResponse({
+  event,
+  env = process.env,
+}: {
+  readonly event: ReadonlyDeep<HookInput>;
+  readonly env?: Environment;
+},): Promise<ClaudeSpawnOutput> {
   /**
    Formatted child-result text consumed atomically; {@link NOTHING_TO_REPORT} when no completion is pending.
    */
-  const context = await checkCompletedChildren({
+  const context = await completedChildren({
+    directory: spawnsDir(env,),
     parentSessionId: event.session_id,
     consume: true,
   },);
@@ -238,7 +226,9 @@ async function additionalContextResponse(event: ReadonlyDeep<HookInput>,): Promi
  claudeSpawnHandler({ hook_event_name: 'SessionEnd', session_id: 'abc', ... });
  ```
  */
-async function claudeSpawnHandler(event: ReadonlyDeep<HookInput>,): Promise<ClaudeSpawnOutput> {
+async function claudeSpawnHandler(
+  event: ReadonlyDeep<HookInput>,
+): Promise<ClaudeSpawnOutput> {
   if (event.hook_event_name
     === 'SessionStart') {
     /**
@@ -248,6 +238,7 @@ async function claudeSpawnHandler(event: ReadonlyDeep<HookInput>,): Promise<Clau
       sessionId: event.session_id,
       transcriptPath: event.transcript_path,
       hookDir: HOOK_DIR,
+      env: process.env,
     },);
     return {
       kind: 'json',
@@ -260,9 +251,13 @@ async function claudeSpawnHandler(event: ReadonlyDeep<HookInput>,): Promise<Clau
       await updateChildOnStop({
         sessionId: event.session_id,
         lastMessage: event.last_assistant_message,
+        env: process.env,
       },);
     }
-    return stopResponse(event,);
+    return stopResponse({
+      event,
+      env: process.env,
+    },);
   }
   if (event.hook_event_name
     === 'SessionEnd') {
@@ -275,7 +270,10 @@ async function claudeSpawnHandler(event: ReadonlyDeep<HookInput>,): Promise<Clau
       payload: empty,
     };
   }
-  return additionalContextResponse(event,);
+  return additionalContextResponse({
+    event,
+    env: process.env,
+  },);
 }
 
 /**

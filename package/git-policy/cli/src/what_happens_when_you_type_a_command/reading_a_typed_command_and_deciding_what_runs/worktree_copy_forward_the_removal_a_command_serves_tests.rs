@@ -185,6 +185,7 @@ fn the_facts_of_a_removal(
         remove_plan,
         removal_target: Some(made.outer.clone()),
         removal_force,
+        removal_settings: Vec::new(),
         quiet: false,
     };
 }

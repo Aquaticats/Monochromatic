@@ -2,8 +2,6 @@
  The attempt contents, names and push records of an attempt observation.
  */
 
-import { readdir, } from 'node:fs/promises';
-import { join, } from 'node:path';
 import {
   firstParentChain,
   type HistoryCommit,
@@ -19,6 +17,10 @@ import {
   contentOf,
 } from './ledger-fixture.ts';
 import type { ScenarioRepository, } from './repository-fixture.ts';
+import {
+  pushBranchSuffix,
+  pushRecordNames,
+} from './work-record-fixture.ts';
 
 //region Types
 
@@ -244,32 +246,8 @@ export async function laterCaptureContents({
 //region Attempts
 
 /**
- Lists the file names in a directory, none when it does not exist.
-
- @param directory - directory to list
-
- @returns entry names
-
- @example
- ```ts
- await readNames('/work/s1/repo/.git/monochromatic-git-policy-cli/work/done');
- ```
- */
-async function readNames(directory: string,): Promise<readonly string[]> {
-  try {
-    return await readdir(directory,);
-  }
-  catch (error: unknown) {
-    if (Error.isError(error,) && ('code' in error)
-      && (error.code === 'ENOENT'))
-      return [];
-    throw error;
-  }
-}
-
-/**
  Counts the settled push records the service holds per landed commit.
- The wrapper writes one `push-<oid>` record under `monochromatic-git-policy-cli/work/pending` for every commit that landed,
+ The wrapper writes one `push-<oid>-<branch digest>` record under `monochromatic-git-policy-cli/work/pending` for every commit that landed,
  and the service moves it to `done`, or to `failed` after too many tries.
 
  @param repository - scenario repository
@@ -281,23 +259,26 @@ async function readNames(directory: string,): Promise<readonly string[]> {
  await settledPushRecords(repository);
  ```
  */
-export async function settledPushRecords(repository: ScenarioRepository,): Promise<ReadonlyMap<string, number>> {
+export async function settledPushRecords(repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>,): Promise<ReadonlyMap<string, number>> {
   /**
    Names of every settled record.
    */
-  const names = (await Promise.all(SETTLED_STATES.map(async function listState(state,) {
-    return await readNames(join(
-      repository.gitDir,
-      'monochromatic-git-policy-cli',
-      'work',
-      state,
-    ),);
-  },),)).flat();
+  const names = await pushRecordNames({
+    repository,
+    states: SETTLED_STATES,
+  },);
   /**
-   Commit IDs the push records name.
+   The branch was checked while listing the push names.
    */
-  const oids = names.flatMap(function pushOid(name,): readonly string[] {
-    return name.startsWith(PUSH_RECORD_PREFIX,) ? [name.slice(PUSH_RECORD_PREFIX.length,),] : [];
+  const suffix = pushBranchSuffix(repository.branch,);
+  /**
+   Count both copies when an item is present in more than one final state.
+   */
+  const oids = names.map(function pushOid(name,) {
+    return name.slice(
+      PUSH_RECORD_PREFIX.length,
+      -suffix.length,
+    );
   },);
   return new Map([...Map.groupBy(
     oids,

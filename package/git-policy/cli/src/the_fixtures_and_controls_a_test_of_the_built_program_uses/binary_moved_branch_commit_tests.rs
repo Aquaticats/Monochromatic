@@ -1276,8 +1276,7 @@ fn a_winning_commit_that_changed_the_manifest_keeps_a_later_deletion_in_the_work
 }
 
 /// What:
-///  A concurrent edit to the manifest while an automatic bump is rebuilt on a moved branch
-///  is kept and reported,
+///  A concurrent edit to the manifest while an automatic bump is rebuilt on a moved branch is kept and reported,
 ///  and the commit still lands its own version.
 /// Why:
 ///  The retry must not overwrite work somebody changed while the commit waited,

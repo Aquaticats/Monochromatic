@@ -105,6 +105,7 @@ pub(crate) fn forget_begun(
     id: &str,
 ) {
     let _removed = std::fs::remove_file(common_dir.join(BEGUN_FOLDER).join(id));
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions_for_service_work::forget_recorded_deletions_for_work_item(common_dir, id);
 }
 
 /// What:

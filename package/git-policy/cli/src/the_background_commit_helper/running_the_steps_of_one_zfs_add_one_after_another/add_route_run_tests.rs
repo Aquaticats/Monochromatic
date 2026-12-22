@@ -97,6 +97,7 @@ fn a_fixture(name: &str) -> (PathBuf, CopyFacts) {
         remove_plan: None,
         removal_target: None,
         removal_force: 0,
+        removal_settings: Vec::new(),
         quiet: false,
     };
     return (root, facts);

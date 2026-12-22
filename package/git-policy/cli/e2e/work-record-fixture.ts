@@ -1,13 +1,14 @@
 /**
  Observation of the after-commit work records a landed commit leaves for the service.
 
- The wrapper writes a `push-<oid>` record under `monochromatic-git-policy-cli/work/pending` once a commit has landed and before it wakes the
+ The wrapper writes a `push-<oid>-<branch digest>` record under `monochromatic-git-policy-cli/work/pending` once a commit has landed and before it wakes the
  service, so the record is the earliest durable trace of a landing that a harness can watch from outside.
  It moves through `claimed` to `done` or `failed` as the service works.
 
  @module
  */
 
+import { createHash, } from 'node:crypto';
 import {
   readdir,
   readFile,
@@ -42,6 +43,63 @@ const STATES: readonly string[] = [
 
 //endregion Constants
 
+/**
+ Lowercase hex characters in the service's branch suffix.
+ Matches `BRANCH_DIGEST_LENGTH` in `work_item_ids_and_names.rs`.
+ */
+const BRANCH_DIGEST_LENGTH = 16;
+
+/**
+ Build the suffix of a push job for this scenario's local branch.
+ The service hashes the full reference name including its namespace.
+
+ @param branch - local branch name from scenario setup
+
+ @returns suffix distinguishing two pushes of the same object
+
+ @example
+ ```ts
+ pushBranchSuffix('main');
+ ```
+ */
+export function pushBranchSuffix(branch: string,): string {
+  /**
+   Full digest before applying the service's filename limit.
+   */
+  const digest = createHash('sha256',)
+    .update(`refs/heads/${branch}`,)
+    .digest('hex',);
+  return `-${digest.slice(
+    0,
+    BRANCH_DIGEST_LENGTH,
+  )}`;
+}
+
+/**
+ Identify the exact push whose claim the service must recover.
+
+ @param branch - determines which destination owns the work
+
+ @param commit - landed object to observe
+
+ @returns work item ID without the temporary claim holder
+
+ @example
+ ```ts
+ pushRecordId({ branch: 'work', commit });
+ ```
+ */
+export function pushRecordId({
+  branch,
+  commit,
+}: Readonly<{
+  branch: string;
+  commit: string;
+}>,): string {
+  return `push-${commit}${pushBranchSuffix(branch,)}`;
+}
+
+
 //region Observation
 
 /**
@@ -63,9 +121,13 @@ export async function pushRecordNames({
   repository,
   states = STATES,
 }: Readonly<{
-  repository: ScenarioRepository;
+  repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>;
   states?: readonly string[];
 }>,): Promise<readonly string[]> {
+  /**
+   Keep another branch's push of the same object separate.
+   */
+  const suffix = pushBranchSuffix(repository.branch,);
   return (await Promise.all(states.map(async function listState(state,) {
     try {
       return await readdir(join(
@@ -84,21 +146,26 @@ export async function pushRecordNames({
     }
   },),)).flat()
     .filter(function isPush(name,) {
-      return name.startsWith('push-',);
+      /**
+       Claimed names append the holder after a tilde.
+       */
+      const [id,] = name.split(
+        '~',
+        1,
+      );
+      return (id !== undefined) && id.startsWith('push-',)
+        && id.endsWith(suffix,);
     },);
 }
 
 /**
- Waits until a commit's push record exists or the commit's wrapper settled.
+ Waits for the landing or a live service claim.
+ A committed client's exit tells us nothing about whether the service has claimed a pending job.
 
- @param repository - scenario repository
-
- @param running - the wrapper process
-
- @param states - work directories the record may be in, every state by default
+ @param observation - repository and either client lifetime for landing or service state for a claim
 
  @returns `record` when one appeared,
- `settled` when the wrapper ended first,
+ `settled` when the client finished before a landing or the service finished before a claim was observed,
  `timeout` otherwise
 
  @example
@@ -106,26 +173,34 @@ export async function pushRecordNames({
  await waitForPushRecord({ repository, running: victim.running });
  ```
  */
-export async function waitForPushRecord({
-  repository,
-  running,
-  states = STATES,
-}: Readonly<{
-  repository: ScenarioRepository;
-  running: Pick<RunningProcess, 'isSettled'>;
-  states?: readonly string[];
-}>,): Promise<'record' | 'settled' | 'timeout'> {
+export async function waitForPushRecord(observation: Readonly<{
+  repository: Pick<ScenarioRepository, 'branch' | 'gitDir'>;
+}> & (Readonly<{ running: Pick<RunningProcess, 'isSettled'>; }> | Readonly<{ until: 'claimed'; }>),): Promise<'record' | 'settled' | 'timeout'> {
+  /**
+   Only the claim observation can outlive its client.
+   */
+  const { repository, } = observation;
+  /**
+   Any landing state is enough for a client kill.
+   */
+  const states = 'until' in observation ? ['claimed',] : STATES;
   /**
    When the wait ends.
    */
   const deadline = Date.now() + RECORD_TIMEOUT_MS;
   for await (const _tick of ticks(POLL_MILLISECONDS,)) {
     /**
-     Whether a record is there, read after the wrapper's state was read:
-     the wrapper can exit between a look at the records and a look at the process,
-     and a record the service claimed in that gap exists by the time the process is seen to have ended.
+     Check terminal evidence before looking for the requested record.
+     This order keeps a claim visible if the client exits between the two observations.
      */
-    const settled = running.isSettled();
+    const settled = 'running' in observation ? observation.running
+      .isSettled() : (await pushRecordNames({
+        repository,
+        states: [
+          'done',
+          'failed',
+        ],
+      },)).length > 0;
     if ((await pushRecordNames({
       repository,
       states,
@@ -272,14 +347,14 @@ function triesOf(text: string,): Readonly<{ tries?: number; }> {
 
  @example
  ```ts
- await workRecordPlacements({ repository, id: `push-${oid}` });
+ await workRecordPlacements({ repository, id: pushRecordId({ branch: repository.branch, commit: oid }) });
  ```
  */
 export async function workRecordPlacements({
   repository,
   id,
 }: Readonly<{
-  repository: ScenarioRepository;
+  repository: Pick<ScenarioRepository, 'gitDir'>;
   id: string;
 }>,): Promise<readonly WorkRecordPlacement[]> {
   return (await Promise.all(STATES.map(async function placementsIn(state,) {

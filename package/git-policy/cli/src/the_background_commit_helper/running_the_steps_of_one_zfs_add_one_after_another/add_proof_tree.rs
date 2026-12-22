@@ -290,7 +290,8 @@ pub(super) fn digest_for_rollback(
 ///  Save both parts immediately after mounting this attempt's new clone.
 /// Why:
 ///  Only the first mount can establish the copied Git directory's identity.
-///  The working tree will change during the fill, while the Git copy must not.
+///  The working tree will change during the fill,
+///  while the Git copy must not.
 pub(super) fn record_first_mount(
     home: &Path,
     slot: &str,
@@ -319,12 +320,15 @@ fn is_fill_digest(digits: &str) -> bool {
 }
 
 /// What:
-///  Take the Git evidence from the mount, never from a partially changed clone.
+///  Take the Git evidence from the mount,
+///  never from a partially changed clone.
 /// Why:
-///  A damaged record, a missing file or another add's nonce cannot prove that a
+///  A damaged record,
+///  a missing file or another add's nonce cannot prove that a
 ///  draft under the copied administration belongs to the original checkout.
-///  A legacy record covers the entire tree. Before the first change, compare
-///  that entire tree with the old record before using a separate Git digest.
+///  A legacy record covers the entire tree.
+///  Before the first change,
+///  compare that entire tree with the old record before using a separate Git digest.
 pub(super) fn copied_git_before_fill(
     home: &Path,
     slot: &str,

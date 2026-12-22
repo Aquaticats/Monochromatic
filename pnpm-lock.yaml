@@ -4652,6 +4652,9 @@ importers:
       '@monochromatic-dev/agent-harness-shared-agent-spawn':
         specifier: workspace:*
         version: link:../../agent-harness-shared/agent-spawn
+      '@monochromatic-dev/agent-harness-shared-config-file':
+        specifier: workspace:*
+        version: link:../../agent-harness-shared/config-file
       '@monochromatic-dev/agent-harness-shared-session-discovery':
         specifier: workspace:*
         version: link:../../agent-harness-shared/session-discovery

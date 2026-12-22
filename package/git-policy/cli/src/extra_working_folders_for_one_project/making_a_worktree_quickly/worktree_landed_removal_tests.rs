@@ -11,11 +11,14 @@
 //! ```
 
 use super::{
-    Examined,
-    examine_and_remove,
-    holds_its_own_commits,
     sweep_landed_worktrees,
     sweep_landed_worktrees_for_record,
+};
+use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::forget_kept;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_landed_branches::holds_its_own_commits;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_one_candidate::{
+    Examined,
+    examine_and_remove,
 };
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::held_commit_record::{
     Held,
@@ -4267,7 +4270,7 @@ fn a_new_worktree_at_a_kept_path_is_not_taken_by_the_older_retry_record() {
     );
     assert_eq!(first.kept.len(), 1, "the first sweep kept it: {first:?}");
     assert_eq!(
-        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::remembered_kept(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
             landed.common.as_path()
         )
         .len(),
@@ -4312,7 +4315,7 @@ fn a_new_worktree_at_a_kept_path_is_not_taken_by_the_older_retry_record() {
         "the new worktree and its files stand"
     );
     assert!(
-        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::remembered_kept(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
             landed.common.as_path()
         )
         .is_empty(),
@@ -4381,7 +4384,7 @@ fn a_kept_worktree_whose_registration_changed_identity_is_left_alone() {
         "the worktree and its files stand"
     );
     assert!(
-        crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_kept_retry::remembered_kept(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_landed_kept_retry::remembered_kept(
             landed.common.as_path()
         )
         .is_empty(),
@@ -4497,7 +4500,8 @@ fn merge_for_retry(landed: &Landed) {
 /// What:
 ///  A kept worktree stays when the original destination loses the merge.
 /// Why:
-///  The source branch, checkout and recorded tip can all look unchanged
+///  The source branch,
+///  checkout and recorded tip can all look unchanged
 ///  after somebody undoes the merge on the other branch.
 #[test]
 fn a_kept_worktree_is_not_removed_after_the_landing_was_undone() {
@@ -4597,7 +4601,7 @@ fn the_service_keeps_a_worktree_after_the_destination_lost_the_landing() {
         &["reset", "--soft", before.as_str()],
     );
     // A sweep can retire the shared retry while the service still has its request.
-    super::forget_kept(&landed.common, &landed.worktree);
+    forget_kept(&landed.common, &landed.worktree);
     let verdicts = let_the_service_finish(&queued, &landed);
     assert!(
         matches!(verdicts.as_slice(), [Verdict::Failed(_)]),
@@ -4626,4 +4630,176 @@ fn a_delayed_sweep_keeps_a_worktree_if_the_recorded_landing_was_undone() {
     assert!(sweep.removed.is_empty() && sweep.handed_over.is_empty(), "{sweep:?}");
     assert_eq!(head_of(&landed.worktree), tip);
     remove(&landed.root);
+}
+
+/// The hand-over of a landed worktree whose fast removal wrote the deletion record and then could neither hand over nor destroy its subvolume writes no second line for the same entries.
+/// Why:
+///  The service records what Git is about to delete from the same worktree,
+///  and that first attempt already named the unchanged entries before anything went.
+///  A duplicate line would say the same removal named its entries twice.
+#[test]
+fn a_landed_hand_over_does_not_repeat_the_deletion_record_a_failed_destroy_attempt_wrote() {
+    let landed: Landed = a_repository_with_a_worktree_and_ignore_rules(
+        "landed-deletion-record-retry",
+        ".env\n",
+    );
+    let secret: &[u8] = b"SECRET=1\n";
+    std::fs::write(landed.main.join(".env"), secret)
+        .expect("the source worktree's ignored file");
+    std::fs::write(landed.worktree.join(".env"), secret)
+        .expect("the handed-over worktree's ignored file");
+    record(landed.common.as_path(), landed.worktree.as_path())
+        .expect("the record of a worktree this program made");
+    let registered_before: RegisteredBefore = registrations_now(&landed);
+    let registered: Vec<RegisteredWorktree> =
+        registered_worktrees(landed.common.as_path()).expect("the registrations the sweep read");
+    let outer: RegisteredWorktree = registered
+        .iter()
+        .find(|one| return one.worktree == landed.worktree)
+        .expect("the registration of the worktree this program made")
+        .clone();
+    let context: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext =
+        git_context();
+    let table: PathBuf = an_empty_process_table(landed.root.as_path());
+    let place: LandedPlace<'_> = place_of(
+        &landed,
+        &context,
+        &registered_before,
+        table.as_path(),
+        landed.common.as_path(),
+    );
+    let stand: RefusingHandOverAndDestroy = RefusingHandOverAndDestroy;
+    let examined: Examined = examine_and_remove(
+        &place,
+        &no_service_answers,
+        &outer,
+        registered.as_slice(),
+        &stand,
+        &mut Vec::new(),
+        None,
+    );
+    let Examined::Handed(item) = examined else {
+        panic!("the failed fast removal hands the worktree over");
+    };
+    let log: PathBuf = landed.common.join(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_deletions::DELETIONS_LOG,
+    );
+    let first: String =
+        std::fs::read_to_string(log.as_path()).expect("the failed fast removal wrote the record");
+    assert_eq!(
+        first.lines().count(),
+        1,
+        "the failed fast removal writes one line for the one ignored entry: {first}"
+    );
+    let parsed: serde_json::Value = serde_json::from_str(first.lines().next().expect("one line"))
+        .expect("the deletion line is JSON");
+    assert_eq!(parsed["takes"].as_str(), Some(".env"));
+    assert_eq!(parsed["worktree"].as_str(), landed.worktree.to_str());
+    assert_eq!(
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_service_removal::delete_subvolume_of_with(
+            Some(&git_context()),
+            &item,
+            table.as_path()
+        ),
+        Verdict::Done,
+        "the service removes the worktree the handed-over record names"
+    );
+    assert!(!landed.worktree.exists(), "the worktree directory is gone");
+    let after: String =
+        std::fs::read_to_string(log.as_path()).expect("the deletion record still stands");
+    assert_eq!(
+        after.lines().count(),
+        1,
+        "the service does not write the same unchanged entries a second time: {after}"
+    );
+    remove(landed.root.as_path());
+}
+
+/// A stand-in for the kernel whose subvolume hand-over and destroy both refuse.
+/// Why:
+///  A landed removal reaches the recorded fallback only when both the rename aside and the destroy in place fail,
+///  and the fixture cannot make a real btrfs call fail on demand.
+struct RefusingHandOverAndDestroy;
+
+impl RemoveOperations for RefusingHandOverAndDestroy {
+    fn is_subvolume_root(
+        &self,
+        _path: &Path,
+    ) -> bool {
+        return true;
+    }
+
+    fn removal_allowed(
+        &self,
+        _path: &Path,
+    ) -> bool {
+        return true;
+    }
+
+    fn check_clean(
+        &self,
+        _request: &RemoveRequest<'_>,
+        _admin: &Path,
+        _common_dir: &Path,
+    ) -> Result<(), String> {
+        return Ok(());
+    }
+
+    fn destroy(
+        &self,
+        _held: &HeldDirectories,
+    ) -> Result<(), String> {
+        return Err(String::from("a control's destroy refusal"));
+    }
+
+    fn hand_over(
+        &self,
+        _context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
+        _common_dir: &Path,
+        _held: &HeldDirectories,
+        _target: &Path,
+        _registration: &std::ffi::OsStr,
+    ) -> Result<(), String> {
+        return Err(String::from("a control's hand-over refusal"));
+    }
+}
+
+/// What:
+///  A service cleaning up an add interrupted before the index exists gets the same
+///  entry evidence as a landed sweep if a failed destroy hands the work to Git.
+/// Why:
+///  A second failure starting Git leaves a retry of this very request.
+///  It must recognize the ignored entries it already named even without a landing check.
+#[test]
+fn a_cut_off_add_returns_the_record_to_the_service_after_a_failed_destroy() {
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_outcome::RemoveOutcome;
+    use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_when_every_condition_holds::remove_with;
+    use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::RemovePlan;
+    let made = a_repository_with_a_worktree_and_ignore_rules("service-cut-off-retry", ".env\n");
+    let registration = registered_worktrees(&made.common)
+        .expect("registered worktrees")
+        .into_iter()
+        .find(|one| return one.worktree == made.worktree)
+        .expect("the created worktree");
+    std::fs::remove_file(registration.admin.join("index")).expect("simulate the interrupted add");
+    std::fs::write(made.worktree.join(".env"), b"ignored\n").expect("ignored entry");
+    let context = git_context();
+    let plan = RemovePlan {
+        target: made.worktree.clone(),
+        operand: made.worktree.as_os_str().to_os_string(),
+        force: false,
+    };
+    let request = RemoveRequest {
+        context: &context,
+        plan: &plan,
+        common_dir: &made.common,
+        last_look: None,
+    };
+    let outcome = remove_with(&RefusingHandOverAndDestroy, &request);
+    assert!(
+        matches!(outcome, RemoveOutcome::LeftToGitAfterRecording(Some(_))),
+        "the service must be able to recognize the same entries on retry: {outcome:?}"
+    );
+    assert!(made.worktree.join(".env").is_file());
+    remove(&made.root);
 }

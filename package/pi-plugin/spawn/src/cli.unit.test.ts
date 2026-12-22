@@ -6,17 +6,27 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
+import { readdir, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 import { fileURLToPath, } from 'node:url';
 
+import {
+  DEFAULT_MAX_SPAWN_DEPTH,
+  MAX_SPAWN_DEPTH_ENV,
+  SPAWN_COUNTERS,
+} from '@monochromatic-dev/agent-harness-shared-agent-spawn/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { SESSION_NOT_FOUND_WARNING, } from '../dist/final/node/index.mjs';
+import {
+  SESSION_NOT_FOUND_WARNING,
+  spawnsDir,
+  writePidMapping,
+} from '../dist/final/node/index.mjs';
 import { tempDir, } from './test-support.ts';
 
 /**
@@ -34,6 +44,14 @@ const DETACHED_WRITE_DELAY_MS = 10;
  */
 const SOURCE_CLI_PATH = fileURLToPath(new URL(
   'cli.ts',
+  import.meta.url,
+),);
+
+/**
+ Command installed by pnpm after this package builds.
+ */
+const BUILT_CLI_PATH = fileURLToPath(new URL(
+  '../dist/final/node/cli.mjs',
   import.meta.url,
 ),);
 
@@ -78,6 +96,10 @@ type FakeTerminalRecord = {
    Spawn identifier inherited by terminal-exec, or sentinel text in unlinked mode.
    */
   readonly spawnId: string;
+  /** Counter the launched Pi inherits. */
+  readonly piDepth: string;
+  /** Counter inherited from an independent Claude chain. */
+  readonly claudeDepth: string;
 };
 
 /**
@@ -116,6 +138,8 @@ function writeFakeTerminalExec(binDir: string,): string {
       '  JSON.stringify({',
       '    argv: process.argv.slice(2),',
       '    cwd: process.cwd(),',
+      `    piDepth: process.env.${SPAWN_COUNTERS.pi},`,
+      `    claudeDepth: process.env.${SPAWN_COUNTERS.claude},`,
       `    spawnId: process.env.PI_SPAWN_ID ?? '${FAKE_TERMINAL_SPAWN_ID_ABSENT}',`,
       '  }),',
       ');',
@@ -173,8 +197,79 @@ await describe({
   concurrency: 1,
   children: [
     describe({
-      name: 'unlinked fallback',
+      name: 'child launch and unlinked fallback',
       children: [
+        it({
+          name: 'retracts a linked record and prints no ID when terminal-exec is missing',
+          fn: async () => {
+            await using dir = await tempDir({ prefix: 'spawn-pi-launch-failure-', },);
+            /**
+             Supply an isolated Pi mapping, with no terminal command on PATH.
+             */
+            const env = {
+              HOME: dir.path,
+              PATH: '',
+              PI_CODING_AGENT_DIR: dir.path,
+            };
+            await writePidMapping({
+              env,
+              pid: process.pid,
+              mapping: {
+                sessionId: 'caller',
+                sessionFile: 'fixture.jsonl',
+                cwd: dir.path,
+                extensionPath: 'fixture-extension',
+              },
+            },);
+            /**
+             Use the built executable with real discovery and the failure from Node.
+             */
+            const result = spawnSync(process.execPath, [BUILT_CLI_PATH, 'launch fixture',], {
+              env,
+              cwd: dir.path,
+              encoding: 'utf8',
+            },);
+            expect(result.status,).toBe(1,);
+            expect(result.stdout,).toBe('',);
+            expect(result.stderr,).toContain('could not start terminal-exec',);
+            expect(result.stderr,).toContain('unclaimed spawn state file was removed',);
+            expect(result.stderr,).not.toContain('Unhandled',);
+            expect(
+              await readdir(spawnsDir(env,),),
+            ).toEqual([],);
+          },
+        },),
+        it({
+          name: 'refuses an exhausted Pi chain before trying an unlinked terminal',
+          fn: async () => {
+            await using dir = await tempDir({ prefix: 'spawn-pi-depth-limit-', },);
+            /**
+             Refusing at the limit must precede discovery and all state writes.
+             */
+            const env = {
+              HOME: dir.path,
+              PATH: '',
+              PI_CODING_AGENT_DIR: dir.path,
+              [SPAWN_COUNTERS.pi]: String(DEFAULT_MAX_SPAWN_DEPTH,),
+            };
+            /**
+             A missing launcher would produce a different diagnostic if the guard were late.
+             */
+            const result = spawnSync(process.execPath, [BUILT_CLI_PATH, 'nested fixture',], {
+              env,
+              cwd: dir.path,
+              encoding: 'utf8',
+            },);
+            expect(result.status,).toBe(1,);
+            expect(result.stdout,).toBe('',);
+            expect(result.stderr,).toContain(MAX_SPAWN_DEPTH_ENV,);
+            expect(result.stderr,).not.toContain(SESSION_NOT_FOUND_WARNING,);
+            expect(result.stderr,).not.toContain('terminal-exec',);
+            expect(
+              existsSync(spawnsDir(env,),),
+            ).toBe(false,);
+          },
+        },),
         it({
           name: 'warns and launches child Pi without result forwarding when no parent mapping exists',
           fn: async function testUnlinkedFallback() {
@@ -216,6 +311,10 @@ await describe({
                   ...process.env,
                   PATH: `${fakeBinDir}:${process.env.PATH ?? ''}`,
                   PI_CODING_AGENT_DIR: dir.path,
+                  PI_SPAWN_ID: 'an-unrelated-ancestor',
+                  [SPAWN_COUNTERS.pi]: '0',
+                  [SPAWN_COUNTERS.claude]: String(DEFAULT_MAX_SPAWN_DEPTH,),
+                  [MAX_SPAWN_DEPTH_ENV]: String(DEFAULT_MAX_SPAWN_DEPTH,),
                   [FAKE_TERMINAL_RECORD_PATH_ENV]: recordPath,
                 },
               },
@@ -231,6 +330,8 @@ await describe({
             const record = await readDetachedRecord(recordPath,);
 
             expect(record.cwd,).toBe(dir.path,);
+            expect(record.piDepth,).toBe('1',);
+            expect(record.claudeDepth,).toBe(String(DEFAULT_MAX_SPAWN_DEPTH,),);
             expect(record.spawnId,).toBe(FAKE_TERMINAL_SPAWN_ID_ABSENT,);
             expect(record.argv,).toEqual([
               '--title=spawn-pi unlinked',
