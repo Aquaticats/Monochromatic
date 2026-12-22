@@ -127,6 +127,63 @@ export class PrivateDataError extends Error {
 }
 
 /**
+ Raised when a package's `asset/readme/recordings.json` manifest is missing or
+ malformed.
+
+ @example
+ ```ts
+ throw new RecordingsManifestError('recordings.json lacks "command"',);
+ ```
+ */
+export class RecordingsManifestError extends Error {
+  /**
+   Builds the error with its own name.
+
+   @param message - what is wrong with the manifest
+   
+   @param options - optional error cause
+   */
+  constructor(
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(
+      message,
+      options,
+    );
+    this.name = 'RecordingsManifestError';
+  }
+}
+
+/**
+ Raised when a package's declared build step fails before replay.
+
+ @example
+ ```ts
+ throw new RecordingBuildError('build step pants exited 1');
+ ```
+ */
+export class RecordingBuildError extends Error {
+  /**
+   Builds the error with its own name.
+
+   @param message - the build command and what failed
+   
+   @param options - optional error cause
+   */
+  constructor(
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(
+      message,
+      options,
+    );
+    this.name = 'RecordingBuildError';
+  }
+}
+
+/**
  Raised when the command line is incomplete or names an unknown option.
 
  @example

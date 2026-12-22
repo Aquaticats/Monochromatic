@@ -8,8 +8,10 @@ export {
   CastFormatError,
   CliUsageError,
   PrivateDataError,
+  RecordingBuildError,
   RecordingEnvironmentError,
   RecordingPathError,
+  RecordingsManifestError,
   ScenarioError,
   ScenarioStepError,
 } from './errors.ts';
@@ -95,6 +97,7 @@ export {
   type PtySpawnOptions,
 } from './pty-types.ts';
 export {
+  createRecordingStagingFolder,
   defaultHostPrivateValues,
   defaultPrivateDataScanOptions,
   loadScenarioFile,
@@ -104,6 +107,43 @@ export {
   type RecordedCast,
   type RecordScenarioOptions,
 } from './record.ts';
+export {
+  README_RECORDINGS_MANIFEST_FILE,
+  loadReplayManifest,
+  parseReplayManifest,
+  replayManifestPath,
+  type ReplayBuildStep,
+  type ReplayManifest,
+} from './replay-manifest.ts';
+export {
+  README_SCENARIO_SUFFIX,
+  discoverRecordingPackages,
+  type RecordingPackage,
+} from './replay-discovery.ts';
+export {
+  replayScenarioToCastText,
+  type ReplayScenarioRequest,
+} from './replay-scenario.ts';
+export {
+  describeReplayResult,
+  replayRecordings,
+  replayReportHasProblems,
+  type RecordingReplayResult,
+  type ReplayRecordingsOptions,
+  type ReplayReport,
+} from './recordings-replay.ts';
+export {
+  DEFAULT_GITHUB_API_BASE_URL,
+  updateRecordingsIssue,
+  type RecordingsIssueUpdate,
+  type UpdateRecordingsIssueOptions,
+} from './recordings-issue.ts';
+export {
+  README_RECORDINGS_ISSUE_MARKER,
+  README_RECORDINGS_ISSUE_TITLE,
+  README_RECORDING_ISSUE_TEXT_LIMIT,
+  renderRecordingsIssueBody,
+} from './recordings-issue-body.ts';
 export {
   placeScenarioSampleFiles,
   readStagedSampleFiles,

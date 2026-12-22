@@ -7,14 +7,16 @@ replays with declared masks.
 
 Status:
 unapproved and non-final;
-written by the Pi writer run `build-recorder-for-readme-recordings` on
-2026-12-22,
-checked only by that run's lint,
-type check and tests;
-no independent review and no owner approval yet.
+written by the Pi writer runs `build-recorder-for-readme-recordings` and `build-weekly-recording-check` on 2026-12-22,
+with no independent review and no owner approval yet.
+Their lint,
+type check and unit tests passed,
+and the weekly-check run also replayed `package/watch-restart/cli` for real on this machine.
+The container integration test passed only in the recorder run.
 Open:
 the accepted design's pilot READMEs,
-the SVG converter and the player page are other work.
+the SVG converter and the player page are other work,
+and the weekly workflow has not run on GitHub yet.
 
 ## Build the recording image
 
@@ -336,6 +338,82 @@ a changed image name,
 a changed terminal size,
 a changed title and a changed exit status.
 
+## Replay recordings and report their changes
+
+Each package with recordings declares its command's build and name in `asset/readme/recordings.json`,
+beside its scenarios and casts:
+
+```json
+{
+  "command": "watch-restart",
+  "entry": "dist/final/node/cli.mjs",
+  "build": [
+    {
+      "program": "pants",
+      "arguments": [
+        "--no-pantsd",
+        "export-codegen",
+        "//package/watch-restart/cli:build"
+      ]
+    }
+  ]
+}
+```
+
+`command` is the single plain command name staged for the recorded shell,
+`entry` is the built program path relative to the package folder,
+and `build` lists commands that run in the repository root before replay.
+The replay check finds every `package/**/asset/readme/*.scenario.ts` file,
+so adding a package needs no list elsewhere.
+
+Replay one package or every package:
+
+```sh
+# package/terminal-recording/recorder/README.md
+node package/terminal-recording/recorder/dist/final/node/cli.mjs replay
+node package/terminal-recording/recorder/dist/final/node/cli.mjs replay package/watch-restart/cli
+```
+
+The `replay` command builds each selected package's program once from current source,
+replays each scenario in the throwaway recording environment,
+scans the replay cast,
+and compares it with the committed `.cast` using the declared masks.
+It never writes the committed cast.
+Each scenario produces one result:
+
+- `match`:
+the masked replay equals the committed cast.
+- `outdated`:
+the replay differs and the result names the first differing region and line.
+- `unreplayable`:
+loading,
+building,
+replaying or comparing failed;
+this is never reported as unchanged and does not stop later scenarios.
+
+`replay` exits 0 when every recording matches and 1 when any is outdated or unreplayable.
+`--report <file>` writes the results as JSON.
+`--update-issue` opens one GitHub issue,
+updates the open issue owned by the check,
+and closes it with the matching report when nothing is outdated;
+with this flag the command exits 0 after updating the issue and 1 when the check or API call fails.
+It uses `GITHUB_TOKEN` and `GITHUB_REPOSITORY`,
+with optional `GITHUB_API_URL`.
+
+The issue body names each outdated package,
+recording and first differing line,
+and lists recordings that could not be replayed as their own section.
+Recording text goes in fenced blocks as data,
+with a fence longer than any backtick run it holds,
+`@` defanged so no mention notifies a person,
+and text cut to 500 characters per block.
+
+The workflow `.github/workflows/readme-recordings-check.yml` runs weekly on Mondays and by hand.
+It checks out the repository,
+installs the pinned tools,
+builds the recorder and recording image,
+and runs `replay --update-issue` with only `contents: read` and `issues: write`.
+
 ## Recording environment seam
 
 `createPodmanRecordingEnvironment()` implements the `RecordingEnvironment`
@@ -373,7 +451,14 @@ the private-data scan with planted values,
 the cast path rule,
 the environment argument boundary,
 the comparison masks and the header timestamp,
-and the rebuilt image digest.
+the rebuilt image digest,
+manifest validation,
+a matching replay,
+a changed first line,
+a failed replay and build failures that leave later recordings checked,
+hostile text in the issue body,
+and opening,
+updating and closing the issue against a stand-in for the GitHub API.
 `test.container` records the committed sample fixture twice in the container,
 matches the replays,
 places sample files and records an outside change with its caption,
@@ -398,3 +483,6 @@ asciinema.
 - The sample recording's cast events totalled about 5.6 seconds in the
   final run with the viewing pace;
   the 30 second step deadline leaves room for a slow CI host.
+- The manifest declares build commands and command naming only;
+  a package that needs container network rights or capabilities extends the
+  recording environment and manifest together.
