@@ -65,7 +65,8 @@ without installing it.
   the owner answered "yes".
 - **Where recordings and checks may run**:
   the owner said on 2026-12-22,
-  "you are authorized to use mvm and paid cloud resources, and containers are preferred."
+  "you are authorized to use mvm and paid cloud resources,
+  and containers are preferred."
   So a container comes first,
   and a virtual machine through `mvm`,
   a paid one in the cloud included,
