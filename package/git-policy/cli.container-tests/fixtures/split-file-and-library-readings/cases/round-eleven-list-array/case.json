@@ -1,0 +1,20 @@
+{
+  "name": "round-eleven-list-array",
+  "request": {
+    "operation": "roundEleven",
+    "base": "lifted-list-array"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 11,
+      "round": "split-lift-<library>",
+      "done": false,
+      "read": {
+        "count": 1,
+        "noun": "entry"
+      },
+      "reason": "no lift is known: package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json names no lifted library"
+    }
+  }
+}

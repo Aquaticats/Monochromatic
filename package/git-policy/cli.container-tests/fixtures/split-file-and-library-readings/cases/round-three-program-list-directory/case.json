@@ -1,0 +1,21 @@
+{
+  "name": "round-three-program-list-directory",
+  "request": {
+    "operation": "roundThree",
+    "base": "layout-lists",
+    "remove": [
+      "package/git-policy/cli/layout-allow-list/file-rule.txt"
+    ],
+    "directories": [
+      "package/git-policy/cli/layout-allow-list/file-rule.txt"
+    ]
+  },
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "EISDIR"
+    }
+  }
+}

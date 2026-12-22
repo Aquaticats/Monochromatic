@@ -1,0 +1,20 @@
+{
+  "name": "round-eleven-path-one-over",
+  "request": {
+    "operation": "roundEleven",
+    "base": "lifted-one-over"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 11,
+      "round": "split-lift-<library>",
+      "done": false,
+      "read": {
+        "count": 3,
+        "noun": "entries"
+      },
+      "reason": "1 of 3 libraries do not read lifted: disposable-test-folders (no file stands at 1 of the 1 paths the placing names for disposable-test-folders inside its package, first package/disposable-test-folders/core-rust/src/running_a_child/a_test_folders_module.rs); files the placing gives each library: disposable-test-folders: places 1, standing 0; parallel-work-within-a-budget: places 1, standing 0; dependent-version-bump-check: places 1, standing 0; it does not read whether the package builds, lints and passes its tests from its own manifest, nor whether its README states its job without naming the wrapper"
+    }
+  }
+}

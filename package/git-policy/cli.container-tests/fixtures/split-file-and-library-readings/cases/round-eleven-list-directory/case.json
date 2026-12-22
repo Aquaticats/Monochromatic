@@ -1,0 +1,23 @@
+{
+  "name": "round-eleven-list-directory",
+  "request": {
+    "operation": "roundEleven",
+    "base": "lifted-list-missing",
+    "directories": [
+      "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 11,
+      "round": "split-lift-<library>",
+      "done": false,
+      "read": {
+        "count": 1,
+        "noun": "entry"
+      },
+      "reason": "no lift is known: no list of lifted libraries stands at package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+    }
+  }
+}

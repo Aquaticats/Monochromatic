@@ -1,0 +1,23 @@
+{
+  "name": "round-three-package-loop-unusable-missing",
+  "request": {
+    "operation": "roundThree",
+    "base": "layout-package-loop-and-finding",
+    "remove": [
+      "package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 3,
+      "round": "split-loop-breaks",
+      "done": false,
+      "read": {
+        "count": 1,
+        "noun": "file"
+      },
+      "reason": "package/git-policy/cli/layout-allow-list/file-rule.txt was read and holds 1 entries, none of them a file loop; no lift is known: no list of lifted libraries stands at package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json; it does not read the index-item entries of the same lists, which no step of the plan names"
+    }
+  }
+}

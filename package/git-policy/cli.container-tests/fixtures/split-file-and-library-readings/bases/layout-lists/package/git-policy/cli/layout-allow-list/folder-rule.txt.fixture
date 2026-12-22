@@ -1,0 +1,2 @@
+# The folder, link and file-list findings the allow list tolerates.
+uses src/one_module -> src/shared
