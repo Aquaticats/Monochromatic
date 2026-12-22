@@ -131,8 +131,8 @@
   "fixtureFiles": [
     {
       "path": "checks-start.json",
-      "sha256": "87aa647d6ed01cc8b1d9ebbc107665a7025b79da512118531ffcea0c2eb7ed71",
-      "bytes": 19479
+      "sha256": "c39ead35a44f16d58b70840b6ac4dcbeccf78b95f44e87136e3d27f2386f8958",
+      "bytes": 19733
     },
     {
       "path": "command.json",
