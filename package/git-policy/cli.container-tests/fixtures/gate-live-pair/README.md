@@ -79,7 +79,8 @@ Outside this corpus:
   a real gate image build or a real gate run
 - a real systemd unit or host installer
 - mutation campaigns and planted-control runs
-- TypeScript generators, which are not committed
+- TypeScript generators,
+  which are not committed
 
 ## Fixture cases
 

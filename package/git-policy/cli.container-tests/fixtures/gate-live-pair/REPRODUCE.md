@@ -10,7 +10,10 @@ Unset `DBUS_SESSION_BUS_ADDRESS` and isolate `HOME` and `XDG_RUNTIME_DIR` for th
 2. Set `CONTAINER_LIMIT_DISK_WEIGHT=off` in the capture process.
 3. Import the TypeScript modules of the captured call pair by `file://` URL.
 4. For each case of `cases.json`:
-   - make a disposable case root with `bin`, `home`, `run`, `seq` and the evidence directory;
+   - make a disposable case root with `bin`,
+     `home`,
+     `run`,
+     `seq` and the evidence directory;
    - write an inert stand-in `podman` program that records each argument array,
      writes the role's ID file,
      waits for the manifest to carry the started IDs,

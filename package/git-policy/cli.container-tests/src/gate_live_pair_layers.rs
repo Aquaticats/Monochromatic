@@ -239,7 +239,8 @@ pub(crate) struct GateLivePairLayers<'inputs, 'content, 'printer> {
 /// const layers = new GateLivePairLayers(inputs, bounds, console.log);
 /// ```
 impl<'inputs, 'content, 'printer> GateLivePairLayers<'inputs, 'content, 'printer> {
-    /// Construct layers from one input record, complete bounds and line printer.
+    /// Construct layers from one input record,
+    /// complete bounds and line printer.
     pub(crate) fn new(
         inputs: &'inputs GateLivePairInputs<'content>,
         bounds: GateContainerBounds,
@@ -252,7 +253,8 @@ impl<'inputs, 'content, 'printer> GateLivePairLayers<'inputs, 'content, 'printer
         };
     }
 
-    /// Print one line now, even after a poisoned lock.
+    /// Print one line now,
+    /// even after a poisoned lock.
     pub(crate) fn push_printed_line(
         &self,
         line: &str,
@@ -323,7 +325,8 @@ impl<'inputs, 'content, 'printer> GateCheckRunLayers for GateLivePairLayers<'inp
         });
     }
 
-    /// Start the Clippy container under the bound, capture its output and record its ID.
+    /// Start the Clippy container under the bound,
+    /// capture its output and record its ID.
     fn clippy_run<'b>(
         &'b self,
         deadline_milliseconds: u64,
