@@ -40,7 +40,8 @@ use serde::{
 };
 /// Import path types for the sidecar directory.
 /// What:
-///     `PathBuf` is an owned filesystem path; its siblings are `&Path` and `String`.
+///     `PathBuf` is an owned filesystem path;
+/// its siblings are `&Path` and `String`.
 /// Why:
 ///     The problem names the directory whose Pants task compiles the sidecar.
 ///

@@ -76,7 +76,8 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 use rustix::process::Signal;
 /// Import process command construction and exit-status reading.
 /// What:
-///     `Command`, `ExitStatus` and `ExitStatusExt` build the child and read its code or signal.
+///     `Command`,
+/// `ExitStatus` and `ExitStatusExt` build the child and read its code or signal.
 /// Why:
 ///     The child runs in the sidecar directory with the exact captured argument array.
 ///
@@ -87,7 +88,8 @@ use rustix::process::Signal;
 use std::os::unix::process::ExitStatusExt;
 /// Import path types for the crate directories.
 /// What:
-///     `Path` is a borrowed filesystem path and `PathBuf` an owned one; their siblings are `String` and `&str`.
+///     `Path` is a borrowed filesystem path and `PathBuf` an owned one;
+/// their siblings are `String` and `&str`.
 /// Why:
 ///     Sidecar discovery returns owned directories and the compile checker runs inside each.
 ///
@@ -115,7 +117,8 @@ use std::process::{
 };
 /// Import duration for the compile bound.
 /// What:
-///     `Duration` is a whole span of time; its siblings are `Instant` and `SystemTime`.
+///     `Duration` is a whole span of time;
+/// its siblings are `Instant` and `SystemTime`.
 /// Why:
 ///     The compile ceiling is passed to the supervisor as a duration.
 ///
@@ -147,7 +150,9 @@ const MILLISECONDS_PER_SECOND: u64 = 1_000;
 const SECONDS_PER_MINUTE: u64 = 60;
 /// What:
 ///  Minutes a sidecar's compile may run.
-///  `u64` is an unsigned whole number and its siblings are `u32`, `usize`, `i32`.
+///  `u64` is an unsigned whole number and its siblings are `u32`,
+///  `usize`,
+///  `i32`.
 /// Why:
 ///  Three times the slower of the two cold compiles measured at 584 s in
 ///  `doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md`,
@@ -159,7 +164,8 @@ const SECONDS_PER_MINUTE: u64 = 60;
 /// ```
 const MINUTES_A_SIDECAR_COMPILE_MAY_RUN: u64 = 30;
 /// What:
-///  Longest a sidecar compile may run, in milliseconds.
+///  Longest a sidecar compile may run,
+///  in milliseconds.
 /// Why:
 ///  The supervisor ceiling and the deadline refusal sentence share this exact value.
 ///
@@ -244,7 +250,8 @@ fn signal_name_of(signal_number: i32) -> String {
 }
 
 /// What:
-///  The status text of a finished compile: its exit code or `none` when a signal ended it.
+///  The status text of a finished compile:
+///  its exit code or `none` when a signal ended it.
 /// Why:
 ///  A compile that printed no error line still reports how cargo ended.
 ///
@@ -264,7 +271,8 @@ fn status_text_of(status: &ExitStatus) -> String {
 }
 
 /// What:
-///  The signal text of a finished compile: its Node-style name or `none` when it exited itself.
+///  The signal text of a finished compile:
+///  its Node-style name or `none` when it exited itself.
 /// Why:
 ///  A signal-ended compile names the signal in the same sentence as a silent exit status.
 ///

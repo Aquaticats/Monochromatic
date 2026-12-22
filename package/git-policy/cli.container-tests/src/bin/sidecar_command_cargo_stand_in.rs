@@ -58,7 +58,9 @@ use serde::{
 use std::collections::HashMap;
 /// Import the filesystem and write types for the plan and record files.
 /// What:
-///     `File`, `OpenOptions`, `Write` and `create_dir_all` read the plan and write one record;
+///     `File`,
+/// `OpenOptions`,
+/// `Write` and `create_dir_all` read the plan and write one record;
 ///     `std::fs::read_to_string` is the sibling read helper.
 /// Why:
 ///     The stand-in reads its plan and creates one record per invocation without a Node or shell program.
@@ -74,7 +76,8 @@ use std::fs::{
 use std::io::Write;
 /// Import path types for the program path claim and the run directory.
 /// What:
-///     `PathBuf` is an owned filesystem path; its siblings are `&Path` and `String`.
+///     `PathBuf` is an owned filesystem path;
+/// its siblings are `&Path` and `String`.
 /// Why:
 ///     The plan and record locations and the recorded working directory are paths.
 ///
@@ -112,7 +115,8 @@ use std::process::ExitCode;
 #[derive(Debug, Deserialize)]
 struct PlannedOutcome {
     /// What:
-    ///  The exit status to report, absent when a signal ends the stand-in.
+    ///  The exit status to report,
+    ///  absent when a signal ends the stand-in.
     /// Why:
     ///  Captured cases cover nonzero exits and signal endings.
     ///
@@ -158,7 +162,8 @@ struct PlannedOutcome {
 }
 
 /// What:
-///  One recorded invocation: the directory and exact argument array Cargo was given.
+///  One recorded invocation:
+///  the directory and exact argument array Cargo was given.
 /// Why:
 ///  The fixture tests compare these records with the captured arguments and working directories.
 ///

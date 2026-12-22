@@ -17,7 +17,8 @@
 /// What:
 ///     `SidecarLockError` is this crate's refusal enum for sidecar discovery and Cargo resolution.
 /// Why:
-///     `sidecar_directories` returns it, and the compile check reuses that traversal unchanged.
+///     `sidecar_directories` returns it,
+/// and the compile check reuses that traversal unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -26,7 +27,8 @@
 use crate::sidecar_locks_types::SidecarLockError;
 /// Import `Display` and `Formatter` to render the exact refusal sentences.
 /// What:
-///     `fmt` is the Rust formatting module; its siblings are `Debug` and `std::string::ToString`.
+///     `fmt` is the Rust formatting module;
+/// its siblings are `Debug` and `std::string::ToString`.
 /// Why:
 ///     The command prints a refusal through `Display`,
 ///     and the TypeScript class messages are fixed text.
@@ -36,9 +38,11 @@ use crate::sidecar_locks_types::SidecarLockError;
 /// // error.message
 /// ```
 use std::fmt;
-/// Import `io::Error` for the underlying start, read or deadline failure.
+/// Import `io::Error` for the underlying start,
+/// read or deadline failure.
 /// What:
-///     `io::Error` is the operating-system error record; its siblings are `clap::Error` and this enum.
+///     `io::Error` is the operating-system error record;
+/// its siblings are `clap::Error` and this enum.
 /// Why:
 ///     The supervisor returns an `io::Error` when Cargo cannot start or reaches its ceiling.
 ///
@@ -99,7 +103,9 @@ pub enum SidecarCompileError {
         /// What:
         ///  The compile bound in milliseconds.
         ///  `u64` is the unsigned whole-number type wide enough for a day in milliseconds
-        ///  (siblings `u32`, `usize`, `i32`).
+        ///  (siblings `u32`,
+        ///  `usize`,
+        ///  `i32`).
         /// Why:
         ///  The refusal sentence prints the exact bound the compile was given.
         ///
@@ -109,7 +115,8 @@ pub enum SidecarCompileError {
         /// ```
         milliseconds: u64,
         /// What:
-        ///  The supervisor's deadline error, kept as the cause.
+        ///  The supervisor's deadline error,
+        ///  kept as the cause.
         /// Why:
         ///  The caught error is preserved instead of being discarded while formatting the refusal.
         ///

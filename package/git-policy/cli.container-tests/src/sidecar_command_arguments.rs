@@ -28,7 +28,8 @@
 use clap::Args;
 /// Import the input and output type of resolving the caller's directory.
 /// What:
-///     `io::Result` is `Result<T, std::io::Error>`; its siblings are `Option<T>` and a custom error result.
+///     `io::Result` is `Result<T, std::io::Error>`;
+/// its siblings are `Option<T>` and a custom error result.
 /// Why:
 ///     `std::env::current_dir()` reports an operating-system error,
 ///     and the binary prints that error as its refusal.
@@ -40,7 +41,8 @@ use clap::Args;
 use std::io;
 /// Import path types for the optional explicit package directory.
 /// What:
-///     `PathBuf` is an owned filesystem path; its siblings are `&Path` (borrowed) and `String` (text).
+///     `PathBuf` is an owned filesystem path;
+/// its siblings are `&Path` (borrowed) and `String` (text).
 /// Why:
 ///     clap stores an option value as an owned path before the command runs.
 ///

@@ -50,7 +50,8 @@ use crate::sidecar_command_compile_problem::{
 use crate::sidecar_command_compile_reader::sidecar_compile_problems;
 /// Import path types for the checked package directory.
 /// What:
-///     `Path` is a borrowed filesystem path; its siblings are `PathBuf` and `&str`.
+///     `Path` is a borrowed filesystem path;
+/// its siblings are `PathBuf` and `&str`.
 /// Why:
 ///     The report is produced for the caller's package directory.
 ///
