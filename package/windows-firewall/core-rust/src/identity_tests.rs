@@ -1,14 +1,23 @@
 //! Tests for `identity.rs`.
 //!
-//! This is the most safety-critical pure logic in the crate. If `classify`
-//! returns `Managed` for a rule wfwc did not create, wfwc will delete a stranger's
-//! firewall rule. Most of these tests are about that direction of failure.
+//! This is the most safety-critical pure logic in the crate.
+//! If `classify` returns `Managed` for a rule wfwc did not create,
+//! wfwc will delete a stranger's
+//! firewall rule.
+//! Most of these tests are about that direction of failure.
 
 use super::*;
-use crate::model::{Profiles, Rule};
+use crate::model::{
+    Profiles,
+    Rule,
+};
 
-fn rule_with(name: &str, description: &str, group: &str) -> Rule {
-    Rule {
+fn rule_with(
+    name: &str,
+    description: &str,
+    group: &str,
+) -> Rule {
+    return Rule {
         id: None,
         name: name.to_string(),
         description: description.to_string(),
@@ -20,23 +29,23 @@ fn rule_with(name: &str, description: &str, group: &str) -> Rule {
         profiles: Profiles::ALL,
         enabled: true,
         detail: Default::default(),
-    }
+    };
 }
 
 fn managed_rule() -> Rule {
     let meta = Meta::new(Origin::Manual, Some(r"C:\app\a.exe".to_string()));
-    rule_with(
+    return rule_with(
         &make_name("a3f19c04e7b2", "a", Direction::Out, Action::Block),
-        &meta.encode().unwrap(),
+        &meta.encode().expect("test step succeeds"),
         crate::GROUP,
-    )
+    );
 }
 
 #[test]
 fn generated_ids_are_hex_of_the_expected_length() {
-    let id = new_id().unwrap();
+    let id = new_id().expect("test step succeeds");
     assert_eq!(id.len(), ID_HEX_LEN);
-    assert!(id.bytes().all(|b| b.is_ascii_hexdigit()));
+    assert!(id.bytes().all(|b| return b.is_ascii_hexdigit()));
     assert_eq!(id, id.to_lowercase(), "parse_id rejects uppercase");
 }
 
@@ -44,7 +53,9 @@ fn generated_ids_are_hex_of_the_expected_length() {
 fn generated_ids_do_not_repeat() {
     // Not a statistical test — just a smoke check that we are not returning a
     // constant, which a broken randomness source could plausibly do.
-    let ids: std::collections::HashSet<_> = (0..64).map(|_| new_id().unwrap()).collect();
+    let ids: std::collections::HashSet<_> = (0..64)
+        .map(|_| return new_id().expect("test step succeeds"))
+        .collect();
     assert_eq!(ids.len(), 64);
 }
 
@@ -114,7 +125,7 @@ fn meta_round_trips_through_json() {
         },
         Some(r"C:\Program Files\App\a.exe".to_string()),
     );
-    let encoded = meta.encode().unwrap();
+    let encoded = meta.encode().expect("test step succeeds");
     assert_eq!(Meta::decode(&encoded), Some(meta));
 }
 
@@ -123,14 +134,19 @@ fn meta_json_is_a_single_line() {
     // It is displayed in wf.msc's properties dialog; a pretty-printed blob there
     // would be unreadable.
     let meta = Meta::new(Origin::Manual, Some("C:\\a.exe".into()));
-    assert!(!meta.encode().unwrap().contains('\n'));
+    assert!(!meta.encode().expect("test step succeeds").contains('\n'));
 }
 
 #[test]
 fn origin_is_flattened_not_nested() {
     // The shape is part of what a future migration would have to read, so pin it.
-    let meta = Meta::new(Origin::Watch { w: "w1".into() }, None);
-    let json = meta.encode().unwrap();
+    let meta = Meta::new(
+        Origin::Watch {
+            w: "w1".into(),
+        },
+        None,
+    );
+    let json = meta.encode().expect("test step succeeds");
     assert!(json.contains(r#""k":"watch""#), "got {json}");
     assert!(json.contains(r#""w":"w1""#), "got {json}");
     assert!(!json.contains("origin"), "got {json}");
@@ -159,7 +175,9 @@ fn classify_leaves_foreign_rules_alone() {
     // must never come back as Managed, whatever its name or description look like.
     let hostile = rule_with(
         "wfwc 0123456789ab Discord OUT-BLOCK",
-        &Meta::new(Origin::Manual, None).encode().unwrap(),
+        &Meta::new(Origin::Manual, None)
+            .encode()
+            .expect("test step succeeds"),
         "@FirewallAPI.dll,-28752",
     );
     assert_eq!(classify(&hostile), Classification::Foreign);
@@ -167,7 +185,9 @@ fn classify_leaves_foreign_rules_alone() {
     // Including a group that merely starts the same way.
     let lookalike = rule_with(
         "wfwc 0123456789ab Discord OUT-BLOCK",
-        &Meta::new(Origin::Manual, None).encode().unwrap(),
+        &Meta::new(Origin::Manual, None)
+            .encode()
+            .expect("test step succeeds"),
         "wfwc-itest",
     );
     assert_eq!(classify(&lookalike), Classification::Foreign);
@@ -205,15 +225,25 @@ fn a_rule_with_a_mangled_description_becomes_an_orphan() {
 fn watch_derived_rules_carry_their_owning_watch() {
     // This back-pointer is what lets the reconciler remove a watch's rules when
     // the watch is deleted, without a separate index that could go stale.
-    let meta = Meta::new(Origin::Watch { w: "w-42".into() }, Some("C:\\a.exe".into()));
+    let meta = Meta::new(
+        Origin::Watch {
+            w: "w-42".into(),
+        },
+        Some("C:\\a.exe".into()),
+    );
     let r = rule_with(
         &make_name("0123456789ab", "a", Direction::Out, Action::Block),
-        &meta.encode().unwrap(),
+        &meta.encode().expect("test step succeeds"),
         crate::GROUP,
     );
     match classify(&r) {
         Classification::Managed(id) => {
-            assert_eq!(id.meta.origin, Origin::Watch { w: "w-42".into() });
+            assert_eq!(
+                id.meta.origin,
+                Origin::Watch {
+                    w: "w-42".into()
+                }
+            );
         }
         other => panic!("expected Managed, got {other:?}"),
     }

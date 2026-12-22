@@ -5,18 +5,22 @@ use std::collections::HashMap;
 use quick_xml::events::Event;
 use quick_xml::reader::Reader;
 
-/// One event reduced to its number, time and named values.
+/// One event reduced to its number,
+/// time and named values.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WindowsEvent {
-    /// The event's number, which says what kind of thing happened.
+    /// The event's number,
+    /// which says what kind of thing happened.
     pub id: u32,
-    /// When it happened, as the ISO 8601 text Windows wrote.
+    /// When it happened,
+    /// as the ISO 8601 text Windows wrote.
     pub time: String,
     /// The named values under `EventData`.
     pub data: HashMap<String, String>,
 }
 
-/// Parse one rendered event. Anything unreadable is left out rather than failing the list.
+/// Parse one rendered event.
+/// Anything unreadable is left out rather than failing the list.
 pub fn parse(xml: &str) -> WindowsEvent {
     let mut reader = Reader::from_str(xml);
     let mut event = WindowsEvent::default();
@@ -62,7 +66,11 @@ pub fn parse(xml: &str) -> WindowsEvent {
                         "apos" => "'",
                         _ => "",
                     };
-                    event.data.entry(name.clone()).or_default().push_str(decoded);
+                    event
+                        .data
+                        .entry(name.clone())
+                        .or_default()
+                        .push_str(decoded);
                 }
             }
             Ok(Event::End(_)) => {

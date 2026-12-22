@@ -1,4 +1,5 @@
-//! The command tree. Doc comments on these items are the `--help` text.
+//! The command tree.
+//! Doc comments on these items are the `--help` text.
 
 /// Arguments of the individual commands.
 #[path = "args_commands.rs"]
@@ -6,8 +7,14 @@ mod commands;
 
 pub use commands::*;
 
-use clap::builder::styling::{AnsiColor, Styles};
-use clap::{Parser, Subcommand};
+use clap::builder::styling::{
+    AnsiColor,
+    Styles,
+};
+use clap::{
+    Parser,
+    Subcommand,
+};
 
 /// Colours of the help text.
 const STYLES: Styles = Styles::styled()
@@ -43,19 +50,26 @@ pub enum Command {
     /// Show the firewall's state and what needs attention (the default).
     #[command(alias = "doctor")]
     Status,
-    /// Let a port, program or folder through.
+    /// Let a port,
+    /// program or folder through.
     Allow(TargetArgs),
-    /// Keep a port, program or folder off the network.
+    /// Keep a port,
+    /// program or folder off the network.
     Block(TargetArgs),
-    /// Explain whether a port or program can be reached, and what decides it.
+    /// Explain whether a port or program can be reached,
+    /// and what decides it.
     Why(WhyArgs),
-    /// List connections the firewall refused, and allow one.
+    /// List connections the firewall refused,
+    /// and allow one.
     Blocked(BlockedArgs),
-    /// List rules: ports, programs and folders.
+    /// List rules:
+    /// ports,
+    /// programs and folders.
     Rules(RulesArgs),
     /// Show everything about one rule.
     Show {
-        /// Rule id, name or program path.
+        /// Rule id,
+        /// name or program path.
         rule: String,
     },
     /// Switch a rule on.
@@ -70,9 +84,11 @@ pub enum Command {
     Undo(UndoArgs),
     /// Look through folder rules again now.
     Sync(ApplyArgs),
-    /// Show which programs are waiting for connections, and who can reach them.
+    /// Show which programs are waiting for connections,
+    /// and who can reach them.
     Ports,
-    /// Show recent firewall changes, including those made by other programs.
+    /// Show recent firewall changes,
+    /// including those made by other programs.
     History(LimitArgs),
     /// Show what the wfwc background service did.
     Logs(LimitArgs),
@@ -86,9 +102,11 @@ pub enum Command {
     Lockdown(ApplyArgs),
     /// Put the defaults back as they were before wfwc changed them.
     Unlock(ApplyArgs),
-    /// Save, restore or reset the whole firewall configuration.
+    /// Save,
+    /// restore or reset the whole firewall configuration.
     Backup(BackupArgs),
-    /// Install wfwc, its background service and the record of refused connections.
+    /// Install wfwc,
+    /// its background service and the record of refused connections.
     Setup(SetupArgs),
     /// Remove wfwc's background service and installed files.
     Uninstall(ApplyArgs),
@@ -102,13 +120,17 @@ pub enum Command {
 }
 
 impl Cli {
-    /// What the command will do, when it needs an administrator. Previews need none.
+    /// What the command will do,
+    /// when it needs an administrator.
+    /// Previews need none.
     pub fn needs_admin(&self) -> Option<&'static str> {
         let Some(command) = &self.command else {
             return None;
         };
         return match command {
-            Command::Allow(a) | Command::Block(a) => (!a.apply.dry_run).then_some("changing firewall rules"),
+            Command::Allow(a) | Command::Block(a) => {
+                (!a.apply.dry_run).then_some("changing firewall rules")
+            }
             Command::Enable(a) | Command::Disable(a) | Command::Remove(a) => {
                 (!a.apply.dry_run).then_some("changing firewall rules")
             }
@@ -128,11 +150,15 @@ impl Cli {
             Command::Status
             | Command::Why(_)
             | Command::Rules(_)
-            | Command::Show { .. }
+            | Command::Show {
+                ..
+            }
             | Command::Ports
             | Command::History(_)
             | Command::Logs(_)
-            | Command::Completions { .. } => None,
+            | Command::Completions {
+                ..
+            } => None,
         };
     }
 }

@@ -2,10 +2,14 @@
 
 use super::*;
 use crate::backend::NewRule;
-use crate::model::{Action, Direction, Profiles};
+use crate::model::{
+    Action,
+    Direction,
+    Profiles,
+};
 
 fn verdict(p: &str) -> RootVerdict {
-    judge_root(Path::new(p))
+    return judge_root(Path::new(p));
 }
 
 fn plan_with_adds(n: usize) -> Plan {
@@ -27,7 +31,7 @@ fn plan_with_adds(n: usize) -> Plan {
             "",
         );
     }
-    plan
+    return plan;
 }
 
 #[test]
@@ -45,7 +49,10 @@ fn the_long_path_prefix_cannot_smuggle_a_forbidden_root_past_the_check() {
     // The important one. `\\?\C:\Windows` and `C:\Windows` are the same
     // directory, and a check that compared them as strings would let the first
     // through. Paths that came from fs::canonicalize carry this prefix.
-    assert!(matches!(verdict(r"\\?\C:\Windows"), RootVerdict::Forbidden(_)));
+    assert!(matches!(
+        verdict(r"\\?\C:\Windows"),
+        RootVerdict::Forbidden(_)
+    ));
     assert!(matches!(verdict(r"\\?\C:\"), RootVerdict::Forbidden(_)));
 }
 
@@ -86,7 +93,10 @@ fn a_sibling_whose_name_merely_starts_with_a_forbidden_one_is_unaffected() {
 
 #[test]
 fn unc_share_roots_are_forbidden() {
-    assert!(matches!(verdict(r"\\server\share"), RootVerdict::Forbidden(_)));
+    assert!(matches!(
+        verdict(r"\\server\share"),
+        RootVerdict::Forbidden(_)
+    ));
 }
 
 #[test]
@@ -121,7 +131,10 @@ fn system_directories_are_forbidden_but_their_subdirectories_only_warn() {
     assert!(matches!(verdict(r"C:\Windows"), RootVerdict::Forbidden(_)));
     // A user may legitimately want one subdirectory of it; the blast radius is
     // still system code, so it warns rather than passing silently.
-    assert!(matches!(verdict(r"C:\Windows\System32"), RootVerdict::Warn(_)));
+    assert!(matches!(
+        verdict(r"C:\Windows\System32"),
+        RootVerdict::Warn(_)
+    ));
 }
 
 #[test]

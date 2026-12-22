@@ -2,7 +2,11 @@
 
 use std::path::PathBuf;
 
-use clap::{Args, Subcommand, ValueEnum};
+use clap::{
+    Args,
+    Subcommand,
+    ValueEnum,
+};
 
 /// Options every changing command takes.
 #[derive(Args, Debug, Clone, Default)]
@@ -18,7 +22,10 @@ pub struct ApplyArgs {
 /// `allow` and `block`.
 #[derive(Args, Debug)]
 pub struct TargetArgs {
-    /// A port (22, 6739/tcp, 53/udp), a program file or a folder.
+    /// A port (22,
+    /// 6739/tcp,
+    /// 53/udp),
+    /// a program file or a folder.
     pub target: String,
     /// Only connections coming in.
     #[arg(long = "in", conflicts_with = "outbound")]
@@ -26,7 +33,9 @@ pub struct TargetArgs {
     /// Only connections going out.
     #[arg(long = "out")]
     pub outbound: bool,
-    /// Who may connect: `lan` for the local network, or addresses such as 192.0.2.0/24.
+    /// Who may connect:
+    /// `lan` for the local network,
+    /// or addresses such as 192.0.2.0/24.
     #[arg(long, value_name = "ADDRESSES")]
     pub from: Option<String>,
     /// Network types the rule covers.
@@ -35,16 +44,25 @@ pub struct TargetArgs {
     /// Name to remember the rule or folder by.
     #[arg(long)]
     pub name: Option<String>,
-    /// Folders only: do not look inside subfolders.
+    /// Folders only:
+    /// do not look inside subfolders.
     #[arg(long, help_heading = "Folder options")]
     pub no_subfolders: bool,
-    /// Folders only: skip files matching this pattern (repeatable).
+    /// Folders only:
+    /// skip files matching this pattern (repeatable).
     #[arg(long, value_name = "PATTERN", help_heading = "Folder options")]
     pub exclude: Vec<String>,
-    /// Folders only: file types that count as programs.
-    #[arg(long, value_delimiter = ',', value_name = "EXT", help_heading = "Folder options")]
+    /// Folders only:
+    /// file types that count as programs.
+    #[arg(
+        long,
+        value_delimiter = ',',
+        value_name = "EXT",
+        help_heading = "Folder options"
+    )]
     pub ext: Vec<String>,
-    /// Folders only: allow watching a folder such as C:\Windows.
+    /// Folders only:
+    /// allow watching a folder such as C:\Windows.
     #[arg(long, help_heading = "Folder options")]
     pub force: bool,
     #[command(flatten)]
@@ -54,7 +72,9 @@ pub struct TargetArgs {
 /// `why`.
 #[derive(Args, Debug)]
 pub struct WhyArgs {
-    /// A port (22, 6739/tcp, 53/udp) or a program file.
+    /// A port (22,
+    /// 6739/tcp,
+    /// 53/udp) or a program file.
     pub target: String,
     /// Ask about connections going out instead of coming in.
     #[arg(long = "out")]
@@ -66,10 +86,13 @@ pub struct WhyArgs {
 pub struct BlockedArgs {
     #[command(subcommand)]
     pub action: Option<BlockedCommand>,
-    /// How far back to look, such as 30m, 6h or 2d.
+    /// How far back to look,
+    /// such as 30m,
+    /// 6h or 2d.
     #[arg(long, default_value = "1h", global = true)]
     pub since: String,
-    /// Only entries whose program, address or port contains this.
+    /// Only entries whose program,
+    /// address or port contains this.
     #[arg(long, value_name = "TEXT")]
     pub filter: Option<String>,
 }
@@ -115,7 +138,9 @@ pub struct RulesArgs {
 /// Commands that act on existing rules.
 #[derive(Args, Debug)]
 pub struct SelectArgs {
-    /// Rule id, name, program or folder.
+    /// Rule id,
+    /// name,
+    /// program or folder.
     pub rule: String,
     /// Act on every rule that matches.
     #[arg(long)]
@@ -127,15 +152,19 @@ pub struct SelectArgs {
 /// `edit`.
 #[derive(Args, Debug)]
 pub struct EditArgs {
-    /// Rule id, name or program path.
+    /// Rule id,
+    /// name or program path.
     pub rule: String,
     /// Allow or block.
     #[arg(long, value_enum)]
     pub action: Option<ActionArg>,
-    /// Port numbers, such as 80,443 or 5000-5010.
+    /// Port numbers,
+    /// such as 80,443 or 5000-5010.
     #[arg(long)]
     pub port: Option<String>,
-    /// Who the other side may be: `lan`, `any` or addresses.
+    /// Who the other side may be:
+    /// `lan`,
+    /// `any` or addresses.
     #[arg(long, value_name = "ADDRESSES")]
     pub from: Option<String>,
     /// Network types the rule covers.
@@ -170,7 +199,8 @@ pub struct NetworkArgs {
     /// Set the network to this type.
     #[arg(value_enum)]
     pub category: Option<CategoryArg>,
-    /// Which network, when more than one is connected.
+    /// Which network,
+    /// when more than one is connected.
     pub name: Option<String>,
 }
 
@@ -235,7 +265,8 @@ pub enum BackupCommand {
 /// `setup`.
 #[derive(Args, Debug)]
 pub struct SetupArgs {
-    /// Where to install. Only administrators may be able to write there.
+    /// Where to install.
+    /// Only administrators may be able to write there.
     #[arg(long, value_name = "DIR")]
     pub prefix: Option<PathBuf>,
     /// Leave the PATH variable alone.
@@ -312,7 +343,8 @@ pub enum ProfileArg {
 /// Public or private.
 #[derive(ValueEnum, Clone, Copy, Debug)]
 pub enum CategoryArg {
-    /// Home or trusted: other devices may find this computer.
+    /// Home or trusted:
+    /// other devices may find this computer.
     Private,
     /// Untrusted.
     Public,
@@ -345,8 +377,12 @@ impl From<ActionArg> for wfwc_core::model::Action {
     }
 }
 
-/// The profile set the options name, or `fallback` when none were given.
-pub fn profiles_or(args: &[ProfileArg], fallback: wfwc_core::model::Profiles) -> wfwc_core::model::Profiles {
+/// The profile set the options name,
+/// or `fallback` when none were given.
+pub fn profiles_or(
+    args: &[ProfileArg],
+    fallback: wfwc_core::model::Profiles,
+) -> wfwc_core::model::Profiles {
     use wfwc_core::model::Profiles;
     if args.is_empty() {
         return fallback;

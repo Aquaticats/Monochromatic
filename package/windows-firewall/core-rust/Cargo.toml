@@ -58,6 +58,8 @@ windows = { workspace = true, features = [
   "Win32_Networking_NetworkListManager",
   # QueryDosDeviceW: turns the device paths in audit events into drive-letter paths.
   "Win32_Storage_FileSystem",
+  # EnumServicesStatusExW: which services run in the process holding a port.
+  "Win32_System_Services",
   # SHLoadIndirectString: readable names for Windows' own rules.
   "Win32_UI_Shell",
 ] }

@@ -1,7 +1,9 @@
 //! Tests for `model.rs`.
 //!
-//! Sibling-file layout: `model.rs` ends with a
-//! `#[cfg(test)] #[path = "model_tests.rs"] mod tests;`, so this file is
+//! Sibling-file layout:
+//! `model.rs` ends with a
+//! `#[cfg(test)] #[path = "model_tests.rs"] mod tests;`,
+//! so this file is
 //! compiled only for `cargo test` and is exempt from the per-file line budget.
 
 use super::*;
@@ -57,7 +59,11 @@ fn profiles_all_is_the_sentinel_not_the_union() {
 #[test]
 fn profiles_all_contains_every_individual_profile() {
     for p in [Profiles::DOMAIN, Profiles::PRIVATE, Profiles::PUBLIC] {
-        assert!(Profiles::ALL.contains(p), "ALL should contain {}", p.label());
+        assert!(
+            Profiles::ALL.contains(p),
+            "ALL should contain {}",
+            p.label()
+        );
     }
 }
 

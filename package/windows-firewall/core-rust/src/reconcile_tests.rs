@@ -1,17 +1,32 @@
 //! Tests for `reconcile.rs`.
 //!
-//! The invariant under test throughout: after a reconcile, each executable has
-//! **exactly one** rule set, belonging to exactly one watch. Doubled rules are
+//! The invariant under test throughout:
+//! after a reconcile,
+//! each executable has
+//! **exactly one** rule set,
+//! belonging to exactly one watch.
+//! Doubled rules are
 //! the failure mode that would make allow-inside-block silently impossible.
 
 use super::*;
 use crate::backend::NewRule;
-use crate::compose::{RuleSpec, build};
-use crate::model::{Action, Direction, Profiles};
+use crate::compose::{
+    RuleSpec,
+    build,
+};
+use crate::model::{
+    Action,
+    Direction,
+    Profiles,
+};
 use crate::plan::Step;
 
-fn watch(id: &str, root: &str, action: Action) -> Watch {
-    Watch {
+fn watch(
+    id: &str,
+    root: &str,
+    action: Action,
+) -> Watch {
+    return Watch {
         id: id.to_string(),
         root: root.to_string(),
         label: None,
@@ -23,12 +38,16 @@ fn watch(id: &str, root: &str, action: Action) -> Watch {
         max_depth: None,
         exclude: Vec::new(),
         ext: vec![".exe".to_string()],
-    }
+    };
 }
 
 /// A rule as it would read back from the firewall after being created for
 /// `watch` over `program`.
-fn existing_rule(watch: &Watch, program: &str, dir: Direction) -> Rule {
+fn existing_rule(
+    watch: &Watch,
+    program: &str,
+    dir: Direction,
+) -> Rule {
     let spec = RuleSpec {
         program: program.to_string(),
         direction: dir,
@@ -39,11 +58,11 @@ fn existing_rule(watch: &Watch, program: &str, dir: Direction) -> Rule {
         },
         label: None,
     };
-    as_read_back(&build(&spec).unwrap())
+    return as_read_back(&build(&spec).expect("test step succeeds"));
 }
 
 fn as_read_back(n: &NewRule) -> Rule {
-    Rule {
+    return Rule {
         id: None,
         name: n.name.clone(),
         description: n.description.clone(),
@@ -55,25 +74,34 @@ fn as_read_back(n: &NewRule) -> Rule {
         profiles: n.profiles,
         enabled: n.enabled,
         detail: Default::default(),
-    }
+    };
 }
 
-/// Discovered files with no link indirection: logical and real are the same.
+/// Discovered files with no link indirection:
+/// logical and real are the same.
 fn paths(list: &[&str]) -> Vec<FoundExe> {
-    list.iter()
-        .map(|s| FoundExe {
-            logical: PathBuf::from(s),
-            real: PathBuf::from(s),
+    return list
+        .iter()
+        .map(|s| {
+            return FoundExe {
+                logical: PathBuf::from(s),
+                real: PathBuf::from(s),
+            };
         })
-        .collect()
+        .collect();
 }
 
-/// A file reached through a junction: found at `logical`, actually at `real`.
-fn indirect(logical: &str, real: &str) -> FoundExe {
-    FoundExe {
+/// A file reached through a junction:
+/// found at `logical`,
+/// actually at `real`.
+fn indirect(
+    logical: &str,
+    real: &str,
+) -> FoundExe {
+    return FoundExe {
         logical: PathBuf::from(logical),
         real: PathBuf::from(real),
-    }
+    };
 }
 
 /// Programs the plan would create rules for.
@@ -82,12 +110,15 @@ fn added_programs(plan: &Plan) -> Vec<String> {
         .steps
         .iter()
         .filter_map(|s| match s {
-            Step::Add { rule, .. } => rule.program.clone(),
-            _ => None,
+            Step::Add {
+                rule,
+                ..
+            } => return rule.program.clone(),
+            _ => return None,
         })
         .collect();
     v.sort();
-    v
+    return v;
 }
 
 #[test]
@@ -95,7 +126,7 @@ fn an_empty_machine_gets_a_rule_for_every_discovered_executable() {
     let ws = vec![watch("w", r"C:\Games", Action::Block)];
     let found = paths(&[r"C:\Games\a.exe", r"C:\Games\sub\b.exe"]);
 
-    let plan = reconcile(&ws, &found, &[]).unwrap();
+    let plan = reconcile(&ws, &found, &[]).expect("test step succeeds");
     assert_eq!(plan.adds(), 2);
     assert_eq!(plan.removes(), 0);
 }
@@ -113,13 +144,17 @@ fn nested_watches_produce_exactly_one_rule_per_executable() {
         r"C:\Program Files\Adobe\reader.exe",
     ]);
 
-    let plan = reconcile(&ws, &found, &[]).unwrap();
+    let plan = reconcile(&ws, &found, &[]).expect("test step succeeds");
     assert_eq!(plan.adds(), 2, "one rule each, not one per watch");
 
     // And with the right action apiece.
     for step in &plan.steps {
-        if let Step::Add { rule, .. } = step {
-            let program = rule.program.as_deref().unwrap();
+        if let Step::Add {
+            rule,
+            ..
+        } = step
+        {
+            let program = rule.program.as_deref().expect("test step succeeds");
             if program.contains("Adobe") {
                 assert_eq!(rule.action, Action::Block, "{program}");
             } else {
@@ -134,7 +169,7 @@ fn a_watch_covering_both_directions_makes_two_rules_per_executable() {
     let mut ws = vec![watch("w", r"C:\Games", Action::Block)];
     ws[0].directions = vec![Direction::In, Direction::Out];
 
-    let plan = reconcile(&ws, &paths(&[r"C:\Games\a.exe"]), &[]).unwrap();
+    let plan = reconcile(&ws, &paths(&[r"C:\Games\a.exe"]), &[]).expect("test step succeeds");
     assert_eq!(plan.adds(), 2);
 }
 
@@ -146,8 +181,12 @@ fn reconciling_an_already_correct_machine_is_a_no_op() {
     let found = paths(&[r"C:\Games\a.exe"]);
     let current = vec![existing_rule(&ws[0], r"C:\Games\a.exe", Direction::Out)];
 
-    let plan = reconcile(&ws, &found, &current).unwrap();
-    assert!(plan.is_empty(), "expected no changes, got:\n{}", plan.describe());
+    let plan = reconcile(&ws, &found, &current).expect("test step succeeds");
+    assert!(
+        plan.is_empty(),
+        "expected no changes, got:\n{}",
+        plan.describe()
+    );
 }
 
 #[test]
@@ -155,7 +194,7 @@ fn a_deleted_executable_has_its_rule_removed() {
     let ws = vec![watch("w", r"C:\Games", Action::Block)];
     let current = vec![existing_rule(&ws[0], r"C:\Games\gone.exe", Direction::Out)];
 
-    let plan = reconcile(&ws, &[], &current).unwrap();
+    let plan = reconcile(&ws, &[], &current).expect("test step succeeds");
     assert_eq!(plan.removes(), 1);
     assert_eq!(plan.adds(), 0);
 }
@@ -177,13 +216,16 @@ fn adding_a_nested_watch_moves_ownership_and_reissues_the_rule() {
     ];
     let found = paths(&[r"C:\Program Files\Adobe\reader.exe"]);
 
-    let plan = reconcile(&ws, &found, &current).unwrap();
+    let plan = reconcile(&ws, &found, &current).expect("test step succeeds");
     assert_eq!(plan.removes(), 1, "the outer watch's rule must go");
     assert_eq!(plan.adds(), 1, "the inner watch reissues it");
 
     // The replacement must carry the inner watch's action.
     match plan.steps.iter().find(|s| matches!(s, Step::Add { .. })) {
-        Some(Step::Add { rule, .. }) => assert_eq!(rule.action, Action::Block),
+        Some(Step::Add {
+            rule,
+            ..
+        }) => assert_eq!(rule.action, Action::Block),
         _ => panic!("expected an Add step"),
     }
 }
@@ -197,10 +239,10 @@ fn removals_precede_additions_when_ownership_moves() {
     let current = vec![existing_rule(&outer, r"C:\A\B\x.exe", Direction::Out)];
     let ws = vec![outer, watch("inner", r"C:\A\B", Action::Allow)];
 
-    let plan = reconcile(&ws, &paths(&[r"C:\A\B\x.exe"]), &current).unwrap();
+    let plan = reconcile(&ws, &paths(&[r"C:\A\B\x.exe"]), &current).expect("test step succeeds");
     let text = plan.describe();
-    let rm = text.find("- wfwc").unwrap();
-    let ad = text.find("+ OUT").unwrap();
+    let rm = text.find("- wfwc").expect("test step succeeds");
+    let ad = text.find("+ OUT").expect("test step succeeds");
     assert!(rm < ad, "removal must be listed first:\n{text}");
 }
 
@@ -211,7 +253,7 @@ fn a_hand_edited_action_is_repaired() {
     // Someone flipped it to Allow in wf.msc.
     current[0].action = Action::Allow;
 
-    let plan = reconcile(&ws, &paths(&[r"C:\Games\a.exe"]), &current).unwrap();
+    let plan = reconcile(&ws, &paths(&[r"C:\Games\a.exe"]), &current).expect("test step succeeds");
     assert_eq!(plan.removes(), 1);
     assert_eq!(plan.adds(), 1);
 }
@@ -223,7 +265,7 @@ fn a_disabled_rule_counts_as_drift_and_is_reissued() {
     let mut current = vec![existing_rule(&ws[0], r"C:\Games\a.exe", Direction::Out)];
     current[0].enabled = false;
 
-    let plan = reconcile(&ws, &paths(&[r"C:\Games\a.exe"]), &current).unwrap();
+    let plan = reconcile(&ws, &paths(&[r"C:\Games\a.exe"]), &current).expect("test step succeeds");
     assert_eq!(plan.removes(), 1);
     assert_eq!(plan.adds(), 1);
 }
@@ -242,10 +284,10 @@ fn manual_rules_are_never_touched_by_a_sweep() {
             origin: Origin::Manual,
             label: None,
         })
-        .unwrap(),
+        .expect("test step succeeds"),
     );
 
-    let plan = reconcile(&ws, &[], &[manual]).unwrap();
+    let plan = reconcile(&ws, &[], &[manual]).expect("test step succeeds");
     assert!(plan.is_empty(), "got:\n{}", plan.describe());
 }
 
@@ -266,7 +308,7 @@ fn foreign_rules_are_never_touched_by_a_sweep() {
         detail: Default::default(),
     };
 
-    let plan = reconcile(&ws, &[], &[foreign]).unwrap();
+    let plan = reconcile(&ws, &[], &[foreign]).expect("test step succeeds");
     assert!(plan.is_empty());
 }
 
@@ -276,7 +318,7 @@ fn orphans_are_left_for_prune_not_removed_by_a_sweep() {
     let mut orphan = existing_rule(&ws[0], r"C:\Games\a.exe", Direction::Out);
     orphan.name = "renamed by hand in wf.msc".into();
 
-    let plan = reconcile(&ws, &[], &[orphan]).unwrap();
+    let plan = reconcile(&ws, &[], &[orphan]).expect("test step succeeds");
     assert!(
         plan.is_empty(),
         "a sweep must not delete rules it cannot identify"
@@ -319,12 +361,14 @@ fn explain_names_the_owning_watch() {
         watch("outer", r"C:\Program Files", Action::Allow),
         watch("inner", r"C:\Program Files\Adobe", Action::Block),
     ];
-    let e = explain(&ws, Path::new(r"C:\Program Files\Adobe\reader.exe")).unwrap();
-    assert_eq!(e.owner.unwrap().id, "inner");
+    let e =
+        explain(&ws, Path::new(r"C:\Program Files\Adobe\reader.exe")).expect("test step succeeds");
+    assert_eq!(e.owner.expect("test step succeeds").id, "inner");
     // And explains why the outer watch did not win.
     assert!(
-        e.rejected.iter().any(|(w, why)| w.id == "outer"
-            && why.contains("deeper watch")),
+        e.rejected
+            .iter()
+            .any(|(w, why)| return w.id == "outer" && why.contains("deeper watch")),
         "got {:?}",
         e.rejected
     );
@@ -333,7 +377,7 @@ fn explain_names_the_owning_watch() {
 #[test]
 fn explain_reports_an_uncovered_path_as_unowned() {
     let ws = vec![watch("w", r"C:\Games", Action::Block)];
-    let e = explain(&ws, Path::new(r"C:\Elsewhere\a.exe")).unwrap();
+    let e = explain(&ws, Path::new(r"C:\Elsewhere\a.exe")).expect("test step succeeds");
     assert!(e.owner.is_none());
     assert!(e.rejected.is_empty(), "no watch even contains it");
 }
@@ -341,10 +385,12 @@ fn explain_reports_an_uncovered_path_as_unowned() {
 #[test]
 fn explain_says_when_an_extension_was_the_reason() {
     let ws = vec![watch("w", r"C:\Games", Action::Block)];
-    let e = explain(&ws, Path::new(r"C:\Games\a.dll")).unwrap();
+    let e = explain(&ws, Path::new(r"C:\Games\a.dll")).expect("test step succeeds");
     assert!(e.owner.is_none());
     assert!(
-        e.rejected.iter().any(|(_, why)| why.contains("extension")),
+        e.rejected
+            .iter()
+            .any(|(_, why)| return why.contains("extension")),
         "got {:?}",
         e.rejected
     );
@@ -367,7 +413,7 @@ fn a_file_behind_a_junction_is_owned_by_the_watch_but_ruled_at_its_real_path() {
         r"C:\mise\http-tarballs\44e9\claude.exe",
     )];
 
-    let plan = reconcile(&ws, &found, &[]).unwrap();
+    let plan = reconcile(&ws, &found, &[]).expect("test step succeeds");
     assert_eq!(plan.adds(), 1, "the watch must claim it");
     assert_eq!(
         added_programs(&plan),
@@ -381,9 +427,12 @@ fn a_junction_target_outside_every_watch_root_is_still_claimed() {
     // The resolved path is outside the watch root entirely. Judging ownership on
     // it would mean a followed junction escaped its own watch and got no rules.
     let ws = vec![watch("w", r"C:\watched", Action::Block)];
-    let found = vec![indirect(r"C:\watched\link\app.exe", r"D:\elsewhere\app.exe")];
+    let found = vec![indirect(
+        r"C:\watched\link\app.exe",
+        r"D:\elsewhere\app.exe",
+    )];
 
-    let plan = reconcile(&ws, &found, &[]).unwrap();
+    let plan = reconcile(&ws, &found, &[]).expect("test step succeeds");
     assert_eq!(plan.adds(), 1);
     assert_eq!(
         added_programs(&plan),
@@ -406,7 +455,7 @@ fn reconciling_an_indirect_file_twice_is_still_a_no_op() {
         Direction::Out,
     )];
 
-    let plan = reconcile(&ws, &found, &current).unwrap();
+    let plan = reconcile(&ws, &found, &current).expect("test step succeeds");
     assert!(plan.is_empty(), "got:\n{}", plan.describe());
 }
 
@@ -425,7 +474,7 @@ fn a_version_bump_behind_a_junction_replaces_the_rule() {
         r"C:\mise\http-tarballs\NEW\claude.exe",
     )];
 
-    let plan = reconcile(&ws, &found, &current).unwrap();
+    let plan = reconcile(&ws, &found, &current).expect("test step succeeds");
     assert_eq!(plan.removes(), 1, "the stale hash path must go");
     assert_eq!(plan.adds(), 1, "the new one must be created");
 }
@@ -435,14 +484,13 @@ fn added_programs_are_deterministic_across_runs() {
     // The plan is shown to a user and diffed between runs, so its order must not
     // depend on HashMap iteration order.
     let ws = vec![watch("w", r"C:\Games", Action::Block)];
-    let found = paths(&[
-        r"C:\Games\c.exe",
-        r"C:\Games\a.exe",
-        r"C:\Games\b.exe",
-    ]);
+    let found = paths(&[r"C:\Games\c.exe", r"C:\Games\a.exe", r"C:\Games\b.exe"]);
 
-    let first = added_programs(&reconcile(&ws, &found, &[]).unwrap());
+    let first = added_programs(&reconcile(&ws, &found, &[]).expect("test step succeeds"));
     for _ in 0..8 {
-        assert_eq!(added_programs(&reconcile(&ws, &found, &[]).unwrap()), first);
+        assert_eq!(
+            added_programs(&reconcile(&ws, &found, &[]).expect("test step succeeds")),
+            first
+        );
     }
 }

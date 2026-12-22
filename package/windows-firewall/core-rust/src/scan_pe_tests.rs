@@ -6,21 +6,25 @@ struct Tmp(std::path::PathBuf);
 
 impl Tmp {
     fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!(
+        let dir = crate::test_folder::base("scan-pe").join(format!(
             "wfwc-pe-{tag}-{}-{:?}",
             std::process::id(),
             std::thread::current().id()
         ));
-        let dir = std::path::PathBuf::from(dir.to_string_lossy().replace(['(', ')'], ""));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        Self(dir)
+        let plain = std::path::PathBuf::from(dir.to_string_lossy().replace(['(', ')'], ""));
+        let _ = std::fs::remove_dir_all(&plain);
+        std::fs::create_dir_all(&plain).expect("test step succeeds");
+        return Self(plain);
     }
 
-    fn write(&self, name: &str, bytes: &[u8]) -> std::path::PathBuf {
+    fn write(
+        &self,
+        name: &str,
+        bytes: &[u8],
+    ) -> std::path::PathBuf {
         let p = self.0.join(name);
-        std::fs::write(&p, bytes).unwrap();
-        p
+        std::fs::write(&p, bytes).expect("test step succeeds");
+        return p;
     }
 }
 
@@ -30,15 +34,17 @@ impl Drop for Tmp {
     }
 }
 
-/// The smallest byte sequence that satisfies the sniff: `MZ`, an `e_lfanew`
-/// pointing at offset 64, and `PE\0\0` there.
+/// The smallest byte sequence that satisfies the sniff:
+/// `MZ`,
+/// an `e_lfanew` pointing at offset 64,
+/// and `PE\0\0` there.
 fn minimal_pe() -> Vec<u8> {
     let mut v = vec![0u8; 68];
     v[0] = b'M';
     v[1] = b'Z';
     v[0x3C..0x40].copy_from_slice(&64u32.to_le_bytes());
     v[64..68].copy_from_slice(b"PE\0\0");
-    v
+    return v;
 }
 
 #[test]
@@ -119,6 +125,9 @@ fn a_file_held_open_by_a_writer_is_not_settled() {
         .read(true)
         .write(true)
         .open(&path)
-        .unwrap();
-    assert!(!is_settled(&path), "a file with an open writer is not settled");
+        .expect("test step succeeds");
+    assert!(
+        !is_settled(&path),
+        "a file with an open writer is not settled"
+    );
 }

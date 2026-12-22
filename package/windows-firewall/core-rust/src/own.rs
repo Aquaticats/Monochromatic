@@ -9,42 +9,69 @@
 //! wfwc watch add "C:\Program Files\Adobe"  --direction out --action block
 //! ```
 //!
-//! **Windows Firewall has no rule ordering.** Precedence is fixed and not
-//! configurable: an explicit block beats an explicit allow, which beats the
-//! profile default. So if wfwc emitted *both* watches' rules for
+//! **Windows Firewall has no rule ordering.**
+//! Precedence is fixed and not
+//! configurable:
+//! an explicit block beats an explicit allow,
+//! which beats the
+//! profile default.
+//! So if wfwc emitted *both* watches' rules for
 //! `Adobe\reader.exe` — an ALLOW from the outer watch and a BLOCK from the inner
 //! — the block would win by accident and the example above would appear to work.
 //!
-//! Invert it, though — blocklist a tree, allowlist a subfolder — and emitting
-//! both rules **cannot** work, because the outer block still wins. There is no
+//! Invert it,
+//! though — blocklist a tree,
+//! allowlist a subfolder — and emitting
+//! both rules **cannot** work,
+//! because the outer block still wins.
+//! There is no
 //! firewall-level setting that fixes it.
 //!
-//! Hence the rule this module enforces: **exactly one watch owns each
-//! executable, and only that watch's rules are ever emitted.** Both nesting
-//! directions then behave identically, because precedence is resolved here,
+//! Hence the rule this module enforces:
+//! **exactly one watch owns each
+//! executable,
+//! and only that watch's rules are ever emitted.**
+//! Both nesting directions then behave identically,
+//! because precedence is resolved here,
 //! before anything reaches the firewall.
 
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
-use globset::{Glob, GlobSet, GlobSetBuilder};
+use globset::{
+    Glob,
+    GlobSet,
+    GlobSetBuilder,
+};
 
 use crate::config::Watch;
-use crate::error::{Result, WfwcError};
+use crate::error::{
+    Result,
+    WfwcError,
+};
 
-/// A watch with its exclude patterns compiled, plus its root in comparison form.
+/// A watch with its exclude patterns compiled,
+/// plus its root in comparison form.
 struct Entry<'a> {
     watch: &'a Watch,
     excludes: GlobSet,
-    /// Case-folded root, for prefix comparison. Windows paths are
-    /// case-insensitive, so `c:\games` and `C:\Games` are the same directory.
+    /// Case-folded root,
+    /// for prefix comparison.
+    /// Windows paths are
+    /// case-insensitive,
+    /// so `c:\games` and `C:\Games` are the same directory.
     folded_root: PathBuf,
-    /// Number of path components, used to order deepest-first.
+    /// Number of path components,
+    /// used to order deepest-first.
     depth: usize,
 }
 
 /// Resolves ownership for a set of watches.
 ///
-/// Compiles every watch's globs once, because the claim predicate runs per file
+/// Compiles every watch's globs once,
+/// because the claim predicate runs per file
 /// on every sweep and a tree can hold tens of thousands of them.
 pub struct Resolver<'a> {
     entries: Vec<Entry<'a>>,
@@ -62,15 +89,15 @@ impl<'a> Resolver<'a> {
                 // reader expects. `literal_separator(false)` lets `*` cross
                 // separators only when the user wrote `**`.
                 let glob = Glob::new(&normalise_pattern(pattern)).map_err(|e| {
-                    WfwcError::Invalid(format!(
+                    return WfwcError::Invalid(format!(
                         "watch {}: invalid --exclude pattern {pattern:?}: {e}",
                         watch.display()
-                    ))
+                    ));
                 })?;
                 builder.add(glob);
             }
             let excludes = builder.build().map_err(|e| {
-                WfwcError::Invalid(format!("watch {}: {e}", watch.display()))
+                return WfwcError::Invalid(format!("watch {}: {e}", watch.display()));
             })?;
 
             let folded_root = fold(Path::new(&watch.root));
@@ -88,31 +115,44 @@ impl<'a> Resolver<'a> {
         // that claims a file owns it, so a nested watch always beats its parent.
         // `Reverse` rather than a comparator, so the intent (deepest first) is
         // in the key rather than in the argument order of a `cmp`.
-        entries.sort_by_key(|e| std::cmp::Reverse(e.depth));
+        entries.sort_by_key(|e| return std::cmp::Reverse(e.depth));
 
-        Ok(Self { entries })
+        return Ok(Self {
+            entries,
+        });
     }
 
-    /// The watch that owns `path`, or `None` if no watch claims it.
+    /// The watch that owns `path`,
+    /// or `None` if no watch claims it.
     ///
-    /// `None` is meaningful: it means any wfwc rule that exists for this path
-    /// should be removed. That is what makes an `--exclude` on an inner watch
+    /// `None` is meaningful:
+    /// it means any wfwc rule that exists for this path
+    /// should be removed.
+    /// That is what makes an `--exclude` on an inner watch
     /// hand ownership back to an enclosing one rather than deleting coverage —
     /// the outer watch is simply the next candidate in the list.
-    pub fn owner(&self, path: &Path) -> Option<&'a Watch> {
-        self.entries
+    pub fn owner(
+        &self,
+        path: &Path,
+    ) -> Option<&'a Watch> {
+        return self
+            .entries
             .iter()
-            .find(|e| claims(e, path))
-            .map(|e| e.watch)
+            .find(|e| return claims(e, path))
+            .map(|e| return e.watch);
     }
 
-    /// Every watch, deepest first. Used by `watch list --tree`.
+    /// Every watch,
+    /// deepest first.
+    /// Used by `watch list --tree`.
     pub fn watches_deepest_first(&self) -> impl Iterator<Item = &'a Watch> {
-        self.entries.iter().map(|e| e.watch)
+        return self.entries.iter().map(|e| return e.watch);
     }
 
-    /// Watches whose root lies inside another watch's root, as (inner, outer)
-    /// pairs. Reported by `watch list` so overlap is visible rather than
+    /// Watches whose root lies inside another watch's root,
+    /// as (inner,
+    /// outer) pairs.
+    /// Reported by `watch list` so overlap is visible rather than
     /// surprising.
     pub fn overlaps(&self) -> Vec<(&'a Watch, &'a Watch)> {
         let mut out = Vec::new();
@@ -129,15 +169,20 @@ impl<'a> Resolver<'a> {
                 }
             }
         }
-        out
+        return out;
     }
 }
 
 /// Does this watch claim this file?
 ///
-/// All four conditions must hold. Kept as one function used by both the sweep
-/// and the live-event path, so the two can never disagree about what is covered.
-fn claims(entry: &Entry<'_>, path: &Path) -> bool {
+/// All four conditions must hold.
+/// Kept as one function used by both the sweep
+/// and the live-event path,
+/// so the two can never disagree about what is covered.
+fn claims(
+    entry: &Entry<'_>,
+    path: &Path,
+) -> bool {
     let folded = fold(path);
 
     // 1. Inside the root. `Path::starts_with` compares whole components, so
@@ -164,33 +209,30 @@ fn claims(entry: &Entry<'_>, path: &Path) -> bool {
     }
 
     // 3. Extension.
-    let Some(ext) = path.extension() else {
+    let Some(extension) = path.extension() else {
         return false;
     };
-    let ext = format!(".{}", ext.to_string_lossy().to_lowercase());
-    if !entry.watch.wants_ext(&ext) {
+    let dotted = format!(".{}", extension.to_string_lossy().to_lowercase());
+    if !entry.watch.wants_ext(&dotted) {
         return false;
     }
 
     // 4. Not excluded. Matched against the relative path with forward slashes,
     //    so a pattern written `Adobe/**` behaves as expected on Windows.
     let rel_slashes = relative.to_string_lossy().replace('\\', "/");
-    if entry.excludes.is_match(&rel_slashes) {
-        return false;
-    }
-
-    true
+    return !entry.excludes.is_match(&rel_slashes);
 }
 
-/// Case-folded path for comparison. Never displayed.
+/// Case-folded path for comparison.
+/// Never displayed.
 fn fold(path: &Path) -> PathBuf {
-    PathBuf::from(path.to_string_lossy().to_lowercase())
+    return PathBuf::from(path.to_string_lossy().to_lowercase());
 }
 
-/// Accept both slash styles in user-supplied patterns and fold to lowercase, so
-/// `Adobe\**` and `adobe/**` behave identically.
+/// Accept both slash styles in user-supplied patterns and fold to lowercase,
+/// so `Adobe\**` and `adobe/**` behave identically.
 fn normalise_pattern(pattern: &str) -> String {
-    pattern.replace('\\', "/").to_lowercase()
+    return pattern.replace('\\', "/").to_lowercase();
 }
 
 #[cfg(test)]

@@ -1,11 +1,18 @@
 //! Tests for `plan.rs`.
 
 use super::*;
-use crate::backend_fake::{Call, FakeFirewall};
-use crate::model::{Action, Direction, Profiles};
+use crate::backend_fake::{
+    Call,
+    FakeFirewall,
+};
+use crate::model::{
+    Action,
+    Direction,
+    Profiles,
+};
 
 fn rule(name: &str) -> NewRule {
-    NewRule {
+    return NewRule {
         name: name.to_string(),
         description: String::new(),
         grouping: crate::GROUP.to_string(),
@@ -16,13 +23,13 @@ fn rule(name: &str) -> NewRule {
         profiles: Profiles::ALL,
         enabled: true,
         detail: Default::default(),
-    }
+    };
 }
 
 #[test]
 fn an_empty_plan_applies_cleanly_and_writes_nothing() {
     let firewall = FakeFirewall::new();
-    let applied = apply(&firewall, &Plan::new()).unwrap();
+    let applied = apply(&firewall, &Plan::new()).expect("test step succeeds");
     assert_eq!(applied, Applied::default());
     assert!(firewall.calls.borrow().is_empty());
 }
@@ -38,7 +45,7 @@ fn removals_are_applied_before_additions() {
     plan.remove("old", "superseded");
 
     let firewall = FakeFirewall::new();
-    apply(&firewall, &plan).unwrap();
+    apply(&firewall, &plan).expect("test step succeeds");
 
     assert_eq!(
         firewall.calls.borrow().clone(),
@@ -56,8 +63,8 @@ fn describe_also_shows_removals_first() {
     plan.remove("removed", "because");
 
     let text = plan.describe();
-    let rm = text.find("- removed").unwrap();
-    let ad = text.find("+ OUT BLOCK").unwrap();
+    let rm = text.find("- removed").expect("test step succeeds");
+    let ad = text.find("+ OUT BLOCK").expect("test step succeeds");
     assert!(rm < ad, "removal should be listed first:\n{text}");
 }
 
@@ -79,14 +86,14 @@ fn removed_count_reflects_rules_deleted_not_steps_run() {
     // One Remove step can delete several rules, because display names are not
     // unique. The reported number must be what actually happened to the machine.
     let firewall = FakeFirewall::new();
-    firewall.add_rule(&rule("dup")).unwrap();
-    firewall.add_rule(&rule("dup")).unwrap();
-    firewall.add_rule(&rule("dup")).unwrap();
+    firewall.add_rule(&rule("dup")).expect("test step succeeds");
+    firewall.add_rule(&rule("dup")).expect("test step succeeds");
+    firewall.add_rule(&rule("dup")).expect("test step succeeds");
 
     let mut plan = Plan::new();
     plan.remove("dup", "cleanup");
 
-    let applied = apply(&firewall, &plan).unwrap();
+    let applied = apply(&firewall, &plan).expect("test step succeeds");
     assert_eq!(applied.removed, 3, "three rules, one step");
     assert_eq!(firewall.snapshot().len(), 0);
 }
@@ -136,6 +143,12 @@ fn applying_is_idempotent_for_removals() {
     let mut plan = Plan::new();
     plan.remove("never-existed", "cleanup");
 
-    assert_eq!(apply(&firewall, &plan).unwrap().removed, 0);
-    assert_eq!(apply(&firewall, &plan).unwrap().removed, 0);
+    assert_eq!(
+        apply(&firewall, &plan).expect("test step succeeds").removed,
+        0
+    );
+    assert_eq!(
+        apply(&firewall, &plan).expect("test step succeeds").removed,
+        0
+    );
 }

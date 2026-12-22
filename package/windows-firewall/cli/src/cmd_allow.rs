@@ -1,12 +1,30 @@
 //! `wfwc allow` and `wfwc block`.
 
 use wfwc_core::Result;
-use wfwc_core::backend::{FirewallBackend, NewRule};
+use wfwc_core::backend::{
+    FirewallBackend,
+    NewRule,
+};
 use wfwc_core::compose::build_manual;
-use wfwc_core::model::{Action, Direction, Profiles, RuleDetail};
+use wfwc_core::model::{
+    Action,
+    Direction,
+    Profiles,
+    RuleDetail,
+};
 
-use crate::args::{TargetArgs, profiles_or};
-use crate::output::{self, GOOD, WARN, direction_word, paint};
+use crate::args::{
+    TargetArgs,
+    profiles_or,
+};
+use crate::output::{
+    self,
+    GOOD,
+    WARN,
+    direction_word,
+    paint,
+};
+use crate::reports::Created;
 use crate::target::Target;
 
 /// The address word people type for "only my own network".
@@ -25,7 +43,12 @@ pub fn addresses(from: Option<&str>) -> String {
 }
 
 /// Create the rules that allow or block the target.
-pub fn run(firewall: &dyn FirewallBackend, args: &TargetArgs, action: Action, json: bool) -> Result<()> {
+pub fn run(
+    firewall: &dyn FirewallBackend,
+    args: &TargetArgs,
+    action: Action,
+    json: bool,
+) -> Result<()> {
     let target = Target::parse(&args.target)?;
     if let Target::Folder(folder) = &target {
         return crate::cmd_folders::add(firewall, folder, args, action, json);
@@ -38,7 +61,12 @@ pub fn run(firewall: &dyn FirewallBackend, args: &TargetArgs, action: Action, js
     if args.apply.dry_run {
         return report(&rules, args, false, json);
     }
-    crate::confirm::change(firewall, format!("{verb} {}", args.target), Vec::new(), rules.clone())?;
+    crate::confirm::change(
+        firewall,
+        format!("{verb} {}", args.target),
+        Vec::new(),
+        rules.clone(),
+    )?;
     report(&rules, args, true, json)?;
     if !json && action == Action::Allow {
         warn_about_blocks(firewall, &target, &rules)?;
@@ -48,10 +76,15 @@ pub fn run(firewall: &dyn FirewallBackend, args: &TargetArgs, action: Action, js
 
 /// The rules to create.
 ///
-/// A port is about others reaching this computer, so it defaults to incoming.
+/// A port is about others reaching this computer,
+/// so it defaults to incoming.
 /// A program defaults to both directions.
 /// An incoming allow leaves public networks out unless they are asked for.
-fn plan(target: &Target, args: &TargetArgs, action: Action) -> Result<Vec<NewRule>> {
+fn plan(
+    target: &Target,
+    args: &TargetArgs,
+    action: Action,
+) -> Result<Vec<NewRule>> {
     let directions: &[Direction] = if args.inbound {
         &[Direction::In]
     } else if args.outbound {
@@ -73,7 +106,10 @@ fn plan(target: &Target, args: &TargetArgs, action: Action) -> Result<Vec<NewRul
             ..RuleDetail::default()
         };
         let (program, what) = match target {
-            Target::Port { port, protocol } => {
+            Target::Port {
+                port,
+                protocol,
+            } => {
                 detail.protocol = *protocol;
                 match direction {
                     Direction::In => detail.local_ports = port.to_string(),
@@ -86,21 +122,39 @@ fn plan(target: &Target, args: &TargetArgs, action: Action) -> Result<Vec<NewRul
             }
         };
         let label = args.name.clone().unwrap_or(what);
-        rules.push(build_manual(&label, program, *direction, action, profiles_or(&args.profile, fallback), detail)?);
+        rules.push(build_manual(
+            &label,
+            program,
+            *direction,
+            action,
+            profiles_or(&args.profile, fallback),
+            detail,
+        )?);
     }
     return Ok(rules);
 }
 
-/// Say what was, or would be, created.
-fn report(rules: &[NewRule], args: &TargetArgs, done: bool, json: bool) -> Result<()> {
+/// Say what was,
+/// or would be,
+/// created.
+fn report(
+    rules: &[NewRule],
+    args: &TargetArgs,
+    done: bool,
+    json: bool,
+) -> Result<()> {
     if json {
         let view: Vec<_> = rules
             .iter()
             .map(|r| {
-                return serde_json::json!({
-                    "name": r.name, "direction": r.direction, "action": r.action,
-                    "profiles": r.profiles.label(), "program": r.program, "applied": done,
-                });
+                return Created {
+                    name: r.name.clone(),
+                    direction: direction_word(r.direction),
+                    action: r.action,
+                    profiles: r.profiles.label(),
+                    program: r.program.clone(),
+                    applied: done,
+                };
             })
             .collect();
         return output::json(&view);
@@ -115,7 +169,11 @@ fn report(rules: &[NewRule], args: &TargetArgs, done: bool, json: bool) -> Resul
         } else {
             rule.detail.remote_addresses.as_str()
         };
-        let lead = if done { paint(GOOD, "done:") } else { paint(WARN, "would add:") };
+        let lead = if done {
+            paint(GOOD, "done:")
+        } else {
+            paint(WARN, "would add:")
+        };
         outln!(
             "{lead} {} {} {side}, {from}, on {} networks",
             match rule.action {
@@ -123,7 +181,11 @@ fn report(rules: &[NewRule], args: &TargetArgs, done: bool, json: bool) -> Resul
                 Action::Block => "block",
             },
             args.target,
-            if rule.profiles == Profiles::ALL { "all".to_string() } else { rule.profiles.label() },
+            if rule.profiles == Profiles::ALL {
+                "all".to_string()
+            } else {
+                rule.profiles.label()
+            },
         );
     }
     if done {
@@ -132,12 +194,20 @@ fn report(rules: &[NewRule], args: &TargetArgs, done: bool, json: bool) -> Resul
     return Ok(());
 }
 
-/// An allow does nothing while a block rule matches the same traffic, so say so.
-fn warn_about_blocks(firewall: &dyn FirewallBackend, target: &Target, added: &[NewRule]) -> Result<()> {
+/// An allow does nothing while a block rule matches the same traffic,
+/// so say so.
+pub(crate) fn warn_about_blocks(
+    firewall: &dyn FirewallBackend,
+    target: &Target,
+    added: &[NewRule],
+) -> Result<()> {
     let existing = firewall.list_rules()?;
     let program = match target {
         Target::Program(path) => Some(path.as_str()),
-        Target::Port { .. } | Target::Folder(_) => None,
+        Target::Port {
+            ..
+        }
+        | Target::Folder(_) => None,
     };
     for new in added {
         let blockers = existing.iter().filter(|r| {
@@ -145,7 +215,10 @@ fn warn_about_blocks(firewall: &dyn FirewallBackend, target: &Target, added: &[N
                 return false;
             }
             return match program {
-                Some(path) => r.program.as_deref().is_some_and(|p| return p.eq_ignore_ascii_case(path)),
+                Some(path) => r
+                    .program
+                    .as_deref()
+                    .is_some_and(|p| return p.eq_ignore_ascii_case(path)),
                 None => {
                     r.program.is_none()
                         && r.detail.protocol == new.detail.protocol
@@ -161,7 +234,10 @@ fn warn_about_blocks(firewall: &dyn FirewallBackend, target: &Target, added: &[N
                 direction_word(rule.direction),
                 wfwc_core::system_text::readable_name(&rule.name),
             );
-            output::hint(&format!("  switch it off with: wfwc disable {}", wfwc_core::rule_lookup::short_id(rule)));
+            output::hint(&format!(
+                "  switch it off with: wfwc disable {}",
+                wfwc_core::rule_lookup::short_id(rule)
+            ));
         }
     }
     return Ok(());

@@ -1,4 +1,5 @@
-//! What changed in the firewall and what the wfwc service reported, without Event Viewer.
+//! What changed in the firewall and what the wfwc service reported,
+//! without Event Viewer.
 
 use crate::error::Result;
 use crate::event_log::newest;
@@ -13,24 +14,27 @@ const CHANNEL: &str = "Microsoft-Windows-Windows Firewall With Advanced Security
 pub struct Entry {
     /// When it happened.
     pub time: String,
-    /// What happened, in words.
+    /// What happened,
+    /// in words.
     pub what: String,
-    /// The rule involved, when the entry is about one.
+    /// The rule involved,
+    /// when the entry is about one.
     pub rule: String,
     /// The program that made the change.
     pub by: String,
 }
 
-/// Words for an event number, or nothing for events that record no change.
+/// Words for an event number,
+/// or nothing for events that record no change.
 fn describe(id: u32) -> Option<&'static str> {
-    return match id {
-        2004 | 2071 | 2097 => Some("rule added"),
-        2005 | 2073 | 2099 => Some("rule changed"),
-        2006 | 2033 | 2052 => Some("rule deleted"),
-        2059 => Some("all rules deleted"),
-        2002 | 2003 | 2082 | 2083 => Some("setting changed"),
-        _ => None,
-    };
+    match id {
+        2004 | 2071 | 2097 => return Some("rule added"),
+        2005 | 2073 | 2099 => return Some("rule changed"),
+        2006 | 2033 | 2052 => return Some("rule deleted"),
+        2059 => return Some("all rules deleted"),
+        2002 | 2003 | 2082 | 2083 => return Some("setting changed"),
+        _ => return None,
+    }
 }
 
 /// Turn one raw event into a history entry.
@@ -45,10 +49,39 @@ fn read_event(event: &WindowsEvent) -> Option<Entry> {
     });
 }
 
-/// The newest changes, at most `limit`.
+/// Events read for each entry shown,
+/// to make up for those folded away.
+const EVENTS_PER_ENTRY: usize = 4;
+
+/// Drop "rule changed" entries for a rule that was added in the same second.
+fn without_creation_noise(entries: Vec<Entry>) -> Vec<Entry> {
+    let second = |time: &str| return time.get(..19).unwrap_or(time).to_string();
+    let added: std::collections::HashSet<(String, String)> = entries
+        .iter()
+        .filter(|e| return e.what == "rule added")
+        .map(|e| return (second(&e.time), e.rule.clone()))
+        .collect();
+    return entries
+        .into_iter()
+        .filter(|e| {
+            return e.what != "rule changed" || !added.contains(&(second(&e.time), e.rule.clone()));
+        })
+        .collect();
+}
+
+/// The newest changes,
+/// at most `limit`.
 pub fn changes(limit: usize) -> Result<Vec<Entry>> {
     let query = "*[System[(EventID=2002 or EventID=2003 or EventID=2004 or EventID=2005 or EventID=2006 \
                  or EventID=2033 or EventID=2052 or EventID=2059 or EventID=2071 or EventID=2073 or EventID=2082 \
                  or EventID=2083 or EventID=2097 or EventID=2099)]]";
-    return Ok(newest(CHANNEL, query, limit)?.iter().filter_map(read_event).collect());
+    // Windows logs a "changed" event for each property set while a rule is being created; the "added" one says it all.
+    let entries: Vec<Entry> = newest(CHANNEL, query, limit.saturating_mul(EVENTS_PER_ENTRY))?
+        .iter()
+        .filter_map(read_event)
+        .collect();
+    return Ok(without_creation_noise(entries)
+        .into_iter()
+        .take(limit)
+        .collect());
 }

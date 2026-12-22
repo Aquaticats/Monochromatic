@@ -3,32 +3,54 @@
 //! # Threading
 //!
 //! Everything that touches the firewall happens on **this one thread**.
-//! `ComFirewall` is deliberately `!Send`: `CoInitializeEx` and `CoUninitialize`
-//! are per-thread, so moving it would unbalance them and release an apartment
-//! while interface pointers are still live. The SCM's control handler runs on a
+//! `ComFirewall` is deliberately `!Send`:
+//! `CoInitializeEx` and `CoUninitialize`
+//! are per-thread,
+//! so moving it would unbalance them and release an apartment
+//! while interface pointers are still live.
+//! The SCM's control handler runs on a
 //! different thread and does exactly one thing — send on a channel.
 //!
 //! # Why the timer is the backbone, not the events
 //!
-//! Live filesystem events are a latency optimisation. `notify` does not reliably
+//! Live filesystem events are a latency optimisation.
+//! `notify` does not reliably
 //! surface `ReadDirectoryChangesW` buffer overflow (the fix merged upstream in
-//! July 2026 and is unreleased), so events alone cannot guarantee "a rule exists
-//! if and only if the executable exists". The periodic sweep is what makes that
-//! invariant true, and it also covers service downtime, offline network paths,
+//! July 2026 and is unreleased),
+//! so events alone cannot guarantee "a rule exists
+//! if and only if the executable exists".
+//! The periodic sweep is what makes that
+//! invariant true,
+//! and it also covers service downtime,
+//! offline network paths,
 //! and watch roots that did not exist yet.
 
 use std::path::PathBuf;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
-use std::time::{Duration, Instant};
+use std::sync::mpsc::{
+    Receiver,
+    RecvTimeoutError,
+    Sender,
+};
+use std::time::{
+    Duration,
+    Instant,
+};
 
-use tracing::{error, info, warn};
+use tracing::{
+    error,
+    info,
+    warn,
+};
 use wfwc_core::backend_com::ComFirewall;
 use wfwc_core::config::WatchConfig;
 use wfwc_core::config_store;
 use wfwc_core::plan::apply;
 use wfwc_core::sweep::sweep;
 
-use crate::watcher::{self, FsWatcher};
+use crate::watcher::{
+    self,
+    FsWatcher,
+};
 
 /// How often a full reconcile runs when nothing else prompts one.
 pub const SWEEP_INTERVAL: Duration = Duration::from_secs(300);
@@ -37,9 +59,12 @@ pub const SWEEP_INTERVAL: Duration = Duration::from_secs(300);
 pub enum Wake {
     /// The SCM asked us to stop.
     Stop,
-    /// A watched directory changed. Carries no detail: the reconciler recomputes
-    /// desired state from scratch, so which file changed is not needed, and
-    /// trusting the event's detail would reintroduce the overflow problem the
+    /// A watched directory changed.
+    /// Carries no detail:
+    /// the reconciler recomputes
+    /// desired state from scratch,
+    /// so which file changed is not needed,
+    /// and trusting the event's detail would reintroduce the overflow problem the
     /// sweep exists to avoid.
     FilesChanged,
 }
@@ -47,9 +72,15 @@ pub enum Wake {
 /// Run until told to stop.
 ///
 /// `wake` carries stop requests and (from milestone 6) coalesced filesystem
-/// events. `on_ready` is called once the first sweep is done, so the caller can
+/// events.
+/// `on_ready` is called once the first sweep is done,
+/// so the caller can
 /// tell the SCM we are Running rather than StartPending.
-pub fn run(wake: Receiver<Wake>, wake_tx: Sender<Wake>, mut on_ready: impl FnMut()) {
+pub fn run(
+    wake: Receiver<Wake>,
+    wake_tx: Sender<Wake>,
+    mut on_ready: impl FnMut(),
+) {
     // Refuse to run if the config directory is writable by unprivileged users.
     // This process is LocalSystem and creates whatever firewall rules the watch
     // list describes, so a writable watch list is a privilege-escalation path.
@@ -76,7 +107,10 @@ pub fn run(wake: Receiver<Wake>, wake_tx: Sender<Wake>, mut on_ready: impl FnMut
         }
     };
 
-    info!("wfwc-svc started; sweep interval {}s", SWEEP_INTERVAL.as_secs());
+    info!(
+        "wfwc-svc started; sweep interval {}s",
+        SWEEP_INTERVAL.as_secs()
+    );
     crate::eventlog::info(
         crate::eventlog::EVENT_STARTED,
         &format!(
@@ -124,8 +158,14 @@ pub fn run(wake: Receiver<Wake>, wake_tx: Sender<Wake>, mut on_ready: impl FnMut
     crate::eventlog::info(crate::eventlog::EVENT_STOPPED, "wfwc-svc stopped");
 }
 
-/// Reload the config, re-arm the watcher if the roots changed, then reconcile.
-fn rearm_and_sweep(firewall: &ComFirewall, fs_watcher: &mut Option<FsWatcher>, wake_tx: &Sender<Wake>) {
+/// Reload the config,
+/// re-arm the watcher if the roots changed,
+/// then reconcile.
+fn rearm_and_sweep(
+    firewall: &ComFirewall,
+    fs_watcher: &mut Option<FsWatcher>,
+    wake_tx: &Sender<Wake>,
+) {
     let cfg = match config_store::load() {
         Ok(c) => c,
         Err(e) => {
@@ -137,7 +177,7 @@ fn rearm_and_sweep(firewall: &ComFirewall, fs_watcher: &mut Option<FsWatcher>, w
     let wanted: Vec<PathBuf> = cfg
         .watches
         .iter()
-        .map(|w| PathBuf::from(&w.root))
+        .map(|w| return PathBuf::from(&w.root))
         .collect();
 
     // Only rebuild when the set actually differs. Tearing the watcher down and
@@ -160,9 +200,14 @@ fn rearm_and_sweep(firewall: &ComFirewall, fs_watcher: &mut Option<FsWatcher>, w
     do_sweep(firewall, &cfg);
 }
 
-/// One reconcile pass. Never panics the service: a failure is logged and the
+/// One reconcile pass.
+/// Never panics the service:
+/// a failure is logged and the
 /// next sweep tries again.
-fn do_sweep(firewall: &ComFirewall, cfg: &WatchConfig) {
+fn do_sweep(
+    firewall: &ComFirewall,
+    cfg: &WatchConfig,
+) {
     let started = Instant::now();
 
     if cfg.watches.is_empty() {
@@ -181,7 +226,10 @@ fn do_sweep(firewall: &ComFirewall, cfg: &WatchConfig) {
         // Logged every sweep on purpose. A root that stays unreachable means
         // rules are being preserved for a directory nobody can see, and that
         // should be visible rather than silently ongoing.
-        warn!("watch root unreachable, leaving its rules alone: {}", root.display());
+        warn!(
+            "watch root unreachable, leaving its rules alone: {}",
+            root.display()
+        );
     }
     for (path, err) in report.errors.iter().take(10) {
         warn!("could not read {}: {err}", path.display());
@@ -214,13 +262,16 @@ fn do_sweep(firewall: &ComFirewall, cfg: &WatchConfig) {
     }
 }
 
-fn publish_stats(watches: usize, rules: usize) {
+fn publish_stats(
+    watches: usize,
+    rules: usize,
+) {
     use std::sync::atomic::Ordering;
     crate::pipe::LAST_WATCH_COUNT.store(watches, Ordering::Relaxed);
     crate::pipe::LAST_RULE_COUNT.store(rules, Ordering::Relaxed);
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as usize)
+        .map(|d| return d.as_secs() as usize)
         .unwrap_or(0);
     crate::pipe::LAST_SWEEP_UNIX.store(now, Ordering::Relaxed);
 }
@@ -232,14 +283,16 @@ fn verify_data_dir() -> wfwc_core::Result<()> {
         return Ok(());
     }
     match config_store::acl_is_protected(&dir) {
-        Ok(true) => Ok(()),
-        Ok(false) => Err(wfwc_core::WfwcError::Invalid(format!(
-            "{} does not carry a protected ACL, so unprivileged users may be able to \
+        Ok(true) => return Ok(()),
+        Ok(false) => {
+            return Err(wfwc_core::WfwcError::Invalid(format!(
+                "{} does not carry a protected ACL, so unprivileged users may be able to \
              write the watch list — and this service would then create firewall rules \
              on their behalf.\n\
              hint: run `wfwc doctor` from an elevated shell to repair it",
-            dir.display()
-        ))),
-        Err(e) => Err(e),
+                dir.display()
+            )));
+        }
+        Err(e) => return Err(e),
     }
 }

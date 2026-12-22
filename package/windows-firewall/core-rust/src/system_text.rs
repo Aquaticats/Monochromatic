@@ -2,7 +2,10 @@
 
 use windows::Win32::Storage::FileSystem::QueryDosDeviceW;
 use windows::Win32::UI::Shell::SHLoadIndirectString;
-use windows::core::{HSTRING, PCWSTR};
+use windows::core::{
+    HSTRING,
+    PCWSTR,
+};
 
 /// Longest text Windows returns for either lookup.
 const BUFFER: usize = 1024;
@@ -21,13 +24,17 @@ pub fn readable_name(name: &str) -> String {
     if unsafe { SHLoadIndirectString(PCWSTR(source.as_ptr()), &mut buffer, None) }.is_err() {
         return name.to_string();
     }
-    let end = buffer.iter().position(|unit| return *unit == 0).unwrap_or(buffer.len());
+    let end = buffer
+        .iter()
+        .position(|unit| return *unit == 0)
+        .unwrap_or(buffer.len());
     return String::from_utf16_lossy(&buffer[..end]);
 }
 
 /// The drive-letter form of a kernel path such as `\device\harddiskvolume3\a.exe`.
 ///
-/// Audit events report programs that way. A path on no mounted drive is returned unchanged.
+/// Audit events report programs that way.
+/// A path on no mounted drive is returned unchanged.
 pub fn drive_path(path: &str) -> String {
     for letter in b'A'..=b'Z' {
         let drive = HSTRING::from(format!("{}:", char::from(letter)));
@@ -37,7 +44,10 @@ pub fn drive_path(path: &str) -> String {
         if length == 0 {
             continue;
         }
-        let end = buffer.iter().position(|unit| return *unit == 0).unwrap_or(buffer.len());
+        let end = buffer
+            .iter()
+            .position(|unit| return *unit == 0)
+            .unwrap_or(buffer.len());
         let device = String::from_utf16_lossy(&buffer[..end]);
         if let Some(rest) = strip_prefix_ignoring_case(path, &device)
             && rest.starts_with('\\')
@@ -48,8 +58,12 @@ pub fn drive_path(path: &str) -> String {
     return path.to_string();
 }
 
-/// What follows `prefix` in `text`, comparing without regard to ASCII case.
-fn strip_prefix_ignoring_case<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
+/// What follows `prefix` in `text`,
+/// comparing without regard to ASCII case.
+fn strip_prefix_ignoring_case<'a>(
+    text: &'a str,
+    prefix: &str,
+) -> Option<&'a str> {
     let head = text.get(..prefix.len())?;
     if head.eq_ignore_ascii_case(prefix) {
         return text.get(prefix.len()..);

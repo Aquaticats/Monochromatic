@@ -1,35 +1,47 @@
-//! Connections Windows refused, read from the security log.
+//! Connections Windows refused,
+//! read from the security log.
 //!
 //! Windows records them only while the "Filtering Platform Connection" audit records failures;
 //! `audit.rs` reads and sets that.
 
 use crate::error::Result;
 use crate::event_xml::WindowsEvent;
-use crate::model::{Direction, PROTOCOL_UDP};
+use crate::model::{
+    Direction,
+    PROTOCOL_UDP,
+};
 
-/// One refused connection attempt, or a run of identical ones.
+/// One refused connection attempt,
+/// or a run of identical ones.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Blocked {
     /// When the newest attempt happened.
     pub last: String,
     /// How many attempts were identical.
     pub times: usize,
-    /// The program, as a drive-letter path where one exists.
+    /// The program,
+    /// as a drive-letter path where one exists.
     pub program: String,
     /// Whether the other side was calling in or this computer was calling out.
     pub direction: Direction,
     /// The other computer's address.
     pub remote_address: String,
-    /// The port that identifies the service: this computer's when inbound, the other's when outbound.
+    /// The port that identifies the service:
+    /// this computer's when inbound,
+    /// the other's when outbound.
     pub port: String,
     /// IP protocol number.
     pub protocol: i32,
 }
 
-/// Turn one event 5157 or 5152 into a refused connection, if it describes one.
+/// Turn one event 5157 or 5152 into a refused connection,
+/// if it describes one.
 ///
 /// `resolve` turns the kernel path in the event into a drive-letter path.
-fn read_event(event: &WindowsEvent, resolve: &dyn Fn(&str) -> String) -> Option<Blocked> {
+fn read_event(
+    event: &WindowsEvent,
+    resolve: &dyn Fn(&str) -> String,
+) -> Option<Blocked> {
     let value = |name: &str| return event.data.get(name).cloned().unwrap_or_default();
     let direction = match value("Direction").as_str() {
         "%%14592" => Direction::In,
@@ -38,7 +50,11 @@ fn read_event(event: &WindowsEvent, resolve: &dyn Fn(&str) -> String) -> Option<
     };
     // The event names the two ends "source" and "destination" from the packet's point of view.
     let (local_port, remote_address, remote_port) = match direction {
-        Direction::In => (value("DestPort"), value("SourceAddress"), value("SourcePort")),
+        Direction::In => (
+            value("DestPort"),
+            value("SourceAddress"),
+            value("SourcePort"),
+        ),
         Direction::Out => (value("SourcePort"), value("DestAddress"), value("DestPort")),
     };
     return Some(Blocked {
@@ -55,10 +71,17 @@ fn read_event(event: &WindowsEvent, resolve: &dyn Fn(&str) -> String) -> Option<
     });
 }
 
-/// Fold identical attempts together, keeping the newest-first order of the input.
-pub fn summarize(events: &[WindowsEvent], resolve: &dyn Fn(&str) -> String) -> Vec<Blocked> {
+/// Fold identical attempts together,
+/// keeping the newest-first order of the input.
+pub fn summarize(
+    events: &[WindowsEvent],
+    resolve: &dyn Fn(&str) -> String,
+) -> Vec<Blocked> {
     let mut list: Vec<Blocked> = Vec::new();
-    for found in events.iter().filter_map(|event| return read_event(event, resolve)) {
+    for found in events
+        .iter()
+        .filter_map(|event| return read_event(event, resolve))
+    {
         let same = list.iter_mut().find(|b| {
             return b.program == found.program
                 && b.direction == found.direction
@@ -74,8 +97,12 @@ pub fn summarize(events: &[WindowsEvent], resolve: &dyn Fn(&str) -> String) -> V
     return list;
 }
 
-/// Refused connections newer than `within`, reading at most `limit` events.
-pub fn recent(within: std::time::Duration, limit: usize) -> Result<Vec<Blocked>> {
+/// Refused connections newer than `within`,
+/// reading at most `limit` events.
+pub fn recent(
+    within: std::time::Duration,
+    limit: usize,
+) -> Result<Vec<Blocked>> {
     let query = format!(
         "*[System[(EventID=5157) and TimeCreated[timediff(@SystemTime) <= {}]]]",
         within.as_millis()

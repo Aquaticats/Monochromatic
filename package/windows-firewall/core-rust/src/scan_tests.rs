@@ -1,9 +1,14 @@
 //! Tests for `scan.rs`.
 //!
-//! These build real directory trees in the OS temp directory. That is a
-//! deliberate choice over mocking the filesystem: the behaviours worth testing
-//! here — reparse points, depth pruning, unreadable directories — are properties
-//! of the real filesystem, and a mock would just re-implement my assumptions
+//! These build real directory trees in the OS temp directory.
+//! That is a
+//! deliberate choice over mocking the filesystem:
+//! the behaviours worth testing
+//! here — reparse points,
+//! depth pruning,
+//! unreadable directories — are properties
+//! of the real filesystem,
+//! and a mock would just re-implement my assumptions
 //! about it.
 
 use super::*;
@@ -20,23 +25,30 @@ impl Tmp {
             std::process::id(),
             std::thread::current().id()
         );
-        let dir = std::env::temp_dir().join(unique.replace(['(', ')'], ""));
+        let dir = crate::test_folder::base("scan").join(unique.replace(['(', ')'], ""));
         let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        Self(dir)
+        std::fs::create_dir_all(&dir).expect("test step succeeds");
+        return Self(dir);
     }
 
-    fn file(&self, rel: &str) -> PathBuf {
+    fn file(
+        &self,
+        rel: &str,
+    ) -> PathBuf {
         let p = self.0.join(rel);
-        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-        std::fs::write(&p, minimal_pe()).unwrap();
-        p
+        std::fs::create_dir_all(p.parent().expect("test step succeeds"))
+            .expect("test step succeeds");
+        std::fs::write(&p, minimal_pe()).expect("test step succeeds");
+        return p;
     }
 
-    fn dir(&self, rel: &str) -> PathBuf {
+    fn dir(
+        &self,
+        rel: &str,
+    ) -> PathBuf {
         let p = self.0.join(rel);
-        std::fs::create_dir_all(&p).unwrap();
-        p
+        std::fs::create_dir_all(&p).expect("test step succeeds");
+        return p;
     }
 }
 
@@ -46,7 +58,8 @@ impl Drop for Tmp {
     }
 }
 
-/// The smallest byte sequence that satisfies the PE sniff. Test files must be
+/// The smallest byte sequence that satisfies the PE sniff.
+/// Test files must be
 /// real-enough binaries now that the walker verifies headers rather than
 /// trusting the extension.
 fn minimal_pe() -> Vec<u8> {
@@ -55,29 +68,31 @@ fn minimal_pe() -> Vec<u8> {
     v[1] = b'Z';
     v[0x3C..0x40].copy_from_slice(&64u32.to_le_bytes());
     v[64..68].copy_from_slice(b"PE\0\0");
-    v
+    return v;
 }
 
 fn opts() -> WalkOpts {
-    WalkOpts {
+    return WalkOpts {
         ext: vec![".exe".to_string()],
         recursive: true,
         max_depth: None,
         verify_pe: true,
-    }
+    };
 }
 
 fn names(r: &WalkResult) -> Vec<String> {
-    r.files
+    return r
+        .files
         .iter()
         .map(|f| {
-            f.logical
+            return f
+                .logical
                 .file_name()
-                .unwrap()
+                .expect("test step succeeds")
                 .to_string_lossy()
-                .to_string()
+                .to_string();
         })
-        .collect()
+        .collect();
 }
 
 #[test]
@@ -88,7 +103,7 @@ fn a_recursive_walk_finds_executables_at_every_depth() {
     t.file("sub/deeper/c.exe");
     t.file("readme.txt");
 
-    let r = walk(&t.0, &opts()).unwrap();
+    let r = walk(&t.0, &opts()).expect("test step succeeds");
     assert_eq!(names(&r), vec!["a.exe", "b.exe", "c.exe"]);
 }
 
@@ -100,7 +115,10 @@ fn a_non_recursive_walk_stays_at_the_top_level() {
 
     let mut o = opts();
     o.recursive = false;
-    assert_eq!(names(&walk(&t.0, &o).unwrap()), vec!["a.exe"]);
+    assert_eq!(
+        names(&walk(&t.0, &o).expect("test step succeeds")),
+        vec!["a.exe"]
+    );
 }
 
 #[test]
@@ -112,7 +130,10 @@ fn max_depth_prunes_the_descent() {
 
     let mut o = opts();
     o.max_depth = Some(1);
-    assert_eq!(names(&walk(&t.0, &o).unwrap()), vec!["a.exe", "b.exe"]);
+    assert_eq!(
+        names(&walk(&t.0, &o).expect("test step succeeds")),
+        vec!["a.exe", "b.exe"]
+    );
 }
 
 #[test]
@@ -122,9 +143,9 @@ fn a_file_that_is_not_a_pe_binary_is_reported_rather_than_ruled() {
     // why this is a report rather than an error.
     let t = Tmp::new("notpe");
     t.file("real.exe");
-    std::fs::write(t.0.join("fake.exe"), b"#!/bin/sh\n").unwrap();
+    std::fs::write(t.0.join("fake.exe"), b"#!/bin/sh\n").expect("test step succeeds");
 
-    let r = walk(&t.0, &opts()).unwrap();
+    let r = walk(&t.0, &opts()).expect("test step succeeds");
     assert_eq!(names(&r), vec!["real.exe"]);
     assert_eq!(r.not_executable.len(), 1);
 }
@@ -132,11 +153,14 @@ fn a_file_that_is_not_a_pe_binary_is_reported_rather_than_ruled() {
 #[test]
 fn the_pe_check_can_be_turned_off() {
     let t = Tmp::new("nopecheck");
-    std::fs::write(t.0.join("fake.exe"), b"not a binary").unwrap();
+    std::fs::write(t.0.join("fake.exe"), b"not a binary").expect("test step succeeds");
 
     let mut o = opts();
     o.verify_pe = false;
-    assert_eq!(names(&walk(&t.0, &o).unwrap()), vec!["fake.exe"]);
+    assert_eq!(
+        names(&walk(&t.0, &o).expect("test step succeeds")),
+        vec!["fake.exe"]
+    );
 }
 
 #[test]
@@ -148,14 +172,20 @@ fn only_the_requested_extensions_are_collected() {
 
     let mut o = opts();
     o.ext = vec![".exe".into(), ".com".into()];
-    assert_eq!(names(&walk(&t.0, &o).unwrap()), vec!["a.exe", "c.com"]);
+    assert_eq!(
+        names(&walk(&t.0, &o).expect("test step succeeds")),
+        vec!["a.exe", "c.com"]
+    );
 }
 
 #[test]
 fn extension_matching_ignores_case() {
     let t = Tmp::new("case");
     t.file("a.EXE");
-    assert_eq!(names(&walk(&t.0, &opts()).unwrap()).len(), 1);
+    assert_eq!(
+        names(&walk(&t.0, &opts()).expect("test step succeeds")).len(),
+        1
+    );
 }
 
 #[test]
@@ -166,7 +196,7 @@ fn results_are_sorted_so_a_sweep_is_reproducible() {
     for n in ["z.exe", "a.exe", "m.exe"] {
         t.file(n);
     }
-    let r = walk(&t.0, &opts()).unwrap();
+    let r = walk(&t.0, &opts()).expect("test step succeeds");
     let mut sorted = r.files.clone();
     sorted.sort();
     assert_eq!(r.files, sorted);
@@ -174,16 +204,20 @@ fn results_are_sorted_so_a_sweep_is_reproducible() {
 
 #[test]
 fn walking_a_missing_directory_reports_rather_than_panicking() {
-    let missing = std::env::temp_dir().join("wfwc-definitely-not-here-12345");
-    let r = walk(&missing, &opts()).unwrap();
+    let missing = crate::test_folder::base("wfwc-definitely-not-here-12345");
+    let r = walk(&missing, &opts()).expect("test step succeeds");
     assert!(r.files.is_empty());
-    assert_eq!(r.errors.len(), 1, "the failure should be reported, not silent");
+    assert_eq!(
+        r.errors.len(),
+        1,
+        "the failure should be reported, not silent"
+    );
 }
 
 #[test]
 fn an_empty_directory_yields_nothing_without_erroring() {
     let t = Tmp::new("empty");
-    let r = walk(&t.0, &opts()).unwrap();
+    let r = walk(&t.0, &opts()).expect("test step succeeds");
     assert!(r.files.is_empty());
     assert!(r.errors.is_empty());
 }
@@ -196,7 +230,7 @@ fn returned_paths_never_carry_the_verbatim_prefix() {
     let t = Tmp::new("verbatim");
     t.file("sub/a.exe");
 
-    for f in walk(&t.0, &opts()).unwrap().files {
+    for f in walk(&t.0, &opts()).expect("test step succeeds").files {
         for p in [&f.logical, &f.real] {
             assert!(
                 !p.to_string_lossy().starts_with(r"\\?\"),
@@ -224,19 +258,22 @@ fn junctions_are_followed_and_reported_with_their_target() {
         .arg(&link)
         .arg(&target.0)
         .output()
-        .map(|o| o.status.success())
+        .map(|o| return o.status.success())
         .unwrap_or(false);
     if !ok {
         eprintln!("skipping: could not create a junction");
         return;
     }
 
-    let r = walk(&t.0, &opts()).unwrap();
+    let r = walk(&t.0, &opts()).expect("test step succeeds");
     assert_eq!(r.files.len(), 1, "the junction must be followed");
     assert_eq!(r.links.len(), 1, "and reported");
 
     let note = &r.links[0];
-    assert!(note.refused.is_none(), "a benign target must not be refused");
+    assert!(
+        note.refused.is_none(),
+        "a benign target must not be refused"
+    );
     assert!(note.escapes_root, "its target is outside the watch root");
     assert!(note.target.starts_with(&target.0));
 }
@@ -259,14 +296,14 @@ fn following_a_junction_records_the_resolved_path_for_the_rule() {
         .arg(&link)
         .arg(&target.0)
         .output()
-        .map(|o| o.status.success())
+        .map(|o| return o.status.success())
         .unwrap_or(false);
     if !ok {
         eprintln!("skipping: could not create a junction");
         return;
     }
 
-    let r = walk(&t.0, &opts()).unwrap();
+    let r = walk(&t.0, &opts()).expect("test step succeeds");
 
     assert_eq!(r.files.len(), 1);
     let found = &r.files[0];
@@ -299,7 +336,7 @@ fn deep_trees_beyond_max_path_are_still_walked() {
         target.to_string_lossy().len()
     );
 
-    let r = walk(&t.0, &opts()).unwrap();
+    let r = walk(&t.0, &opts()).expect("test step succeeds");
     assert_eq!(names(&r), vec!["deep.exe"], "errors: {:?}", r.errors);
 }
 
@@ -319,24 +356,32 @@ fn a_link_into_the_operating_system_is_refused_not_followed() {
         .arg(&link)
         .arg(r"C:\Windows\System32")
         .output()
-        .map(|o| o.status.success())
+        .map(|o| return o.status.success())
         .unwrap_or(false);
     if !ok {
         eprintln!("skipping: could not create a junction");
         return;
     }
 
-    let r = walk(&t.0, &opts()).unwrap();
+    let r = walk(&t.0, &opts()).expect("test step succeeds");
     assert_eq!(
         names(&r),
         vec!["inside.exe"],
         "nothing from System32 may be swept in"
     );
 
-    let refused: Vec<_> = r.links.iter().filter(|l| l.refused.is_some()).collect();
+    let refused: Vec<_> = r
+        .links
+        .iter()
+        .filter(|l| return l.refused.is_some())
+        .collect();
     assert_eq!(refused.len(), 1, "the refusal must be reported");
     assert!(
-        refused[0].refused.as_deref().unwrap().contains("Windows"),
+        refused[0]
+            .refused
+            .as_deref()
+            .expect("test step succeeds")
+            .contains("Windows"),
         "the reason should name the system directory: {:?}",
         refused[0].refused
     );
@@ -358,7 +403,7 @@ fn a_cycle_through_a_junction_terminates() {
         .arg(&link)
         .arg(&t.0)
         .output()
-        .map(|o| o.status.success())
+        .map(|o| return o.status.success())
         .unwrap_or(false);
     if !ok {
         eprintln!("skipping: could not create a junction");
@@ -366,6 +411,6 @@ fn a_cycle_through_a_junction_terminates() {
     }
 
     // The assertion is simply that this returns at all.
-    let r = walk(&t.0, &opts()).unwrap();
+    let r = walk(&t.0, &opts()).expect("test step succeeds");
     assert!(!r.files.is_empty());
 }

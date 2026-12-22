@@ -1,15 +1,27 @@
 //! Tests for `own.rs` — nesting precedence.
 //!
-//! These are the load-bearing tests of the project. The invariant they defend:
-//! **exactly one watch owns each executable**. If two watches ever both emit
-//! rules for one program, Windows' fixed precedence (block beats allow) silently
-//! decides the outcome, and allow-inside-block becomes impossible to express.
+//! These are the load-bearing tests of the project.
+//! The invariant they defend:
+//! **exactly one watch owns each executable**.
+//! If two watches ever both emit
+//! rules for one program,
+//! Windows' fixed precedence (block beats allow) silently
+//! decides the outcome,
+//! and allow-inside-block becomes impossible to express.
 
 use super::*;
-use crate::model::{Action, Direction, Profiles};
+use crate::model::{
+    Action,
+    Direction,
+    Profiles,
+};
 
-fn watch(id: &str, root: &str, action: Action) -> Watch {
-    Watch {
+fn watch(
+    id: &str,
+    root: &str,
+    action: Action,
+) -> Watch {
+    return Watch {
         id: id.to_string(),
         root: root.to_string(),
         label: None,
@@ -21,22 +33,29 @@ fn watch(id: &str, root: &str, action: Action) -> Watch {
         max_depth: None,
         exclude: Vec::new(),
         ext: vec![".exe".to_string()],
-    }
+    };
 }
 
-fn owner_of<'a>(watches: &'a [Watch], path: &str) -> Option<&'a Watch> {
+fn owner_of<'a>(
+    watches: &'a [Watch],
+    path: &str,
+) -> Option<&'a Watch> {
     // Leaked deliberately: this is a test helper and the Resolver borrows the
     // slice, so binding it to a local would not outlive the call.
-    let r = Box::leak(Box::new(Resolver::new(watches).unwrap()));
-    r.owner(Path::new(path))
+    let r = Box::leak(Box::new(
+        Resolver::new(watches).expect("test step succeeds"),
+    ));
+    return r.owner(Path::new(path));
 }
 
-/// The motivating example: allowlist Program Files, blocklist Adobe inside it.
+/// The motivating example:
+/// allowlist Program Files,
+/// blocklist Adobe inside it.
 fn program_files_and_adobe() -> Vec<Watch> {
-    vec![
+    return vec![
         watch("outer", r"C:\Program Files", Action::Allow),
         watch("inner", r"C:\Program Files\Adobe", Action::Block),
-    ]
+    ];
 }
 
 #[test]
@@ -44,12 +63,14 @@ fn the_deepest_watch_wins() {
     let ws = program_files_and_adobe();
     assert_eq!(
         owner_of(&ws, r"C:\Program Files\Adobe\reader.exe")
-            .unwrap()
+            .expect("test step succeeds")
             .id,
         "inner"
     );
     assert_eq!(
-        owner_of(&ws, r"C:\Program Files\Other\app.exe").unwrap().id,
+        owner_of(&ws, r"C:\Program Files\Other\app.exe")
+            .expect("test step succeeds")
+            .id,
         "outer"
     );
 }
@@ -62,7 +83,7 @@ fn precedence_does_not_depend_on_the_order_watches_were_added() {
     reversed.reverse();
     assert_eq!(
         owner_of(&reversed, r"C:\Program Files\Adobe\reader.exe")
-            .unwrap()
+            .expect("test step succeeds")
             .id,
         "inner"
     );
@@ -79,10 +100,17 @@ fn allow_inside_block_resolves_the_same_way_as_block_inside_allow() {
         watch("inner", r"C:\Games\Trusted", Action::Allow),
     ];
     assert_eq!(
-        owner_of(&ws, r"C:\Games\Trusted\good.exe").unwrap().id,
+        owner_of(&ws, r"C:\Games\Trusted\good.exe")
+            .expect("test step succeeds")
+            .id,
         "inner"
     );
-    assert_eq!(owner_of(&ws, r"C:\Games\other.exe").unwrap().id, "outer");
+    assert_eq!(
+        owner_of(&ws, r"C:\Games\other.exe")
+            .expect("test step succeeds")
+            .id,
+        "outer"
+    );
 }
 
 #[test]
@@ -92,10 +120,28 @@ fn three_levels_of_nesting_resolve_to_the_innermost() {
         watch("b", r"C:\A\B", Action::Block),
         watch("c", r"C:\A\B\C", Action::Allow),
     ];
-    assert_eq!(owner_of(&ws, r"C:\A\x.exe").unwrap().id, "a");
-    assert_eq!(owner_of(&ws, r"C:\A\B\x.exe").unwrap().id, "b");
-    assert_eq!(owner_of(&ws, r"C:\A\B\C\x.exe").unwrap().id, "c");
-    assert_eq!(owner_of(&ws, r"C:\A\B\C\D\x.exe").unwrap().id, "c");
+    assert_eq!(
+        owner_of(&ws, r"C:\A\x.exe").expect("test step succeeds").id,
+        "a"
+    );
+    assert_eq!(
+        owner_of(&ws, r"C:\A\B\x.exe")
+            .expect("test step succeeds")
+            .id,
+        "b"
+    );
+    assert_eq!(
+        owner_of(&ws, r"C:\A\B\C\x.exe")
+            .expect("test step succeeds")
+            .id,
+        "c"
+    );
+    assert_eq!(
+        owner_of(&ws, r"C:\A\B\C\D\x.exe")
+            .expect("test step succeeds")
+            .id,
+        "c"
+    );
 }
 
 #[test]
@@ -106,7 +152,11 @@ fn path_casing_never_changes_ownership() {
         r"C:\PROGRAM FILES\ADOBE\READER.EXE",
         r"C:\Program Files\Adobe\Reader.Exe",
     ] {
-        assert_eq!(owner_of(&ws, p).map(|w| w.id.as_str()), Some("inner"), "{p}");
+        assert_eq!(
+            owner_of(&ws, p).map(|w| return w.id.as_str()),
+            Some("inner"),
+            "{p}"
+        );
     }
 }
 
@@ -117,7 +167,7 @@ fn a_sibling_directory_with_a_shared_name_prefix_is_not_captured() {
     let ws = program_files_and_adobe();
     assert_eq!(
         owner_of(&ws, r"C:\Program Files\AdobeExtras\x.exe")
-            .unwrap()
+            .expect("test step succeeds")
             .id,
         "outer"
     );
@@ -140,14 +190,14 @@ fn excluding_from_the_inner_watch_hands_ownership_back_to_the_outer_one() {
 
     assert_eq!(
         owner_of(&ws, r"C:\Program Files\Adobe\Acrobat\a.exe")
-            .unwrap()
+            .expect("test step succeeds")
             .id,
         "outer",
         "excluded from inner, so the outer allow watch should claim it"
     );
     assert_eq!(
         owner_of(&ws, r"C:\Program Files\Adobe\reader.exe")
-            .unwrap()
+            .expect("test step succeeds")
             .id,
         "inner"
     );
@@ -160,7 +210,7 @@ fn exclude_patterns_accept_either_slash_style() {
         ws[1].exclude = vec![pattern.to_string()];
         assert_eq!(
             owner_of(&ws, r"C:\Program Files\Adobe\Acrobat\a.exe")
-                .unwrap()
+                .expect("test step succeeds")
                 .id,
             "outer",
             "pattern {pattern} should have excluded"
@@ -226,7 +276,7 @@ fn the_watch_root_itself_is_never_claimed_as_a_file() {
 #[test]
 fn overlaps_are_reported_as_inner_outer_pairs() {
     let ws = program_files_and_adobe();
-    let r = Resolver::new(&ws).unwrap();
+    let r = Resolver::new(&ws).expect("test step succeeds");
     let overlaps = r.overlaps();
     assert_eq!(overlaps.len(), 1);
     assert_eq!(overlaps[0].0.id, "inner");
@@ -239,7 +289,12 @@ fn unrelated_watches_are_not_reported_as_overlapping() {
         watch("a", r"C:\Games", Action::Block),
         watch("b", r"C:\Apps", Action::Allow),
     ];
-    assert!(Resolver::new(&ws).unwrap().overlaps().is_empty());
+    assert!(
+        Resolver::new(&ws)
+            .expect("test step succeeds")
+            .overlaps()
+            .is_empty()
+    );
 }
 
 #[test]

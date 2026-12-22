@@ -1,19 +1,31 @@
 //! Whether Windows treats each connected network as public or private.
 
 use windows::Win32::Networking::NetworkListManager::{
-    INetwork, INetworkListManager, NLM_ENUM_NETWORK_CONNECTED, NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED,
-    NLM_NETWORK_CATEGORY_PRIVATE, NLM_NETWORK_CATEGORY_PUBLIC, NetworkListManager,
+    INetwork,
+    INetworkListManager,
+    NLM_ENUM_NETWORK_CONNECTED,
+    NLM_NETWORK_CATEGORY_DOMAIN_AUTHENTICATED,
+    NLM_NETWORK_CATEGORY_PRIVATE,
+    NLM_NETWORK_CATEGORY_PUBLIC,
+    NetworkListManager,
 };
-use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
+use windows::Win32::System::Com::{
+    CLSCTX_ALL,
+    CoCreateInstance,
+};
 
 use crate::backend_com::com_err;
-use crate::error::{Result, WfwcError};
+use crate::error::{
+    Result,
+    WfwcError,
+};
 use crate::model::Profiles;
 
 /// One connected network.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Network {
-    /// The name Windows shows for it, such as the Wi-Fi name.
+    /// The name Windows shows for it,
+    /// such as the Wi-Fi name.
     pub name: String,
     /// The profile whose rules and defaults apply on it.
     pub profile: Profiles,
@@ -21,11 +33,13 @@ pub struct Network {
 
 /// The connected networks with their COM objects.
 ///
-/// COM must already be running on this thread, which holding a `ComFirewall` guarantees.
+/// COM must already be running on this thread,
+/// which holding a `ComFirewall` guarantees.
 fn objects() -> Result<Vec<(INetwork, Network)>> {
     // SAFETY: documented coclass, created in this thread's apartment.
-    let manager: INetworkListManager = unsafe { CoCreateInstance(&NetworkListManager, None, CLSCTX_ALL) }
-        .map_err(|e| return com_err("CoCreateInstance(NetworkListManager)", &e))?;
+    let manager: INetworkListManager =
+        unsafe { CoCreateInstance(&NetworkListManager, None, CLSCTX_ALL) }
+            .map_err(|e| return com_err("CoCreateInstance(NetworkListManager)", &e))?;
     // SAFETY: enumerator over connected networks.
     let list = unsafe { manager.GetNetworks(NLM_ENUM_NETWORK_CONNECTED) }
         .map_err(|e| return com_err("INetworkListManager::GetNetworks", &e))?;
@@ -42,8 +56,12 @@ fn objects() -> Result<Vec<(INetwork, Network)>> {
         // SAFETY: property getters on a live interface.
         let (name, category) = unsafe {
             (
-                network.GetName().map_err(|e| return com_err("INetwork::GetName", &e))?,
-                network.GetCategory().map_err(|e| return com_err("INetwork::GetCategory", &e))?,
+                network
+                    .GetName()
+                    .map_err(|e| return com_err("INetwork::GetName", &e))?,
+                network
+                    .GetCategory()
+                    .map_err(|e| return com_err("INetwork::GetCategory", &e))?,
             )
         };
         let profile = if category == NLM_NETWORK_CATEGORY_PRIVATE {
@@ -66,14 +84,23 @@ fn objects() -> Result<Vec<(INetwork, Network)>> {
 
 /// Every connected network.
 pub fn connected() -> Result<Vec<Network>> {
-    return Ok(objects()?.into_iter().map(|(_, network)| return network).collect());
+    return Ok(objects()?
+        .into_iter()
+        .map(|(_, network)| return network)
+        .collect());
 }
 
-/// Mark a connected network public or private. `name` may be omitted when only one network is connected.
-pub fn set_private(name: Option<&str>, private: bool) -> Result<Network> {
+/// Mark a connected network public or private.
+/// `name` may be omitted when only one network is connected.
+pub fn set_private(
+    name: Option<&str>,
+    private: bool,
+) -> Result<Network> {
     let mut matches: Vec<(INetwork, Network)> = objects()?
         .into_iter()
-        .filter(|(_, n)| return name.is_none_or(|wanted| return n.name.eq_ignore_ascii_case(wanted)))
+        .filter(|(_, n)| {
+            return name.is_none_or(|wanted| return n.name.eq_ignore_ascii_case(wanted));
+        })
         .collect();
     if matches.len() != 1 {
         let names: Vec<String> = connected()?.into_iter().map(|n| return n.name).collect();
@@ -83,9 +110,18 @@ pub fn set_private(name: Option<&str>, private: bool) -> Result<Network> {
         )));
     }
     let (object, mut network) = matches.swap_remove(0);
-    let category = if private { NLM_NETWORK_CATEGORY_PRIVATE } else { NLM_NETWORK_CATEGORY_PUBLIC };
+    let category = if private {
+        NLM_NETWORK_CATEGORY_PRIVATE
+    } else {
+        NLM_NETWORK_CATEGORY_PUBLIC
+    };
     // SAFETY: property setter on a live interface.
-    unsafe { object.SetCategory(category) }.map_err(|e| return com_err("INetwork::SetCategory", &e))?;
-    network.profile = if private { Profiles::PRIVATE } else { Profiles::PUBLIC };
+    unsafe { object.SetCategory(category) }
+        .map_err(|e| return com_err("INetwork::SetCategory", &e))?;
+    network.profile = if private {
+        Profiles::PRIVATE
+    } else {
+        Profiles::PUBLIC
+    };
     return Ok(network);
 }

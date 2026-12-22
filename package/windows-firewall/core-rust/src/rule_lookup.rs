@@ -1,6 +1,11 @@
-//! Naming any rule, including ones wfwc did not create, by something a person can type.
+//! Naming any rule,
+//! including ones wfwc did not create,
+//! by something a person can type.
 
-use crate::identity::{Classification, classify};
+use crate::identity::{
+    Classification,
+    classify,
+};
 use crate::model::Rule;
 
 /// Length of the short code given to rules that carry no wfwc id.
@@ -11,7 +16,8 @@ const SHORT_CODE_LENGTH: usize = 8;
 /// wfwc's own rules keep their random id.
 /// Every other rule gets a code computed from all its properties,
 /// which stays the same until the rule changes.
-/// Two exact copies of one rule share a code, and then either copy serves.
+/// Two exact copies of one rule share a code,
+/// and then either copy serves.
 pub fn short_id(rule: &Rule) -> String {
     if let Classification::Managed(identity) = classify(rule) {
         return identity.id;
@@ -28,16 +34,32 @@ pub fn short_id(rule: &Rule) -> String {
     return code;
 }
 
-/// Whether the rule's name or program contains the text, ignoring case.
-pub fn mentions(rule: &Rule, needle: &str) -> bool {
+/// Whether the rule's name or program contains the text,
+/// ignoring case.
+pub fn mentions(
+    rule: &Rule,
+    needle: &str,
+) -> bool {
     let lowered = needle.to_lowercase();
     return rule.name.to_lowercase().contains(&lowered)
-        || rule.program.as_deref().is_some_and(|p| return p.to_lowercase().contains(&lowered));
+        || rule
+            .program
+            .as_deref()
+            .is_some_and(|p| return p.to_lowercase().contains(&lowered));
 }
 
-/// Rules a person meant by `query`: an id, an exact name, or an exact program path.
-pub fn find<'a>(rules: &'a [Rule], query: &str) -> Vec<&'a Rule> {
-    let by_id: Vec<&Rule> = rules.iter().filter(|r| return short_id(r).eq_ignore_ascii_case(query)).collect();
+/// Rules a person meant by `query`:
+/// an id,
+/// an exact name,
+/// or an exact program path.
+pub fn find<'a>(
+    rules: &'a [Rule],
+    query: &str,
+) -> Vec<&'a Rule> {
+    let by_id: Vec<&Rule> = rules
+        .iter()
+        .filter(|r| return short_id(r).eq_ignore_ascii_case(query))
+        .collect();
     if !by_id.is_empty() {
         return by_id;
     }
@@ -45,7 +67,9 @@ pub fn find<'a>(rules: &'a [Rule], query: &str) -> Vec<&'a Rule> {
         .iter()
         .filter(|r| {
             return r.name.eq_ignore_ascii_case(query)
-                || r.program.as_deref().is_some_and(|p| return p.eq_ignore_ascii_case(query));
+                || r.program
+                    .as_deref()
+                    .is_some_and(|p| return p.eq_ignore_ascii_case(query));
         })
         .collect();
 }

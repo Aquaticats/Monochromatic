@@ -10,6 +10,9 @@ fn the_number_time_and_named_values_are_read() {
     let event = parse(xml);
     assert_eq!(event.id, 5157);
     assert_eq!(event.time, "2026-12-21T10:00:00Z");
-    assert_eq!(event.data.get("Application").map(String::as_str), Some(r"\device\a & b.exe"));
+    assert_eq!(
+        event.data.get("Application").map(String::as_str),
+        Some(r"\device\a & b.exe")
+    );
     assert_eq!(event.data.get("DestPort").map(String::as_str), Some("443"));
 }

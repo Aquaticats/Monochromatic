@@ -1,36 +1,47 @@
 //! Where a service's output goes.
 //!
-//! A service has no console, so anything written to stdout is discarded. The
-//! primary sink is therefore a daily-rolling file under
-//! `%ProgramData%\wfwc\logs\`, written by `tracing-appender` from a dedicated
+//! A service has no console,
+//! so anything written to stdout is discarded.
+//! The primary sink is therefore a daily-rolling file under
+//! `%ProgramData%\wfwc\logs\`,
+//! written by `tracing-appender` from a dedicated
 //! thread so a slow disk cannot stall a sweep.
 
-use tracing_appender::rolling::{RollingFileAppender, Rotation};
+use tracing_appender::rolling::{
+    RollingFileAppender,
+    Rotation,
+};
 use tracing_subscriber::EnvFilter;
 use wfwc_core::config_store;
 
 /// Must be held for the process's lifetime.
 ///
 /// `tracing-appender`'s non-blocking writer hands work to a background thread;
-/// dropping this guard flushes and joins it. Letting it drop early — the classic
-/// mistake is `let _ = init()` — silently discards every buffered line, so the
-/// log looks empty exactly when something has gone wrong.
+/// dropping this guard flushes and joins it.
+/// Letting it drop early — the classic
+/// mistake is `let _ = init()` — silently discards every buffered line,
+/// so the log looks empty exactly when something has gone wrong.
 ///
 /// `Option` because console mode has no file writer to guard.
 pub struct LogGuard(#[allow(dead_code)] Option<tracing_appender::non_blocking::WorkerGuard>);
 
-/// Set up logging. Returns the guard the caller must keep alive.
+/// Set up logging.
+/// Returns the guard the caller must keep alive.
 ///
 /// In console mode this writes to stdout and never touches the log directory.
-/// That is not just tidiness: `%ProgramData%\wfwc` carries a protected ACL that
-/// grants unprivileged users read-only access, so an unelevated `--console` run
-/// genuinely cannot create files there, and trying would abort the process
+/// That is not just tidiness:
+/// `%ProgramData%\wfwc` carries a protected ACL that
+/// grants unprivileged users read-only access,
+/// so an unelevated `--console` run
+/// genuinely cannot create files there,
+/// and trying would abort the process
 /// before it logged anything about why.
 pub fn init(to_console: bool) -> LogGuard {
     // WFWC_LOG overrides the level, e.g. `WFWC_LOG=debug`. Default is `info`,
     // which for this service means one line per sweep plus anything unusual —
     // quiet enough to leave running, loud enough to explain itself afterwards.
-    let filter = EnvFilter::try_from_env("WFWC_LOG").unwrap_or_else(|_| EnvFilter::new("info"));
+    let filter =
+        EnvFilter::try_from_env("WFWC_LOG").unwrap_or_else(|_| return EnvFilter::new("info"));
 
     let builder = tracing_subscriber::fmt()
         .with_env_filter(filter)
@@ -45,7 +56,7 @@ pub fn init(to_console: bool) -> LogGuard {
     match file_writer() {
         Some((writer, guard)) => {
             builder.with_writer(writer).init();
-            LogGuard(Some(guard))
+            return LogGuard(Some(guard));
         }
         None => {
             // Under the SCM this goes nowhere, but a service that cannot write
@@ -57,7 +68,7 @@ pub fn init(to_console: bool) -> LogGuard {
                 "could not open the log directory {}; continuing without file logging",
                 config_store::log_dir().display()
             );
-            LogGuard(None)
+            return LogGuard(None);
         }
     }
 }
@@ -80,5 +91,5 @@ fn file_writer() -> Option<(
         .build(&dir)
         .ok()?;
 
-    Some(tracing_appender::non_blocking(appender))
+    return Some(tracing_appender::non_blocking(appender));
 }

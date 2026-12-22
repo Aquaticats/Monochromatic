@@ -1,40 +1,61 @@
 //! Guard rails.
 //!
-//! A watch pointed at the wrong directory is thousands of rules. Windows
-//! documents no hard limit on rule count, but each rule expands into several WFP
+//! A watch pointed at the wrong directory is thousands of rules.
+//! Windows documents no hard limit on rule count,
+//! but each rule expands into several WFP
 //! filters and field reports of degradation start in the low thousands — and
-//! more to the point, blocking `svchost.exe` or `lsass.exe` breaks the machine in
+//! more to the point,
+//! blocking `svchost.exe` or `lsass.exe` breaks the machine in
 //! ways that are awkward to undo *from* the broken machine.
 //!
-//! Every check here runs against a [`Plan`] before it is applied, never during.
+//! Every check here runs against a [`Plan`] before it is applied,
+//! never during.
 
-use std::path::{Component, Path, PathBuf};
+use std::path::{
+    Component,
+    Path,
+    PathBuf,
+};
 
-use crate::error::{Result, WfwcError};
+use crate::error::{
+    Result,
+    WfwcError,
+};
 use crate::plan::Plan;
 
-/// Caps, sized so that a real `C:\Program Files` watch fits comfortably.
+/// Caps,
+/// sized so that a real `C:\Program Files` watch fits comfortably.
 ///
-/// Watching Program Files is a first-class use case, not an edge case, and on a
-/// normal desktop it is well over a thousand executables. A cap that refused it
-/// would just be trained around with `--force`, which is worse than a cap set
+/// Watching Program Files is a first-class use case,
+/// not an edge case,
+/// and on a
+/// normal desktop it is well over a thousand executables.
+/// A cap that refused it
+/// would just be trained around with `--force`,
+/// which is worse than a cap set
 /// where it will only fire on a genuine mistake.
 pub const MAX_RULES_PER_WATCH: usize = 2000;
 pub const MAX_RULES_TOTAL: usize = 5000;
 
-/// Above this many changes in one plan, ask before proceeding.
+/// Above this many changes in one plan,
+/// ask before proceeding.
 pub const CONFIRM_THRESHOLD: usize = 50;
 
 /// Directories wfwc refuses to watch without `--force`.
 ///
-/// This is a *short* list on purpose. `C:\Program Files` is deliberately absent:
-/// it warns on scale but is not dangerous. What is dangerous is anything that
+/// This is a *short* list on purpose.
+/// `C:\Program Files` is deliberately absent:
+/// it warns on scale but is not dangerous.
+/// What is dangerous is anything that
 /// would sweep up the OS's own service binaries.
-/// Roots that may not be watched, each with the reason *it* is a bad idea.
+/// Roots that may not be watched,
+/// each with the reason *it* is a bad idea.
 ///
-/// One shared message would be inaccurate for most of them: `C:\Users` does not
-/// hold operating-system binaries, it holds people's profiles, and saying
-/// otherwise trains users to ignore the warning.
+/// One shared message would be inaccurate for most of them:
+/// `C:\Users` does not
+/// hold operating-system binaries,
+/// it holds people's profiles,
+/// and saying otherwise trains users to ignore the warning.
 const FORBIDDEN: &[(&str, &str)] = &[
     (
         r"C:\Windows",
@@ -57,19 +78,23 @@ const FORBIDDEN: &[(&str, &str)] = &[
     ),
 ];
 
-/// Roots that are dangerous to be *inside*, not merely to be.
+/// Roots that are dangerous to be *inside*,
+/// not merely to be.
 ///
-/// Only the operating system's own directory qualifies. Being inside
-/// `C:\Users` is where nearly every application a user installs actually lives —
+/// Only the operating system's own directory qualifies.
+/// Being inside `C:\Users` is where nearly every application a user installs actually lives —
 /// warning about it would be noise on the single most common case.
 const WARN_IF_INSIDE: &[&str] = &[r"C:\Windows"];
 
-/// Why a path was rejected, or a warning to show if it is accepted.
+/// Why a path was rejected,
+/// or a warning to show if it is accepted.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RootVerdict {
-    /// Fine, proceed silently.
+    /// Fine,
+    /// proceed silently.
     Ok,
-    /// Allowed, but the user should see this first.
+    /// Allowed,
+    /// but the user should see this first.
     Warn(String),
     /// Refused unless `--force` was given.
     Forbidden(String),
@@ -77,7 +102,8 @@ pub enum RootVerdict {
 
 /// Judge a proposed watch root.
 ///
-/// Note this is purely lexical — it does not touch the filesystem, so it can be
+/// Note this is purely lexical — it does not touch the filesystem,
+/// so it can be
 /// unit-tested on any host and cannot be defeated by a directory that appears
 /// between the check and the walk.
 pub fn judge_root(path: &Path) -> RootVerdict {
@@ -99,8 +125,8 @@ pub fn judge_root(path: &Path) -> RootVerdict {
         ));
     }
 
-    for (path, why) in FORBIDDEN {
-        if key == fold(Path::new(path)) {
+    for (refused, why) in FORBIDDEN {
+        if key == fold(Path::new(refused)) {
             return RootVerdict::Forbidden(format!("{text} {why}"));
         }
     }
@@ -142,55 +168,70 @@ pub fn judge_root(path: &Path) -> RootVerdict {
         }
     }
 
-    RootVerdict::Ok
+    return RootVerdict::Ok;
 }
 
-/// Case-folded form, for comparison only. Never shown to the user — a message
+/// Case-folded form,
+/// for comparison only.
+/// Never shown to the user — a message
 /// echoing a path back in the wrong case looks like the tool mangled it.
 fn fold(path: &Path) -> PathBuf {
-    PathBuf::from(path.to_string_lossy().to_lowercase())
+    return PathBuf::from(path.to_string_lossy().to_lowercase());
 }
 
 /// Directories a junction must never drag a watch into.
 ///
-/// Deliberately **narrower** than [`FORBIDDEN`], which governs what may be
-/// watched directly. `C:\Users` and `C:\ProgramData` appear there because
+/// Deliberately **narrower** than [`FORBIDDEN`],
+/// which governs what may be
+/// watched directly.
+/// `C:\Users` and `C:\ProgramData` appear there because
 /// watching either wholesale is a mistake — but a link *target* inside them is
-/// entirely ordinary. Version-managed toolchains store their installs under
-/// `C:\Users\<name>\AppData\Local`, so treating that as hostile would refuse to
+/// entirely ordinary.
+/// Version-managed toolchains store their installs under
+/// `C:\Users\<name>\AppData\Local`,
+/// so treating that as hostile would refuse to
 /// follow exactly the links that matter most.
 ///
 /// What is genuinely dangerous is a link into the operating system's own
-/// binaries: the user asked to watch one directory, and a junction they may not
+/// binaries:
+/// the user asked to watch one directory,
+/// and a junction they may not
 /// have known about would silently pull `svchost.exe` and friends into their
 /// rule set.
 const SYSTEM_DIRS: &[&str] = &[r"C:\Windows"];
 
-/// The operating-system directory containing `path`, if any.
+/// The operating-system directory containing `path`,
+/// if any.
 ///
-/// Used by the walker to decide whether following a junction is safe. Asks about
-/// containment, not identity: being *inside* `C:\Windows` is what matters.
+/// Used by the walker to decide whether following a junction is safe.
+/// Asks about containment,
+/// not identity:
+/// being *inside* `C:\Windows` is what matters.
 pub fn system_root_containing(path: &Path) -> Option<&'static str> {
     let key = fold(path);
-    SYSTEM_DIRS
+    return SYSTEM_DIRS
         .iter()
         .copied()
         .find(|f| {
             let folded = fold(Path::new(f));
-            key == folded || key.starts_with(&folded)
+            return key == folded || key.starts_with(&folded);
         })
-        .or_else(|| is_volume_root(path).then_some("a drive root"))
+        .or_else(|| return is_volume_root(path).then_some("a drive root"));
 }
 
 #[cfg(test)]
 #[path = "guard_link_tests.rs"]
 mod link_tests;
 
-/// Lowercase-drive-letter, trailing-separator-stripped form, with any `\\?\`
+/// Lowercase-drive-letter,
+/// trailing-separator-stripped form,
+/// with any `\\?\`
 /// prefix removed.
 ///
-/// The prefix strip matters: a path that reached us from `fs::canonicalize`
-/// carries `\\?\`, and without normalising it `\\?\C:\Windows` would not compare
+/// The prefix strip matters:
+/// a path that reached us from `fs::canonicalize`
+/// carries `\\?\`,
+/// and without normalising it `\\?\C:\Windows` would not compare
 /// equal to `C:\Windows` and the forbidden-root check would silently pass.
 fn normalise(path: &Path) -> PathBuf {
     let s = path.to_string_lossy();
@@ -212,7 +253,7 @@ fn normalise(path: &Path) -> PathBuf {
     if chars.len() >= 2 && chars[1] == ':' {
         chars[0] = chars[0].to_ascii_uppercase();
     }
-    PathBuf::from(chars.into_iter().collect::<String>())
+    return PathBuf::from(chars.into_iter().collect::<String>());
 }
 
 fn is_volume_root(path: &Path) -> bool {
@@ -223,13 +264,20 @@ fn is_volume_root(path: &Path) -> bool {
     }
     // `\\server\share` with nothing after it.
     if let Some(rest) = s.strip_prefix(r"\\") {
-        return rest.split(['\\', '/']).filter(|p| !p.is_empty()).count() <= 2;
+        return rest
+            .split(['\\', '/'])
+            .filter(|p| return !p.is_empty())
+            .count()
+            <= 2;
     }
-    false
+    return false;
 }
 
 /// Reject a plan that would create more rules than a single watch may.
-pub fn check_watch_cap(planned_adds: usize, label: &str) -> Result<()> {
+pub fn check_watch_cap(
+    planned_adds: usize,
+    label: &str,
+) -> Result<()> {
     if planned_adds > MAX_RULES_PER_WATCH {
         return Err(WfwcError::Invalid(format!(
             "watch {label} would create {planned_adds} rules, over the per-watch cap of \
@@ -238,11 +286,14 @@ pub fn check_watch_cap(planned_adds: usize, label: &str) -> Result<()> {
              --max-rules if this is genuinely intended"
         )));
     }
-    Ok(())
+    return Ok(());
 }
 
 /// Reject a plan that would push the machine over the total wfwc rule cap.
-pub fn check_total_cap(existing: usize, plan: &Plan) -> Result<()> {
+pub fn check_total_cap(
+    existing: usize,
+    plan: &Plan,
+) -> Result<()> {
     let after = existing + plan.adds();
     if after > MAX_RULES_TOTAL {
         return Err(WfwcError::Invalid(format!(
@@ -253,12 +304,12 @@ pub fn check_total_cap(existing: usize, plan: &Plan) -> Result<()> {
             plan.adds()
         )));
     }
-    Ok(())
+    return Ok(());
 }
 
 /// Whether a plan is large enough to warrant asking first.
 pub fn needs_confirmation(plan: &Plan) -> bool {
-    plan.len() > CONFIRM_THRESHOLD
+    return plan.len() > CONFIRM_THRESHOLD;
 }
 
 #[cfg(test)]

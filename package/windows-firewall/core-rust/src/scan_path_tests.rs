@@ -1,8 +1,10 @@
 //! Tests for `scan_path.rs`.
 //!
-//! The round-trip assertions here are the ones that matter. A verbatim `\\?\`
+//! The round-trip assertions here are the ones that matter.
+//! A verbatim `\\?\`
 //! prefix reaching `ApplicationName` produces a firewall rule that is accepted,
-//! displays correctly in `wf.msc`, and silently never matches traffic — so this
+//! displays correctly in `wf.msc`,
+//! and silently never matches traffic — so this
 //! is checked rather than assumed.
 
 use super::*;
@@ -80,7 +82,10 @@ fn max_path_detection_is_about_the_260_character_boundary() {
 
 #[test]
 fn program_stem_reads_the_way_it_will_appear_in_a_rule_name() {
-    assert_eq!(program_stem(r"C:\Program Files\Discord\Discord.exe"), "Discord");
+    assert_eq!(
+        program_stem(r"C:\Program Files\Discord\Discord.exe"),
+        "Discord"
+    );
     assert_eq!(program_stem(r"C:\a\b.something.exe"), "b.something");
     // No extension at all is unusual but legal.
     assert_eq!(program_stem(r"C:\a\noext"), "noext");

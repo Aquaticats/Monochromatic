@@ -1,12 +1,15 @@
 # wfwc
 
 See and control the Windows Firewall from one command,
-without the built-in firewall window, `netsh`, PowerShell or Event Viewer.
+without the built-in firewall window,
+`netsh`,
+PowerShell or Event Viewer.
 Windows only.
 
 ## Install
 
-Build in a Windows terminal from the repository root, then run setup.
+Build in a Windows terminal from the repository root,
+then run setup.
 
 ```powershell
 # Monochromatic/
@@ -37,20 +40,30 @@ wfwc blocked allow 2              # allow what entry 2 tried to do
 wfwc undo                         # take back the last change
 ```
 
-`wfwc --help` lists every command, and `wfwc <command> --help` its options.
+`wfwc --help` lists every command,
+and `wfwc <command> --help` its options.
 Every command takes `--json` when a script reads the answer.
 
 ## Rules
 
-A rule targets a port, a program or a folder.
-`rules`, `show`, `enable`, `disable`, `remove`, `edit` and `undo` work on all of them.
+A rule targets a port,
+a program or a folder.
+`rules`,
+`show`,
+`enable`,
+`disable`,
+`remove`,
+`edit` and `undo` work on all of them.
 
-- A port rule is about others reaching this computer, so it covers incoming connections unless `--out` is given.
+- A port rule is about others reaching this computer,
+  so it covers incoming connections unless `--out` is given.
 - A program or folder rule covers both directions unless `--in` or `--out` is given.
 - An incoming allow leaves public networks out unless `--profile public` is given.
-- A block rule always wins over an allow rule. `wfwc why` shows which rule decides.
+- A block rule always wins over an allow rule.
+  `wfwc why` shows which rule decides.
 - A folder rule keeps one Windows rule on every program inside the folder.
-  Where folders nest, the inner one wins.
+  Where folders nest,
+  the inner one wins.
 
 ## Blocking everything that is not allowed
 

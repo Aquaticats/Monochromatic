@@ -3,7 +3,7 @@
 use super::*;
 
 fn sample() -> Watch {
-    Watch {
+    return Watch {
         id: "w1".into(),
         root: r"C:\Games".into(),
         label: Some("games".into()),
@@ -15,7 +15,7 @@ fn sample() -> Watch {
         max_depth: None,
         exclude: vec!["Trusted/**".into()],
         ext: vec![".exe".into()],
-    }
+    };
 }
 
 #[test]
@@ -24,7 +24,11 @@ fn a_config_round_trips_through_json() {
         version: CONFIG_VERSION,
         watches: vec![sample()],
     };
-    assert_eq!(WatchConfig::parse(&cfg.serialise().unwrap()).unwrap(), cfg);
+    assert_eq!(
+        WatchConfig::parse(&cfg.serialise().expect("test step succeeds"))
+            .expect("test step succeeds"),
+        cfg
+    );
 }
 
 #[test]
@@ -56,7 +60,7 @@ fn omitted_optional_fields_take_sane_defaults() {
         "profiles": 2147483647
       }]
     }"#;
-    let cfg = WatchConfig::parse(json).unwrap();
+    let cfg = WatchConfig::parse(json).expect("test step succeeds");
     let w = &cfg.watches[0];
     assert!(w.recursive, "recursion should default ON");
     assert_eq!(w.ext, vec![".exe".to_string()]);
@@ -71,7 +75,7 @@ fn the_serialised_form_is_pretty_printed() {
         version: CONFIG_VERSION,
         watches: vec![sample()],
     };
-    assert!(cfg.serialise().unwrap().contains('\n'));
+    assert!(cfg.serialise().expect("test step succeeds").contains('\n'));
 }
 
 #[test]
@@ -92,7 +96,7 @@ fn removing_a_watch_returns_it_and_shrinks_the_list() {
         version: CONFIG_VERSION,
         watches: vec![sample()],
     };
-    assert_eq!(cfg.remove("games").unwrap().id, "w1");
+    assert_eq!(cfg.remove("games").expect("test step succeeds").id, "w1");
     assert!(cfg.watches.is_empty());
     assert!(cfg.remove("games").is_none());
 }

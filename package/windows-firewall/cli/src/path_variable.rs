@@ -1,4 +1,7 @@
-//! The machine-wide `PATH`: every program depends on it, so it is backed up, appended to and never retyped.
+//! The machine-wide `PATH`:
+//! every program depends on it,
+//! so it is backed up,
+//! appended to and never retyped.
 
 use std::path::Path;
 
@@ -6,21 +9,39 @@ use wfwc_core::Result;
 use wfwc_core::config_store;
 use wfwc_core::error::WfwcError;
 use windows::Win32::System::Registry::{
-    HKEY, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE, REG_EXPAND_SZ, REG_SZ, REG_VALUE_TYPE,
-    RegCloseKey, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
+    HKEY,
+    HKEY_LOCAL_MACHINE,
+    KEY_READ,
+    KEY_SET_VALUE,
+    REG_EXPAND_SZ,
+    REG_SZ,
+    REG_VALUE_TYPE,
+    RegCloseKey,
+    RegOpenKeyExW,
+    RegQueryValueExW,
+    RegSetValueExW,
 };
-use windows::core::{HSTRING, PCWSTR};
+use windows::core::{
+    HSTRING,
+    PCWSTR,
+};
 
 /// Where the machine-wide `PATH` lives.
 const ENV_KEY: &str = r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment";
 
-/// Take `prefix` out of the machine PATH, if it is there.
+/// Take `prefix` out of the machine PATH,
+/// if it is there.
 pub fn remove(prefix: &Path) -> Result<()> {
     let (current, kind) = read_machine_path()?;
     let entry = prefix.to_string_lossy().to_string();
     let kept: Vec<&str> = current
         .split(';')
-        .filter(|part| return !part.trim().trim_end_matches('\\').eq_ignore_ascii_case(entry.trim_end_matches('\\')))
+        .filter(|part| {
+            return !part
+                .trim()
+                .trim_end_matches('\\')
+                .eq_ignore_ascii_case(entry.trim_end_matches('\\'));
+        })
         .collect();
     let updated = kept.join(";");
     if updated != current {
@@ -31,14 +52,18 @@ pub fn remove(prefix: &Path) -> Result<()> {
     return Ok(());
 }
 
-/// Append `prefix` to the machine PATH, if it is not already there.
+/// Append `prefix` to the machine PATH,
+/// if it is not already there.
 pub fn add(prefix: &Path) -> Result<()> {
     let (current, kind) = read_machine_path()?;
 
     let entry = prefix.to_string_lossy().to_string();
-    let already = current
-        .split(';')
-        .any(|part| part.trim().trim_end_matches('\\').eq_ignore_ascii_case(entry.trim_end_matches('\\')));
+    let already = current.split(';').any(|part| {
+        return part
+            .trim()
+            .trim_end_matches('\\')
+            .eq_ignore_ascii_case(entry.trim_end_matches('\\'));
+    });
 
     if already {
         outln!("{} is already on the machine PATH", entry);
@@ -67,7 +92,7 @@ pub fn add(prefix: &Path) -> Result<()> {
 
     broadcast_environment_change();
     outln!("(existing terminals keep the old PATH — open a new one)");
-    Ok(())
+    return Ok(());
 }
 
 fn read_machine_path() -> Result<(String, REG_VALUE_TYPE)> {
@@ -111,7 +136,9 @@ fn read_machine_path() -> Result<(String, REG_VALUE_TYPE)> {
         unsafe {
             let _ = RegCloseKey(key);
         }
-        return Err(WfwcError::Invalid("cannot size the machine PATH".to_string()));
+        return Err(WfwcError::Invalid(
+            "cannot size the machine PATH".to_string(),
+        ));
     }
 
     // A PATH that is not one of the string types is not something to rewrite.
@@ -142,7 +169,9 @@ fn read_machine_path() -> Result<(String, REG_VALUE_TYPE)> {
         let _ = RegCloseKey(key);
     }
     if read.is_err() {
-        return Err(WfwcError::Invalid("cannot read the machine PATH".to_string()));
+        return Err(WfwcError::Invalid(
+            "cannot read the machine PATH".to_string(),
+        ));
     }
 
     // The registry hands back bytes; PATH is UTF-16. A trailing odd byte (which
@@ -151,13 +180,16 @@ fn read_machine_path() -> Result<(String, REG_VALUE_TYPE)> {
         .as_chunks::<2>()
         .0
         .iter()
-        .map(|pair| u16::from_ne_bytes(*pair))
+        .map(|pair| return u16::from_ne_bytes(*pair))
         .collect();
     let text = String::from_utf16_lossy(&wide);
-    Ok((text.trim_end_matches('\0').to_string(), kind))
+    return Ok((text.trim_end_matches('\0').to_string(), kind));
 }
 
-fn write_machine_path(value: &str, kind: REG_VALUE_TYPE) -> Result<()> {
+fn write_machine_path(
+    value: &str,
+    kind: REG_VALUE_TYPE,
+) -> Result<()> {
     let path = HSTRING::from(ENV_KEY);
     let mut key = HKEY::default();
 
@@ -187,29 +219,39 @@ fn write_machine_path(value: &str, kind: REG_VALUE_TYPE) -> Result<()> {
     // SAFETY: `bytes` describes `wide` exactly, and `kind` is the type the value
     // already had — preserving REG_EXPAND_SZ is what keeps %SystemRoot% working
     // for every other entry.
-    let written = unsafe {
-        RegSetValueExW(key, PCWSTR(name.as_ptr()), None, kind, Some(bytes))
-    };
+    let written = unsafe { RegSetValueExW(key, PCWSTR(name.as_ptr()), None, kind, Some(bytes)) };
     // SAFETY: closing a key we opened.
     unsafe {
         let _ = RegCloseKey(key);
     }
 
     if written.is_err() {
-        return Err(WfwcError::Invalid("cannot write the machine PATH".to_string()));
+        return Err(WfwcError::Invalid(
+            "cannot write the machine PATH".to_string(),
+        ));
     }
-    Ok(())
+    return Ok(());
 }
 
 /// Tell running processes the environment changed.
 ///
-/// Without this, even newly-launched shells inherit the old PATH from their
-/// parent (Explorer) until the next sign-out. Best-effort by design: a hung
-/// top-level window must not make setup fail, hence the timeout.
+/// Without this,
+/// even newly-launched shells inherit the old PATH from their
+/// parent (Explorer) until the next sign-out.
+/// Best-effort by design:
+/// a hung top-level window must not make setup fail,
+/// hence the timeout.
 fn broadcast_environment_change() {
-    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+    use windows::Win32::Foundation::{
+        HWND,
+        LPARAM,
+        WPARAM,
+    };
     use windows::Win32::UI::WindowsAndMessaging::{
-        HWND_BROADCAST, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_SETTINGCHANGE,
+        HWND_BROADCAST,
+        SMTO_ABORTIFHUNG,
+        SendMessageTimeoutW,
+        WM_SETTINGCHANGE,
     };
 
     let param = HSTRING::from("Environment");

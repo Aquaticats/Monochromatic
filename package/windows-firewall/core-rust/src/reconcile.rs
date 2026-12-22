@@ -1,24 +1,48 @@
-//! Desired state versus actual state, expressed as a [`Plan`].
+//! Desired state versus actual state,
+//! expressed as a [`Plan`].
 //!
-//! This is the correctness backbone of the whole program. Live filesystem events
-//! are only a latency optimisation on top of it: neither `notify` nor Node's
-//! `fs.watch` reliably reports `ReadDirectoryChangesW` buffer overflow, so events
-//! alone can never be a sound basis for "a rule exists if and only if the
-//! executable exists". A periodic full reconcile is what makes that invariant
-//! true, and it also covers service downtime, offline network paths, and watch
-//! roots that did not exist yet.
+//! This is the correctness backbone of the whole program.
+//! Live filesystem events
+//! are only a latency optimisation on top of it:
+//! neither `notify` nor Node's
+//! `fs.watch` reliably reports `ReadDirectoryChangesW` buffer overflow,
+//! so events alone can never be a sound basis for "a rule exists if and only if the
+//! executable exists".
+//! A periodic full reconcile is what makes that invariant
+//! true,
+//! and it also covers service downtime,
+//! offline network paths,
+//! and watch roots that did not exist yet.
 //!
-//! Everything here is pure: it takes the current rule list and a walk result and
-//! returns a plan. Nothing is applied, nothing touches COM.
+//! Everything here is pure:
+//! it takes the current rule list and a walk result and
+//! returns a plan.
+//! Nothing is applied,
+//! nothing touches COM.
 
-use std::collections::{HashMap, HashSet};
-use std::path::{Path, PathBuf};
+use std::collections::{
+    HashMap,
+    HashSet,
+};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
-use crate::compose::{RuleSpec, build};
+use crate::compose::{
+    RuleSpec,
+    build,
+};
 use crate::config::Watch;
 use crate::error::Result;
-use crate::identity::{Classification, classify};
-use crate::model::{Origin, Rule};
+use crate::identity::{
+    Classification,
+    classify,
+};
+use crate::model::{
+    Origin,
+    Rule,
+};
 use crate::own::Resolver;
 use crate::plan::Plan;
 use crate::scan::FoundExe;
@@ -26,10 +50,16 @@ use crate::scan::FoundExe;
 /// Build the plan that moves the firewall from `current` to what `watches`
 /// describe over `found`.
 ///
-/// `found` is the union of every watch's walk. Ownership is resolved per file by
-/// [`Resolver`], so a file discovered while walking an outer watch but owned by a
+/// `found` is the union of every watch's walk.
+/// Ownership is resolved per file by
+/// [`Resolver`],
+/// so a file discovered while walking an outer watch but owned by a
 /// nested one is attributed to the nested watch — which is the entire point.
-pub fn reconcile(watches: &[Watch], found: &[FoundExe], current: &[Rule]) -> Result<Plan> {
+pub fn reconcile(
+    watches: &[Watch],
+    found: &[FoundExe],
+    current: &[Rule],
+) -> Result<Plan> {
     let resolver = Resolver::new(watches)?;
     let mut plan = Plan::new();
 
@@ -68,7 +98,10 @@ pub fn reconcile(watches: &[Watch], found: &[FoundExe], current: &[Rule]) -> Res
             continue;
         };
         // Manual rules are the user's, not the reconciler's.
-        let Origin::Watch { w: owning_watch } = &ident.meta.origin else {
+        let Origin::Watch {
+            w: owning_watch,
+        } = &ident.meta.origin
+        else {
             continue;
         };
 
@@ -116,9 +149,9 @@ pub fn reconcile(watches: &[Watch], found: &[FoundExe], current: &[Rule]) -> Res
     // Add whatever is missing. Sorted for a stable, diffable plan.
     let mut missing: Vec<_> = desired
         .iter()
-        .filter(|(key, _)| !seen.contains(*key))
+        .filter(|(key, _)| return !seen.contains(*key))
         .collect();
-    missing.sort_by(|a, b| (&a.0.0, a.0.1.token()).cmp(&(&b.0.0, b.0.1.token())));
+    missing.sort_by(|a, b| return (&a.0.0, a.0.1.token()).cmp(&(&b.0.0, b.0.1.token())));
 
     for ((_, dir), (watch, path)) in missing {
         let spec = RuleSpec {
@@ -137,62 +170,83 @@ pub fn reconcile(watches: &[Watch], found: &[FoundExe], current: &[Rule]) -> Res
         );
     }
 
-    Ok(plan)
+    return Ok(plan);
 }
 
 /// Has a rule stopped matching what its watch says it should be?
 ///
-/// Compares only the properties a watch actually determines. `enabled` is
-/// included deliberately: a user disabling a wfwc rule in `wf.msc` is drift, and
-/// leaving it disabled would mean a watch that silently does nothing.
-fn drifted(rule: &Rule, watch: &Watch) -> bool {
-    rule.action != watch.action || rule.profiles != watch.profiles || !rule.enabled
+/// Compares only the properties a watch actually determines.
+/// `enabled` is included deliberately:
+/// a user disabling a wfwc rule in `wf.msc` is drift,
+/// and leaving it disabled would mean a watch that silently does nothing.
+fn drifted(
+    rule: &Rule,
+    watch: &Watch,
+) -> bool {
+    return rule.action != watch.action || rule.profiles != watch.profiles || !rule.enabled;
 }
 
 /// Every wfwc rule belonging to a watch that no longer exists.
 ///
-/// Run when a watch is removed, and as part of a full sweep, so deleting a watch
+/// Run when a watch is removed,
+/// and as part of a full sweep,
+/// so deleting a watch
 /// takes its rules with it even if the sweep finds no files at all — a watch root
 /// that has been deleted from disk still has rules to clean up.
-pub fn orphaned_watch_rules(watches: &[Watch], current: &[Rule]) -> Plan {
-    let live: HashSet<&str> = watches.iter().map(|w| w.id.as_str()).collect();
+pub fn orphaned_watch_rules(
+    watches: &[Watch],
+    current: &[Rule],
+) -> Plan {
+    let live: HashSet<&str> = watches.iter().map(|w| return w.id.as_str()).collect();
     let mut plan = Plan::new();
 
     for rule in current {
         if let Classification::Managed(ident) = classify(rule)
-            && let Origin::Watch { w } = &ident.meta.origin
+            && let Origin::Watch {
+                w,
+            } = &ident.meta.origin
             && !live.contains(w.as_str())
         {
             plan.remove(&rule.name, format!("watch {w} no longer exists"));
         }
     }
-    plan
+    return plan;
 }
 
-/// Rules belonging to one specific watch. Used by `watch remove`.
-pub fn rules_for_watch(watch_id: &str, current: &[Rule]) -> Plan {
+/// Rules belonging to one specific watch.
+/// Used by `watch remove`.
+pub fn rules_for_watch(
+    watch_id: &str,
+    current: &[Rule],
+) -> Plan {
     let mut plan = Plan::new();
     for rule in current {
         if let Classification::Managed(ident) = classify(rule)
-            && let Origin::Watch { w } = &ident.meta.origin
+            && let Origin::Watch {
+                w,
+            } = &ident.meta.origin
             && w == watch_id
         {
             plan.remove(&rule.name, format!("removing watch {watch_id}"));
         }
     }
-    plan
+    return plan;
 }
 
 /// Why a given path is or is not covered — the data behind `wfwc explain`.
 pub struct Explanation<'a> {
     pub path: PathBuf,
     pub owner: Option<&'a Watch>,
-    /// Watches whose root contains the path but which did not claim it, with the
-    /// reason. This is what makes a precedence system debuggable.
+    /// Watches whose root contains the path but which did not claim it,
+    /// with the reason.
+    /// This is what makes a precedence system debuggable.
     pub rejected: Vec<(&'a Watch, String)>,
 }
 
-pub fn explain<'a>(watches: &'a [Watch], path: &Path) -> Result<Explanation<'a>> {
+pub fn explain<'a>(
+    watches: &'a [Watch],
+    path: &Path,
+) -> Result<Explanation<'a>> {
     let resolver = Resolver::new(watches)?;
     let owner = resolver.owner(path);
 
@@ -200,7 +254,7 @@ pub fn explain<'a>(watches: &'a [Watch], path: &Path) -> Result<Explanation<'a>>
     let mut rejected = Vec::new();
 
     for watch in resolver.watches_deepest_first() {
-        if owner.is_some_and(|o| o.id == watch.id) {
+        if owner.is_some_and(|o| return o.id == watch.id) {
             continue;
         }
         let root = watch.root.to_lowercase();
@@ -228,11 +282,11 @@ pub fn explain<'a>(watches: &'a [Watch], path: &Path) -> Result<Explanation<'a>>
         rejected.push((watch, reason));
     }
 
-    Ok(Explanation {
+    return Ok(Explanation {
         path: path.to_path_buf(),
         owner,
         rejected,
-    })
+    });
 }
 
 #[cfg(test)]

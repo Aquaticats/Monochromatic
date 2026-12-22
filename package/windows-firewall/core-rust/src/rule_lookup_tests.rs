@@ -1,10 +1,19 @@
 //! Tests for naming rules.
 
 use super::*;
-use crate::model::{Action, Direction, Profiles, RuleDetail};
+use crate::model::{
+    Action,
+    Direction,
+    Profiles,
+    RuleDetail,
+};
 
-/// A rule nobody tagged, as an installer would leave it.
-fn foreign(name: &str, program: &str) -> Rule {
+/// A rule nobody tagged,
+/// as an installer would leave it.
+fn foreign(
+    name: &str,
+    program: &str,
+) -> Rule {
     return Rule {
         id: None,
         name: name.to_string(),

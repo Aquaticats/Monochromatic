@@ -5,11 +5,11 @@ use super::*;
 #[test]
 fn a_request_round_trips_through_a_frame() {
     let mut buf = Vec::new();
-    write_frame(&mut buf, &Request::Sync).unwrap();
+    write_frame(&mut buf, &Request::Sync).expect("test step succeeds");
 
     let mut cursor = std::io::Cursor::new(buf);
     assert!(matches!(
-        read_frame::<_, Request>(&mut cursor).unwrap(),
+        read_frame::<_, Request>(&mut cursor).expect("test step succeeds"),
         Request::Sync
     ));
 }
@@ -19,14 +19,23 @@ fn several_frames_can_share_one_stream() {
     // The length prefix is what makes this work on a byte-mode pipe, where the
     // OS provides no message boundaries of its own.
     let mut buf = Vec::new();
-    write_frame(&mut buf, &Request::Ping).unwrap();
-    write_frame(&mut buf, &Request::Status).unwrap();
-    write_frame(&mut buf, &Request::Sync).unwrap();
+    write_frame(&mut buf, &Request::Ping).expect("test step succeeds");
+    write_frame(&mut buf, &Request::Status).expect("test step succeeds");
+    write_frame(&mut buf, &Request::Sync).expect("test step succeeds");
 
     let mut cursor = std::io::Cursor::new(buf);
-    assert!(matches!(read_frame::<_, Request>(&mut cursor).unwrap(), Request::Ping));
-    assert!(matches!(read_frame::<_, Request>(&mut cursor).unwrap(), Request::Status));
-    assert!(matches!(read_frame::<_, Request>(&mut cursor).unwrap(), Request::Sync));
+    assert!(matches!(
+        read_frame::<_, Request>(&mut cursor).expect("test step succeeds"),
+        Request::Ping
+    ));
+    assert!(matches!(
+        read_frame::<_, Request>(&mut cursor).expect("test step succeeds"),
+        Request::Status
+    ));
+    assert!(matches!(
+        read_frame::<_, Request>(&mut cursor).expect("test step succeeds"),
+        Request::Sync
+    ));
 }
 
 #[test]
@@ -40,10 +49,10 @@ fn responses_round_trip_with_their_payloads() {
             discovered: 42,
         },
     )
-    .unwrap();
+    .expect("test step succeeds");
 
     let mut cursor = std::io::Cursor::new(buf);
-    match read_frame::<_, Response>(&mut cursor).unwrap() {
+    match read_frame::<_, Response>(&mut cursor).expect("test step succeeds") {
         Response::Synced {
             added,
             removed,

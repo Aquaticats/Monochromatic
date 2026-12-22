@@ -1,16 +1,32 @@
-//! Which program is waiting for connections on each port, without `netstat`.
+//! Which program is waiting for connections on each port,
+//! without `netstat`.
 
-use windows::Win32::Foundation::{CloseHandle, NO_ERROR};
-use windows::Win32::NetworkManagement::IpHelper::{
-    GetExtendedTcpTable, GetExtendedUdpTable, TCP_TABLE_OWNER_PID_LISTENER, UDP_TABLE_OWNER_PID,
+use windows::Win32::Foundation::{
+    CloseHandle,
+    NO_ERROR,
 };
-use windows::Win32::Networking::WinSock::{AF_INET, AF_INET6};
+use windows::Win32::NetworkManagement::IpHelper::{
+    GetExtendedTcpTable,
+    GetExtendedUdpTable,
+    TCP_TABLE_OWNER_PID_LISTENER,
+    UDP_TABLE_OWNER_PID,
+};
+use windows::Win32::Networking::WinSock::{
+    AF_INET,
+    AF_INET6,
+};
 use windows::Win32::System::Threading::{
-    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
+    OpenProcess,
+    PROCESS_NAME_WIN32,
+    PROCESS_QUERY_LIMITED_INFORMATION,
+    QueryFullProcessImageNameW,
 };
 use windows::core::PWSTR;
 
-use crate::model::{PROTOCOL_TCP, PROTOCOL_UDP};
+use crate::model::{
+    PROTOCOL_TCP,
+    PROTOCOL_UDP,
+};
 
 /// One port a program is waiting on.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize)]
@@ -19,19 +35,24 @@ pub struct Listener {
     pub port: u16,
     /// IP protocol number.
     pub protocol: i32,
-    /// Path of the program, or `System` when Windows itself holds the port.
+    /// Path of the program,
+    /// or `System` when Windows itself holds the port.
     pub program: String,
     /// True when only programs on this computer can reach it.
     pub this_computer_only: bool,
+    /// Windows services running in the process.
+    pub services: Vec<String>,
 }
 
-/// Where the port and process id sit in each table's rows, and how long a row is.
+/// Where the port and process id sit in each table's rows,
+/// and how long a row is.
 struct Layout {
     /// Bytes per row.
     row: usize,
     /// Offset of the local address.
     address: usize,
-    /// Offset of the local port, held in network byte order.
+    /// Offset of the local port,
+    /// held in network byte order.
     port: usize,
     /// Offset of the owning process id.
     process: usize,
@@ -40,15 +61,41 @@ struct Layout {
 }
 
 /// Row layouts from the `MIB_*ROW_OWNER_PID` structures.
-const TCP4: Layout = Layout { row: 24, address: 4, port: 8, process: 20, six: false };
+const TCP4: Layout = Layout {
+    row: 24,
+    address: 4,
+    port: 8,
+    process: 20,
+    six: false,
+};
 /// IPv6 TCP rows.
-const TCP6: Layout = Layout { row: 56, address: 0, port: 20, process: 52, six: true };
+const TCP6: Layout = Layout {
+    row: 56,
+    address: 0,
+    port: 20,
+    process: 52,
+    six: true,
+};
 /// IPv4 UDP rows.
-const UDP4: Layout = Layout { row: 12, address: 0, port: 4, process: 8, six: false };
+const UDP4: Layout = Layout {
+    row: 12,
+    address: 0,
+    port: 4,
+    process: 8,
+    six: false,
+};
 /// IPv6 UDP rows.
-const UDP6: Layout = Layout { row: 28, address: 0, port: 20, process: 24, six: true };
+const UDP6: Layout = Layout {
+    row: 28,
+    address: 0,
+    port: 20,
+    process: 24,
+    six: true,
+};
 
-/// Call a table function twice: once for the size, once for the rows.
+/// Call a table function twice:
+/// once for the size,
+/// once for the rows.
 fn table(fill: &dyn Fn(Option<*mut core::ffi::c_void>, *mut u32) -> u32) -> Vec<u8> {
     let mut size = 0u32;
     let _needed = fill(None, &mut size);
@@ -62,7 +109,13 @@ fn table(fill: &dyn Fn(Option<*mut core::ffi::c_void>, *mut u32) -> u32) -> Vec<
 }
 
 /// Read the rows of one table into listeners.
-fn rows(buffer: &[u8], layout: &Layout, protocol: i32, out: &mut Vec<Listener>) {
+fn rows(
+    buffer: &[u8],
+    layout: &Layout,
+    protocol: i32,
+    services: &std::collections::HashMap<u32, Vec<String>>,
+    out: &mut Vec<Listener>,
+) {
     let Some(count) = word(buffer, 0) else {
         return;
     };
@@ -71,7 +124,8 @@ fn rows(buffer: &[u8], layout: &Layout, protocol: i32, out: &mut Vec<Listener>) 
         let Some(row) = buffer.get(start..start + layout.row) else {
             break;
         };
-        let (Some(port), Some(process)) = (word(row, layout.port), word(row, layout.process)) else {
+        let (Some(port), Some(process)) = (word(row, layout.port), word(row, layout.process))
+        else {
             break;
         };
         let address = &row[layout.address..layout.address + if layout.six { 16 } else { 4 }];
@@ -86,12 +140,17 @@ fn rows(buffer: &[u8], layout: &Layout, protocol: i32, out: &mut Vec<Listener>) 
             protocol,
             program: program_of(process),
             this_computer_only: loopback,
+            services: services.get(&process).cloned().unwrap_or_default(),
         });
     }
 }
 
-/// The four bytes at `offset` as a number, if the buffer reaches that far.
-fn word(buffer: &[u8], offset: usize) -> Option<u32> {
+/// The four bytes at `offset` as a number,
+/// if the buffer reaches that far.
+fn word(
+    buffer: &[u8],
+    offset: usize,
+) -> Option<u32> {
     let bytes = buffer.get(offset..offset + 4)?;
     return Some(u32::from_le_bytes(bytes.try_into().ok()?));
 }
@@ -103,14 +162,20 @@ fn program_of(process: u32) -> String {
         return "System".to_string();
     }
     // SAFETY: opening for limited query; a failure is reported, not dereferenced.
-    let Ok(handle) = (unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process) }) else {
+    let Ok(handle) = (unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process) })
+    else {
         return format!("process {process}");
     };
     let mut buffer = [0u16; 1024];
     let mut length = buffer.len() as u32;
     // SAFETY: the buffer's capacity is passed in `length`, which receives the used size.
     let named = unsafe {
-        QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, PWSTR(buffer.as_mut_ptr()), &mut length)
+        QueryFullProcessImageNameW(
+            handle,
+            PROCESS_NAME_WIN32,
+            PWSTR(buffer.as_mut_ptr()),
+            &mut length,
+        )
     };
     // SAFETY: closes the handle opened above, once. A failed close needs no action.
     let _closed = unsafe { CloseHandle(handle) };
@@ -120,20 +185,29 @@ fn program_of(process: u32) -> String {
     return String::from_utf16_lossy(&buffer[..length as usize]);
 }
 
-/// Every listening TCP port and open UDP port, sorted by port.
+/// Every listening TCP port and open UDP port,
+/// sorted by port.
 pub fn all() -> Vec<Listener> {
     let mut out = Vec::new();
-    for (family, tcp, udp) in [(AF_INET, &TCP4, &UDP4), (AF_INET6, &TCP6, &UDP6)] {
-        let family = u32::from(family.0);
+    let services = crate::services::by_process();
+    for (address_family, tcp, udp) in [(AF_INET, &TCP4, &UDP4), (AF_INET6, &TCP6, &UDP6)] {
+        let family = u32::from(address_family.0);
         // SAFETY (both): the buffer and its size come from `table`.
-        let connections = table(&|buffer, size| {
-            return unsafe { GetExtendedTcpTable(buffer, size, false, family, TCP_TABLE_OWNER_PID_LISTENER, 0) };
+        let connections = table(&|buffer, size| unsafe {
+            return GetExtendedTcpTable(
+                buffer,
+                size,
+                false,
+                family,
+                TCP_TABLE_OWNER_PID_LISTENER,
+                0,
+            );
         });
-        rows(&connections, tcp, PROTOCOL_TCP, &mut out);
-        let sockets = table(&|buffer, size| {
-            return unsafe { GetExtendedUdpTable(buffer, size, false, family, UDP_TABLE_OWNER_PID, 0) };
+        rows(&connections, tcp, PROTOCOL_TCP, &services, &mut out);
+        let sockets = table(&|buffer, size| unsafe {
+            return GetExtendedUdpTable(buffer, size, false, family, UDP_TABLE_OWNER_PID, 0);
         });
-        rows(&sockets, udp, PROTOCOL_UDP, &mut out);
+        rows(&sockets, udp, PROTOCOL_UDP, &services, &mut out);
     }
     out.sort();
     out.dedup();

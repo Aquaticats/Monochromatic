@@ -1,9 +1,14 @@
-//! One error type for the whole engine. COM failures, JSON failures, and our own
+//! One error type for the whole engine.
+//! COM failures,
+//! JSON failures,
+//! and our own
 //! validation failures all funnel into `WfwcError` so functions can use `?`.
 //!
-//! Deliberately hand-written rather than derived with `thiserror`, matching the
-//! convention: the `Display` bodies are where the
-//! user-facing wording lives, and that wording is worth writing by hand.
+//! Deliberately hand-written rather than derived with `thiserror`,
+//! matching the convention:
+//! the `Display` bodies are where the
+//! user-facing wording lives,
+//! and that wording is worth writing by hand.
 
 // What:    `use std::fmt;` brings in the formatting module so we can implement
 //          `Display` (the "pretty print for humans" trait).
@@ -25,29 +30,38 @@ use std::fmt;
 //            | { kind: "notFound"; what: string }
 //            | ...
 pub enum WfwcError {
-    /// A COM call failed. Carries the operation name so the message can say
-    /// *what* failed, not just that something did — an `E_ACCESSDENIED` from
-    /// `Rules.Add` means "not elevated", the same code from `CoCreateInstance`
+    /// A COM call failed.
+    /// Carries the operation name so the message can say
+    /// *what* failed,
+    /// not just that something did — an `E_ACCESSDENIED` from
+    /// `Rules.Add` means "not elevated",
+    /// the same code from `CoCreateInstance`
     /// means something much stranger.
     Com {
         operation: String,
         hresult: i32,
         message: String,
     },
-    /// The Windows Firewall service is not reachable. Split out from `Com`
-    /// because it has a specific, actionable remedy (start the `MpsSvc`
+    /// The Windows Firewall service is not reachable.
+    /// Split out from `Com`
+    /// because it has a specific,
+    /// actionable remedy (start the `MpsSvc`
     /// service) that a generic COM error message would bury.
     FirewallUnavailable(String),
     /// The caller is not elevated but asked for an operation that writes.
     /// Detected up front where possible so the user gets one clear line instead
     /// of an `E_ACCESSDENIED` from somewhere deep in the apply loop.
     NotElevated(&'static str),
-    /// Group Policy or MDM has taken over local firewall policy, so locally
-    /// added rules would be silently ignored. This is the failure mode that
-    /// looks like success, which is why it gets its own variant.
+    /// Group Policy or MDM has taken over local firewall policy,
+    /// so locally added rules would be silently ignored.
+    /// This is the failure mode that
+    /// looks like success,
+    /// which is why it gets its own variant.
     LocalPolicyBlocked(String),
     /// Something we read back from the firewall did not match the shape wfwc
-    /// writes — a hand-edited description, a truncated name, a rule in our group
+    /// writes — a hand-edited description,
+    /// a truncated name,
+    /// a rule in our group
     /// that we did not create.
     Malformed { what: String, detail: String },
     /// Filesystem or configuration I/O.
@@ -55,7 +69,9 @@ pub enum WfwcError {
     /// `serde_json` could not parse or produce a document.
     Json(serde_json::Error),
     /// A caller-supplied value was rejected before anything was mutated —
-    /// a forbidden watch root, a rule name containing `|`, a bad glob.
+    /// a forbidden watch root,
+    /// a rule name containing `|`,
+    /// a bad glob.
     Invalid(String),
 }
 
@@ -69,7 +85,10 @@ impl fmt::Display for WfwcError {
     // Why:     Writing into the caller's buffer avoids allocating a String.
     // TS map:  `toString(): string` — but here we write into a stream instead of
     //          returning a new string.
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(
+        &self,
+        f: &mut fmt::Formatter<'_>,
+    ) -> fmt::Result {
         // What:    `match` on `self` with `Self::X { .. }` patterns. Rust checks
         //          that every variant is covered; adding a variant above without
         //          adding an arm here is a compile error.
@@ -82,34 +101,43 @@ impl fmt::Display for WfwcError {
                 operation,
                 hresult,
                 message,
-            } => write!(
-                f,
-                "firewall COM call `{operation}` failed: {message} (HRESULT 0x{hresult:08X})"
-            ),
-            Self::FirewallUnavailable(d) => write!(
-                f,
-                "cannot reach the Windows Firewall service: {d}\n\
+            } => {
+                return write!(
+                    f,
+                    "firewall COM call `{operation}` failed: {message} (HRESULT 0x{hresult:08X})"
+                );
+            }
+            Self::FirewallUnavailable(d) => {
+                return write!(
+                    f,
+                    "cannot reach the Windows Firewall service: {d}\n\
                  hint: check that the `MpsSvc` service is running (`sc query MpsSvc`)"
-            ),
+                );
+            }
             // Deliberately does not say *why* — the caller supplies the operation
             // and the reasons differ. An earlier version hardcoded "modifies
             // firewall rules", which was simply untrue of `service install`.
-            Self::NotElevated(operation) => write!(
-                f,
-                "{operation} requires Administrator\n\
+            Self::NotElevated(operation) => {
+                return write!(
+                    f,
+                    "{operation} requires Administrator\n\
                  hint: re-run this command from an elevated terminal"
-            ),
-            Self::LocalPolicyBlocked(d) => write!(
-                f,
-                "Group Policy controls this machine's firewall: {d}\n\
-                 hint: rules added locally would be accepted but never applied"
-            ),
-            Self::Malformed { what, detail } => {
-                write!(f, "unrecognised {what}: {detail}")
+                );
             }
-            Self::Io(e) => write!(f, "i/o error: {e}"),
-            Self::Json(e) => write!(f, "json error: {e}"),
-            Self::Invalid(d) => write!(f, "{d}"),
+            Self::LocalPolicyBlocked(d) => {
+                return write!(
+                    f,
+                    "Group Policy controls this machine's firewall: {d}\n\
+                 hint: rules added locally would be accepted but never applied"
+                );
+            }
+            Self::Malformed {
+                what,
+                detail,
+            } => return write!(f, "unrecognised {what}: {detail}"),
+            Self::Io(e) => return write!(f, "i/o error: {e}"),
+            Self::Json(e) => return write!(f, "json error: {e}"),
+            Self::Invalid(d) => return write!(f, "{d}"),
         }
     }
 }
@@ -130,13 +158,13 @@ impl std::error::Error for WfwcError {}
 //          hand-wrap in every catch block.
 impl From<std::io::Error> for WfwcError {
     fn from(e: std::io::Error) -> Self {
-        Self::Io(e)
+        return Self::Io(e);
     }
 }
 
 impl From<serde_json::Error> for WfwcError {
     fn from(e: serde_json::Error) -> Self {
-        Self::Json(e)
+        return Self::Json(e);
     }
 }
 

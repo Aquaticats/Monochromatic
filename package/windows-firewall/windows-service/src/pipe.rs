@@ -1,50 +1,95 @@
 //! The named-pipe server.
 //!
-//! Runs on its own thread and does not touch COM. A request that needs the
-//! firewall is turned into a `Wake` for the runtime thread, which owns the
+//! Runs on its own thread and does not touch COM.
+//! A request that needs the
+//! firewall is turned into a `Wake` for the runtime thread,
+//! which owns the
 //! apartment — see the threading note in `runtime.rs`.
 
-use std::io::{BufReader, BufWriter};
+use std::io::{
+    BufReader,
+    BufWriter,
+};
 use std::os::windows::io::FromRawHandle;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{
+    AtomicUsize,
+    Ordering,
+};
 use std::sync::mpsc::Sender;
 
-use tracing::{debug, error, warn};
-use wfwc_core::ipc::{PIPE_NAME, Request, Response, read_frame, write_frame};
-use windows::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
-use windows::Win32::Security::Authorization::{
-    ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
+use tracing::{
+    debug,
+    error,
+    warn,
 };
-use windows::Win32::Security::{PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES};
+use wfwc_core::ipc::{
+    PIPE_NAME,
+    Request,
+    Response,
+    read_frame,
+    write_frame,
+};
+use windows::Win32::Foundation::{
+    CloseHandle,
+    HANDLE,
+    INVALID_HANDLE_VALUE,
+};
+use windows::Win32::Security::Authorization::{
+    ConvertStringSecurityDescriptorToSecurityDescriptorW,
+    SDDL_REVISION_1,
+};
+use windows::Win32::Security::{
+    PSECURITY_DESCRIPTOR,
+    SECURITY_ATTRIBUTES,
+};
 use windows::Win32::Storage::FileSystem::PIPE_ACCESS_DUPLEX;
 use windows::Win32::System::Pipes::{
-    ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, PIPE_READMODE_BYTE, PIPE_TYPE_BYTE,
+    ConnectNamedPipe,
+    CreateNamedPipeW,
+    DisconnectNamedPipe,
+    PIPE_READMODE_BYTE,
+    PIPE_TYPE_BYTE,
     PIPE_WAIT,
 };
-use windows::core::{HSTRING, PCWSTR};
+use windows::core::{
+    HSTRING,
+    PCWSTR,
+};
 
 use crate::runtime::Wake;
 
 /// The pipe's DACL.
 ///
-/// * `D:P` — inheritance blocked, so nothing from a default descriptor leaks in.
-/// * `(A;;GA;;;SY)` — LocalSystem, all access. The service itself.
-/// * `(A;;GA;;;BA)` — Builtin Administrators, all access. The elevated CLI.
+/// * `D:P` — inheritance blocked,
+///   so nothing from a default descriptor leaks in.
+/// * `(A;;GA;;;SY)` — LocalSystem,
+///   all access.
+///   The service itself.
+/// * `(A;;GA;;;BA)` — Builtin Administrators,
+///   all access.
+///   The elevated CLI.
 ///
-/// Nothing else is listed, so an unprivileged process cannot open the pipe at
-/// all. That is the authorisation check in its entirety: there is no token
+/// Nothing else is listed,
+/// so an unprivileged process cannot open the pipe at
+/// all.
+/// That is the authorisation check in its entirety:
+/// there is no token
 /// inspection on the server side because there is no unprivileged caller to
-/// inspect. An unprivileged process that could ask a LocalSystem service to
+/// inspect.
+/// An unprivileged process that could ask a LocalSystem service to
 /// write firewall rules would be a privilege-escalation path.
 const PIPE_SDDL: &str = "D:P(A;;GA;;;SY)(A;;GA;;;BA)";
 
-/// Rules and watches last reported, so `Status` can answer without touching COM
+/// Rules and watches last reported,
+/// so `Status` can answer without touching COM
 /// from this thread.
 pub static LAST_SWEEP_UNIX: AtomicUsize = AtomicUsize::new(0);
 pub static LAST_WATCH_COUNT: AtomicUsize = AtomicUsize::new(0);
 pub static LAST_RULE_COUNT: AtomicUsize = AtomicUsize::new(0);
 
-/// Start the pipe server. Returns immediately; the server runs until the process
+/// Start the pipe server.
+/// Returns immediately;
+/// the server runs until the process
 /// exits.
 pub fn spawn(wake: Sender<Wake>) {
     std::thread::spawn(move || {
@@ -62,10 +107,15 @@ pub fn spawn(wake: Sender<Wake>) {
     });
 }
 
-/// Create an instance, wait for one client, serve it, tear it down.
+/// Create an instance,
+/// wait for one client,
+/// serve it,
+/// tear it down.
 ///
-/// One instance at a time is deliberate. Requests are cheap and rare — a human
-/// running a command, not a service bus — and a single instance means no
+/// One instance at a time is deliberate.
+/// Requests are cheap and rare — a human
+/// running a command,
+/// not a service bus — and a single instance means no
 /// concurrency to reason about on top of the reconcile lock.
 fn serve_one(wake: &Sender<Wake>) -> Result<(), String> {
     let mut security_descriptor = PSECURITY_DESCRIPTOR::default();
@@ -110,9 +160,9 @@ fn serve_one(wake: &Sender<Wake>) -> Result<(), String> {
 
     // SAFETY: the descriptor came from a LocalAlloc inside the conversion.
     unsafe {
-        let _ = windows::Win32::Foundation::LocalFree(Some(
-            windows::Win32::Foundation::HLOCAL(security_descriptor.0),
-        ));
+        let _ = windows::Win32::Foundation::LocalFree(Some(windows::Win32::Foundation::HLOCAL(
+            security_descriptor.0,
+        )));
     }
 
     if handle == INVALID_HANDLE_VALUE {
@@ -136,6 +186,11 @@ fn serve_one(wake: &Sender<Wake>) -> Result<(), String> {
 
     let result = handle_client(handle, wake);
 
+    // Disconnecting throws away whatever the client has not read yet, so wait until it has.
+    // A client that already left makes this fail at once, which needs no action.
+    // SAFETY: flushes the handle we own.
+    let _flushed = unsafe { windows::Win32::Storage::FileSystem::FlushFileBuffers(handle) };
+
     // SAFETY: disconnecting and closing a handle we own; no client I/O is in
     // flight because handle_client has returned.
     unsafe {
@@ -143,10 +198,13 @@ fn serve_one(wake: &Sender<Wake>) -> Result<(), String> {
         let _ = CloseHandle(handle);
     }
 
-    result
+    return result;
 }
 
-fn handle_client(handle: HANDLE, wake: &Sender<Wake>) -> Result<(), String> {
+fn handle_client(
+    handle: HANDLE,
+    wake: &Sender<Wake>,
+) -> Result<(), String> {
     // SAFETY: takes ownership of the handle for the duration of this call. The
     // File is forgotten below so the explicit CloseHandle in serve_one is not a
     // double free.
@@ -174,14 +232,19 @@ fn handle_client(handle: HANDLE, wake: &Sender<Wake>) -> Result<(), String> {
 
     // The handle is closed by serve_one, not by dropping this File.
     std::mem::forget(file);
-    Ok(())
+    return Ok(());
 }
 
-fn dispatch(request: Request, wake: &Sender<Wake>) -> Response {
+fn dispatch(
+    request: Request,
+    wake: &Sender<Wake>,
+) -> Response {
     match request {
-        Request::Ping => Response::Pong {
-            version: env!("CARGO_PKG_VERSION").to_string(),
-        },
+        Request::Ping => {
+            return Response::Pong {
+                version: env!("CARGO_PKG_VERSION").to_string(),
+            };
+        }
 
         Request::Sync => {
             // The firewall belongs to the runtime thread, which owns the COM
@@ -194,18 +257,20 @@ fn dispatch(request: Request, wake: &Sender<Wake>) -> Response {
                     message: "the service is shutting down".to_string(),
                 };
             }
-            Response::Synced {
+            return Response::Synced {
                 added: 0,
                 removed: 0,
                 discovered: LAST_RULE_COUNT.load(Ordering::Relaxed),
-            }
+            };
         }
 
-        Request::Status => Response::Status {
-            watches: LAST_WATCH_COUNT.load(Ordering::Relaxed),
-            rules: LAST_RULE_COUNT.load(Ordering::Relaxed),
-            last_sweep_secs_ago: last_sweep_age(),
-        },
+        Request::Status => {
+            return Response::Status {
+                watches: LAST_WATCH_COUNT.load(Ordering::Relaxed),
+                rules: LAST_RULE_COUNT.load(Ordering::Relaxed),
+                last_sweep_secs_ago: last_sweep_age(),
+            };
+        }
     }
 }
 
@@ -218,5 +283,5 @@ fn last_sweep_age() -> Option<u64> {
         .duration_since(std::time::UNIX_EPOCH)
         .ok()?
         .as_secs();
-    Some(now.saturating_sub(then))
+    return Some(now.saturating_sub(then));
 }

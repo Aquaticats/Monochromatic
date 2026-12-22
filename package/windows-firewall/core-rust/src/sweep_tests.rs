@@ -2,15 +2,26 @@
 
 use super::*;
 use crate::backend_fake::FakeFirewall;
-use crate::compose::{RuleSpec, build};
-use crate::config::{CONFIG_VERSION, Watch};
-use crate::model::{Action, Direction, Origin, Profiles};
+use crate::compose::{
+    RuleSpec,
+    build,
+};
+use crate::config::{
+    CONFIG_VERSION,
+    Watch,
+};
+use crate::model::{
+    Action,
+    Direction,
+    Origin,
+    Profiles,
+};
 
 struct Tmp(PathBuf);
 
 impl Tmp {
     fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(
+        let dir = crate::test_folder::base("sweep").join(
             format!(
                 "wfwc-sweep-{tag}-{}-{:?}",
                 std::process::id(),
@@ -19,13 +30,17 @@ impl Tmp {
             .replace(['(', ')'], ""),
         );
         let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        Self(dir)
+        std::fs::create_dir_all(&dir).expect("test step succeeds");
+        return Self(dir);
     }
 
-    fn file(&self, rel: &str) -> PathBuf {
+    fn file(
+        &self,
+        rel: &str,
+    ) -> PathBuf {
         let p = self.0.join(rel);
-        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::create_dir_all(p.parent().expect("test step succeeds"))
+            .expect("test step succeeds");
         // A real-enough PE header: the walker verifies headers now, not just
         // extensions, so a file containing only "MZ" would be skipped.
         let mut v = vec![0u8; 68];
@@ -33,8 +48,8 @@ impl Tmp {
         v[1] = b'Z';
         v[0x3C..0x40].copy_from_slice(&64u32.to_le_bytes());
         v[64..68].copy_from_slice(b"PE\0\0");
-        std::fs::write(&p, v).unwrap();
-        p
+        std::fs::write(&p, v).expect("test step succeeds");
+        return p;
     }
 }
 
@@ -44,8 +59,12 @@ impl Drop for Tmp {
     }
 }
 
-fn watch_at(id: &str, root: &Path, action: Action) -> Watch {
-    Watch {
+fn watch_at(
+    id: &str,
+    root: &Path,
+    action: Action,
+) -> Watch {
+    return Watch {
         id: id.into(),
         root: root.to_string_lossy().to_string(),
         label: None,
@@ -57,14 +76,14 @@ fn watch_at(id: &str, root: &Path, action: Action) -> Watch {
         max_depth: None,
         exclude: Vec::new(),
         ext: vec![".exe".into()],
-    }
+    };
 }
 
 fn cfg_of(watches: Vec<Watch>) -> WatchConfig {
-    WatchConfig {
+    return WatchConfig {
         version: CONFIG_VERSION,
         watches,
-    }
+    };
 }
 
 #[test]
@@ -77,7 +96,7 @@ fn a_sweep_over_a_fresh_tree_plans_one_rule_per_executable() {
     let firewall = FakeFirewall::new();
     let cfg = cfg_of(vec![watch_at("w", &t.0, Action::Block)]);
 
-    let r = sweep(&firewall, &cfg).unwrap();
+    let r = sweep(&firewall, &cfg).expect("test step succeeds");
     assert_eq!(r.discovered, 2);
     assert_eq!(r.plan.adds(), 2);
     assert_eq!(r.plan.removes(), 0);
@@ -100,14 +119,18 @@ fn nested_watches_over_a_real_tree_still_yield_one_rule_each() {
         watch_at("inner", &t.0.join("Adobe"), Action::Block),
     ]);
 
-    let r = sweep(&firewall, &cfg).unwrap();
+    let r = sweep(&firewall, &cfg).expect("test step succeeds");
     assert_eq!(r.discovered, 3, "deduplicated across overlapping walks");
     assert_eq!(r.plan.adds(), 3, "one rule per executable, not per watch");
 
     let mut blocks = 0;
     let mut allows = 0;
     for step in &r.plan.steps {
-        if let crate::plan::Step::Add { rule, .. } = step {
+        if let crate::plan::Step::Add {
+            rule,
+            ..
+        } = step
+        {
             match rule.action {
                 Action::Block => blocks += 1,
                 Action::Allow => allows += 1,
@@ -129,10 +152,10 @@ fn a_second_sweep_after_applying_the_first_is_a_no_op() {
     let firewall = FakeFirewall::new();
     let cfg = cfg_of(vec![watch_at("w", &t.0, Action::Block)]);
 
-    let first = sweep(&firewall, &cfg).unwrap();
-    crate::plan::apply(&firewall, &first.plan).unwrap();
+    let first = sweep(&firewall, &cfg).expect("test step succeeds");
+    crate::plan::apply(&firewall, &first.plan).expect("test step succeeds");
 
-    let second = sweep(&firewall, &cfg).unwrap();
+    let second = sweep(&firewall, &cfg).expect("test step succeeds");
     assert!(
         second.plan.is_empty(),
         "second sweep should do nothing, got:\n{}",
@@ -148,11 +171,15 @@ fn deleting_an_executable_is_noticed_by_the_next_sweep() {
 
     let firewall = FakeFirewall::new();
     let cfg = cfg_of(vec![watch_at("w", &t.0, Action::Block)]);
-    crate::plan::apply(&firewall, &sweep(&firewall, &cfg).unwrap().plan).unwrap();
+    crate::plan::apply(
+        &firewall,
+        &sweep(&firewall, &cfg).expect("test step succeeds").plan,
+    )
+    .expect("test step succeeds");
 
-    std::fs::remove_file(&doomed).unwrap();
+    std::fs::remove_file(&doomed).expect("test step succeeds");
 
-    let r = sweep(&firewall, &cfg).unwrap();
+    let r = sweep(&firewall, &cfg).expect("test step succeeds");
     assert_eq!(r.plan.removes(), 1);
     assert_eq!(r.plan.adds(), 0);
 }
@@ -168,13 +195,17 @@ fn an_unreachable_root_does_not_cause_its_rules_to_be_deleted() {
 
     let firewall = FakeFirewall::new();
     let cfg = cfg_of(vec![watch_at("w", &t.0, Action::Block)]);
-    crate::plan::apply(&firewall, &sweep(&firewall, &cfg).unwrap().plan).unwrap();
+    crate::plan::apply(
+        &firewall,
+        &sweep(&firewall, &cfg).expect("test step succeeds").plan,
+    )
+    .expect("test step succeeds");
     assert_eq!(firewall.snapshot().len(), 1);
 
     // Make the root vanish, as an unplugged drive would.
-    std::fs::remove_dir_all(&t.0).unwrap();
+    std::fs::remove_dir_all(&t.0).expect("test step succeeds");
 
-    let r = sweep(&firewall, &cfg).unwrap();
+    let r = sweep(&firewall, &cfg).expect("test step succeeds");
     assert_eq!(r.unreachable_roots.len(), 1, "the absence must be reported");
     assert_eq!(
         r.plan.removes(),
@@ -191,11 +222,15 @@ fn removing_a_watch_from_the_config_collects_its_rules() {
 
     let firewall = FakeFirewall::new();
     let cfg = cfg_of(vec![watch_at("w", &t.0, Action::Block)]);
-    crate::plan::apply(&firewall, &sweep(&firewall, &cfg).unwrap().plan).unwrap();
+    crate::plan::apply(
+        &firewall,
+        &sweep(&firewall, &cfg).expect("test step succeeds").plan,
+    )
+    .expect("test step succeeds");
 
     // The watch is gone but its rules remain.
     let empty = cfg_of(Vec::new());
-    let r = sweep(&firewall, &empty).unwrap();
+    let r = sweep(&firewall, &empty).expect("test step succeeds");
     assert_eq!(r.plan.removes(), 1);
 }
 
@@ -212,18 +247,18 @@ fn a_manual_rule_survives_a_sweep_that_finds_nothing() {
         origin: Origin::Manual,
         label: None,
     })
-    .unwrap();
-    firewall.add_rule(&manual).unwrap();
+    .expect("test step succeeds");
+    firewall.add_rule(&manual).expect("test step succeeds");
 
     let cfg = cfg_of(vec![watch_at("w", &t.0, Action::Block)]);
-    let r = sweep(&firewall, &cfg).unwrap();
+    let r = sweep(&firewall, &cfg).expect("test step succeeds");
     assert!(r.plan.is_empty(), "got:\n{}", r.plan.describe());
 }
 
 #[test]
 fn an_empty_config_sweeps_to_nothing() {
     let firewall = FakeFirewall::new();
-    let r = sweep(&firewall, &cfg_of(Vec::new())).unwrap();
+    let r = sweep(&firewall, &cfg_of(Vec::new())).expect("test step succeeds");
     assert!(r.plan.is_empty());
     assert_eq!(r.discovered, 0);
 }

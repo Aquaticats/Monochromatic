@@ -12,9 +12,15 @@ Stated by the owner on 2026-12-21.
 
 ## Decided
 
-- Windows only (owner, 2026-12-21). No build or test path for other systems.
-- Commands only, no full-screen or window interface (owner's answer "Commands only", 2026-12-21).
-- Full control of every rule, with undo (owner's answer "Full control + undo", 2026-12-21).
+- Windows only (owner,
+  2026-12-21).
+  No build or test path for other systems.
+- Commands only,
+  no full-screen or window interface (owner's answer "Commands only",
+  2026-12-21).
+- Full control of every rule,
+  with undo (owner's answer "Full control + undo",
+  2026-12-21).
   The question's text:
   turn on/off,
   edit and delete any rule;
@@ -26,26 +32,24 @@ Stated by the owner on 2026-12-21.
 
 ## One kind of rule
 
-A rule targets a port, a program or a folder
-(owner, 2026-12-21: "The original rule and watch should be unified.").
+A rule targets a port,
+a program or a folder
+(owner,
+2026-12-21:
+"The original rule and watch should be unified.").
 A folder rule keeps one Windows rule on every program inside the folder.
-Listing, showing, switching, editing, removing and undoing work the same on all of them.
+Listing,
+showing,
+switching,
+editing,
+removing and undoing work the same on all of them.
 
-The old command shapes need not be kept (owner, 2026-12-21).
+The old command shapes need not be kept (owner,
+2026-12-21).
 
 ## Commands
 
-- `status`: profiles, defaults, network type, service and recent blocks on one screen.
-- `blocked`: connections Windows refused, with the program, and `blocked allow`.
-- `check` and `listening`: which program holds a port and whether the rules let others reach it.
-- `rule show`, `enable`, `disable`; `add` and `update` with protocol, ports and addresses.
-- `undo`.
-- `network`: read and set Public or Private.
-- `policy on`, `policy off`.
-- `history` and `logs`: rule changes and service logs, without Event Viewer.
-- `backup save`, `backup restore`, `backup reset`.
-- `completions`.
-- `--json` honoured by every command.
+The command list is in [the command's README](../../package/windows-firewall/cli/README.md) and `wfwc --help`.
 
 ## Not covered
 

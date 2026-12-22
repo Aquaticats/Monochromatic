@@ -16,7 +16,10 @@ fn event(time: &str) -> WindowsEvent {
     return WindowsEvent {
         id: 5157,
         time: time.to_string(),
-        data: pairs.iter().map(|(k, v)| return ((*k).to_string(), (*v).to_string())).collect(),
+        data: pairs
+            .iter()
+            .map(|(k, v)| return ((*k).to_string(), (*v).to_string()))
+            .collect(),
     };
 }
 

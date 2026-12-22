@@ -1,9 +1,15 @@
 //! Tests for the allow or block decision.
 
 use super::*;
-use crate::model::{PROTOCOL_TCP, RuleDetail};
+use crate::model::{
+    PROTOCOL_TCP,
+    RuleDetail,
+};
 
-/// The stock posture: firewall on, inbound blocked, outbound allowed.
+/// The stock posture:
+/// firewall on,
+/// inbound blocked,
+/// outbound allowed.
 fn policy() -> ProfilePolicy {
     return ProfilePolicy {
         profile: Profiles::PRIVATE,
@@ -14,7 +20,10 @@ fn policy() -> ProfilePolicy {
 }
 
 /// An inbound rule for one TCP port.
-fn rule(action: Action, ports: &str) -> Rule {
+fn rule(
+    action: Action,
+    ports: &str,
+) -> Rule {
     return Rule {
         id: None,
         name: "r".to_string(),
@@ -41,7 +50,23 @@ fn ssh() -> Traffic {
         program: None,
         port: Some(6739),
         protocol: PROTOCOL_TCP,
+        services: Vec::new(),
     };
+}
+
+#[test]
+fn a_service_rule_counts_only_when_that_service_holds_the_port() {
+    let mut remote = rule(Action::Allow, "6739");
+    remote.service = Some("termservice".to_string());
+    assert_eq!(
+        judge(std::slice::from_ref(&remote), &policy(), &ssh()).action,
+        Action::Block
+    );
+    let hosted = Traffic {
+        services: vec!["TermService".to_string()],
+        ..ssh()
+    };
+    assert_eq!(judge(&[remote], &policy(), &hosted).action, Action::Allow);
 }
 
 #[test]
@@ -54,14 +79,20 @@ fn with_no_rule_the_default_decides() {
 #[test]
 fn a_matching_allow_rule_opens_the_port_and_a_block_rule_wins_over_it() {
     let allow = rule(Action::Allow, "22,6700-6800");
-    assert_eq!(judge(std::slice::from_ref(&allow), &policy(), &ssh()).action, Action::Allow);
+    assert_eq!(
+        judge(std::slice::from_ref(&allow), &policy(), &ssh()).action,
+        Action::Allow
+    );
     let both = [allow, rule(Action::Block, "6739")];
     assert_eq!(judge(&both, &policy(), &ssh()).action, Action::Block);
 }
 
 #[test]
 fn a_rule_for_another_port_does_not_match() {
-    assert_eq!(judge(&[rule(Action::Allow, "22")], &policy(), &ssh()).action, Action::Block);
+    assert_eq!(
+        judge(&[rule(Action::Allow, "22")], &policy(), &ssh()).action,
+        Action::Block
+    );
 }
 
 #[test]

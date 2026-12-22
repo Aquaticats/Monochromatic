@@ -1,25 +1,42 @@
 //! Is this process running elevated?
 //!
 //! wfwc checks this *before* building a mutation plan rather than discovering it
-//! from an `E_ACCESSDENIED` halfway through applying one. The difference matters:
+//! from an `E_ACCESSDENIED` halfway through applying one.
+//! The difference matters:
 //! a plan that fails at rule 40 of 120 leaves the firewall in a state the user
 //! did not ask for and did not see coming.
 //!
-//! Note this answers "is the current token elevated", not "is the user an
-//! administrator". On a machine with UAC enabled those differ: an admin running
-//! a normal shell has a *filtered* token and is not elevated. The filtered token
-//! is exactly the case that produces confusing access-denied failures, so the
-//! elevation flag is the right question.
+//! Note this answers "is the current token elevated",
+//! not "is the user an
+//! administrator".
+//! On a machine with UAC enabled those differ:
+//! an admin running
+//! a normal shell has a *filtered* token and is not elevated.
+//! The filtered token
+//! is exactly the case that produces confusing access-denied failures,
+//! so the elevation flag is the right question.
 
-use windows::Win32::Foundation::{CloseHandle, HANDLE};
-use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
-use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+use windows::Win32::Foundation::{
+    CloseHandle,
+    HANDLE,
+};
+use windows::Win32::Security::{
+    GetTokenInformation,
+    TOKEN_ELEVATION,
+    TOKEN_QUERY,
+    TokenElevation,
+};
+use windows::Win32::System::Threading::{
+    GetCurrentProcess,
+    OpenProcessToken,
+};
 
 /// True when the current process token carries elevated privileges.
 ///
 /// Returns `false` rather than an error if the token cannot be queried at all —
 /// a machine where `OpenProcessToken` on our own process fails is broken in a
-/// way wfwc cannot help with, and the conservative answer keeps the caller on
+/// way wfwc cannot help with,
+/// and the conservative answer keeps the caller on
 /// the path that produces a clear "re-run elevated" message.
 pub fn is_elevated() -> bool {
     // SAFETY: GetCurrentProcess returns a pseudo-handle that is always valid and
@@ -51,6 +68,6 @@ pub fn is_elevated() -> bool {
         // is nothing sensible to do if closing our own token fails.
         let _ = CloseHandle(token);
 
-        ok && elevation.TokenIsElevated != 0
+        return ok && elevation.TokenIsElevated != 0;
     }
 }

@@ -1,10 +1,22 @@
-//! What the commands print: lines, tables, colour and JSON.
+//! What the commands print:
+//! lines,
+//! tables,
+//! colour and JSON.
 //!
 //! Colour is dropped when the output is not a terminal or `NO_COLOR` is set,
 //! and a closed pipe ends quietly instead of crashing.
 
-use anstyle::{AnsiColor, Style};
-use comfy_table::{Cell, Color, ContentArrangement, Table, presets};
+use anstyle::{
+    AnsiColor,
+    Style,
+};
+use comfy_table::{
+    Cell,
+    Color,
+    ContentArrangement,
+    Table,
+    presets,
+};
 
 /// `println!` that ignores a closed pipe.
 macro_rules! outln {
@@ -30,7 +42,10 @@ pub const TITLE: Style = Style::new().bold();
 pub const DIM: Style = Style::new().dimmed();
 
 /// The text wrapped in a style.
-pub fn paint(style: Style, text: &str) -> String {
+pub fn paint(
+    style: Style,
+    text: &str,
+) -> String {
     return format!("{style}{text}{style:#}");
 }
 
@@ -54,14 +69,17 @@ pub fn json<T: serde::Serialize>(value: &T) -> wfwc_core::Result<()> {
 /// A borderless table that wraps to the terminal's width.
 pub fn table(header: &[&str]) -> Table {
     let mut table = Table::new();
-    table.load_style(presets::NOTHING).set_content_arrangement(ContentArrangement::Dynamic);
+    table
+        .load_style(presets::NOTHING)
+        .set_content_arrangement(ContentArrangement::Dynamic);
     table.set_header(header.iter().map(|h| {
         return Cell::new(h).add_attribute(comfy_table::Attribute::Bold);
     }));
     return table;
 }
 
-/// A table cell saying allow or block, coloured.
+/// A table cell saying allow or block,
+/// coloured.
 pub fn action_cell(action: wfwc_core::model::Action) -> Cell {
     return match action {
         wfwc_core::model::Action::Allow => Cell::new("allow").fg(Color::Green),
@@ -77,7 +95,8 @@ pub fn direction_word(direction: wfwc_core::model::Direction) -> &'static str {
     };
 }
 
-/// "TCP", "UDP" or the protocol number.
+/// "TCP",
+/// "UDP" or the protocol number.
 pub fn protocol_word(protocol: i32) -> String {
     return match protocol {
         1 => "ICMP".to_string(),
@@ -89,12 +108,16 @@ pub fn protocol_word(protocol: i32) -> String {
     };
 }
 
-/// An event time shown in this computer's time zone, or the original text if unreadable.
+/// An event time shown in this computer's time zone,
+/// or the original text if unreadable.
 pub fn local_time(iso: &str) -> String {
     let Ok(instant) = iso.parse::<jiff::Timestamp>() else {
         return iso.to_string();
     };
-    return jiff::tz::TimeZone::system().to_datetime(instant).strftime("%m-%d %H:%M:%S").to_string();
+    return jiff::tz::TimeZone::system()
+        .to_datetime(instant)
+        .strftime("%m-%d %H:%M:%S")
+        .to_string();
 }
 
 /// Just the file name of a program path.
