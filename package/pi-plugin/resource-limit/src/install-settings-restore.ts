@@ -1,13 +1,7 @@
 /**
- Launcher restoration, rollback record publication, and transaction cleanup.
+ Rollback record publication and transaction cleanup.
  */
 
-import { dirname, } from 'node:path';
-
-import {
-  currentUserId,
-  SettingsInstallationError,
-} from './install-settings-error.ts';
 import {
   atomicWriteFile,
   ensureDirectory,
@@ -15,15 +9,7 @@ import {
   removeFileIfExists,
 } from './install-settings-files-atomic.ts';
 import {
-  atomicReplaceSymlink,
-  removeSymlinkIfTargetMatches,
-} from './install-settings-links-atomic.ts';
-import {
-  readLinkObservation,
-} from './install-settings-files.ts';
-import {
   PRIVATE_FILE_MODE,
-  resolvedLinkTarget,
   type SettingsPaths,
 } from './install-settings-paths.ts';
 import {
@@ -33,87 +19,6 @@ import {
 import { DEFAULT_JSON_FORMAT, } from './install-settings-json.ts';
 import { restoreSettingsTarget, } from './install-settings-restore-settings.ts';
 import { restoreProcessesTarget, } from './install-settings-restore-processes.ts';
-
-//region Launcher restoration
-
-/**
- Restores the launcher link only when it still points at this package's launcher.
-
- @param paths - resolved target paths
-
- @param evidence - rollback record
-
- @throws SettingsInstallationError when the recorded prior link cannot be republished
-
- @example
- ```ts
- await restoreLauncherTarget({ paths, evidence });
- ```
- */
-export async function restoreLauncherTarget({
-  paths,
-  evidence,
-}: {
-  readonly paths: SettingsPaths;
-  readonly evidence: RollbackEvidence;
-},): Promise<void> {
-  /**
-   Current launcher link observation.
-   */
-  const observation = await readLinkObservation({
-    path: paths.launcherLink,
-    label: 'launcher link',
-  },);
-  if (observation.kind !== 'symlink') {
-    return;
-  }
-  if (observation.userId !== currentUserId()) {
-    throw new SettingsInstallationError({
-      operation: 'rollback',
-      message: `The launcher link ${paths.launcherLink} is not owned by the current user; nothing was changed.`,
-    },);
-  }
-  /**
-   Absolute target path the link names.
-   */
-  const target = resolvedLinkTarget({
-    linkPath: paths.launcherLink,
-    target: observation.target,
-  },);
-  if (target
-    !== evidence.launcher
-      .afterTarget) {
-    return;
-  }
-  /**
-   Recorded launcher snapshot before installation.
-   */
-  const {before} = evidence.launcher;
-  if (before.kind === 'absent') {
-    await removeSymlinkIfTargetMatches({
-      linkPath: paths.launcherLink,
-      target: observation.target,
-    },);
-    return;
-  }
-  if (observation.target === before.target) {
-    return;
-  }
-  await ensureDirectory({
-    path: dirname(paths.launcherLink,),
-    label: 'launcher directory',
-  },);
-  await atomicReplaceSymlink({
-    linkPath: paths.launcherLink,
-    target: before.target,
-    expected: {
-      kind: 'symlink',
-      target: observation.target,
-    },
-  },);
-}
-
-//endregion Launcher restoration
 
 //region Evidence and cleanup
 
@@ -182,10 +87,6 @@ export async function restoreRecordedTransaction({
     evidence,
   },);
   await restoreProcessesTarget({
-    paths,
-    evidence,
-  },);
-  await restoreLauncherTarget({
     paths,
     evidence,
   },);

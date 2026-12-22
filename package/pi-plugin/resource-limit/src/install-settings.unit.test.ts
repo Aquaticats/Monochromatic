@@ -66,11 +66,6 @@ type Fixture = {
   readonly packageDirectory: string;
 
   /**
-   Fake built launcher artifact inside the package.
-   */
-  readonly launcherPath: string;
-
-  /**
    Fake built process shell adapter inside the package.
    */
   readonly processShellPath: string;
@@ -130,24 +125,19 @@ async function fixture(): Promise<Fixture> {
   const home = await mkdtemp(join(scratchRoot(), 'settings-install-',),);
   const agentDirectory = join(home, '.pi', 'agent',);
   const packageDirectory = join(home, 'repo', 'package', 'pi-plugin', 'resource-limit',);
-  const launcherPath = join(packageDirectory, 'bin', 'pi',);
   const processShellPath = join(packageDirectory, 'bin', 'pi-resource-process-shell',);
   await mkdir(agentDirectory, { recursive: true, },);
   await mkdir(join(packageDirectory, 'bin',), { recursive: true, },);
-  await writeFile(launcherPath, '#!/bin/sh\n', { mode: 0o755, },);
   await writeFile(processShellPath, '#!/bin/sh\n', { mode: 0o755, },);
-  await chmod(launcherPath, 0o755,);
   await chmod(processShellPath, 0o755,);
   return {
     home,
     agentDirectory,
     packageDirectory,
-    launcherPath,
     processShellPath,
     options: {
       agentDirectory,
       packageDirectory,
-      launcherPath,
       processShellPath,
     },
   };
@@ -300,7 +290,7 @@ await describe({
       },
     },),
     it({
-      name: 'installSettings creates settings, processes, launcher, and private evidence from absent targets, and rollback restores absence',
+      name: 'installSettings creates settings, processes, and private evidence from absent targets, and rollback restores absence',
       fn: async () => {
         const f = await fixture();
         await installSettings(f.options,);
@@ -310,11 +300,13 @@ await describe({
         expect(processes,).toEqual({ execution: { shellPath: f.processShellPath, }, },);
         expect((await stat(join(f.agentDirectory, 'settings.json',),)).mode & 0o777,).toBe(0o600,);
         expect((await stat(join(f.agentDirectory, 'extensions', 'processes.json',),)).mode & 0o777,).toBe(0o600,);
-        const launcherLink = join(f.agentDirectory, 'bin', 'pi',);
-        expect(await readlink(launcherLink,),).toBe(f.launcherPath,);
+        expect(await existsIn(f.agentDirectory, 'bin',),).toBe(false,);
         const stateDir = join(f.agentDirectory, '.pi-resource-limit-install',);
         expect((await stat(stateDir,)).mode & 0o777,).toBe(0o700,);
         expect((await stat(join(stateDir, 'transaction.json',),)).mode & 0o777,).toBe(0o600,);
+        const evidence = await readJsonObject(join(stateDir, 'transaction.json',),);
+        expect(Object.hasOwn(evidence, 'launcher',),).toBe(false,);
+        expect(Object.hasOwn(evidence, 'launcherPath',),).toBe(false,);
         expect(await existsIn(f.home, '.local/bin',),).toBe(false,);
 
         await rollbackSettings(f.options,);
@@ -389,46 +381,61 @@ await describe({
       },
     },),
     it({
-      name: 'installSettings refuses an unrelated launcher symlink and a regular file without touching any target',
+      name: 'installSettings and rollbackSettings leave a user bin/pi and bin directory untouched even for foreign content',
       fn: async () => {
         const f = await fixture();
-        await mkdir(join(f.agentDirectory, 'bin',), { recursive: true, },);
-        const linkPath = join(f.agentDirectory, 'bin', 'pi',);
+        const bin = join(f.agentDirectory, 'bin',);
+        await mkdir(bin, { recursive: true, },);
+        const linkPath = join(bin, 'pi',);
         await symlink('/usr/bin/true', linkPath,);
-        const error = await failureOf(function run() {
-          return installSettings(f.options,);
-        },);
-        expect(error,).toBeInstanceOf(Error,);
-        expect(error.message,).toContain('outside this package',);
+        const foreignSibling = join(bin, 'foreign-tool',);
+        const foreignText = unrelatedContent('user bin sibling',);
+        await writeFile(foreignSibling, foreignText, { encoding: 'utf8', mode: 0o751, },);
+        await chmod(foreignSibling, 0o751,);
+        await chmod(bin, 0o750,);
+        const beforeEntries = (await readdir(bin,)).toSorted();
+        const beforeBinInfo = await stat(bin,);
+        await installSettings(f.options,);
+        expect(await existsIn(f.agentDirectory, 'settings.json',),).toBe(true,);
+        expect((await readdir(bin,)).toSorted(),).toEqual(beforeEntries,);
         expect(await readlink(linkPath,),).toBe('/usr/bin/true',);
+        expect(await readText(foreignSibling,),).toBe(foreignText,);
+        expect((await stat(foreignSibling,)).mode & 0o777,).toBe(0o751,);
+        const afterInstallBinInfo = await stat(bin,);
+        expect(afterInstallBinInfo.ino,).toBe(beforeBinInfo.ino,);
+        expect(afterInstallBinInfo.mode,).toBe(beforeBinInfo.mode,);
+        expect(afterInstallBinInfo.mtimeMs,).toBe(beforeBinInfo.mtimeMs,);
+        await rollbackSettings(f.options,);
         expect(await existsIn(f.agentDirectory, 'settings.json',),).toBe(false,);
-        expect(await existsIn(f.agentDirectory, 'extensions',),).toBe(false,);
-        expect(await existsIn(f.agentDirectory, '.pi-resource-limit-install',),).toBe(false,);
+        expect((await readdir(bin,)).toSorted(),).toEqual(beforeEntries,);
+        expect(await readlink(linkPath,),).toBe('/usr/bin/true',);
+        expect(await readText(foreignSibling,),).toBe(foreignText,);
+        expect((await stat(foreignSibling,)).mode & 0o777,).toBe(0o751,);
+        const afterRollbackBinInfo = await stat(bin,);
+        expect(afterRollbackBinInfo.ino,).toBe(beforeBinInfo.ino,);
+        expect(afterRollbackBinInfo.mode,).toBe(beforeBinInfo.mode,);
+        expect(afterRollbackBinInfo.mtimeMs,).toBe(beforeBinInfo.mtimeMs,);
 
         const f2 = await fixture();
-        await mkdir(join(f2.agentDirectory, 'bin',), { recursive: true, },);
-        await writeFile(join(f2.agentDirectory, 'bin', 'pi',), 'not a link',);
-        const error2 = await failureOf(function run2() {
-          return installSettings(f2.options,);
-        },);
-        expect(error2.message,).toContain('not a symlink',);
-        expect(await readFile(join(f2.agentDirectory, 'bin', 'pi',), 'utf8',),).toBe('not a link',);
-      },
-    },),
-    it({
-      name: 'installSettings accepts an owned link inside the package and rollback restores its prior target',
-      fn: async () => {
-        const f = await fixture();
-        const oldTarget = join(f.packageDirectory, 'bin', 'old-launcher',);
-        await writeFile(oldTarget, '#!/bin/sh\n', { mode: 0o755, },);
-        await chmod(oldTarget, 0o755,);
-        await mkdir(join(f.agentDirectory, 'bin',), { recursive: true, },);
-        const linkPath = join(f.agentDirectory, 'bin', 'pi',);
-        await symlink(oldTarget, linkPath,);
-        await installSettings(f.options,);
-        expect(await readlink(linkPath,),).toBe(f.launcherPath,);
-        await rollbackSettings(f.options,);
-        expect(await readlink(linkPath,),).toBe(oldTarget,);
+        const bin2 = join(f2.agentDirectory, 'bin',);
+        await mkdir(bin2, { recursive: true, },);
+        const piFile = join(bin2, 'pi',);
+        const piContent = unrelatedContent('user pi executable',);
+        await writeFile(piFile, piContent, { encoding: 'utf8', mode: 0o700, },);
+        await chmod(piFile, 0o700,);
+        const beforeFileInfo = await stat(piFile,);
+        const beforeBin2Info = await stat(bin2,);
+        await installSettings(f2.options,);
+        await rollbackSettings(f2.options,);
+        expect(await readText(piFile,),).toBe(piContent,);
+        const afterFileInfo = await stat(piFile,);
+        expect(afterFileInfo.ino,).toBe(beforeFileInfo.ino,);
+        expect(afterFileInfo.mode & 0o777,).toBe(0o700,);
+        expect(afterFileInfo.mtimeMs,).toBe(beforeFileInfo.mtimeMs,);
+        const afterBin2Info = await stat(bin2,);
+        expect(afterBin2Info.ino,).toBe(beforeBin2Info.ino,);
+        expect(afterBin2Info.mode,).toBe(beforeBin2Info.mode,);
+        expect(afterBin2Info.mtimeMs,).toBe(beforeBin2Info.mtimeMs,);
       },
     },),
     it({
@@ -462,7 +469,7 @@ await describe({
         const f2 = await fixture();
         const missing = join(f2.packageDirectory, 'bin', 'missing',);
         const artifactError = await failureOf(function run2() {
-          return installSettings({ ...f2.options, launcherPath: missing, },);
+          return installSettings({ ...f2.options, processShellPath: missing, },);
         },);
         expect(artifactError.message,).toContain('does not exist',);
 
@@ -473,10 +480,27 @@ await describe({
         },);
         expect(executableError.message,).toContain('not executable',);
 
-        const relativeError = await failureOf(function run4() {
-          return installSettings({ ...f3.options, agentDirectory: 'relative/path', },);
+        const f4 = await fixture();
+        const missingPackage = join(f4.home, 'missing-package',);
+        const packageError = await failureOf(function runPackage() {
+          return installSettings({ ...f4.options, packageDirectory: missingPackage, },);
         },);
-        expect(relativeError.message,).toContain('must be absolute',);
+        expect(packageError.message,).toContain('does not exist',);
+
+        const relativeAgentError = await failureOf(function runRelativeAgent() {
+          return installSettings({ ...f4.options, agentDirectory: 'relative/agent', },);
+        },);
+        expect(relativeAgentError.message,).toContain('agentDirectory path must be absolute',);
+        const relativePackageError = await failureOf(function runRelativePackage() {
+          return installSettings({ ...f4.options, packageDirectory: 'relative/package', },);
+        },);
+        expect(relativePackageError.message,).toContain('packageDirectory path must be absolute',);
+        const relativeShellError = await failureOf(function runRelativeShell() {
+          return installSettings({ ...f4.options, processShellPath: 'relative/shell', },);
+        },);
+        expect(relativeShellError.message,).toContain('processShellPath path must be absolute',);
+        expect(await existsIn(f4.agentDirectory, 'settings.json',),).toBe(false,);
+        expect(await existsIn(f4.agentDirectory, '.pi-resource-limit-install',),).toBe(false,);
       },
     },),
     it({
@@ -504,17 +528,18 @@ await describe({
       fn: async () => {
         const f = await fixture();
         await writeFile(join(f.agentDirectory, 'settings.json',), '{"theme":"dark"}\n', 'utf8',);
-        await mkdir(join(f.agentDirectory, 'bin',), { recursive: true, },);
-        await chmod(join(f.agentDirectory, 'bin',), 0o500,);
+        const extensionsDirectory = join(f.agentDirectory, 'extensions',);
+        await mkdir(extensionsDirectory, { recursive: true, },);
+        await chmod(extensionsDirectory, 0o500,);
         const error = await failureOf(function run() {
           return installSettings(f.options,);
         },);
-        expect(error.message,).toContain('could not be published',);
+        expect(error.message,).toContain('could not be written',);
         expect(await readFile(join(f.agentDirectory, 'settings.json',), 'utf8',),).toBe('{"theme":"dark"}\n',);
-        expect(await existsIn(f.agentDirectory, 'extensions',),).toBe(false,);
-        expect(await existsIn(f.agentDirectory, 'bin/pi',),).toBe(false,);
+        expect(await existsIn(f.agentDirectory, 'extensions/processes.json',),).toBe(false,);
+        expect(await existsIn(f.agentDirectory, 'bin',),).toBe(false,);
         expect(await existsIn(f.agentDirectory, '.pi-resource-limit-install',),).toBe(false,);
-        await chmod(join(f.agentDirectory, 'bin',), 0o700,);
+        await chmod(extensionsDirectory, 0o700,);
       },
     },),
     it({
@@ -530,41 +555,33 @@ await describe({
         const beforeProcesses = '{"execution":{"shellPath":"/usr/bin/bash"}}\n';
         await writeFile(processesPath, beforeProcesses, 'utf8',);
         await installSettings(f.options,);
-        const launcherPath = join(f.agentDirectory, 'bin', 'pi',);
         const staleSettings = join(f.agentDirectory, '.settings.json.pi-resource-limit.tmp',);
         const staleProcesses = join(processesDir, '.processes.json.pi-resource-limit.tmp',);
-        const staleLauncher = join(f.agentDirectory, 'bin', '.pi.pi-resource-limit.tmp',);
         const staleState = join(f.agentDirectory, '.pi-resource-limit-install', '.transaction.json.pi-resource-limit.tmp',);
         const settingsSibling = unrelatedContent('interrupted settings sibling',);
         const processesSibling = unrelatedContent('interrupted processes sibling',);
-        const launcherSibling = unrelatedContent('interrupted launcher sibling',);
         const stateSibling = unrelatedContent('interrupted rollback sibling',);
         await writeFile(staleSettings, settingsSibling, 'utf8',);
         await writeFile(staleProcesses, processesSibling, 'utf8',);
-        await writeFile(staleLauncher, launcherSibling, 'utf8',);
         await writeFile(staleState, stateSibling, 'utf8',);
-        // Simulate an interruption after settings was written but before processes and link were applied.
+        // Simulate an interruption after settings was written but before processes were applied.
         await writeFile(processesPath, beforeProcesses, 'utf8',);
-        await rm(launcherPath,);
         const evidenceText = await readFile(join(f.agentDirectory, '.pi-resource-limit-install', 'transaction.json',), 'utf8',);
         const evidence = parseJsonObject(evidenceText,) as TransactionEvidence;
         expect(evidence.settings.before.text,).toBe(beforeSettings,);
 
         await installSettings(f.options,);
-        expect(await readlink(launcherPath,),).toBe(f.launcherPath,);
         const completedProcesses = (await readJsonObject(processesPath,)) as ProcessesDocument;
         expect(completedProcesses.execution.shellPath,).toBe(f.processShellPath,);
         expect(await readText(staleSettings,),).toBe(settingsSibling,);
         expect(await readText(staleProcesses,),).toBe(processesSibling,);
-        expect(await readText(staleLauncher,),).toBe(launcherSibling,);
         expect(await readText(staleState,),).toBe(stateSibling,);
+        expect(await existsIn(f.agentDirectory, 'bin',),).toBe(false,);
         await rollbackSettings(f.options,);
         expect(await readFile(settingsPath, 'utf8',),).toBe(beforeSettings,);
         expect(await readFile(processesPath, 'utf8',),).toBe(beforeProcesses,);
-        expect(await exists(launcherPath,),).toBe(false,);
         expect(await readText(staleSettings,),).toBe(settingsSibling,);
         expect(await readText(staleProcesses,),).toBe(processesSibling,);
-        expect(await readText(staleLauncher,),).toBe(launcherSibling,);
         expect(await readText(staleState,),).toBe(stateSibling,);
         await rollbackSettings(f.options,);
         expect(await readFile(settingsPath, 'utf8',),).toBe(beforeSettings,);
@@ -597,25 +614,13 @@ await describe({
       },
     },),
     it({
-      name: 'rollbackSettings leaves a foreign launcher and target replaced after activation',
-      fn: async () => {
-        const f = await fixture();
-        await installSettings(f.options,);
-        const linkPath = join(f.agentDirectory, 'bin', 'pi',);
-        await rm(linkPath,);
-        await symlink('/usr/bin/true', linkPath,);
-        await rollbackSettings(f.options,);
-        expect(await readlink(linkPath,),).toBe('/usr/bin/true',);
-        expect(await existsIn(f.agentDirectory, 'settings.json',),).toBe(false,);
-      },
-    },),
-    it({
       name: 'installSettings supports an absent agent directory and rollback removes only directories it created',
       fn: async () => {
         const f = await fixture();
         await rm(f.agentDirectory, { recursive: true, },);
         await installSettings(f.options,);
         expect(await existsIn(f.agentDirectory, 'settings.json',),).toBe(true,);
+        expect(await existsIn(f.agentDirectory, 'bin',),).toBe(false,);
         await rollbackSettings(f.options,);
         expect(await exists(f.agentDirectory,),).toBe(false,);
         expect((await readdir(join(f.home, '.pi',),)).length,).toBe(0,);
@@ -628,26 +633,20 @@ await describe({
         const settingsPath = join(f.agentDirectory, 'settings.json',);
         await writeFile(settingsPath, '{"theme":"dark"}\n', 'utf8',);
         const extensionsDir = join(f.agentDirectory, 'extensions',);
-        const binDir = join(f.agentDirectory, 'bin',);
         await mkdir(extensionsDir, { recursive: true, },);
-        await mkdir(binDir, { recursive: true, },);
         const staleSettings = join(f.agentDirectory, '.settings.json.pi-resource-limit.tmp',);
         const staleProcesses = join(extensionsDir, '.processes.json.pi-resource-limit.tmp',);
-        const staleLauncher = join(binDir, '.pi.pi-resource-limit.tmp',);
         const unrelatedNote = join(f.agentDirectory, 'user-note.txt',);
         const settingsContent = unrelatedContent('settings sibling',);
         const processesContent = unrelatedContent('processes sibling',);
-        const launcherContent = unrelatedContent('launcher sibling',);
         const noteContent = unrelatedContent('agent note',);
         await writeFile(staleSettings, settingsContent, 'utf8',);
         await writeFile(staleProcesses, processesContent, 'utf8',);
-        await writeFile(staleLauncher, launcherContent, 'utf8',);
         await writeFile(unrelatedNote, noteContent, 'utf8',);
 
         await installSettings(f.options,);
         expect(await readText(staleSettings,),).toBe(settingsContent,);
         expect(await readText(staleProcesses,),).toBe(processesContent,);
-        expect(await readText(staleLauncher,),).toBe(launcherContent,);
         expect(await readText(unrelatedNote,),).toBe(noteContent,);
 
         const stateDir = join(f.agentDirectory, '.pi-resource-limit-install',);
@@ -657,7 +656,6 @@ await describe({
         await rollbackSettings(f.options,);
         expect(await readText(staleSettings,),).toBe(settingsContent,);
         expect(await readText(staleProcesses,),).toBe(processesContent,);
-        expect(await readText(staleLauncher,),).toBe(launcherContent,);
         expect(await readText(unrelatedNote,),).toBe(noteContent,);
         expect(await readText(staleState,),).toBe(stateContent,);
         expect(await existsIn(stateDir, 'transaction.json',),).toBe(false,);
@@ -669,24 +667,25 @@ await describe({
         const f = await fixture();
         const settingsPath = join(f.agentDirectory, 'settings.json',);
         await writeFile(settingsPath, '{"theme":"dark"}\n', 'utf8',);
-        const binDir = join(f.agentDirectory, 'bin',);
-        await mkdir(binDir, { recursive: true, },);
+        const extensionsDir = join(f.agentDirectory, 'extensions',);
+        await mkdir(extensionsDir, { recursive: true, },);
         const staleSettings = join(f.agentDirectory, '.settings.json.pi-resource-limit.tmp',);
-        const staleLauncher = join(binDir, '.pi.pi-resource-limit.tmp',);
+        const staleProcesses = join(extensionsDir, '.processes.json.pi-resource-limit.tmp',);
         const settingsContent = unrelatedContent('failed settings sibling',);
-        const launcherContent = unrelatedContent('failed launcher sibling',);
+        const processesContent = unrelatedContent('failed processes sibling',);
         await writeFile(staleSettings, settingsContent, 'utf8',);
-        await writeFile(staleLauncher, launcherContent, 'utf8',);
-        await chmod(binDir, 0o500,);
+        await writeFile(staleProcesses, processesContent, 'utf8',);
+        await chmod(extensionsDir, 0o500,);
         const error = await failureOf(function run() {
           return installSettings(f.options,);
         },);
-        expect(error.message,).toContain('could not be published',);
+        expect(error.message,).toContain('could not be written',);
         expect(await readText(settingsPath,),).toBe('{"theme":"dark"}\n',);
         expect(await readText(staleSettings,),).toBe(settingsContent,);
-        expect(await readText(staleLauncher,),).toBe(launcherContent,);
+        expect(await readText(staleProcesses,),).toBe(processesContent,);
+        expect(await existsIn(f.agentDirectory, 'bin',),).toBe(false,);
         expect(await existsIn(f.agentDirectory, '.pi-resource-limit-install',),).toBe(false,);
-        await chmod(binDir, 0o700,);
+        await chmod(extensionsDir, 0o700,);
       },
     },),
     it({
@@ -735,28 +734,24 @@ await describe({
       },
     },),
     it({
-      name: 'concurrent installs for two packages serialize and refuse the later unrelated launcher',
+      name: 'concurrent installs for two packages serialize and refuse the later installation',
       fn: async () => {
         const f = await fixture();
         const settingsPath = join(f.agentDirectory, 'settings.json',);
-        await writeFile(settingsPath, '{"theme":"dark"}\n', 'utf8',);
+        const beforeSettings = '{"theme":"dark"}\n';
+        await writeFile(settingsPath, beforeSettings, 'utf8',);
         const secondPackage = join(f.home, 'second-package',);
-        const secondLauncher = join(secondPackage, 'bin', 'pi',);
         const secondShell = join(secondPackage, 'bin', 'pi-resource-process-shell',);
         await mkdir(join(secondPackage, 'bin',), { recursive: true, },);
-        await writeFile(secondLauncher, '#!/bin/sh\n', { mode: 0o755, },);
         await writeFile(secondShell, '#!/bin/sh\n', { mode: 0o755, },);
-        await chmod(secondLauncher, 0o755,);
         await chmod(secondShell, 0o755,);
         const secondOptions: SettingsInstallOptions = {
           agentDirectory: f.agentDirectory,
           packageDirectory: secondPackage,
-          launcherPath: secondLauncher,
           processShellPath: secondShell,
         };
         const staleSettings = join(f.agentDirectory, '.settings.json.pi-resource-limit.tmp',);
         const staleContent = unrelatedContent('concurrent sibling',);
-        const launcherLink = join(f.agentDirectory, 'bin', 'pi',);
         const lockPath = lockPathOf(f,);
         await writeFile(staleSettings, staleContent, 'utf8',);
         const results = await Promise.allSettled([
@@ -772,28 +767,27 @@ await describe({
         expect(fulfilled,).toHaveLength(1,);
         expect(rejected,).toHaveLength(1,);
         const firstWon = results[0]?.status === 'fulfilled';
-        const winnerPackage = firstWon ? f.packageDirectory : secondPackage;
-        const winnerLauncher = firstWon ? f.launcherPath : secondLauncher;
+        const winnerOptions = firstWon ? f.options : secondOptions;
         const failed = firstWon ? results[1] : results[0];
-        expect(failed?.status,).toBe('rejected',);
         const reason: unknown = failed?.status === 'rejected'
           ? failed.reason
           : new Error('expected a rejection',);
         if (Error.isError(reason,)) {
-          expect(reason.message,).toContain('outside this package',);
+          expect(reason.message,).toContain('different installation',);
         }
         else {
           throw new Error('expected a rejection error', { cause: reason, },);
         }
         const settings = (await readJsonObject(settingsPath,)) as SettingsDocument;
-        expect(settings.packages,).toEqual([winnerPackage,],);
-        expect(await readlink(launcherLink,),).toBe(winnerLauncher,);
+        expect(settings.packages,).toEqual([winnerOptions.packageDirectory,],);
+        const processes = (await readJsonObject(join(f.agentDirectory, 'extensions', 'processes.json',),)) as ProcessesDocument;
+        expect(processes.execution.shellPath,).toBe(winnerOptions.processShellPath,);
         expect(await readText(staleSettings,),).toBe(staleContent,);
         expect(await exists(lockPath,),).toBe(false,);
-        const winnerOptions = firstWon ? f.options : secondOptions;
+        expect(await existsIn(f.agentDirectory, 'bin',),).toBe(false,);
         await rollbackSettings(winnerOptions,);
-        expect(await readText(settingsPath,),).toBe('{"theme":"dark"}\n',);
-        expect(await existsIn(f.agentDirectory, 'bin/pi',),).toBe(false,);
+        expect(await readText(settingsPath,),).toBe(beforeSettings,);
+        expect(await existsIn(f.agentDirectory, 'extensions',),).toBe(false,);
       },
     },),
     it({
@@ -801,7 +795,7 @@ await describe({
       fn: async () => {
         const f = await fixture();
         const settingsPath = join(f.agentDirectory, 'settings.json',);
-        const launcherLink = join(f.agentDirectory, 'bin', 'pi',);
+        const processesPath = join(f.agentDirectory, 'extensions', 'processes.json',);
         const stateFile = join(f.agentDirectory, '.pi-resource-limit-install', 'transaction.json',);
         const lockPath = lockPathOf(f,);
         const staleSettings = join(f.agentDirectory, '.settings.json.pi-resource-limit.tmp',);
@@ -813,10 +807,11 @@ await describe({
           rollbackSettings(f.options,),
         ],);
         const settingsExists = await exists(settingsPath,);
-        expect(await exists(launcherLink,),).toBe(settingsExists,);
+        expect(await exists(processesPath,),).toBe(settingsExists,);
         expect(await exists(stateFile,),).toBe(settingsExists,);
         expect(await exists(lockPath,),).toBe(false,);
         expect(await readText(staleSettings,),).toBe(staleContent,);
+        expect(await existsIn(f.agentDirectory, 'bin',),).toBe(false,);
       },
     },),
     it({

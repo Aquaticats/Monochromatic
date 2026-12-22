@@ -2,8 +2,6 @@
  Application and failure recovery for an installation transaction.
  */
 
-import { dirname, } from 'node:path';
-
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { SettingsInstallationError, } from './install-settings-error.ts';
@@ -11,7 +9,6 @@ import {
   atomicWriteFile,
   ensureDirectory,
 } from './install-settings-files-atomic.ts';
-import { atomicReplaceSymlink, } from './install-settings-links-atomic.ts';
 import type { SettingsPaths, } from './install-settings-paths.ts';
 import type { InstallPlan, } from './install-settings-plan.ts';
 import type { RollbackEvidence, } from './install-settings-evidence.ts';
@@ -116,9 +113,6 @@ function directoryLabel({
   if (directory === paths.agentDirectory) {
     return 'Pi agent directory';
   }
-  if (directory === dirname(paths.launcherLink,)) {
-    return 'launcher directory';
-  }
   return 'extensions directory';
 }
 
@@ -199,15 +193,6 @@ export async function applyPlan({
       mode: plan.processes
         .after
         .mode,
-    },);
-  }
-  if (plan.launcher
-    .changed) {
-    await atomicReplaceSymlink({
-      linkPath: paths.launcherLink,
-      target: paths.launcherPath,
-      expected: plan.launcher
-        .before,
     },);
   }
 }
