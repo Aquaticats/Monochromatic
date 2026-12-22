@@ -1561,9 +1561,9 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="split.left",
-    runnable="//:node",
-    args=["bin/the-crate-split-rounds-left-read-from-the-tree.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "read_remaining_rounds", "--", "--repository", "../../.."],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -1578,9 +1578,9 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 adhoc_tool(
     name="split.loops",
-    runnable="//:node",
-    args=["bin/the-crate-split-loops-from-the-tree.ts"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    runnable="//:cargo",
+    args=["run", "--locked", "--offline", "--quiet", "--manifest-path", "../cli.container-tests/Cargo.toml", "--bin", "read_crate_loops", "--", "--repository", "../../.."],
+    execution_dependencies=[":sources", "//:gitignore", "//package/git-policy/cli.container-tests:sources"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
