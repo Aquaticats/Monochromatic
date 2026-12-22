@@ -15,6 +15,7 @@ use anyhow::{
 
 /// Imports the configuration type and its keys from the module root.
 use super::{
+    AUDIBLE_SERVICE_KEY,
     HOLD_PER_CHARACTER_KEY,
     MAXIMUM_HOLD_KEY,
     MINIMUM_HOLD_KEY,
@@ -41,6 +42,7 @@ pub(super) fn parse_configuration(text: &str) -> Result<RecordingModuleConfigura
     let mut minimum_hold_ms: Option<u64> = None;
     let mut hold_ms_per_character: Option<u64> = None;
     let mut maximum_hold_ms: Option<u64> = None;
+    let mut audible_service: Option<String> = None;
     for line in text.lines() {
         if line.trim().is_empty() {
             continue;
@@ -53,6 +55,13 @@ pub(super) fn parse_configuration(text: &str) -> Result<RecordingModuleConfigura
             MINIMUM_HOLD_KEY => minimum_hold_ms = Some(parse_decimal(value, key)?),
             HOLD_PER_CHARACTER_KEY => hold_ms_per_character = Some(parse_decimal(value, key)?),
             MAXIMUM_HOLD_KEY => maximum_hold_ms = Some(parse_decimal(value, key)?),
+            AUDIBLE_SERVICE_KEY => {
+                if value.is_empty() {
+                    audible_service = None;
+                } else {
+                    audible_service = Some(value.to_owned());
+                }
+            }
             other => bail!("recording module configuration has unknown key {other:?}"),
         }
     }
@@ -69,6 +78,7 @@ pub(super) fn parse_configuration(text: &str) -> Result<RecordingModuleConfigura
             .context("recording module configuration is missing hold-ms-per-character")?,
         maximum_hold_ms: maximum_hold_ms
             .context("recording module configuration is missing maximum-hold-ms")?,
+        audible_service,
     };
     if configuration.minimum_hold_ms == 0 {
         bail!("recording module minimum-hold-ms must be greater than zero");

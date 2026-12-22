@@ -86,6 +86,7 @@ use super::{
     SPEECH_DISPATCHER_NAME,
     SPEECH_RECORDING_MODULE_NAME,
     SpeechCapture,
+    error_message_from_events,
     find_speech_dispatcher,
     is_executable_file,
     read_log_events,
@@ -115,7 +116,7 @@ impl SpeechCapture {
         return Self::start_with_programs(&dispatcher, &module_program);
     }
 
-    /// Starts the private server with the given helper programs.
+    /// Starts the private server with the given helper programs and no audible voice.
     ///
     /// What:
     ///      `pub(crate) fn start_with_programs(dispatcher_program: &Path, module_program: &Path) -> Result<Self>`.
@@ -131,6 +132,30 @@ impl SpeechCapture {
     pub(crate) fn start_with_programs(
         dispatcher_program: &Path,
         module_program: &Path,
+    ) -> Result<Self> {
+        return Self::start_with_programs_and_audible_service(
+            dispatcher_program,
+            module_program,
+            None,
+        );
+    }
+
+    /// Starts the private server with the given helpers and optional audible service address.
+    ///
+    /// What:
+    ///      `pub(crate) fn start_with_programs_and_audible_service(dispatcher_program: &Path, module_program: &Path, audible_service: Option<&str>) -> Result<Self>`.
+    ///  Tests pass an explicit private target address so they never resolve or touch the desktop's service.
+    /// Why:
+    ///       Keeps the test seam beside the production start while carrying the audible setting.
+    ///
+    /// # Errors
+    ///
+    /// Fails as [`SpeechCapture::start_with_programs`] does,
+    ///  or when the user's speech service cannot be reached.
+    pub(crate) fn start_with_programs_and_audible_service(
+        dispatcher_program: &Path,
+        module_program: &Path,
+        audible_service: Option<&str>,
     ) -> Result<Self> {
         if !is_executable_file(dispatcher_program) {
             bail!(
@@ -158,7 +183,12 @@ impl SpeechCapture {
             .with_context(|| {
                 return format!("creating private speech directory {}", directory.display());
             })?;
-        let result = Self::start_in_directory(&directory, dispatcher_program, module_program);
+        let result = Self::start_in_directory(
+            &directory,
+            dispatcher_program,
+            module_program,
+            audible_service,
+        );
         if result.is_err()
             && let Err(error) = std::fs::remove_dir_all(&directory)
         {
@@ -176,7 +206,7 @@ impl SpeechCapture {
     ///  and waits for the module and socket.
     ///
     /// What:
-    ///      `fn start_in_directory(directory: &Path, dispatcher_program: &Path, module_program: &Path) -> Result<Self>`.
+    ///      `fn start_in_directory(directory: &Path, dispatcher_program: &Path, module_program: &Path, audible_service: Option<&str>) -> Result<Self>`.
     /// Why:
     ///       Keeps all startup steps in one place so a single error path cleans the directory.
     ///
@@ -185,11 +215,13 @@ impl SpeechCapture {
     /// Fails on file creation,
     ///  spawning the supervisor,
     ///  reading its process-number line,
+    ///  a forwarding error,
     ///  or waiting for readiness.
     fn start_in_directory(
         directory: &Path,
         dispatcher_program: &Path,
         module_program: &Path,
+        audible_service: Option<&str>,
     ) -> Result<Self> {
         let config_directory = directory.join("config");
         let config_home = directory.join("config-home");
@@ -226,6 +258,7 @@ impl SpeechCapture {
                 MINIMUM_HOLD_MILLISECONDS,
                 HOLD_MILLISECONDS_PER_CHARACTER,
                 MAXIMUM_HOLD_MILLISECONDS,
+                audible_service,
             ),
         )?;
         let dispatcher_configuration = config_directory.join("speechd.conf");
@@ -313,6 +346,10 @@ impl SpeechCapture {
         capture.dispatcher_pid = dispatcher_pid;
         let deadline = Instant::now() + BUS_STEP_BOUND;
         loop {
+            let events = read_log_events(&capture.record_file)?;
+            if let Some(message) = error_message_from_events(&events) {
+                bail!("{message}");
+            }
             let exited = capture
                 .supervisor
                 .try_wait()
@@ -323,15 +360,13 @@ impl SpeechCapture {
                     module_program.display(),
                 );
             }
-            let module_pid = read_log_events(&capture.record_file)?
-                .into_iter()
-                .find_map(|event| match event {
-                    SpeechLogEvent::Ready {
-                        pid,
-                        ..
-                    } => return Some(pid),
-                    _ => return None,
-                });
+            let module_pid = events.into_iter().find_map(|event| match event {
+                SpeechLogEvent::Ready {
+                    pid,
+                    ..
+                } => return Some(pid),
+                _ => return None,
+            });
             if let Some(pid) = module_pid
                 && capture.socket_path.exists()
             {

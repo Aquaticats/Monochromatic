@@ -3,6 +3,8 @@
 // a status label, and two buttons whose text Qt exposes as accessible names.
 // No button takes startup focus, so Orca first announces the window title;
 // Tab then moves Qt's focus between the buttons.
+// Startup focus can make Orca 51.2 skip the title:
+// doc/troubleshooting/qt-quick-startup-focus-skips-orca-window-title.md
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Window 2.15

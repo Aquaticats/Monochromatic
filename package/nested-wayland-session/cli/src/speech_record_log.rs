@@ -62,13 +62,29 @@ pub(crate) const END_EVENT: &str = "end";
 /// ```
 pub(crate) const STOP_EVENT: &str = "stop";
 
+/// The line prefix written when forwarding to the user's speech service failed.
+///
+/// What:
+///      `pub(crate) const ERROR_EVENT: &str = "error";`.
+/// Why:
+///       A forwarding failure must surface to startup,
+///  the session poll,
+///  and `speech` reads with the service name instead of looking like silence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ERROR = 'error';
+/// ```
+pub(crate) const ERROR_EVENT: &str = "error";
+
 /// One event line from the recording module's append-only log.
 ///
 /// What:
 ///      `pub(crate) enum SpeechLogEvent { ... }` is a closed set of event records.
 ///  Each variant carries the process number or the message sequence number,
 ///  the wall-clock time in Unix milliseconds,
-///  and for `Begin` the spoken text.
+///  the spoken text for `Begin`,
+///  or the failure message for `Error`.
 /// Why:
 ///       Both writer and reader share this shape,
 ///  so the field order and the hex-encoded text cannot drift between them.
@@ -78,7 +94,8 @@ pub(crate) const STOP_EVENT: &str = "stop";
 /// type SpeechLogEvent =
 ///   | { kind: 'ready'; pid: number; atMs: number }
 ///   | { kind: 'begin'; sequence: number; atMs: number; text: string }
-///   | { kind: 'end' | 'stop'; sequence: number; atMs: number };
+///   | { kind: 'end' | 'stop'; sequence: number; atMs: number }
+///   | { kind: 'error'; message: string };
 /// ```
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum SpeechLogEvent {
@@ -112,6 +129,11 @@ pub(crate) enum SpeechLogEvent {
         sequence: u64,
         /// Wall-clock time of the line in Unix milliseconds.
         at_ms: u64,
+    },
+    /// Forwarding to the user's speech service failed.
+    Error {
+        /// Failure text naming the unreachable or refusing speech service.
+        message: String,
     },
 }
 
@@ -152,6 +174,9 @@ pub(crate) fn encode_event(event: &SpeechLogEvent) -> String {
             sequence,
             at_ms,
         } => format!("{STOP_EVENT} {sequence} {at_ms}\n"),
+        SpeechLogEvent::Error {
+            message,
+        } => format!("{ERROR_EVENT} {}\n", encode_hex(message.as_bytes())),
     };
 }
 
@@ -216,8 +241,45 @@ pub(crate) fn parse_event_line(line: &str) -> Result<SpeechLogEvent, String> {
                 at_ms,
             })
         }
+        ERROR_EVENT => {
+            let Some(hex) = second else {
+                return Err("error event has no message field".to_string());
+            };
+            require_no_third(third, ERROR_EVENT)?;
+            require_no_fourth(fourth, ERROR_EVENT)?;
+            let text = decode_hex(hex)?;
+            let decoded = String::from_utf8(text)
+                .map_err(|error| format!("error text is not UTF-8: {error}"))?;
+            Ok(SpeechLogEvent::Error {
+                message: decoded,
+            })
+        }
         other => Err(format!("unknown speech log event {other:?} in {line:?}")),
     };
+}
+
+/// Refuses a third field for an event that has only two.
+///
+/// What:
+///      `fn require_no_third(third: Option<&str>, kind: &str) -> Result<(), String>`.
+/// Why:
+///       An error line has only a kind and one hex message field;
+///  extra fields mean writer and reader disagree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function requireNoThird(third: string | undefined, kind: string): void {
+///   if (third !== undefined) throw new Error(`...`);
+/// }
+/// ```
+fn require_no_third(
+    third: Option<&str>,
+    kind: &str,
+) -> Result<(), String> {
+    if third.is_some() {
+        return Err(format!("{kind} event has an unexpected third field"));
+    }
+    return Ok(());
 }
 
 /// Refuses a fourth field for an event that has only three.

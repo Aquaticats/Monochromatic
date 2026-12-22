@@ -42,17 +42,14 @@ Also running since 2026-12-22T05:22:30-05:00:
 - `pi-orca-slint-qt`:
   Slint and Qt
   (branch `test/nested-wayland-session-cli-orca-slint-qt`).
-- `pi-orca-browsers-electron`:
-  Chromium,
-  Firefox and Electron
-  (branch `test/nested-wayland-session-cli-orca-browsers-electron`).
 
 Also running:
 
 - `pi-orca-at-driver`:
   the AT Driver endpoint (branch `feat/nested-wayland-session-cli-orca-at-driver`).
-- `pi-orca-audible-voice`:
-  audible voice as an opt-in (branch `feat/nested-wayland-session-cli-orca-audible-voice`).
-- `pi-orca-qt-title`:
-  why a Qt window with startup focus is announced without its title
-  (branch `fix/nested-wayland-session-cli-orca-qt-window-title`).
+- `pi-orca-browsers-container`:
+  the Chromium and Firefox screen reader tests fail in `verify.container`
+  (branch `test/nested-wayland-session-cli-orca-browsers-electron`,
+  not merged yet).
+
+Audible voice is merged.
