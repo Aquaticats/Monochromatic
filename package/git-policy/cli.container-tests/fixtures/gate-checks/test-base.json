@@ -381,6 +381,47 @@
       ]
     },
     {
+      "name": "rejected-end-to-end-base-build-failed",
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "podman build failed (status 2, signal none). "
+        }
+      },
+      "recordedInvocations": [
+        {
+          "program": "podman",
+          "args": [
+            "image",
+            "inspect",
+            "localhost/cli-git-concurrent-e2e:4872c09919c6-233eebc2e7f5",
+            "--format",
+            "{{.Id}}"
+          ],
+          "tmpdir": "/fixture-inherited-tmp"
+        },
+        {
+          "program": "podman",
+          "args": [
+            "build",
+            "--pull=never",
+            "--build-arg",
+            "CACHYOS_IMAGE=docker.io/cachyos/cachyos-v4:latest",
+            "--memory=2g",
+            "--cpu-period=100000",
+            "--cpu-quota=200000",
+            "--tag",
+            "localhost/cli-git-concurrent-e2e:4872c09919c6-233eebc2e7f5",
+            "--file",
+            "<root>/mirror/package/git-policy/cli/e2e/concurrent-commits.Containerfile",
+            "<context>"
+          ],
+          "tmpdir": "/dev/shm"
+        }
+      ]
+    },
+    {
       "name": "accepted-test-base-existing-image",
       "outcome": {
         "ok": true,
@@ -963,6 +1004,44 @@
         }
       },
       "recordedInvocations": []
+    },
+    {
+      "name": "rejected-control-build-failed",
+      "input": {
+        "args": [
+          "--base-image",
+          "localhost/gate-base:fixture"
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "logLines": [],
+        "errorLines": [],
+        "error": {
+          "name": "NativeVerificationError",
+          "message": "podman build failed (status 2, signal none). "
+        }
+      },
+      "recordedInvocations": [
+        {
+          "program": "podman",
+          "args": [
+            "build",
+            "--pull=never",
+            "--build-arg",
+            "CONTROL_BASE_IMAGE=localhost/gate-base:fixture",
+            "--memory=2g",
+            "--cpu-period=100000",
+            "--cpu-quota=200000",
+            "--tag",
+            "localhost/git-policy-native-test-base-control:latest",
+            "--file",
+            "<root>/mirror/package/git-policy/cli/native-test-base/control.Containerfile",
+            "<root>/mirror/package/git-policy/cli/native-test-base"
+          ],
+          "tmpdir": "/fixture-inherited-tmp"
+        }
+      ]
     },
     {
       "name": "accepted-no-base-image-builds-gate-base-and-control",
