@@ -1,0 +1,10 @@
+{
+  "capturedBy": "Disposable Node probe over the TypeScript sources; not committed.",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "files": [
+    "address-cases.json",
+    "checkout-script-cases.json",
+    "injected-git-cases.json",
+    "source-and-remote-cases.json"
+  ]
+}

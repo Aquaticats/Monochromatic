@@ -1,0 +1,1824 @@
+{
+  "about": "Published commit, remote selection, setting lookup and fetch planning through actual TypeScript functions with stand-in git on PATH and no network.",
+  "captureRevision": "ce365d5d720bc7de3d96568c809fa2a108bbd734",
+  "sources": [
+    "package/git-policy/cli/bin/native-rented-commit-source.ts",
+    "package/git-policy/cli/bin/native-rented-commit-published.ts",
+    "package/git-policy/cli/bin/native-rented-commit-remote.ts",
+    "package/git-policy/cli/bin/native-rented-commit-address.ts",
+    "package/git-policy/cli/bin/native-rented-git-query.ts",
+    "package/git-policy/cli/bin/native-rented-machine-error.ts"
+  ],
+  "normalizedFields": "The NOT_FOUND sentinel is recorded as {\"kind\":\"not-found\"}, and a remote-ref sha Set is recorded as {\"kind\":\"read\",\"shas\":[...]} sorted because membership is the only use. Stand-in git answers are exact status and standard output.",
+  "cases": [
+    {
+      "name": "headCommitOf:accepted-trimmed-full-hash",
+      "input": {
+        "root": "/work/repo",
+        "operation": "head-commit",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 0,
+            "stdout": "  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "name": "headCommitOf:rejected-git-exit-status",
+      "input": {
+        "root": "/work/missing",
+        "operation": "head-commit",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 128,
+            "stdout": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the worktree at '/work/missing' names no commit that can be fetched: git rev-parse HEAD exited 128"
+        }
+      }
+    },
+    {
+      "name": "headCommitOf:rejected-short-output-not-full-hash",
+      "input": {
+        "root": "/work/repo",
+        "operation": "head-commit",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 0,
+            "stdout": "abc\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the worktree at '/work/repo' answered 'abc' for its commit, which is not a full hash"
+        }
+      }
+    },
+    {
+      "name": "headCommitOf:rejected-uppercase-output-not-full-hash",
+      "input": {
+        "root": "/work/repo",
+        "operation": "head-commit",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 0,
+            "stdout": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the worktree at '/work/repo' answered 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' for its commit, which is not a full hash"
+        }
+      }
+    },
+    {
+      "name": "remoteRefsOf:accepted-mixed-valid-and-invalid-lines",
+      "input": {
+        "root": "/work/repo",
+        "operation": "remote-refs",
+        "remote": "origin",
+        "answers": [
+          {
+            "args": [
+              "ls-remote",
+              "--refs",
+              "origin"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/main\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa refs/tags/dup\n  bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  refs/heads/topic\ndddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\trefs/annotated\nshort refs/heads/short\nzzz refs/heads/nonhex\n\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "read",
+          "shas": [
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          ]
+        }
+      }
+    },
+    {
+      "name": "remoteRefsOf:accepted-empty-answer",
+      "input": {
+        "root": "/work/repo",
+        "operation": "remote-refs",
+        "remote": "origin",
+        "answers": [
+          {
+            "args": [
+              "ls-remote",
+              "--refs",
+              "origin"
+            ],
+            "status": 0,
+            "stdout": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "read",
+          "shas": []
+        }
+      }
+    },
+    {
+      "name": "remoteRefsOf:accepted-status-two-unanswered",
+      "input": {
+        "root": "/work/repo",
+        "operation": "remote-refs",
+        "remote": "origin",
+        "answers": [
+          {
+            "args": [
+              "ls-remote",
+              "--refs",
+              "origin"
+            ],
+            "status": 2,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/main\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "unanswered"
+        }
+      }
+    },
+    {
+      "name": "isPublishedAtRemoteOf:accepted-direct-sha",
+      "input": {
+        "root": "/work/repo",
+        "operation": "is-published",
+        "remote": "origin",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "shas": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ],
+        "answers": []
+      },
+      "outcome": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "isPublishedAtRemoteOf:accepted-descendant-listed-by-for-each-ref",
+      "input": {
+        "root": "/work/repo",
+        "operation": "is-published",
+        "remote": "origin",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "shas": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "answers": [
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(objectname)",
+              "refs/remotes/origin",
+              "refs/tags"
+            ],
+            "status": 0,
+            "stdout": "  bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  \ncccccccccccccccccccccccccccccccccccccccc\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": true
+      }
+    },
+    {
+      "name": "isPublishedAtRemoteOf:rejected-listed-shas-absent",
+      "input": {
+        "root": "/work/repo",
+        "operation": "is-published",
+        "remote": "origin",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "shas": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "answers": [
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(objectname)",
+              "refs/remotes/origin",
+              "refs/tags"
+            ],
+            "status": 0,
+            "stdout": "cccccccccccccccccccccccccccccccccccccccc\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "isPublishedAtRemoteOf:rejected-for-each-ref-failed",
+      "input": {
+        "root": "/work/repo",
+        "operation": "is-published",
+        "remote": "origin",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "shas": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ],
+        "answers": [
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(objectname)",
+              "refs/remotes/origin",
+              "refs/tags"
+            ],
+            "status": 1,
+            "stdout": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": false
+      }
+    },
+    {
+      "name": "gitSettingOf:accepted-trimmed-value",
+      "input": {
+        "root": "/work/repo",
+        "operation": "git-setting",
+        "key": "branch.main.remote",
+        "answers": [
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 0,
+            "stdout": "  upstream \n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "upstream"
+      }
+    },
+    {
+      "name": "gitSettingOf:rejected-empty-value",
+      "input": {
+        "root": "/work/repo",
+        "operation": "git-setting",
+        "key": "branch.main.remote",
+        "answers": [
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 0,
+            "stdout": " \n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "not-found"
+        }
+      }
+    },
+    {
+      "name": "gitSettingOf:rejected-missing-key",
+      "input": {
+        "root": "/work/repo",
+        "operation": "git-setting",
+        "key": "branch.main.remote",
+        "answers": [
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 1,
+            "stdout": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "not-found"
+        }
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-branch-push-remote",
+      "input": {
+        "root": "/work/repo",
+        "operation": "remote-name",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 0,
+            "stdout": "branchpush\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 0,
+            "stdout": "pushdefault\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 0,
+            "stdout": "upstream\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "branchpush"
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-push-default-after-missing-branch-push",
+      "input": {
+        "root": "/work/repo",
+        "operation": "remote-name",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 0,
+            "stdout": "pushdefault\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 0,
+            "stdout": "upstream\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "pushdefault"
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-branch-remote-after-dot-push-default",
+      "input": {
+        "root": "/work/repo",
+        "operation": "remote-name",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 0,
+            "stdout": ".\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 0,
+            "stdout": "branchremote\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "branchremote"
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-origin-from-remote-list",
+      "input": {
+        "root": "/work/repo",
+        "operation": "remote-name",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 0,
+            "stdout": ".\n"
+          },
+          {
+            "args": [
+              "remote"
+            ],
+            "status": 0,
+            "stdout": "alpha\n  origin \nbeta\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "origin"
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-first-remote-without-origin",
+      "input": {
+        "root": "/work/repo",
+        "operation": "remote-name",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "remote"
+            ],
+            "status": 0,
+            "stdout": "  alpha \n\nbeta\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "alpha"
+      }
+    },
+    {
+      "name": "remoteNameOf:accepted-detached-uses-push-default",
+      "input": {
+        "root": "/work/repo",
+        "operation": "remote-name",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 0,
+            "stdout": "pushdefault\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "pushdefault"
+      }
+    },
+    {
+      "name": "remoteNameOf:rejected-remote-list-failed",
+      "input": {
+        "root": "/work/repo",
+        "operation": "remote-name",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "remote"
+            ],
+            "status": 2,
+            "stdout": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "not-found"
+        }
+      }
+    },
+    {
+      "name": "remoteNameOf:rejected-only-blank-remote-lines",
+      "input": {
+        "root": "/work/repo",
+        "operation": "remote-name",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "remote"
+            ],
+            "status": 0,
+            "stdout": " \n\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "not-found"
+        }
+      }
+    },
+    {
+      "name": "branchHoldingOf:accepted-current-branch-contains-commit",
+      "input": {
+        "root": "/work/repo",
+        "operation": "branch-holding",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "merge-base",
+              "--is-ancestor",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "refs/heads/main"
+            ],
+            "status": 0,
+            "stdout": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "main"
+      }
+    },
+    {
+      "name": "branchHoldingOf:accepted-other-branch-from-for-each-ref",
+      "input": {
+        "root": "/work/repo",
+        "operation": "branch-holding",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "merge-base",
+              "--is-ancestor",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "refs/heads/main"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(refname:short)",
+              "refs/heads"
+            ],
+            "status": 0,
+            "stdout": "  feature \nsecond\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "feature"
+      }
+    },
+    {
+      "name": "branchHoldingOf:accepted-detached-branch-from-for-each-ref",
+      "input": {
+        "root": "/work/repo",
+        "operation": "branch-holding",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(refname:short)",
+              "refs/heads"
+            ],
+            "status": 0,
+            "stdout": "feature\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": "feature"
+      }
+    },
+    {
+      "name": "branchHoldingOf:rejected-for-each-ref-failed",
+      "input": {
+        "root": "/work/repo",
+        "operation": "branch-holding",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(refname:short)",
+              "refs/heads"
+            ],
+            "status": 2,
+            "stdout": "feature\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "not-found"
+        }
+      }
+    },
+    {
+      "name": "branchHoldingOf:rejected-only-blank-branch-lines",
+      "input": {
+        "root": "/work/repo",
+        "operation": "branch-holding",
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "answers": [
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(refname:short)",
+              "refs/heads"
+            ],
+            "status": 0,
+            "stdout": " \n\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "not-found"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:accepted-fetch-with-credentials-stripped",
+      "input": {
+        "root": "/work/repo",
+        "operation": "commit-source",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+          },
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "remote"
+            ],
+            "status": 0,
+            "stdout": "origin\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "--refs",
+              "origin"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.origin.url"
+            ],
+            "status": 0,
+            "stdout": "https://user:secret@example.invalid/owner/repo.git?token=secret#frag\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "fetch",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "remoteUrl": "https://example.invalid/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:accepted-fetch-through-remote-tracking-descendant",
+      "input": {
+        "root": "/work/repo",
+        "operation": "commit-source",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+          },
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "remote"
+            ],
+            "status": 0,
+            "stdout": "origin\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "--refs",
+              "origin"
+            ],
+            "status": 0,
+            "stdout": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/main\n"
+          },
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(objectname)",
+              "refs/remotes/origin",
+              "refs/tags"
+            ],
+            "status": 0,
+            "stdout": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.origin.url"
+            ],
+            "status": 0,
+            "stdout": "git@github.com:owner/repo.git\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "fetch",
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "remoteUrl": "https://github.com/owner/repo.git"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:rejected-unpushed-names-current-branch-push",
+      "input": {
+        "root": "/work/repo",
+        "operation": "commit-source",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+          },
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "remote"
+            ],
+            "status": 0,
+            "stdout": "origin\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "--refs",
+              "origin"
+            ],
+            "status": 0,
+            "stdout": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/main\n"
+          },
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(objectname)",
+              "refs/remotes/origin",
+              "refs/tags"
+            ],
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "merge-base",
+              "--is-ancestor",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "refs/heads/main"
+            ],
+            "status": 0,
+            "stdout": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is not pushed to 'origin', so no machine is made: push it with 'git push origin main' and run this call again"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:rejected-unpushed-detached-names-branch-from-list",
+      "input": {
+        "root": "/work/repo",
+        "operation": "commit-source",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+          },
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 0,
+            "stdout": "origin\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "--refs",
+              "origin"
+            ],
+            "status": 0,
+            "stdout": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/main\n"
+          },
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(objectname)",
+              "refs/remotes/origin",
+              "refs/tags"
+            ],
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(refname:short)",
+              "refs/heads"
+            ],
+            "status": 0,
+            "stdout": "feature\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is not pushed to 'origin', so no machine is made: push it with 'git push origin feature' and run this call again"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:rejected-unpushed-detached-no-branch",
+      "input": {
+        "root": "/work/repo",
+        "operation": "commit-source",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+          },
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "remote"
+            ],
+            "status": 0,
+            "stdout": "origin\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "--refs",
+              "origin"
+            ],
+            "status": 0,
+            "stdout": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\trefs/heads/main\n"
+          },
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(objectname)",
+              "refs/remotes/origin",
+              "refs/tags"
+            ],
+            "status": 0,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "for-each-ref",
+              "--contains",
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "--format=%(refname:short)",
+              "refs/heads"
+            ],
+            "status": 1,
+            "stdout": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa is not pushed to 'origin', so no machine is made: push it with 'git push origin aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:refs/heads/rented-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' and run this call again"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:accepted-push-when-no-remote-is-named",
+      "input": {
+        "root": "/work/repo",
+        "operation": "commit-source",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+          },
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "remote"
+            ],
+            "status": 1,
+            "stdout": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "push",
+          "reason": "the repository names no remote, so this call pushes the worktree snapshot as before"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:accepted-push-when-remote-does-not-answer",
+      "input": {
+        "root": "/work/repo",
+        "operation": "commit-source",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+          },
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "remote"
+            ],
+            "status": 0,
+            "stdout": "origin\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "--refs",
+              "origin"
+            ],
+            "status": 2,
+            "stdout": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "push",
+          "reason": "the remote 'origin' did not answer, so this call pushes the worktree snapshot as before"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:accepted-push-when-remote-has-no-url",
+      "input": {
+        "root": "/work/repo",
+        "operation": "commit-source",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+          },
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "remote"
+            ],
+            "status": 0,
+            "stdout": "origin\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "--refs",
+              "origin"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.origin.url"
+            ],
+            "status": 1,
+            "stdout": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "push",
+          "reason": "the remote 'origin' has no URL, so this call pushes the worktree snapshot as before"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:accepted-push-when-remote-url-local",
+      "input": {
+        "root": "/work/repo",
+        "operation": "commit-source",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+          },
+          {
+            "args": [
+              "symbolic-ref",
+              "--quiet",
+              "--short",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.pushRemote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.pushDefault"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "branch.main.remote"
+            ],
+            "status": 1,
+            "stdout": ""
+          },
+          {
+            "args": [
+              "remote"
+            ],
+            "status": 0,
+            "stdout": "origin\n"
+          },
+          {
+            "args": [
+              "ls-remote",
+              "--refs",
+              "origin"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\trefs/heads/main\n"
+          },
+          {
+            "args": [
+              "config",
+              "--get",
+              "remote.origin.url"
+            ],
+            "status": 0,
+            "stdout": "file:///local/repo.git\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "kind": "push",
+          "reason": "the remote 'origin' cannot be fetched anonymously from the machine, so this call pushes the worktree snapshot as before"
+        }
+      }
+    },
+    {
+      "name": "commitSourceOf:rejected-head-commit-failure-propagates",
+      "input": {
+        "root": "/work/repo",
+        "operation": "commit-source",
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "--verify",
+              "HEAD^{commit}"
+            ],
+            "status": 128,
+            "stdout": ""
+          }
+        ]
+      },
+      "outcome": {
+        "ok": false,
+        "error": {
+          "name": "RentedMachineError",
+          "message": "the worktree at '/work/repo' names no commit that can be fetched: git rev-parse HEAD exited 128"
+        }
+      }
+    },
+    {
+      "name": "gitQueryOutcomeOf:accepted-status-and-stdout",
+      "input": {
+        "root": "/work/repo",
+        "operation": "git-query",
+        "args": [
+          "rev-parse",
+          "HEAD"
+        ],
+        "answers": [
+          {
+            "args": [
+              "rev-parse",
+              "HEAD"
+            ],
+            "status": 0,
+            "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "status": 0,
+          "stdout": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+        }
+      }
+    },
+    {
+      "name": "gitQueryOutcomeOf:accepted-nonzero-status-with-stdout",
+      "input": {
+        "root": "/work/repo",
+        "operation": "git-query",
+        "args": [
+          "status",
+          "--short"
+        ],
+        "answers": [
+          {
+            "args": [
+              "status",
+              "--short"
+            ],
+            "status": 3,
+            "stdout": "partial\n"
+          }
+        ]
+      },
+      "outcome": {
+        "ok": true,
+        "value": {
+          "status": 3,
+          "stdout": "partial\n"
+        }
+      }
+    }
+  ]
+}
