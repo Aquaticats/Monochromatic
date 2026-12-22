@@ -8,6 +8,12 @@ shell-body,
 Podman and launcher-main logic in
 `package/mutation-test/cli-cargo-mutants/src` before the Rust port.
 
+Unapproved and non-final:
+the capture ran twice with byte-equal output,
+and the Rust replay tests read these rows with inert stand-ins.
+No owner acceptance is recorded,
+and the named TypeScript sources remain in place.
+
 ## Source commit
 
 The capture ran at
