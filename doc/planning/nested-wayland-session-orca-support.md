@@ -128,6 +128,9 @@ and by `qwen4-max` through Pi (independent).
   and errors at its timeout.
 - The recording module must hold each message for a realistic time, or interruptions never show.
 - Tests need a new runtime image; the package's `Containerfile` only builds.
+- The GTK4 runtime test asserts a focused widget in a freshly opened dialog:
+  the unit test for the configure-then-focus order checks only the helper,
+  and does not fail if `new_toplevel` focuses early again.
 
 ## Settled after the reviews, 2026-12-22
 
