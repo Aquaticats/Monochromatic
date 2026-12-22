@@ -3,7 +3,7 @@
 //! whole release. Keep the workflow job, release registry and tool lock in sync.
 
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PROGRAM;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::path::{Path, PathBuf};
 
 /// The release job is a shell program embedded in the workflow. The reference
@@ -45,7 +45,7 @@ fn inputs(paths: &Value) -> Inputs {
 /// Cargo permits names in any order. Reject empty declarations explicitly,
 /// even if every other list is missing too.
 fn manifest_bins(text: &str) -> Result<Vec<String>, String> {
-    let value: toml::Value = toml::from_str(text).map_err(|error| error.to_string())?;
+    let value: toml::Value = toml::from_str(text).map_err(|error| return error.to_string())?;
     let Some(toml::Value::Array(bins)) = value.get("bin") else {
         return Err(String::from("Cargo.toml has no [[bin]] entries"));
     };
@@ -104,7 +104,7 @@ fn listed(value: &Value) -> Result<Vec<String>, String> {
     if value.is_null() {
         return Ok(Vec::new());
     }
-    return serde_json::from_value(value.clone()).map_err(|error| error.to_string());
+    return serde_json::from_value(value.clone()).map_err(|error| return error.to_string());
 }
 
 fn disagreements(source: &Inputs) -> Result<Vec<String>, String> {
@@ -125,8 +125,8 @@ fn disagreements(source: &Inputs) -> Result<Vec<String>, String> {
         if names != declared {
             findings.push(format!(
                 "{label} {}, but Cargo.toml declares {}",
-                json!(names),
-                json!(declared)
+                Value::from(names),
+                serde_json::to_string(&declared).map_err(|error| return error.to_string())?
             ));
         }
     }
@@ -135,13 +135,19 @@ fn disagreements(source: &Inputs) -> Result<Vec<String>, String> {
 
 /// Compare the observed output to the actual result of the old guard.
 fn check(source: &Inputs, case: &Value) {
-    let actual = match disagreements(source) {
-        Ok(lines) => json!({"kind": "disagreements", "disagreements": lines}),
-        Err(message) => json!({"kind": "error", "message": message}),
-    };
-    assert_eq!(actual, case["outcome"], "case {}", case["name"]);
+    let expected = &case["outcome"];
+    match disagreements(source) {
+        Ok(lines) => {
+            assert_eq!(expected["kind"], "disagreements", "case {}", case["name"]);
+            assert_eq!(Value::from(lines), expected["disagreements"], "case {}", case["name"]);
+        }
+        Err(message) => {
+            assert_eq!(expected["kind"], "error", "case {}", case["name"]);
+            assert_eq!(message, expected["message"], "case {}", case["name"]);
+        }
+    }
     let declared = manifest_bins(&source.manifest).expect("recorded manifest");
-    assert_eq!(json!(declared), case["declaredBins"]);
+    assert_eq!(Value::from(declared), case["declaredBins"]);
 }
 
 fn corpus() -> Value {
@@ -176,7 +182,7 @@ fn repeat_the_planted_changes_to_the_real_release_inputs() {
     for case in samples {
         let mut source = inputs(&real["inputs"]);
         let name = PROGRAM.current;
-        let old = json!([PROGRAM.earlier]);
+        let old = Value::from(vec![PROGRAM.earlier]);
         match case["name"].as_str().expect("a named control") {
             "supported-pass" => {}
             "second-binary" => source.manifest.push_str(
@@ -206,6 +212,6 @@ fn a_missing_bin_or_job_cannot_pass_as_matching_empty_lists() {
     assert!(manifest_bins("bin=[]").is_err());
     assert!(workflow_bins(BUILD).is_err());
     assert!(workflow_bins(NEXT).is_err());
-    assert!(listed(&json!("not an array")).is_err());
+    assert!(listed(&Value::from("not an array")).is_err());
     assert!(listed(&Value::Null).expect("an absent list").is_empty());
 }
