@@ -1,0 +1,17 @@
+{
+  "name": "round-twelve-empty-ledger-no-guard",
+  "operation": "roundTwelve",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 12,
+      "round": "split-test-waits-<folder>",
+      "done": false,
+      "read": {
+        "count": 4,
+        "noun": "files"
+      },
+      "reason": "the ledger is empty and no guard reads it; it does not read whether the guard's scan reaches the lifted packages' sources"
+    }
+  }
+}

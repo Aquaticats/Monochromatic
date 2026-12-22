@@ -1,0 +1,36 @@
+{
+  "name": "group-bad-shelf",
+  "request": {
+    "base": "minimal",
+    "operation": "placementDataOf",
+    "directories": [
+      "package/git-policy/cli/src"
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "decided": {},
+      "folded": [],
+      "folderTargets": {},
+      "lifted": [],
+      "liftedLibrariesProblem": "no list of lifted libraries stands at package/git-policy/cli/layout-placement/the-libraries-the-split-lifts.json",
+      "moverProblem": "package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json does not hold what the placement data, the decided rows and the lifts file ask of it: the row cli/a_folder does not hold four strings",
+      "placements": {},
+      "standsProblem": "the row 'cli/a_folder' of package/git-policy/cli/layout-placement/the-group-of-each-target-folder.json holds no stands_under text",
+      "testTargets": [],
+      "tree": {
+        "declarers": {},
+        "paths": [],
+        "sourceRoot": "<root>/package/git-policy/cli/src",
+        "sources": {
+          "files": [],
+          "sources": [],
+          "texts": {}
+        },
+        "standing": {},
+        "subjects": {}
+      }
+    }
+  }
+}

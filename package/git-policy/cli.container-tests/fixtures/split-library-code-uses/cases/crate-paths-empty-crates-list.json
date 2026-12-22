@@ -1,0 +1,9 @@
+{
+  "name": "crate-paths-empty-crates-list",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "use monochromatic_a::x;",
+    "crates": []
+  },
+  "expected": []
+}

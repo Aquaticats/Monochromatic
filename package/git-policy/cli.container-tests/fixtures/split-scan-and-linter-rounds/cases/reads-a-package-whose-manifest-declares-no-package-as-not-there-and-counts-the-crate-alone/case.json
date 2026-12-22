@@ -1,0 +1,33 @@
+{
+  "request": {
+    "operation": "roundTwo",
+    "linterProgram": "default"
+  },
+  "base": "round-two-lifted",
+  "linter": {
+    "program": "default",
+    "arguments": [
+      "--config",
+      "<root>/monochromatic-lint.config.jsonc",
+      "<root>/package/git-policy/cli/src"
+    ],
+    "response": {
+      "stdout": "",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 2,
+      "round": "split-oversized-files",
+      "done": true,
+      "read": {
+        "count": 1,
+        "noun": "source files"
+      },
+      "reason": "monochromatic-lint reports no file over the budget in package/git-policy/cli/src, and it exited 0 with 0 findings of every rule"
+    }
+  }
+}

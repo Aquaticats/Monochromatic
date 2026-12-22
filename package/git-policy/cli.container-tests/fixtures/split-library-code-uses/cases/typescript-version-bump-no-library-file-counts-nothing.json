@@ -1,0 +1,54 @@
+{
+  "name": "typescript-version-bump-no-library-file-counts-nothing",
+  "request": {
+    "operation": "countedPathsOfACrateFile",
+    "text": "",
+    "ownChain": [
+      "reading_a_version",
+      "a_library_reader"
+    ],
+    "chainsByName": [
+      [
+        "a_program_module",
+        [
+          "running_every_check_in_order",
+          "checking_version_bumps_in_a_commit",
+          "a_program_module"
+        ]
+      ],
+      [
+        "another_library_module",
+        [
+          "reading_a_version",
+          "another_library_module"
+        ]
+      ]
+    ],
+    "moduleChains": [
+      [
+        "running_every_check_in_order::checking_version_bumps_in_a_commit::a_program_module",
+        "cli"
+      ],
+      [
+        "reading_a_version::another_library_module",
+        "dependent-version-bump-check"
+      ]
+    ],
+    "treeChains": [
+      "reading_a_version",
+      "reading_a_version::a_library_reader",
+      "reading_a_version::another_library_module",
+      "running_every_check_in_order",
+      "running_every_check_in_order::checking_version_bumps_in_a_commit",
+      "running_every_check_in_order::checking_version_bumps_in_a_commit::a_program_module"
+    ],
+    "own": "dependent-version-bump-check",
+    "order": [
+      "dependent-version-bump-check",
+      "cli"
+    ],
+    "folded": []
+  },
+  "expected": [],
+  "sourceTest": "package/git-policy/cli/bin/the-version-bump-library-names-no-program-file.unit.test.ts::reads no library file in a tree that holds none, which the first case refuses"
+}

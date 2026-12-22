@@ -1,0 +1,4 @@
+[dependencies
+serde = "1"
+[dependencies]
+program = { package = "monochromatic-git-policy-cli",

@@ -1,0 +1,19 @@
+{
+  "name": "round-twelve-unreadable-package-ledger",
+  "operation": "roundTwelve",
+  "chmod": [
+    {
+      "path": "package/dependent-version-bump-check/core-rust/src/source_guard/test_waits_not_yet_bounded/one_folder.txt",
+      "mode": 0
+    }
+  ],
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "EACCES",
+      "path": "<root>/package/dependent-version-bump-check/core-rust/src/source_guard/test_waits_not_yet_bounded/one_folder.txt"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "source-count-folder-is-file",
+  "request": {
+    "operation": "packageSourceCountOf",
+    "library": "safe-file-saving",
+    "base": "core-rust-is-file"
+  },
+  "expected": {
+    "ok": true,
+    "value": 0
+  }
+}

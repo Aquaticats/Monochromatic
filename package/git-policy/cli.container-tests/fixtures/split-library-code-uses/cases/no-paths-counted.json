@@ -1,0 +1,13 @@
+{
+  "name": "no-paths-counted",
+  "request": {
+    "operation": "noPathsCounted"
+  },
+  "expected": {
+    "crate": 0,
+    "crateName": 0,
+    "manifestEntry": 0,
+    "self": 0,
+    "super": 0
+  }
+}

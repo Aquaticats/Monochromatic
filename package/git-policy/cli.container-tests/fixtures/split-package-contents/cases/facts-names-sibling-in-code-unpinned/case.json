@@ -1,0 +1,35 @@
+{
+  "name": "facts-names-sibling-in-code-unpinned",
+  "request": {
+    "operation": "whatALiftedPackageHolds",
+    "library": "safe-file-saving",
+    "manifest": "package/safe-file-saving/core-rust/Cargo.toml",
+    "manifestStands": true,
+    "texts": [
+      "package/safe-file-saving/core-rust/src/lib.rs",
+      "package/safe-file-saving/core-rust/src/nested/other.rs"
+    ],
+    "siblingLibraries": [
+      "safe-file-saving",
+      "parallel-work-within-a-budget"
+    ],
+    "programPackages": [
+      "monochromatic-git-policy-cli"
+    ],
+    "programCratePath": "monochromatic_git_policy_cli::",
+    "base": "full",
+    "files": "files"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "readmeStands": true,
+      "buildStands": true,
+      "unpinnedDependencies": [
+        "monochromatic-parallel-work-within-a-budget"
+      ],
+      "programDependencies": [],
+      "programPaths": []
+    }
+  }
+}

@@ -1,0 +1,24 @@
+[package]
+name = "monochromatic-git-policy-cli"
+version = "0.0.0"
+edition = "2024"
+
+[lib]
+name = "git_policy_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "monochromatic-git-policy-cli"
+path = "src/main.rs"
+
+[[test]]
+name = "root_tests"
+path = "src/tests/root_tests.rs"
+
+[[test]]
+name = "outside_tests"
+path = "tests/outside_tests.rs"
+
+[[test]]
+name = "not_text"
+path = 42

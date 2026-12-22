@@ -1,0 +1,17 @@
+{
+  "name": "round-one-all-changes-declared",
+  "operation": "roundOne",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 1,
+      "round": "split-single-item-moves",
+      "done": true,
+      "read": {
+        "count": 1,
+        "noun": "source files"
+      },
+      "reason": "every one of the 5 named changes of step 2 is declared in the code, and the copy-file change returns io::Error; it reads a declaration of each name and not where a moved item stands"
+    }
+  }
+}

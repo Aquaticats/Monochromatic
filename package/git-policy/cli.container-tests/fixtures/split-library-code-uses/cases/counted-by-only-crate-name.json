@@ -1,0 +1,14 @@
+{
+  "name": "counted-by-only-crate-name",
+  "request": {
+    "operation": "countedBy",
+    "counts": {
+      "crate": 0,
+      "crateName": 1,
+      "manifestEntry": 0,
+      "self": 0,
+      "super": 0
+    }
+  },
+  "expected": "crate::0, super::0, self::0, a crate name::1"
+}

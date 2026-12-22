@@ -1,0 +1,8 @@
+{
+  "name": "spelling-program-crate",
+  "request": {
+    "operation": "writtenNameOf",
+    "crate": "cli"
+  },
+  "expected": "monochromatic_git_policy_cli"
+}

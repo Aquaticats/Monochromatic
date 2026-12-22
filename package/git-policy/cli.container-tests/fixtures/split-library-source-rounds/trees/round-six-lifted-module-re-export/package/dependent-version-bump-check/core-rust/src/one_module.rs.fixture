@@ -1,0 +1,7 @@
+//! A module of the lifted library.
+
+/// One number this module names.
+pub const LINE: u8 = 1;
+
+/// The name this file publishes from the module another file holds.
+pub use crate::elsewhere::held;

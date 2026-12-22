@@ -1,0 +1,7 @@
+//! A module of the crate.
+
+/// One number this module names.
+pub const ONE: u8 = 1;
+
+/// The name this file publishes from the module another file holds.
+pub use crate::elsewhere::held;

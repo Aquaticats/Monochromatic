@@ -1,0 +1,12 @@
+{
+  "name": "source-count-rust-sources",
+  "request": {
+    "operation": "packageSourceCountOf",
+    "library": "safe-file-saving",
+    "base": "sources-tree"
+  },
+  "expected": {
+    "ok": true,
+    "value": 2
+  }
+}

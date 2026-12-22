@@ -1,0 +1,64 @@
+{
+  "name": "lifted-file-own-paths-then-named-crates",
+  "request": {
+    "operation": "countedPathsOfALiftedFile",
+    "text": "use monochromatic_below_lib::one::A;\nuse crate::own_module::Thing;\nuse monochromatic_above_lib::{B, C};\n",
+    "ownChain": [
+      "own_module"
+    ],
+    "crate": {
+      "chains": [
+        "own_module",
+        "own_folder",
+        "own_folder::own_module",
+        "shared_name"
+      ],
+      "items": [
+        "OWN_CONST",
+        "owned_item",
+        "shared_name"
+      ],
+      "programRoots": [
+        "program_module",
+        "shared_name"
+      ]
+    },
+    "own": "own-library",
+    "order": [
+      "above-lib",
+      "own-library",
+      "below-lib",
+      "cli",
+      "folded-lib"
+    ],
+    "folded": [
+      "folded-lib"
+    ]
+  },
+  "expected": [
+    {
+      "use": "own",
+      "beginning": "crate",
+      "written": "crate::own_module::Thing",
+      "inBraceList": false
+    },
+    {
+      "use": "below",
+      "beginning": "crateName",
+      "written": "monochromatic_below_lib::one::A",
+      "inBraceList": false
+    },
+    {
+      "use": "above",
+      "beginning": "crateName",
+      "written": "monochromatic_above_lib::B",
+      "inBraceList": true
+    },
+    {
+      "use": "above",
+      "beginning": "crateName",
+      "written": "monochromatic_above_lib::C",
+      "inBraceList": true
+    }
+  ]
+}

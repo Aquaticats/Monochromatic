@@ -1,0 +1,11 @@
+{
+  "name": "is-program-folded",
+  "request": {
+    "operation": "isTheProgram",
+    "crate": "safe-file-saving",
+    "folded": [
+      "safe-file-saving"
+    ]
+  },
+  "expected": true
+}

@@ -1,0 +1,18 @@
+{
+  "request": {
+    "operation": "foldersHandedToTheLinter"
+  },
+  "base": "folders-manifest-directory",
+  "directories": [
+    "package/lib/core-rust/Cargo.toml"
+  ],
+  "expected": {
+    "ok": true,
+    "value": {
+      "folders": [
+        "<root>/package/git-policy/cli/src"
+      ],
+      "liftedSources": 0
+    }
+  }
+}

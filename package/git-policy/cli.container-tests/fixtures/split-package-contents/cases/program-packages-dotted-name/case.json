@@ -1,0 +1,19 @@
+{
+  "name": "program-packages-dotted-name",
+  "request": {
+    "operation": "programPackagesIn",
+    "manifest": "package/git-policy/cli/Cargo.toml",
+    "folded": [],
+    "files": "files"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "programPackage": "A.B-C_1",
+      "programCratePath": "A.B_C_1::",
+      "programPackages": [
+        "A.B-C_1"
+      ]
+    }
+  }
+}

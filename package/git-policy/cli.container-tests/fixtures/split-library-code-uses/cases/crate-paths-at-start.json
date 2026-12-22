@@ -1,0 +1,17 @@
+{
+  "name": "crate-paths-at-start",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "monochromatic_a::b::C",
+    "crates": [
+      "a"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "a",
+      "written": "monochromatic_a::b::C",
+      "inBraceList": false
+    }
+  ]
+}

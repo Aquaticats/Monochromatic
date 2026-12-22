@@ -1,0 +1,5 @@
+use monochromatic_git_policy_cli::some::thing;
+
+pub fn use_it() -> u8 {
+    return thing();
+}

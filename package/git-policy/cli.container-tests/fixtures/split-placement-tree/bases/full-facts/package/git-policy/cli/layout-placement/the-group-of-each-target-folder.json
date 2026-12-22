@@ -1,0 +1,74 @@
+{
+  "shelves": {
+    "a_group": {
+      "kind": "group",
+      "purpose": "One fixture group with two folders.",
+      "children": [
+        "a_folder",
+        "another_folder"
+      ]
+    },
+    "an_entry": {
+      "kind": "entry",
+      "purpose": "One fixture entry folder.",
+      "children": [
+        "an_entry"
+      ]
+    },
+    "folded_shelf": {
+      "kind": "group",
+      "purpose": "One fixture group of the folded library.",
+      "children": [
+        "folded_folder",
+        "another_folded_folder"
+      ]
+    }
+  },
+  "libraries": {
+    "cli": {
+      "spelled_as": "cli",
+      "stands": "folded into the program",
+      "holds_target_folders": true
+    },
+    "lifted-lib": {
+      "spelled_as": "a_lifted_library",
+      "stands": "lifted",
+      "holds_target_folders": true
+    },
+    "folded-lib": {
+      "spelled_as": "folded_lib",
+      "stands": "folded into the program",
+      "holds_target_folders": true
+    }
+  },
+  "target_folders": {
+    "cli/a_folder": {
+      "crate": "cli",
+      "folder": "a_folder",
+      "stands_under": "a_group",
+      "why": "The fixture places this folder in the group.",
+      "what_it_holds": "A folder that does a thing."
+    },
+    "cli/an_entry": {
+      "crate": "cli",
+      "folder": "an_entry",
+      "stands_under": "an_entry",
+      "why": "The fixture places this folder as an entry.",
+      "what_it_holds": "An entry folder."
+    },
+    "lifted-lib/inside": {
+      "crate": "lifted-lib",
+      "folder": "inside",
+      "stands_under": "a_lifted_library",
+      "why": "The fixture places this folder under its library.",
+      "what_it_holds": "One module of the lifted library."
+    },
+    "folded-lib/folded_folder": {
+      "crate": "folded-lib",
+      "folder": "folded_folder",
+      "stands_under": "folded_shelf",
+      "why": "The fixture places this folder in the folded shelf.",
+      "what_it_holds": "One module of the folded library."
+    }
+  }
+}

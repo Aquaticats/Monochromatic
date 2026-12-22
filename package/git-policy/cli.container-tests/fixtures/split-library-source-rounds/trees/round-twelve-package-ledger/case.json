@@ -1,0 +1,17 @@
+{
+  "name": "round-twelve-package-ledger",
+  "operation": "roundTwelve",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 12,
+      "round": "split-test-waits-<folder>",
+      "done": false,
+      "read": {
+        "count": 5,
+        "noun": "files"
+      },
+      "reason": "the ledger of unbounded waits is empty and its guard stands; 1 waits are given no bound in a ledger file of dependent-version-bump-check, package/dependent-version-bump-check/core-rust/src/source_guard/test_waits_not_yet_bounded/one_folder.txt; it does not read whether the guard's scan reaches the lifted packages' sources"
+    }
+  }
+}

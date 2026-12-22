@@ -1,0 +1,8 @@
+{
+  "name": "spelling-multiple-hyphens",
+  "request": {
+    "operation": "writtenNameOf",
+    "crate": "a-b-c"
+  },
+  "expected": "monochromatic_a_b_c"
+}

@@ -1,0 +1,34 @@
+{
+  "name": "why-all-faults-in-order",
+  "request": {
+    "operation": "whyThePackageFallsShort",
+    "named": "package/a/core-rust/Cargo.toml",
+    "packageFacts": {
+      "readmeStands": false,
+      "buildStands": false,
+      "unpinnedDependencies": [
+        "monochromatic-one",
+        "monochromatic-two"
+      ],
+      "programDependencies": [
+        "dependencies: a -> monochromatic-git-policy-cli"
+      ],
+      "programPaths": [
+        "one.rs",
+        "two.rs",
+        "three.rs",
+        "four.rs"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      "no README.md stands beside package/a/core-rust/Cargo.toml",
+      "no BUILD stands beside package/a/core-rust/Cargo.toml",
+      "its manifest holds no path dependency pinned to one version for monochromatic-one, monochromatic-two",
+      "its manifest depends on the program: dependencies: a -> monochromatic-git-policy-cli",
+      "files of its package write the program crate's name: one.rs, two.rs, three.rs, ..."
+    ]
+  }
+}

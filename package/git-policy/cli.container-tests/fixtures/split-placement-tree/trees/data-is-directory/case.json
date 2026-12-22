@@ -1,0 +1,21 @@
+{
+  "name": "data-is-directory",
+  "request": {
+    "base": "minimal",
+    "operation": "placementDataOf",
+    "remove": [
+      "doc/planning/cli-git-source-layout-groups.json"
+    ],
+    "directories": [
+      "doc/planning/cli-git-source-layout-groups.json"
+    ]
+  },
+  "expected": {
+    "error": {
+      "code": "EISDIR",
+      "message": "<os-error>",
+      "name": "Error"
+    },
+    "ok": false
+  }
+}

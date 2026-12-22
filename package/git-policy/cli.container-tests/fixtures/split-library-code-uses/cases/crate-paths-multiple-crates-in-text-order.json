@@ -1,0 +1,28 @@
+{
+  "name": "crate-paths-multiple-crates-in-text-order",
+  "request": {
+    "operation": "cratePathsIn",
+    "text": "use monochromatic_b::x; use monochromatic_a::y::{One, Two};",
+    "crates": [
+      "a",
+      "b"
+    ]
+  },
+  "expected": [
+    {
+      "crate": "b",
+      "written": "monochromatic_b::x",
+      "inBraceList": false
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::y::One",
+      "inBraceList": true
+    },
+    {
+      "crate": "a",
+      "written": "monochromatic_a::y::Two",
+      "inBraceList": true
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "name": "program-packages-single-quoted-name",
+  "request": {
+    "operation": "programPackagesIn",
+    "manifest": "package/git-policy/cli/Cargo.toml",
+    "folded": [
+      "one"
+    ],
+    "files": "files"
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "programPackage": "monochromatic-x",
+      "programCratePath": "monochromatic_x::",
+      "programPackages": [
+        "monochromatic-x",
+        "monochromatic-one"
+      ]
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "lifted-sources-unreadable-manifest",
+  "operation": "liftedReading",
+  "chmod": [
+    {
+      "path": "package/dependent-version-bump-check/core-rust/Cargo.toml",
+      "mode": 0
+    }
+  ],
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "EACCES",
+      "path": "<root>/package/dependent-version-bump-check/core-rust/Cargo.toml"
+    }
+  }
+}

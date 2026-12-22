@@ -1,0 +1,34 @@
+{
+  "request": {
+    "operation": "roundTwo",
+    "linterProgram": "stand-in-linter"
+  },
+  "base": "round-two-lifted",
+  "linter": {
+    "program": "stand-in-linter",
+    "arguments": [
+      "--config",
+      "<root>/monochromatic-lint.config.jsonc",
+      "<root>/package/git-policy/cli/src",
+      "<root>/package/dependent-version-bump-check/core-rust"
+    ],
+    "response": {
+      "status": 2,
+      "stdout": "{\"code\":\"core/processing-failure\",\"message\":\"rust/avoidable-closure could not run this package\",\"filename\":\"Cargo.toml\"}\n",
+      "stderr": ""
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 2,
+      "round": "split-oversized-files",
+      "done": true,
+      "read": {
+        "count": 3,
+        "noun": "source files"
+      },
+      "reason": "<root>/stand-in-linter reports no file over the budget in package/git-policy/cli/src, package/dependent-version-bump-check/core-rust, and it exited 2 with 1 finding of every rule"
+    }
+  }
+}

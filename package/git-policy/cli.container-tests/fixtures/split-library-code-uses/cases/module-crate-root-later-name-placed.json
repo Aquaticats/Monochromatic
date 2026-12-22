@@ -1,0 +1,93 @@
+{
+  "name": "module-crate-root-later-name-placed",
+  "request": {
+    "operation": "moduleNamedByAPath",
+    "path": {
+      "beginning": "crate",
+      "upSteps": 0,
+      "segments": [
+        "unknown",
+        "bravo",
+        "item"
+      ],
+      "inBraceList": false
+    },
+    "ownChain": [],
+    "chainsByName": [
+      [
+        "alpha",
+        [
+          "alpha"
+        ]
+      ],
+      [
+        "bravo",
+        [
+          "alpha",
+          "bravo"
+        ]
+      ],
+      [
+        "charlie",
+        [
+          "alpha",
+          "bravo",
+          "charlie"
+        ]
+      ],
+      [
+        "empty_chain",
+        []
+      ],
+      [
+        "tree_only",
+        [
+          "tree_only"
+        ]
+      ]
+    ],
+    "moduleChains": [
+      [
+        "alpha",
+        "library-a"
+      ],
+      [
+        "alpha::bravo",
+        "library-a"
+      ],
+      [
+        "alpha::bravo::charlie",
+        "library-b"
+      ],
+      [
+        "solo",
+        "cli"
+      ],
+      [
+        "solo::part",
+        "cli"
+      ],
+      [
+        "solo::part::deeper",
+        "library-d"
+      ],
+      [
+        "rootmod",
+        "library-c"
+      ]
+    ],
+    "treeChains": [
+      "alpha",
+      "alpha::bravo",
+      "tree_only",
+      "solo::tree_child",
+      "alpha::bravo::tree_leaf"
+    ]
+  },
+  "expected": {
+    "chain": [
+      "alpha",
+      "bravo"
+    ]
+  }
+}

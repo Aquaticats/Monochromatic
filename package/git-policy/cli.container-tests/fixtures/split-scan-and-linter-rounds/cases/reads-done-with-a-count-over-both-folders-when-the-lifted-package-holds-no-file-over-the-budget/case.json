@@ -1,0 +1,37 @@
+{
+  "request": {
+    "operation": "roundTwo",
+    "linterProgram": "default"
+  },
+  "base": "round-two-lifted",
+  "remove": [
+    "package/dependent-version-bump-check/core-rust/src/an_oversized_module.rs"
+  ],
+  "linter": {
+    "program": "default",
+    "arguments": [
+      "--config",
+      "<root>/monochromatic-lint.config.jsonc",
+      "<root>/package/git-policy/cli/src",
+      "<root>/package/dependent-version-bump-check/core-rust"
+    ],
+    "response": {
+      "stdout": "",
+      "stderr": "",
+      "status": 0
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 2,
+      "round": "split-oversized-files",
+      "done": true,
+      "read": {
+        "count": 2,
+        "noun": "source files"
+      },
+      "reason": "monochromatic-lint reports no file over the budget in package/git-policy/cli/src, package/dependent-version-bump-check/core-rust, and it exited 0 with 0 findings of every rule"
+    }
+  }
+}

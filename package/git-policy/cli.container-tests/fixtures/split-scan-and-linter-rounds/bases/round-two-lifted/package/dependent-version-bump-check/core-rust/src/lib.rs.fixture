@@ -1,0 +1,4 @@
+//! A module of the library the fixture's decision lifts.
+
+/// One number this module names.
+pub const HELD: u8 = 1;

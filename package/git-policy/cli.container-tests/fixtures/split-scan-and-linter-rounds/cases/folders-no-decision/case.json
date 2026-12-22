@@ -1,0 +1,15 @@
+{
+  "request": {
+    "operation": "foldersHandedToTheLinter"
+  },
+  "base": "folders-no-decision",
+  "expected": {
+    "ok": true,
+    "value": {
+      "folders": [
+        "<root>/package/git-policy/cli/src"
+      ],
+      "liftedSources": 0
+    }
+  }
+}

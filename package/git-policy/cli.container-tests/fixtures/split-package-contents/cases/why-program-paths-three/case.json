@@ -1,0 +1,24 @@
+{
+  "name": "why-program-paths-three",
+  "request": {
+    "operation": "whyThePackageFallsShort",
+    "named": "package/a/core-rust/Cargo.toml",
+    "packageFacts": {
+      "readmeStands": true,
+      "buildStands": true,
+      "unpinnedDependencies": [],
+      "programDependencies": [],
+      "programPaths": [
+        "one.rs",
+        "two.rs",
+        "three.rs"
+      ]
+    }
+  },
+  "expected": {
+    "ok": true,
+    "value": [
+      "files of its package write the program crate's name: one.rs, two.rs, three.rs"
+    ]
+  }
+}

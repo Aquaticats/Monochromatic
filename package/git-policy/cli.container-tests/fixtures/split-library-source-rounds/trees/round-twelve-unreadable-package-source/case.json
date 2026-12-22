@@ -1,0 +1,19 @@
+{
+  "name": "round-twelve-unreadable-package-source",
+  "operation": "roundTwelve",
+  "chmod": [
+    {
+      "path": "package/dependent-version-bump-check/core-rust/src/lib.rs",
+      "mode": 0
+    }
+  ],
+  "expected": {
+    "ok": false,
+    "error": {
+      "name": "Error",
+      "message": "<os-error>",
+      "code": "EACCES",
+      "path": "<root>/package/dependent-version-bump-check/core-rust/src/lib.rs"
+    }
+  }
+}

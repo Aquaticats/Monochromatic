@@ -1,0 +1,17 @@
+{
+  "name": "round-one-four-missing",
+  "operation": "roundOne",
+  "expected": {
+    "ok": true,
+    "value": {
+      "number": 1,
+      "round": "split-single-item-moves",
+      "done": false,
+      "read": {
+        "count": 1,
+        "noun": "source files"
+      },
+      "reason": "4 of 5 named changes are not declared as step 2 states them: copy_file_exclusive, rename_noreplace, engine_failure_hint, push_hint_field; it reads a declaration of each name and not where a moved item stands"
+    }
+  }
+}

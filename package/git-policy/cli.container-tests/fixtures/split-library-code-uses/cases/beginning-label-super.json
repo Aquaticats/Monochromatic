@@ -1,0 +1,8 @@
+{
+  "name": "beginning-label-super",
+  "request": {
+    "operation": "beginningLabelOf",
+    "beginning": "super"
+  },
+  "expected": "super::"
+}

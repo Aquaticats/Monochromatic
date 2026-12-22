@@ -1,0 +1,383 @@
+{
+  "name": "full-facts",
+  "request": {
+    "base": "full-facts",
+    "operation": "placementDataOf",
+    "standingRows": [
+      {
+        "crate": "cli",
+        "folder": "a_folder",
+        "file": "a_file"
+      },
+      {
+        "crate": "cli",
+        "folder": "an_entry",
+        "file": "entry_file"
+      },
+      {
+        "crate": "lifted-lib",
+        "folder": "inside",
+        "file": "b_file"
+      },
+      {
+        "crate": "folded-lib",
+        "folder": "folded_folder",
+        "file": "c_file"
+      },
+      {
+        "crate": "cli",
+        "folder": "missing_folder",
+        "file": "x"
+      },
+      {
+        "crate": "cli",
+        "folder": "",
+        "file": "root_file"
+      }
+    ]
+  },
+  "expected": {
+    "ok": true,
+    "value": {
+      "decided": {
+        "native/decided/one.rs": {
+          "crate": "cli",
+          "file": "decided_one",
+          "folder": "a_folder"
+        },
+        "native/decided/two.rs": {
+          "crate": "cli",
+          "file": "decided_two",
+          "folder": "an_entry"
+        }
+      },
+      "folded": [
+        "folded-lib"
+      ],
+      "folderTargets": {
+        "a_folder": [
+          "cli/a_folder"
+        ],
+        "b_folder": [
+          "lifted-lib/inside"
+        ],
+        "c_folder": [
+          "folded-lib/folded_folder"
+        ]
+      },
+      "lifted": [
+        "lifted-lib"
+      ],
+      "mover": {
+        "data": {
+          "folderPlacement": {
+            "a_folder": [
+              {
+                "files": 1,
+                "target": "cli/a_folder"
+              }
+            ],
+            "b_folder": [
+              {
+                "files": 1,
+                "target": "lifted-lib/inside"
+              }
+            ],
+            "c_folder": [
+              {
+                "files": 1,
+                "target": "folded-lib/folded_folder"
+              }
+            ]
+          },
+          "itemPlacements": {
+            "a_module::Thing": "cli/a_folder",
+            "gone_module::Thing": "(removed)"
+          },
+          "newTargetFolders": {
+            "cli/a_folder": "A folder that does a thing.",
+            "cli/an_entry": "An entry folder.",
+            "lifted-lib/inside": "One module of the lifted library."
+          },
+          "placements": {
+            "a_module": {
+              "crate": "cli",
+              "file": "a_file",
+              "folder": "a_folder"
+            },
+            "b_module": {
+              "crate": "lifted-lib",
+              "file": "b_file",
+              "folder": "inside"
+            },
+            "c_module": {
+              "crate": "folded-lib",
+              "file": "c_file",
+              "folder": "folded_folder"
+            },
+            "entry_module": {
+              "crate": "cli",
+              "file": "entry_file",
+              "folder": "an_entry"
+            }
+          },
+          "rowsWhoseFileIsGone": [
+            "gone_module"
+          ]
+        },
+        "decided": {
+          "native/decided/one.rs": {
+            "crate": "cli",
+            "file": "decided_one",
+            "folder": "a_folder"
+          },
+          "native/decided/two.rs": {
+            "crate": "cli",
+            "file": "decided_two",
+            "folder": "an_entry"
+          }
+        },
+        "group": {
+          "libraries": {
+            "cli": {
+              "holds_target_folders": true,
+              "spelled_as": "cli",
+              "stands": "folded into the program"
+            },
+            "folded-lib": {
+              "holds_target_folders": true,
+              "spelled_as": "folded_lib",
+              "stands": "folded into the program"
+            },
+            "lifted-lib": {
+              "holds_target_folders": true,
+              "spelled_as": "a_lifted_library",
+              "stands": "lifted"
+            }
+          },
+          "rows": {
+            "cli/a_folder": {
+              "crate": "cli",
+              "folder": "a_folder",
+              "stands_under": "a_group",
+              "what_it_holds": "A folder that does a thing.",
+              "why": "The fixture places this folder in the group."
+            },
+            "cli/an_entry": {
+              "crate": "cli",
+              "folder": "an_entry",
+              "stands_under": "an_entry",
+              "what_it_holds": "An entry folder.",
+              "why": "The fixture places this folder as an entry."
+            },
+            "folded-lib/folded_folder": {
+              "crate": "folded-lib",
+              "folder": "folded_folder",
+              "stands_under": "folded_shelf",
+              "what_it_holds": "One module of the folded library.",
+              "why": "The fixture places this folder in the folded shelf."
+            },
+            "lifted-lib/inside": {
+              "crate": "lifted-lib",
+              "folder": "inside",
+              "stands_under": "a_lifted_library",
+              "what_it_holds": "One module of the lifted library.",
+              "why": "The fixture places this folder under its library."
+            }
+          },
+          "shelves": {
+            "a_group": {
+              "children": [
+                "a_folder",
+                "another_folder"
+              ],
+              "kind": "group",
+              "purpose": "One fixture group with two folders."
+            },
+            "an_entry": {
+              "children": [
+                "an_entry"
+              ],
+              "kind": "entry",
+              "purpose": "One fixture entry folder."
+            },
+            "folded_shelf": {
+              "children": [
+                "folded_folder",
+                "another_folded_folder"
+              ],
+              "kind": "group",
+              "purpose": "One fixture group of the folded library."
+            }
+          }
+        },
+        "programCrate": "cli",
+        "sourceFolder": ""
+      },
+      "placements": {
+        "a_module": {
+          "crate": "cli",
+          "file": "a_file",
+          "folder": "a_folder"
+        },
+        "b_module": {
+          "crate": "lifted-lib",
+          "file": "b_file",
+          "folder": "inside"
+        },
+        "c_module": {
+          "crate": "folded-lib",
+          "file": "c_file",
+          "folder": "folded_folder"
+        },
+        "entry_module": {
+          "crate": "cli",
+          "file": "entry_file",
+          "folder": "an_entry"
+        }
+      },
+      "stands": {
+        "crateOfSpelledFolder": {
+          "a_lifted_library": "lifted-lib"
+        },
+        "rows": 4,
+        "standings": [
+          {
+            "folder": "a_group/a_folder"
+          },
+          {
+            "folder": "an_entry"
+          },
+          {
+            "folder": "inside"
+          },
+          {
+            "folder": "folded_shelf/folded_folder"
+          },
+          {
+            "folder": "",
+            "missing": "cli/missing_folder"
+          },
+          {
+            "folder": ""
+          }
+        ]
+      },
+      "testTargets": [
+        "tests/root_tests.rs"
+      ],
+      "tree": {
+        "declarers": {
+          "alpha_tests.rs": [
+            "alpha.rs",
+            "lib.rs"
+          ],
+          "beta_tests.rs": [
+            "a_folder/beta.rs"
+          ],
+          "comment_name.rs": [
+            "nested/inner.rs"
+          ],
+          "nested/plain_child.rs": [
+            "lib.rs"
+          ],
+          "plain_child.rs": [
+            "nested/inner.rs"
+          ]
+        },
+        "paths": [
+          "a_folder/beta.rs",
+          "a_folder/beta_tests.rs",
+          "a_folder/gamma_tests.rs",
+          "a_folder/mod.rs",
+          "alpha.rs",
+          "alpha_tests.rs",
+          "lib.rs",
+          "main.rs",
+          "nested/inner.rs",
+          "nested/mod.rs",
+          "nested/plain_child.rs",
+          "tests/root_tests.rs"
+        ],
+        "sourceRoot": "<root>/package/git-policy/cli/src",
+        "sources": {
+          "files": [
+            "<root>/package/git-policy/cli/src/a_folder/beta.rs",
+            "<root>/package/git-policy/cli/src/a_folder/beta_tests.rs",
+            "<root>/package/git-policy/cli/src/a_folder/gamma_tests.rs",
+            "<root>/package/git-policy/cli/src/a_folder/mod.rs",
+            "<root>/package/git-policy/cli/src/alpha.rs",
+            "<root>/package/git-policy/cli/src/alpha_tests.rs",
+            "<root>/package/git-policy/cli/src/lib.rs",
+            "<root>/package/git-policy/cli/src/main.rs",
+            "<root>/package/git-policy/cli/src/nested/inner.rs",
+            "<root>/package/git-policy/cli/src/nested/mod.rs",
+            "<root>/package/git-policy/cli/src/nested/plain_child.rs",
+            "<root>/package/git-policy/cli/src/notes.txt",
+            "<root>/package/git-policy/cli/src/tests/root_tests.rs"
+          ],
+          "sources": [
+            "<root>/package/git-policy/cli/src/a_folder/beta.rs",
+            "<root>/package/git-policy/cli/src/a_folder/beta_tests.rs",
+            "<root>/package/git-policy/cli/src/a_folder/gamma_tests.rs",
+            "<root>/package/git-policy/cli/src/a_folder/mod.rs",
+            "<root>/package/git-policy/cli/src/alpha.rs",
+            "<root>/package/git-policy/cli/src/alpha_tests.rs",
+            "<root>/package/git-policy/cli/src/lib.rs",
+            "<root>/package/git-policy/cli/src/main.rs",
+            "<root>/package/git-policy/cli/src/nested/inner.rs",
+            "<root>/package/git-policy/cli/src/nested/mod.rs",
+            "<root>/package/git-policy/cli/src/nested/plain_child.rs",
+            "<root>/package/git-policy/cli/src/tests/root_tests.rs"
+          ],
+          "texts": {
+            "<root>/package/git-policy/cli/src/a_folder/beta.rs": "//! Beta.\n#[path = \"beta_tests.rs\"]\nmod tests;\n",
+            "<root>/package/git-policy/cli/src/a_folder/beta_tests.rs": "//! Beta sidecar.\n",
+            "<root>/package/git-policy/cli/src/a_folder/gamma_tests.rs": "//! Gamma sidecar.\n",
+            "<root>/package/git-policy/cli/src/a_folder/mod.rs": "mod beta;\nmod gamma_tests;\n",
+            "<root>/package/git-policy/cli/src/alpha.rs": "//! Alpha.\n#[path = \"alpha_tests.rs\"]\nmod tests;\n",
+            "<root>/package/git-policy/cli/src/alpha_tests.rs": "//! Alpha sidecar.\n",
+            "<root>/package/git-policy/cli/src/lib.rs": "//! Fixture crate.\n#[path = \"alpha_tests.rs\"]\nmod tests;\n#[path = \"nested/plain_child.rs\"]\npub mod plain_child;\nmod nested;\n",
+            "<root>/package/git-policy/cli/src/main.rs": "//! Main.\n",
+            "<root>/package/git-policy/cli/src/nested/inner.rs": "//! Inner.\n// A comment carrying #[path = \"comment_name.rs\"] which the declarer scan still reads.\n#[path = \"plain_child.rs\"]\nmod plain_child;\n#[path=\"no_space.rs\"]\nmod no_space;\n#[path = \"\"]\nmod empty;\n",
+            "<root>/package/git-policy/cli/src/nested/mod.rs": "mod inner;\n",
+            "<root>/package/git-policy/cli/src/nested/plain_child.rs": "//! Plain child.\n",
+            "<root>/package/git-policy/cli/src/tests/root_tests.rs": "//! Root of a test target.\n"
+          }
+        },
+        "standing": {
+          "": [
+            "alpha",
+            "lib",
+            "main"
+          ],
+          "a_folder": [
+            "beta"
+          ],
+          "nested": [
+            "inner",
+            "plain_child"
+          ]
+        },
+        "subjects": {
+          "a_folder/beta_tests.rs": {
+            "declaringFile": "a_folder/beta.rs",
+            "module": "tests"
+          },
+          "a_folder/gamma_tests.rs": {
+            "declaringFile": "a_folder/mod.rs",
+            "module": "gamma_tests"
+          },
+          "alpha_tests.rs": {
+            "declaringFile": "alpha.rs",
+            "module": "tests"
+          },
+          "nested/plain_child.rs": {
+            "declaringFile": "nested/inner.rs",
+            "module": "plain_child"
+          }
+        }
+      }
+    }
+  }
+}
