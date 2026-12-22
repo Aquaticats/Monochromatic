@@ -1,0 +1,389 @@
+{
+  "schemaVersion": 1,
+  "sourceTestFile": "package/git-policy/cli/bin/native-rented-machine.unit.test.ts",
+  "captureRevision": "0b697af5a5f776069bcaab1e25d8bbf6fbbafc9d",
+  "cases": {
+    "create/reuse-listed": {
+      "operation": "create",
+      "status": 0,
+      "made": false,
+      "mvmCalls": [
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ]
+      ],
+      "recipeCalls": [],
+      "report": [
+        "git-policy rented machine: 'zh-r1' is listed already on the ovh backend, so this call uses it"
+      ]
+    },
+    "create/create-none": {
+      "operation": "create",
+      "status": 0,
+      "made": true,
+      "mvmCalls": [
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ]
+      ],
+      "recipeCalls": [
+        [
+          "<recipe>",
+          "create",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<logs>",
+          "--needs-vm",
+          "kernel-modules"
+        ]
+      ],
+      "report": [
+        "git-policy rented machine: making 'zh-r1' on the ovh backend"
+      ]
+    },
+    "destroy/ends-two": {
+      "operation": "destroy",
+      "status": 0,
+      "mvmCalls": [
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ],
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ]
+      ],
+      "recipeCalls": [
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<logs>"
+        ],
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r2",
+          "--log-dir",
+          "<logs>"
+        ]
+      ],
+      "report": [
+        "git-policy rented machine: ending 'zh-r1' on the ovh backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: ending 'zh-r2' on the ovh backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: nothing of the prefix 'zh-' is left standing on the ovh backend: 2 ended, and the listing read again named none"
+      ]
+    },
+    "destroy/filters-other-prefixes": {
+      "operation": "destroy",
+      "status": 0,
+      "mvmCalls": [
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ],
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ]
+      ],
+      "recipeCalls": [
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<logs>"
+        ],
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r2",
+          "--log-dir",
+          "<logs>"
+        ]
+      ],
+      "report": [
+        "git-policy rented machine: ending 'zh-r1' on the ovh backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: ending 'zh-r2' on the ovh backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: nothing of the prefix 'zh-' is left standing on the ovh backend: 2 ended, and the listing read again named none"
+      ]
+    },
+    "destroy/ends-others-not-self": {
+      "operation": "destroy",
+      "status": 0,
+      "mvmCalls": [
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ],
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ]
+      ],
+      "recipeCalls": [
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r2",
+          "--log-dir",
+          "<logs>"
+        ],
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r3",
+          "--log-dir",
+          "<logs>"
+        ]
+      ],
+      "report": [
+        "git-policy rented machine: ending 'zh-r2' on the ovh backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: ending 'zh-r3' on the ovh backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: nothing of the prefix 'zh-' is left standing on the ovh backend: 2 ended, and the listing read again named none"
+      ]
+    },
+    "destroy/second-step-fails-still-standing": {
+      "operation": "destroy",
+      "status": 1,
+      "mvmCalls": [
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ],
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ]
+      ],
+      "recipeCalls": [
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<logs>"
+        ],
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r2",
+          "--log-dir",
+          "<logs>"
+        ]
+      ],
+      "report": [
+        "git-policy rented machine: ending 'zh-r1' on the ovh backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: ending 'zh-r2' on the ovh backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: ending 'zh-r2' on the ovh backend failed and said: the guest recipe's destroy step exited 1; this call goes on to the names after it and ends nonzero, and the listing it reads after them says which machines of the prefix stand and the command that ends each",
+        "git-policy rented machine: on the ovh backend the round's prefix 'zh-' still holds 1 machine after 1 ended, and each one bills by the second: end it with: mvm --backend ovh destroy zh-r2"
+      ]
+    },
+    "destroy/both-survive-fail": {
+      "operation": "destroy",
+      "status": 1,
+      "mvmCalls": [
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ],
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ]
+      ],
+      "recipeCalls": [
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<logs>"
+        ],
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r2",
+          "--log-dir",
+          "<logs>"
+        ]
+      ],
+      "report": [
+        "git-policy rented machine: ending 'zh-r1' on the ovh backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: ending 'zh-r1' on the ovh backend failed and said: the guest recipe's destroy step exited 1; this call goes on to the names after it and ends nonzero, and the listing it reads after them says which machines of the prefix stand and the command that ends each",
+        "git-policy rented machine: ending 'zh-r2' on the ovh backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: ending 'zh-r2' on the ovh backend failed and said: the guest recipe's destroy step exited 1; this call goes on to the names after it and ends nonzero, and the listing it reads after them says which machines of the prefix stand and the command that ends each",
+        "git-policy rented machine: on the ovh backend the round's prefix 'zh-' still holds 2 machines after 0 ended, and each one bills by the second: end them with: mvm --backend ovh destroy zh-r1, mvm --backend ovh destroy zh-r2"
+      ]
+    },
+    "destroy/first-fails-listing-empty": {
+      "operation": "destroy",
+      "status": 1,
+      "mvmCalls": [
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ],
+        [
+          "--backend",
+          "ovh",
+          "list",
+          "--prefix",
+          "zh-"
+        ]
+      ],
+      "recipeCalls": [
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<logs>"
+        ],
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "ovh",
+          "--name",
+          "zh-r2",
+          "--log-dir",
+          "<logs>"
+        ]
+      ],
+      "report": [
+        "git-policy rented machine: ending 'zh-r1' on the ovh backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: ending 'zh-r1' on the ovh backend failed and said: the guest recipe's destroy step exited 1; this call goes on to the names after it and ends nonzero, and the listing it reads after them says which machines of the prefix stand and the command that ends each",
+        "git-policy rented machine: ending 'zh-r2' on the ovh backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: nothing of the prefix 'zh-' is left standing on the ovh backend: the listing read again named none after 1 ended, and 1 step failed for 'zh-r1', which the listing no longer names, so it is gone and that failure is no reason to run this call again"
+      ]
+    },
+    "destroy/virtual-provider": {
+      "operation": "destroy",
+      "status": 0,
+      "mvmCalls": [
+        [
+          "--backend",
+          "local-beam-gcloud",
+          "list",
+          "--prefix",
+          "zh-"
+        ],
+        [
+          "--backend",
+          "local-beam-gcloud",
+          "list",
+          "--prefix",
+          "zh-"
+        ]
+      ],
+      "recipeCalls": [
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "local-beam-gcloud",
+          "--name",
+          "zh-r1",
+          "--log-dir",
+          "<logs>"
+        ],
+        [
+          "<recipe>",
+          "destroy",
+          "--backend",
+          "local-beam-gcloud",
+          "--name",
+          "zh-r2",
+          "--log-dir",
+          "<logs>"
+        ]
+      ],
+      "report": [
+        "git-policy rented machine: ending 'zh-r1' on the local-beam-gcloud backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: ending 'zh-r2' on the local-beam-gcloud backend, which the prefix 'zh-' holds",
+        "git-policy rented machine: nothing of the prefix 'zh-' is left standing on the local-beam-gcloud backend: 2 ended, and the listing read again named none"
+      ]
+    }
+  }
+}
