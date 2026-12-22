@@ -23,6 +23,7 @@ use crate::the_background_commit_helper::after_commit_work_of_the_service::servi
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_handlers_and_verdicts::WorkHandlers;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_planned_retry::{
     PlannedRetry,
+    keep_the_plan_for_a_record_the_storage_refused,
     outcome_of,
     planned_retry,
 };
@@ -211,17 +212,13 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                             ).as_str());
                             // The refusal could not be written, so the plan stays: its next look asks the server again and says the same
                             //  thing. It is planned again so that the look comes after a pause and not at once.
-                            if let Some(first) = replanning.first {
-                                let _planned: PlannedRetry = planned_retry(
-                                    git_dir,
-                                    replanning,
-                                    first,
-                                    &due.item,
-                                    due.attempt + 1,
-                                    said.as_str(),
-                                )
-                                .await;
-                            }
+                            keep_the_plan_for_a_record_the_storage_refused(
+                                git_dir,
+                                replanning,
+                                due,
+                                said.as_str(),
+                            )
+                            .await;
                         }
                     }
                     continue;
@@ -321,44 +318,73 @@ pub(crate) async fn run_due_push_retries_awaiting<H: WorkHandlers + Sync + ?Size
                 ).as_str());
                 // The record of a refusal the person must act on is the last word about this push, so it is written
                 //  before the plan's file goes: a kill between the two then leaves the plan, and a later service tries
-                //  the push again instead of the person waiting for a try nothing schedules.
-                if let Err(reason) = record_push_failure_awaiting(
+                //  the push again instead of the person waiting for a try nothing schedules. A record the storage refused
+                //  leaves the plan, planned again after a pause, so a later look says the same words and writes them then.
+                let recorded: Result<(), String> = record_push_failure_awaiting(
                     git_dir,
                     branch,
                     commit,
                     PushOutcome::Refused,
                     text.as_str(),
                 )
-                .await
-                {
-                    error(format!(
-                        "the failed push of {commit} {} could not be recorded for the person: {reason}",
-                        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
-                            due.item.repository.as_path()
+                .await;
+                match recorded {
+                    Ok(()) => {
+                        replanning.forget(git_dir, branch).await;
+                        // The person must act, so the plan ends here once the refusal is written, and a record no plan carries
+                        //  keeps no value.
+                        forget_the_programs_of(due);
+                    }
+                    Err(reason) => {
+                        error(format!(
+                            "the failed push of {commit} {} could not be recorded for the person: {reason}",
+                            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
+                                due.item.repository.as_path()
+                            )
+                        ).as_str());
+                        keep_the_plan_for_a_record_the_storage_refused(
+                            git_dir,
+                            replanning,
+                            due,
+                            text.as_str(),
                         )
-                    ).as_str());
+                        .await;
+                    }
                 }
-                replanning.forget(git_dir, branch).await;
-                // The person must act, so the plan ends here whether or not its words could be written, and a record no plan carries
-                //  keeps no value.
-                forget_the_programs_of(due);
             }
             Verdict::Skipped(text) => {
-                if !text.is_empty()
-                    && let Err(reason) =
-                        record_push_skip_awaiting(git_dir, branch, commit, text.as_str()).await
-                {
-                    error(format!(
-                        "the skipped push of {commit} {} could not be recorded for the person: {reason}",
-                        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
-                            due.item.repository.as_path()
-                        )
-                    ).as_str());
+                if text.is_empty() {
+                    replanning.forget(git_dir, branch).await;
+                    forget_the_programs_of(due);
+                    continue;
                 }
-                // The skip's words go before the plan's file, as every other record of a push's end does here. Nothing ran and no plan
-                //  carries the push, so the values of the command that asked for this try are given up with it.
-                replanning.forget(git_dir, branch).await;
-                forget_the_programs_of(due);
+                // The skip's words go before the plan's file, as every other record of a push's end does here; a storage
+                //  that refused them leaves the plan, planned again after a pause, so a later look writes them then.
+                let recorded: Result<(), String> =
+                    record_push_skip_awaiting(git_dir, branch, commit, text.as_str()).await;
+                match recorded {
+                    Ok(()) => {
+                        replanning.forget(git_dir, branch).await;
+                        // Nothing ran and no plan carries the push, so the values of the command that asked for this try are given
+                        //  up with it.
+                        forget_the_programs_of(due);
+                    }
+                    Err(reason) => {
+                        error(format!(
+                            "the skipped push of {commit} {} could not be recorded for the person: {reason}",
+                            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::in_the_repository_at(
+                                due.item.repository.as_path()
+                            )
+                        ).as_str());
+                        keep_the_plan_for_a_record_the_storage_refused(
+                            git_dir,
+                            replanning,
+                            due,
+                            text.as_str(),
+                        )
+                        .await;
+                    }
+                }
             }
         }
     }
