@@ -1,7 +1,8 @@
 # @monochromatic-dev/terminal-recording-recorder
 
 Records committed TypeScript scenarios into asciinema `.cast` files inside a
-throwaway Podman container, scans each cast for private data and compares
+throwaway Podman container,
+scans each cast for private data and compares
 replays with declared masks.
 
 Status:
@@ -34,10 +35,12 @@ It carries the exact approved versions:
   URL and SHA-256 read from `chromapm.lock.json` at image build time.
 - asciinema 3.2.1 from the GitHub release asset,
   URL and SHA-256 read from `chromapm.lock.json`
-  (`doc/audit/tech-asciinema-vet-2026-12-21.md`, "Result and conditions").
+  (`doc/audit/tech-asciinema-vet-2026-12-21.md`,
+  "Result and conditions").
 - `node-pty` 1.1.0 compiled from the published npm tarball on Linux x64,
   with the tarball integrity read from `pnpm-lock.yaml`
-  (`doc/audit/tech-node-pty-vet-2026-12-21.md`, "Result and conditions").
+  (`doc/audit/tech-node-pty-vet-2026-12-21.md`,
+  "Result and conditions").
 
 The GPL asciinema binary exists only in this local image and is never
 committed to the repository.
@@ -55,7 +58,9 @@ The recorder itself also refuses any platform other than Linux x64.
 ## Write a scenario
 
 A scenario is a committed `.ts` file whose default export holds `name`,
-`title`, optional `columns` and `rows` (default 100 by 30), and `steps`.
+`title`,
+optional `columns` and `rows` (default 100 by 30),
+and `steps`.
 The last step must be `waitForExit`,
 so writing stops before the program exits and the exit event is awaited
 (the `node-pty` vet condition for upstream issue #987).
@@ -99,13 +104,28 @@ export default scenario;
 
 Steps:
 
-- `waitFor`: waits until the terminal emitted `text` from the current
-  search point; `timeoutMs` defaults to 30000 and a failure names the step.
-- `type`: writes `text` and, unless `enter` is false, presses Enter.
-- `key`: presses a named key (`Enter`, `Tab`, `Backspace`, `Escape`,
-  `Up`, `Down`, `Left`, `Right`, `Control-C`, `Control-D`),
+- `waitFor`:
+  waits until the terminal emitted `text` from the current
+  search point;
+  `timeoutMs` defaults to 30000 and a failure names the step.
+- `type`:
+  writes `text` and,
+  unless `enter` is false,
+  presses Enter.
+- `key`:
+  presses a named key (`Enter`,
+  `Tab`,
+  `Backspace`,
+  `Escape`,
+  `Up`,
+  `Down`,
+  `Left`,
+  `Right`,
+  `Control-C`,
+  `Control-D`),
   optionally `repeat` times.
-- `waitForExit`: waits for the recorded program's exit event and checks
+- `waitForExit`:
+  waits for the recorded program's exit event and checks
   `code` (default 0).
 
 Typing never uses a fixed delay:
@@ -130,9 +150,11 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs record \
 
 The output path must end in `asset/readme/<name>.cast`;
 any other path is refused.
-The host command stages the scenario, the built recorder bundle and the built
+The host command stages the scenario,
+the built recorder bundle and the built
 CLI in a temporary folder under the recording cache,
-starts the image with `--network=none`, a read-only root,
+starts the image with `--network=none`,
+a read-only root,
 a read-only input mount and a writable output mount,
 and runs the recorder's own Node process inside the container.
 
@@ -145,7 +167,9 @@ Inside the container:
 - the shell is `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
 - `node-pty` types the scenario into asciinema,
   which records the shell without `--headless`.
-- asciinema captures only `RECORDING_IMAGE`, `SHELL`, `TERM` and `USER`.
+- asciinema captures only `RECORDING_IMAGE`,
+  `SHELL`,
+  `TERM` and `USER`.
 - no folder or variable of the host is mounted or passed into the recording.
 
 The cast header's `env.RECORDING_IMAGE` records the image name and its
@@ -166,12 +190,14 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs scan \
 
 The scan refuses:
 
-- named host values: the host home folder,
+- named host values:
+  the host home folder,
   host name,
   `/etc/machine-id`,
   the boot id and the host working folder;
 - any home-folder path under `/home/` or `/Users/` other than `/home/recorder`;
-- credential-shaped strings: private key blocks,
+- credential-shaped strings:
+  private key blocks,
   GitHub tokens,
   `sk-` secret keys,
   AWS access keys and Slack tokens.
@@ -196,11 +222,16 @@ The comparison reads the whole session's output text and the header fields,
 normalizes the wall-clock header `timestamp` to a fixed marker,
 and applies these declared masks to both sides:
 
-- `clock`: ISO 8601 date-times and times of day with seconds.
-- `duration`: numbers followed by a time unit from nanoseconds to hours.
-- `version`: three-part dotted versions with an optional `v` prefix and
+- `clock`:
+  ISO 8601 date-times and times of day with seconds.
+- `duration`:
+  numbers followed by a time unit from nanoseconds to hours.
+- `version`:
+  three-part dotted versions with an optional `v` prefix and
   suffix.
-- `process`: `pid`, `PID` or `process` followed by a number.
+- `process`:
+  `pid`,
+  `PID` or `process` followed by a number.
 
 A declared change outside those masks is reported.
 The unit tests cover each mask,
@@ -261,4 +292,5 @@ asciinema.
   only;
   the container itself runs with `--network=none`.
 - The sample recording's cast events totalled about 0.11 seconds in the
-  final run; the 30 second step deadline leaves room for a slow CI host.
+  final run;
+  the 30 second step deadline leaves room for a slow CI host.
