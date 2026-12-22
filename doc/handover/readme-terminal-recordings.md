@@ -17,7 +17,6 @@ their `README.md`,
 - `package/fy/cli-rust`.
 - `package/cargo-shadow/cli`.
 - `package/chromapm/cli`.
-- `package/environment/launcher`.
 - `package/env-local-json/core`.
 - `package/git-clone-size/cli`.
 
@@ -41,7 +40,8 @@ and may change `package/terminal-recording`.
 `package/dependency-catalog/cli-tighten`,
 `package/pnpm-shadow/cli`,
 `package/fy/cli`,
-`package/before-enter/cli` and `package/search-shadow/cli`.
+`package/before-enter/cli`,
+`package/search-shadow/cli` and `package/environment/launcher`.
 
 ## When you change the output of a recorded tool
 
