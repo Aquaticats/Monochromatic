@@ -1621,7 +1621,9 @@ the session no longer serves its own registry stub.
 On the private session bus,
 `org.a11y.Bus.GetAddress` answers with that bus's address,
 and `org.a11y.Status` reports `IsEnabled` and `ScreenReaderEnabled` as true.
-The hosted client also receives the address as `AT_SPI_BUS_ADDRESS`.
+The hosted client also receives the address as `AT_SPI_BUS_ADDRESS`,
+`GNOME_ACCESSIBILITY=1` and `ACCESSIBILITY_ENABLED=1`,
+and any inherited `NO_AT_BRIDGE` is removed.
 AccessKit,
 which Slint's winit backend uses,
 connects to that bus,
@@ -2234,7 +2236,14 @@ each sandboxed Orca sees only its own processes,
 and the session never looks for or stops an Orca outside it.
 
 Orca's settings are a per-session GLib keyfile (`GSETTINGS_BACKEND=keyfile`) with
-`org/gnome/orca/default/sound` `enabled=false` and `org/gnome/orca/default/braille` `enabled=false`.
+`org/gnome/orca/default/sound` `enabled=false`,
+`org/gnome/orca/default/braille` `enabled=false`,
+and `org/gnome/orca/default/speech` `auto-language-switching=false`.
+Automatic language switching is off because Orca asks the speech server for its voice list
+while a message is being spoken,
+and the recording module cannot answer `LIST VOICES` during that hold
+(see [`doc/troubleshooting/orca-voice-list-request-during-speech-hold.md`](
+../../../doc/troubleshooting/orca-voice-list-request-during-speech-hold.md)).
 `--screen-reader-settings PATH` copies the keys of another GLib keyfile into that session file,
 with the user's values overriding the defaults;
 GLib's keyfile group syntax is used as written,
@@ -2282,14 +2291,59 @@ An application that never registered on the accessibility bus makes an empty rea
 with `--unregistered-app=status` it answers `ok status=unregistered` instead,
 so a test can query whether the hosted app registered without mistaking silence for success.
 
+### Browsers and Electron apps
+
+A hosted browser or Electron app speaks through the same private accessibility bus and recording module.
+The session gives the hosted client `GNOME_ACCESSIBILITY=1` and `ACCESSIBILITY_ENABLED=1`,
+so Chromium 159 and Electron 44 build their accessibility tree without an extra switch;
+Firefox 162 enables accessibility from the true `org.a11y.Status` properties alone.
+The hosted client inherits `TMPDIR`;
+leave it unset when hosting a GTK browser on a host with the glycin AppArmor profile,
+because that profile only allows its temporary image files under `/tmp`
+(see [`doc/troubleshooting/glycin-apparmor-tmpdir-blocks-gtk-browser-icon-loading.md`](
+../../../doc/troubleshooting/glycin-apparmor-tmpdir-blocks-gtk-browser-icon-loading.md)).
+
+Pass each browser a local page (a `data:` URL works without any network) and a throwaway profile:
+
+- Chromium:
+  `chromium --ozone-platform=wayland --user-data-dir=<empty dir> --no-sandbox <data URL>`.
+  `--no-sandbox` is needed when Chromium runs as root or cannot start its own sandbox.
+  No accessibility switch is needed with this session's environment;
+  an older Chromium that ignores it takes `--force-renderer-accessibility`.
+  Add `--disable-background-networking --no-first-run --proxy-server=http://127.0.0.1:9`
+  to keep it off the network.
+- Firefox:
+  `firefox --profile <empty dir> --new-instance --data <data URL>`.
+  No accessibility switch is needed.
+  With the host's AppArmor profile active,
+  the profile directory must be under `~/.mozilla`,
+  `~/.config/mozilla`,
+  or `/tmp/firefox`
+  (see [`doc/troubleshooting/firefox-apparmor-denies-profiles-outside-mozilla-directories.md`](
+../../../doc/troubleshooting/firefox-apparmor-denies-profiles-outside-mozilla-directories.md)).
+  A `user.js` proxy setting of `127.0.0.1:9` keeps it off the network.
+- Electron:
+  `electron44 --ozone-platform=wayland --no-sandbox <app main script>`,
+  with `app.setPath('userData', <empty dir>)` and a local `data:` URL.
+  No accessibility switch is needed with this session's environment;
+  an app that replaces the environment can call
+  `app.commandLine.appendSwitch('force-renderer-accessibility')`.
+
 At run time the task needs `orca` 51 (with its GSettings schema),
 `bubblewrap`,
 `procps` (`pgrep`),
 `dbus-daemon`,
 `at-spi2-core`,
 and `speech-dispatcher`.
-The `test` task runs a real Orca with a `zenity` GTK 4 dialog and asserts that its title and focused
-button are spoken and that the dialog has a focused widget.
+The browser tests additionally need `chromium`,
+`firefox`,
+and `electron44`.
+The `test` task runs a real Orca with a `zenity` GTK 4 dialog,
+a local Chromium page,
+a local Firefox page,
+and a small Electron window,
+and asserts that the title and focused control are spoken;
+when a browser program is missing the corresponding test reports a skip.
 
 ## Changes in 0.6.2
 

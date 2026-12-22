@@ -265,3 +265,38 @@ a host check added during implementation refused the second session.
   without a private `/proc`;
   see
   [`doc/troubleshooting/bubblewrap-cannot-mount-proc-inside-a-rootless-container.md`](../troubleshooting/bubblewrap-cannot-mount-proc-inside-a-rootless-container.md).
+- On 2026-12-22 a local `data:` page in a real `--screen-reader orca` session worked with
+  Chromium 159.0.8154.112 (and Helium 0.23.4.1,
+  Chromium 159),
+  Electron 44.11.2 and Firefox 162.0.1.
+  Orca spoke `Orca Browser Page` and `Speak Target button` in all three.
+  Chromium and Electron needed `GNOME_ACCESSIBILITY=1` for the renderer tree without a flag;
+  with that environment `--force-renderer-accessibility` was not needed.
+  Firefox needed no accessibility switch.
+  The session now gives an accessible hosted client `GNOME_ACCESSIBILITY=1`,
+  `ACCESSIBILITY_ENABLED=1` and removes `NO_AT_BRIDGE`;
+  see
+  [`doc/troubleshooting/chromium-does-not-enable-accessibility-from-org-a11y-status-on-this-host.md`](../troubleshooting/chromium-does-not-enable-accessibility-from-org-a11y-status-on-this-host.md).
+- Orca 51.2 with automatic language switching on queries the voice list while speech is held,
+  which the recording module drops,
+  so Chromium and Electron stalled after the title.
+  The session default Orca keyfile now sets `speech/auto-language-switching=false`;
+  see
+  [`doc/troubleshooting/orca-voice-list-request-during-speech-hold.md`](../troubleshooting/orca-voice-list-request-during-speech-hold.md).
+- The host's Firefox AppArmor profile only allows profiles below `~/.mozilla` and `~/.config/mozilla`;
+  the Firefox test uses a unique throwaway directory below `~/.config/mozilla` and removes it;
+  see
+  [`doc/troubleshooting/firefox-apparmor-denies-profiles-outside-mozilla-directories.md`](../troubleshooting/firefox-apparmor-denies-profiles-outside-mozilla-directories.md).
+- The host's glycin AppArmor profile only allows its temporary image files under `/tmp`,
+  so a `TMPDIR` elsewhere aborts GTK browsers with a permission denied error;
+  the browser tests remove `TMPDIR` from the session environment;
+  see
+  [`doc/troubleshooting/glycin-apparmor-tmpdir-blocks-gtk-browser-icon-loading.md`](../troubleshooting/glycin-apparmor-tmpdir-blocks-gtk-browser-icon-loading.md).
+- The browser tests are `tests/orca_chromium_browser.rs`,
+  `tests/orca_firefox_browser.rs` and `tests/orca_electron_app.rs`,
+  sharing `tests/orca_browser_support/mod.rs`;
+  the `Containerfile` installs `chromium`,
+  `firefox` and `electron44`.
+  They were run on the host with the Arch Chromium package extracted into the agent scratch directory
+  (the host has no installed `chromium` command);
+  the container run of those three packages has not been measured yet.
