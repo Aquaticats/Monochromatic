@@ -1,6 +1,7 @@
 //! Controls for reading a program path out of an App Paths value.
 
-/// Everything in the file under test, its private names included.
+/// Everything in the file under test,
+/// its private names included.
 use super::*;
 
 /// A quoted path loses its quotes and outer spaces.
@@ -28,7 +29,8 @@ fn empty_and_unclosed_values_are_handled() {
     assert_eq!(app_path_program(r#""C:\broken"#), r"C:\broken");
 }
 
-/// Text after the closing quote is ignored, as a quoted command line would have arguments there.
+/// Text after the closing quote is ignored,
+/// as a quoted command line would have arguments there.
 #[test]
 fn quoted_value_stops_at_closing_quote() {
     assert_eq!(

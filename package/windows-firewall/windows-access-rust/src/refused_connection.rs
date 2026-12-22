@@ -29,7 +29,8 @@ use crate::device_map::{
 /// What:
 ///     `crate::event_xml::WindowsEvent` is the parsed event fields.
 /// Why:
-///     A refused connection is built from the event's number, time and named data.
+///     A refused connection is built from the event's number,
+///     time and named data.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -82,7 +83,8 @@ const DIRECTION_OUTBOUND_CODE: &str = "%%14593";
 /// What:
 ///     `PROTOCOL_TCP_NUMBER` is the IP protocol number of TCP.
 /// Why:
-///     Event 5157 writes the protocol as a number, and 6 means TCP.
+///     Event 5157 writes the protocol as a number,
+///     and 6 means TCP.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,7 +94,8 @@ const PROTOCOL_TCP_NUMBER: u8 = 6;
 /// What:
 ///     `PROTOCOL_UDP_NUMBER` is the IP protocol number of UDP.
 /// Why:
-///     Event 5157 writes the protocol as a number, and 17 means UDP.
+///     Event 5157 writes the protocol as a number,
+///     and 17 means UDP.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -133,7 +136,8 @@ pub enum ConnectionProtocol {
 ///     Its sibling is the folded summary list,
 ///     which would drop the separate addresses and times.
 /// Why:
-///     The person sees which program was refused, where and when.
+///     The person sees which program was refused,
+///     where and when.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -144,7 +148,8 @@ pub enum ConnectionProtocol {
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RefusedConnection {
-    /// When the refusal happened, as Windows' ISO 8601 text.
+    /// When the refusal happened,
+    /// as Windows' ISO 8601 text.
     pub time: String,
     /// The program path with a drive letter where one is mounted.
     pub program: String,
@@ -158,6 +163,23 @@ pub struct RefusedConnection {
     pub protocol: ConnectionProtocol,
     /// The other computer's address.
     pub remote_address: String,
+}
+
+/// What:
+///     `event_field` returns one named event data value,
+///     or empty text when the event lacks it.
+/// Why:
+///     Several connection fields read the event data by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function eventField(event: WindowsEvent, name: string): string { return event.data.get(name) ?? ''; }
+/// ```
+fn event_field(
+    event: &WindowsEvent,
+    name: &str,
+) -> String {
+    return event.data.get(name).cloned().unwrap_or_default();
 }
 
 /// What:
@@ -179,17 +201,16 @@ pub fn refused_connection_from_event(
     if event.id != REFUSED_CONNECTION_EVENT_ID {
         return None;
     }
-    // `field` returns the named data value or empty text when the event lacks it.
-    let field = |name: &str| return event.data.get(name).cloned().unwrap_or_default();
+    // `event_field` returns the named data value or empty text when the event lacks it.
     // `match` reads the direction code; unknown codes mean this event is not a connection.
-    let direction: Direction = match field("Direction").as_str() {
+    let direction: Direction = match event_field(event, "Direction").as_str() {
         DIRECTION_INBOUND_CODE => Direction::Incoming,
         DIRECTION_OUTBOUND_CODE => Direction::Outgoing,
         _ => return None,
     };
-    let source_port: u16 = field("SourcePort").parse().ok()?;
-    let dest_port: u16 = field("DestPort").parse().ok()?;
-    let protocol_number: u8 = field("Protocol").parse().ok()?;
+    let source_port: u16 = event_field(event, "SourcePort").parse().ok()?;
+    let dest_port: u16 = event_field(event, "DestPort").parse().ok()?;
+    let protocol_number: u8 = event_field(event, "Protocol").parse().ok()?;
     let protocol: ConnectionProtocol = match protocol_number {
         PROTOCOL_TCP_NUMBER => ConnectionProtocol::Tcp,
         PROTOCOL_UDP_NUMBER => ConnectionProtocol::Udp,
@@ -197,18 +218,10 @@ pub fn refused_connection_from_event(
     };
     // Inbound traffic arrives at this PC: the destination is here and the source is the other side.
     let (local_port, remote_port, remote_address) = match direction {
-        Direction::Incoming => (
-            dest_port,
-            source_port,
-            field("SourceAddress"),
-        ),
-        Direction::Outgoing => (
-            source_port,
-            dest_port,
-            field("DestAddress"),
-        ),
+        Direction::Incoming => (dest_port, source_port, event_field(event, "SourceAddress")),
+        Direction::Outgoing => (source_port, dest_port, event_field(event, "DestAddress")),
     };
-    let application: String = field("Application");
+    let application: String = event_field(event, "Application");
     let program: String = drive_letter_path(application.as_str(), mappings);
     return Some(RefusedConnection {
         time: event.time.clone(),

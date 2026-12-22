@@ -1,6 +1,7 @@
 //! Controls for converting Windows path text between ordinary and verbatim forms.
 
-/// Everything in the file under test, its private names included.
+/// Everything in the file under test,
+/// its private names included.
 use super::*;
 
 /// A drive-letter path gains and loses the verbatim prefix.

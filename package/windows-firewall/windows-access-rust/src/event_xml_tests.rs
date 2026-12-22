@@ -1,9 +1,12 @@
-//! Controls for reading event number, time and named data from event XML.
+//! Controls for reading event number,
+//! time and named data from event XML.
 
-/// Everything in the file under test, its private names included.
+/// Everything in the file under test,
+/// its private names included.
 use super::*;
 
-/// The measured 5157 event XML yields its number, time and data fields.
+/// The measured 5157 event XML yields its number,
+/// time and data fields.
 #[test]
 fn refused_connection_event_xml_is_read() {
     let xml: &str = "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'>\
@@ -24,7 +27,10 @@ fn refused_connection_event_xml_is_read() {
         event.data.get("Application").map(String::as_str),
         Some(r"\device\harddiskvolume2\windows\system32\cmd.exe")
     );
-    assert_eq!(event.data.get("Direction").map(String::as_str), Some("%%14593"));
+    assert_eq!(
+        event.data.get("Direction").map(String::as_str),
+        Some("%%14593")
+    );
     assert_eq!(event.data.get("DestPort").map(String::as_str), Some("81"));
 }
 

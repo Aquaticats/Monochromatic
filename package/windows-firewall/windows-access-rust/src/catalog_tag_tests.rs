@@ -1,6 +1,7 @@
 //! Controls for forming the uppercase hex member tag of a catalog lookup.
 
-/// Everything in the file under test, its private names included.
+/// Everything in the file under test,
+/// its private names included.
 use super::*;
 
 /// Bytes become two uppercase hex digits each.

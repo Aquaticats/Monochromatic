@@ -24,7 +24,8 @@
 //! - `app_path_value.rs`:
 //!   reading a program path out of one App Paths value.
 //! - `version_value.rs`:
-//!   version resource translations, queries and wide text decoding.
+//!   version resource translations,
+//!   queries and wide text decoding.
 //! - `catalog_tag.rs`:
 //!   uppercase hex member tags for catalog signature lookups.
 //! - `registry_bytes.rs`:
@@ -34,21 +35,29 @@
 //! - `listening_table.rs`:
 //!   parsing the TCP and UDP owner tables into listeners.
 //! - `event_xml.rs`:
-//!   reading event number, time and named data from event XML.
+//!   reading event number,
+//!   time and named data from event XML.
 //! - `refused_connection.rs`:
 //!   one refused connection from Security event 5157.
 //! - `folder_walk.rs`:
 //!   program files in a folder and its subfolders without link loops.
 //! - `firewall_rule.rs`:
 //!   the plain firewall rule and its translation with the rule core's exact Windows rule.
+//! - `firewall_protocol.rs`:
+//!   mapping between the rule core's protocol enum and Windows' protocol number.
 //! - `com.rs`:
 //!   initializing the thread's COM apartment and turning COM errors into `AccessError`.
+//! - `firewall_interfaces_com.rs`:
+//!   reading and writing named adapter interfaces and account restrictions on one rule object.
 //! - `firewall_windows.rs`:
-//!   reading, adding, deleting and batch-changing Windows Firewall rules through COM.
+//!   reading,
+//!   adding,
+//!   deleting and batch-changing Windows Firewall rules through COM.
 //! - `file_versions_windows.rs`:
 //!   reading a file's product name from its version resource.
 //! - `signature_windows.rs`:
-//!   reading the company of a valid signature, embedded or through a catalog.
+//!   reading the company of a valid signature,
+//!   embedded or through a catalog.
 //! - `drive_mapping_windows.rs`:
 //!   reading this PC's mounted device paths.
 //! - `event_log_windows.rs`:
@@ -94,71 +103,27 @@
 //! ```
 
 /// What:
-///     `mod error` declares the file `src/error.rs`,
-///     which holds the crate's one error value.
+///     `mod app_path_value` declares the file `src/app_path_value.rs`,
+///     which reads a program path out of one App Paths value.
 /// Why:
-///     Every module returns the same error value that keeps the operation and Windows' own message.
+///     The quote stripping has no Windows call and is tested on Linux.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as error from './error.ts';
+/// export * as app_path_value from './app_path_value.ts';
 /// ```
-pub mod error;
+pub mod app_path_value;
 /// What:
-///     `mod firewall_rule` declares the file `src/firewall_rule.rs`,
-///     which translates between the plain firewall rule and the rule core's exact `WindowsRule`.
+///     `mod catalog_tag` declares the file `src/catalog_tag.rs`,
+///     which forms the uppercase hex member tag of a catalog signature lookup.
 /// Why:
-///     It contains no Windows call, so the translation and its refusals are tested on Linux.
+///     The formatting has no Windows call and is tested on Linux.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as firewall_rule from './firewall_rule.ts';
+/// export * as catalog_tag from './catalog_tag.ts';
 /// ```
-pub mod firewall_rule;
-/// What:
-///     `mod folder_walk` declares the file `src/folder_walk.rs`,
-///     which lists program files under a folder without looping on links.
-/// Why:
-///     Folder rules need every program under a folder and the walk is testable on Linux.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as folder_walk from './folder_walk.ts';
-/// ```
-pub mod folder_walk;
-/// What:
-///     `mod event_xml` declares the file `src/event_xml.rs`,
-///     which reads event number, time and named data from event XML.
-/// Why:
-///     Both the refusal reader and its Linux tests parse the same event XML text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as event_xml from './event_xml.ts';
-/// ```
-pub mod event_xml;
-/// What:
-///     `mod refused_connection` declares the file `src/refused_connection.rs`,
-///     which turns Security event 5157 into a refused connection.
-/// Why:
-///     Its parsing needs no Windows call and is tested on Linux.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as refused_connection from './refused_connection.ts';
-/// ```
-pub mod refused_connection;
-/// What:
-///     `mod listening_table` declares the file `src/listening_table.rs`,
-///     which parses Windows TCP and UDP owner tables.
-/// Why:
-///     Its byte parsing is plain arithmetic and tested on Linux.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as listening_table from './listening_table.ts';
-/// ```
-pub mod listening_table;
+pub mod catalog_tag;
 /// What:
 ///     `mod clock` declares the file `src/clock.rs`,
 ///     which gives the wall clock time as signed Unix seconds.
@@ -182,49 +147,62 @@ pub mod clock;
 /// ```
 pub mod device_map;
 /// What:
-///     `mod app_path_value` declares the file `src/app_path_value.rs`,
-///     which reads a program path out of one App Paths value.
+///     `mod error` declares the file `src/error.rs`,
+///     which holds the crate's one error value.
 /// Why:
-///     The quote stripping has no Windows call and is tested on Linux.
+///     Every module returns the same error value that keeps the operation and Windows' own message.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as app_path_value from './app_path_value.ts';
+/// export * as error from './error.ts';
 /// ```
-pub mod app_path_value;
+pub mod error;
 /// What:
-///     `mod version_value` declares the file `src/version_value.rs`,
-///     which holds version resource and wide-text helpers.
+///     `mod event_xml` declares the file `src/event_xml.rs`,
+///     which reads event number,
+///     time and named data from event XML.
 /// Why:
-///     Version translation choices are plain logic tested on Linux.
+///     Both the refusal reader and its Linux tests parse the same event XML text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as version_value from './version_value.ts';
+/// export * as event_xml from './event_xml.ts';
 /// ```
-pub mod version_value;
+pub mod event_xml;
 /// What:
-///     `mod catalog_tag` declares the file `src/catalog_tag.rs`,
-///     which forms the uppercase hex member tag of a catalog signature lookup.
+///     `mod firewall_rule` declares the file `src/firewall_rule.rs`,
+///     which translates between the plain firewall rule and the rule core's exact `WindowsRule`.
 /// Why:
-///     The formatting has no Windows call and is tested on Linux.
+///     It contains no Windows call,
+///     so the translation and its refusals are tested on Linux.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as catalog_tag from './catalog_tag.ts';
+/// export * as firewall_rule from './firewall_rule.ts';
 /// ```
-pub mod catalog_tag;
+pub mod firewall_rule;
 /// What:
-///     `mod registry_bytes` declares the file `src/registry_bytes.rs`,
-///     which turns raw registry value bytes into a number or text.
+///     `mod folder_walk` declares the file `src/folder_walk.rs`,
+///     which lists program files under a folder without looping on links.
 /// Why:
-///     BootId and App Paths share these conversions, which are tested on Linux.
+///     Folder rules need every program under a folder and the walk is testable on Linux.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as registry_bytes from './registry_bytes.ts';
+/// export * as folder_walk from './folder_walk.ts';
 /// ```
-pub mod registry_bytes;
+pub mod folder_walk;
+/// What:
+///     `mod listening_table` declares the file `src/listening_table.rs`,
+///     which parses Windows TCP and UDP owner tables.
+/// Why:
+///     Its byte parsing is plain arithmetic and tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as listening_table from './listening_table.ts';
+/// ```
+pub mod listening_table;
 /// What:
 ///     `mod path_text` declares the file `src/path_text.rs`,
 ///     which converts Windows path text between ordinary and verbatim forms.
@@ -236,7 +214,87 @@ pub mod registry_bytes;
 /// export * as path_text from './path_text.ts';
 /// ```
 pub mod path_text;
+/// What:
+///     `mod refused_connection` declares the file `src/refused_connection.rs`,
+///     which turns Security event 5157 into a refused connection.
+/// Why:
+///     Its parsing needs no Windows call and is tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as refused_connection from './refused_connection.ts';
+/// ```
+pub mod refused_connection;
+/// What:
+///     `mod registry_bytes` declares the file `src/registry_bytes.rs`,
+///     which turns raw registry value bytes into a number or text.
+/// Why:
+///     BootId and App Paths share these conversions,
+///     which are tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as registry_bytes from './registry_bytes.ts';
+/// ```
+pub mod registry_bytes;
+/// What:
+///     `mod version_value` declares the file `src/version_value.rs`,
+///     which holds version resource and wide-text helpers.
+/// Why:
+///     Version translation choices are plain logic tested on Linux.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as version_value from './version_value.ts';
+/// ```
+pub mod version_value;
 
+/// What:
+///     `pub use app_path_value::app_path_program` passes the App Paths value reader.
+/// Why:
+///     Callers normalize one App Paths value through this name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { appPathProgram } from './app_path_value.ts';
+/// ```
+pub use app_path_value::app_path_program;
+/// What:
+///     `pub use catalog_tag::catalog_member_tag` passes the catalog member tag builder.
+/// Why:
+///     Tests and callers reach it through the crate root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { catalogMemberTag } from './catalog_tag.ts';
+/// ```
+pub use catalog_tag::catalog_member_tag;
+/// What:
+///     `pub use clock::{ now_unix_seconds, unix_seconds_from_system_time }` passes the clock functions.
+/// Why:
+///     Callers read Unix seconds through these names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { nowUnixSeconds, unixSecondsFromSystemTime } from './clock.ts';
+/// ```
+pub use clock::{
+    now_unix_seconds,
+    unix_seconds_from_system_time,
+};
+/// What:
+///     `pub use device_map::{ DeviceMapping, drive_letter_path }` passes the device mapping type and function.
+/// Why:
+///     Event log parsing and tests map device paths through these names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { DeviceMapping, driveLetterPath } from './device_map.ts';
+/// ```
+pub use device_map::{
+    DeviceMapping,
+    drive_letter_path,
+};
 /// What:
 ///     `pub use error::AccessError` passes the crate's error value to callers at the crate root.
 /// Why:
@@ -247,6 +305,19 @@ pub mod path_text;
 /// export { AccessError } from './error.ts';
 /// ```
 pub use error::AccessError;
+/// What:
+///     `pub use event_xml::{ WindowsEvent, parse_event_xml }` passes the parsed event type and parser.
+/// Why:
+///     Callers read event XML through this one type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { WindowsEvent, parseEventXml } from './event_xml.ts';
+/// ```
+pub use event_xml::{
+    WindowsEvent,
+    parse_event_xml,
+};
 /// What:
 ///     `pub use firewall_rule::{ ... }` passes the firewall rule type,
 ///     its refusal and translation functions to callers at the crate root.
@@ -283,17 +354,21 @@ pub use folder_walk::{
     program_files_in_folder,
 };
 /// What:
-///     `pub use event_xml::{ WindowsEvent, parse_event_xml }` passes the parsed event type and parser.
+///     `pub use listening_table::{ ... }` passes the listener row parser and its types.
 /// Why:
-///     Callers read event XML through this one type.
+///     Callers parse port tables through these names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { WindowsEvent, parseEventXml } from './event_xml.ts';
+/// export { ListeningProtocol, RawListener, parseTcp4Listeners, parseTcp6Listeners, parseUdp4Listeners, parseUdp6Listeners } from './listening_table.ts';
 /// ```
-pub use event_xml::{
-    WindowsEvent,
-    parse_event_xml,
+pub use listening_table::{
+    ListeningProtocol,
+    RawListener,
+    parse_tcp4_listeners,
+    parse_tcp6_listeners,
+    parse_udp4_listeners,
+    parse_udp6_listeners,
 };
 /// What:
 ///     `pub use refused_connection::{ ... }` passes the refused connection type and parser.
@@ -312,58 +387,18 @@ pub use refused_connection::{
     refused_connection_from_event,
 };
 /// What:
-///     `pub use listening_table::{ ... }` passes the listener row parser and its types.
+///     `pub use registry_bytes::{ dword_from_bytes, wide_text_from_bytes }` passes the registry byte readers.
 /// Why:
-///     Callers parse port tables through these names.
+///     BootId and App Paths share these conversions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { ListeningProtocol, RawListener, parseTcp4Listeners, parseTcp6Listeners, parseUdp4Listeners, parseUdp6Listeners } from './listening_table.ts';
+/// export { dwordFromBytes, wideTextFromBytes } from './registry_bytes.ts';
 /// ```
-pub use listening_table::{
-    ListeningProtocol,
-    RawListener,
-    parse_tcp4_listeners,
-    parse_tcp6_listeners,
-    parse_udp4_listeners,
-    parse_udp6_listeners,
+pub use registry_bytes::{
+    dword_from_bytes,
+    wide_text_from_bytes,
 };
-/// What:
-///     `pub use clock::{ now_unix_seconds, unix_seconds_from_system_time }` passes the clock functions.
-/// Why:
-///     Callers read Unix seconds through these names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { nowUnixSeconds, unixSecondsFromSystemTime } from './clock.ts';
-/// ```
-pub use clock::{
-    now_unix_seconds,
-    unix_seconds_from_system_time,
-};
-/// What:
-///     `pub use device_map::{ DeviceMapping, drive_letter_path }` passes the device mapping type and function.
-/// Why:
-///     Event log parsing and tests map device paths through these names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { DeviceMapping, driveLetterPath } from './device_map.ts';
-/// ```
-pub use device_map::{
-    DeviceMapping,
-    drive_letter_path,
-};
-/// What:
-///     `pub use app_path_value::app_path_program` passes the App Paths value reader.
-/// Why:
-///     Callers normalize one App Paths value through this name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { appPathProgram } from './app_path_value.ts';
-/// ```
-pub use app_path_value::app_path_program;
 /// What:
 ///     `pub use version_value::{ ... }` passes the version resource and wide-text helpers.
 /// Why:
@@ -378,30 +413,43 @@ pub use version_value::{
     product_name_query,
     string_from_wide_units,
 };
-/// What:
-///     `pub use catalog_tag::catalog_member_tag` passes the catalog member tag builder.
-/// Why:
-///     Tests and callers reach it through the crate root.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { catalogMemberTag } from './catalog_tag.ts';
-/// ```
-pub use catalog_tag::catalog_member_tag;
-/// What:
-///     `pub use registry_bytes::{ dword_from_bytes, wide_text_from_bytes }` passes the registry byte readers.
-/// Why:
-///     BootId and App Paths share these conversions.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { dwordFromBytes, wideTextFromBytes } from './registry_bytes.ts';
-/// ```
-pub use registry_bytes::{
-    dword_from_bytes,
-    wide_text_from_bytes,
-};
 
+/// What:
+///     `mod app_paths_windows` declares the file `src/app_paths_windows.rs`,
+///     which lists the programs Windows' App Paths names.
+/// Why:
+///     Registry calls are Windows only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as app_paths_windows from './app_paths_windows.ts';
+/// ```
+#[cfg(windows)]
+pub mod app_paths_windows;
+/// What:
+///     `mod audit_windows` declares the file `src/audit_windows.rs`,
+///     which reads and changes whether Windows records refused connections.
+/// Why:
+///     The audit policy calls are Windows only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as audit_windows from './audit_windows.ts';
+/// ```
+#[cfg(windows)]
+pub mod audit_windows;
+/// What:
+///     `mod boot_id_windows` declares the file `src/boot_id_windows.rs`,
+///     which reads Windows' BootId registry value.
+/// Why:
+///     The registry call is Windows only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as boot_id_windows from './boot_id_windows.ts';
+/// ```
+#[cfg(windows)]
+pub mod boot_id_windows;
 /// What:
 ///     The Windows-only modules,
 ///     each compiled only for Windows because it calls Microsoft's Win32 APIs.
@@ -414,43 +462,6 @@ pub use registry_bytes::{
 /// ```
 #[cfg(windows)]
 mod com;
-/// What:
-///     `mod firewall_windows` declares the file `src/firewall_windows.rs`,
-///     which reads, adds, deletes and batch-changes firewall rules through COM.
-/// Why:
-///     Firewall changes call Windows only and are tested on Windows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as firewall_windows from './firewall_windows.ts';
-/// ```
-#[cfg(windows)]
-pub mod firewall_windows;
-/// What:
-///     `mod file_versions_windows` declares the file `src/file_versions_windows.rs`,
-///     which reads a file's product name from its version resource.
-/// Why:
-///     Reading version resources calls Windows only.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as file_versions_windows from './file_versions_windows.ts';
-/// ```
-#[cfg(windows)]
-pub mod file_versions_windows;
-/// What:
-///     `mod signature_windows` declares the file `src/signature_windows.rs`,
-///     which reads the company of a valid signature,
-///     embedded or through a catalog.
-/// Why:
-///     Signature checks call Windows only.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as signature_windows from './signature_windows.ts';
-/// ```
-#[cfg(windows)]
-pub mod signature_windows;
 /// What:
 ///     `mod drive_mapping_windows` declares the file `src/drive_mapping_windows.rs`,
 ///     which reads this PC's mounted device paths.
@@ -476,29 +487,66 @@ mod drive_mapping_windows;
 #[cfg(windows)]
 pub mod event_log_windows;
 /// What:
-///     `mod audit_windows` declares the file `src/audit_windows.rs`,
-///     which reads and changes whether Windows records refused connections.
+///     `mod file_versions_windows` declares the file `src/file_versions_windows.rs`,
+///     which reads a file's product name from its version resource.
 /// Why:
-///     The audit policy calls are Windows only.
+///     Reading version resources calls Windows only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as audit_windows from './audit_windows.ts';
+/// export * as file_versions_windows from './file_versions_windows.ts';
 /// ```
 #[cfg(windows)]
-pub mod audit_windows;
+pub mod file_versions_windows;
 /// What:
-///     `mod process_windows` declares the file `src/process_windows.rs`,
-///     which lists running programs and reads one process's image path.
+///     `mod firewall_interfaces_com` declares the file `src/firewall_interfaces_com.rs`,
+///     which reads and writes named adapter interfaces and account restrictions on one rule object.
 /// Why:
-///     The process calls are Windows only.
+///     It keeps the rule property file under the repository line limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as process_windows from './process_windows.ts';
+/// // internal module `./firewall_interfaces_com`
 /// ```
 #[cfg(windows)]
-pub mod process_windows;
+mod firewall_interfaces_com;
+/// What:
+///     `mod firewall_properties_com` declares the file `src/firewall_properties_com.rs`,
+///     which reads and writes every property of one COM firewall rule object.
+/// Why:
+///     The firewall functions share one property reader and writer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./firewall_properties_com`
+/// ```
+#[cfg(windows)]
+mod firewall_properties_com;
+/// What:
+///     `mod firewall_protocol` declares the file `src/firewall_protocol.rs`,
+///     which maps between the rule core's protocol enum and Windows' protocol number.
+/// Why:
+///     It keeps the firewall rule file under the repository line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // internal module `./firewall_protocol`
+/// ```
+mod firewall_protocol;
+/// What:
+///     `mod firewall_windows` declares the file `src/firewall_windows.rs`,
+///     which reads,
+///     adds,
+///     deletes and batch-changes firewall rules through COM.
+/// Why:
+///     Firewall changes call Windows only and are tested on Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as firewall_windows from './firewall_windows.ts';
+/// ```
+#[cfg(windows)]
+pub mod firewall_windows;
 /// What:
 ///     `mod listening_ports_windows` declares the file `src/listening_ports_windows.rs`,
 ///     which lists programs waiting on TCP and UDP ports.
@@ -512,17 +560,30 @@ pub mod process_windows;
 #[cfg(windows)]
 pub mod listening_ports_windows;
 /// What:
-///     `mod app_paths_windows` declares the file `src/app_paths_windows.rs`,
-///     which lists the programs Windows' App Paths names.
+///     `mod process_windows` declares the file `src/process_windows.rs`,
+///     which lists running programs and reads one process's image path.
 /// Why:
-///     Registry calls are Windows only.
+///     The process calls are Windows only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export * as app_paths_windows from './app_paths_windows.ts';
+/// export * as process_windows from './process_windows.ts';
 /// ```
 #[cfg(windows)]
-pub mod app_paths_windows;
+pub mod process_windows;
+/// What:
+///     `mod signature_windows` declares the file `src/signature_windows.rs`,
+///     which reads the company of a valid signature,
+///     embedded or through a catalog.
+/// Why:
+///     Signature checks call Windows only.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as signature_windows from './signature_windows.ts';
+/// ```
+#[cfg(windows)]
+pub mod signature_windows;
 /// What:
 ///     `mod start_menu_windows` declares the file `src/start_menu_windows.rs`,
 ///     which lists the programs Start menu shortcuts point at.
@@ -535,72 +596,18 @@ pub mod app_paths_windows;
 /// ```
 #[cfg(windows)]
 pub mod start_menu_windows;
-/// What:
-///     `mod boot_id_windows` declares the file `src/boot_id_windows.rs`,
-///     which reads Windows' BootId registry value.
-/// Why:
-///     The registry call is Windows only.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as boot_id_windows from './boot_id_windows.ts';
-/// ```
-#[cfg(windows)]
-pub mod boot_id_windows;
 
 /// What:
-///     `pub use firewall_windows::{ ... }` passes the Windows firewall functions to the crate root.
+///     `pub use app_paths_windows::app_path_programs` passes the App Paths reader.
 /// Why:
-///     Callers add, delete and batch-change rules through these names on Windows.
+///     Callers list App Paths programs through this name on Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { addFirewallRule, applyFirewallChanges, deleteFirewallRule, firewallRules } from './firewall_windows.ts';
+/// export { appPathPrograms } from './app_paths_windows.ts';
 /// ```
 #[cfg(windows)]
-pub use firewall_windows::{
-    add_firewall_rule,
-    apply_firewall_changes,
-    delete_firewall_rule,
-    firewall_rules,
-};
-/// What:
-///     `pub use file_versions_windows::product_name` passes the product name reader.
-/// Why:
-///     Callers read a file's product name through this name on Windows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { productName } from './file_versions_windows.ts';
-/// ```
-#[cfg(windows)]
-pub use file_versions_windows::product_name;
-/// What:
-///     `pub use signature_windows::signature_company` passes the signature company reader.
-/// Why:
-///     Callers read a valid signature's company through this name on Windows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { signatureCompany } from './signature_windows.ts';
-/// ```
-#[cfg(windows)]
-pub use signature_windows::signature_company;
-/// What:
-///     `pub use event_log_windows::{ RefusedConnectionWatch, recent_refused_connections }`
-///     passes the recent refusal reader and the watch type.
-/// Why:
-///     Callers read recent refusals and receive new ones through these names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { RefusedConnectionWatch, recentRefusedConnections } from './event_log_windows.ts';
-/// ```
-#[cfg(windows)]
-pub use event_log_windows::{
-    RefusedConnectionWatch,
-    recent_refused_connections,
-};
+pub use app_paths_windows::app_path_programs;
 /// What:
 ///     `pub use audit_windows::{ refused_connections_recorded, set_refused_connections_recorded }`
 ///     passes the audit setting functions.
@@ -617,16 +624,59 @@ pub use audit_windows::{
     set_refused_connections_recorded,
 };
 /// What:
-///     `pub use process_windows::running_programs` passes the running programs reader.
+///     `pub use boot_id_windows::boot_id` passes the BootId reader.
 /// Why:
-///     Callers list running programs through this name on Windows.
+///     Callers get Windows' current boot number through this name on Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { runningPrograms } from './process_windows.ts';
+/// export { bootId } from './boot_id_windows.ts';
 /// ```
 #[cfg(windows)]
-pub use process_windows::running_programs;
+pub use boot_id_windows::boot_id;
+/// What:
+///     `pub use event_log_windows::{ RefusedConnectionWatch, recent_refused_connections }`
+///     passes the recent refusal reader and the watch type.
+/// Why:
+///     Callers read recent refusals and receive new ones through these names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { RefusedConnectionWatch, recentRefusedConnections } from './event_log_windows.ts';
+/// ```
+#[cfg(windows)]
+pub use event_log_windows::{
+    RefusedConnectionWatch,
+    recent_refused_connections,
+};
+/// What:
+///     `pub use file_versions_windows::product_name` passes the product name reader.
+/// Why:
+///     Callers read a file's product name through this name on Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { productName } from './file_versions_windows.ts';
+/// ```
+#[cfg(windows)]
+pub use file_versions_windows::product_name;
+/// What:
+///     `pub use firewall_windows::{ ... }` passes the Windows firewall functions to the crate root.
+/// Why:
+///     Callers add,
+///     delete and batch-change rules through these names on Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { addFirewallRule, applyFirewallChanges, deleteFirewallRule, firewallRules } from './firewall_windows.ts';
+/// ```
+#[cfg(windows)]
+pub use firewall_windows::{
+    add_firewall_rule,
+    apply_firewall_changes,
+    delete_firewall_rule,
+    firewall_rules,
+};
 /// What:
 ///     `pub use listening_ports_windows::{ ListeningPort, listening_ports }`
 ///     passes the listening port type and reader.
@@ -643,16 +693,27 @@ pub use listening_ports_windows::{
     listening_ports,
 };
 /// What:
-///     `pub use app_paths_windows::app_path_programs` passes the App Paths reader.
+///     `pub use process_windows::running_programs` passes the running programs reader.
 /// Why:
-///     Callers list App Paths programs through this name on Windows.
+///     Callers list running programs through this name on Windows.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { appPathPrograms } from './app_paths_windows.ts';
+/// export { runningPrograms } from './process_windows.ts';
 /// ```
 #[cfg(windows)]
-pub use app_paths_windows::app_path_programs;
+pub use process_windows::running_programs;
+/// What:
+///     `pub use signature_windows::signature_company` passes the signature company reader.
+/// Why:
+///     Callers read a valid signature's company through this name on Windows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { signatureCompany } from './signature_windows.ts';
+/// ```
+#[cfg(windows)]
+pub use signature_windows::signature_company;
 /// What:
 ///     `pub use start_menu_windows::start_menu_programs` passes the Start menu programs reader.
 /// Why:
@@ -664,17 +725,6 @@ pub use app_paths_windows::app_path_programs;
 /// ```
 #[cfg(windows)]
 pub use start_menu_windows::start_menu_programs;
-/// What:
-///     `pub use boot_id_windows::boot_id` passes the BootId reader.
-/// Why:
-///     Callers get Windows' current boot number through this name on Windows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { bootId } from './boot_id_windows.ts';
-/// ```
-#[cfg(windows)]
-pub use boot_id_windows::boot_id;
 
 /// What:
 ///     `SYSTEM_TEST_LOCK` serializes Windows tests that change firewall or audit state.

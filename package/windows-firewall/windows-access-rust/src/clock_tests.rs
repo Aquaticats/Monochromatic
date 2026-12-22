@@ -1,6 +1,7 @@
 //! Controls for converting a system time into Unix seconds.
 
-/// Everything in the file under test, its private names included.
+/// Everything in the file under test,
+/// its private names included.
 use super::*;
 
 /// What:
@@ -36,7 +37,8 @@ fn time_before_epoch_is_refused_with_system_message() {
         .duration_since(UNIX_EPOCH)
         .expect_err("one second before the epoch is before it")
         .to_string();
-    let error: AccessError = unix_seconds_from_system_time(early).expect_err("before 1970 is refused");
+    let error: AccessError =
+        unix_seconds_from_system_time(early).expect_err("before 1970 is refused");
     assert_eq!(error.message(), expected);
 }
 

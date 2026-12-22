@@ -1,5 +1,6 @@
 //! What:
-//!     Reading the event number, time and named data of one rendered Windows event XML document.
+//!     Reading the event number,
+//!     time and named data of one rendered Windows event XML document.
 //! Why:
 //!     The event log gives XML text,
 //!     and parsing that text has no Windows call so it is tested on Linux.
@@ -11,7 +12,10 @@
 //! ```
 
 /// What:
-///     `quick_xml::events::Event` is one parsed XML node: a start tag, text, or end tag.
+///     `quick_xml::events::Event` is one parsed XML node:
+///     a start tag,
+///     text,
+///     or end tag.
 ///     Its sibling `quick_xml::events::BytesStart` is only the start-tag case.
 /// Why:
 ///     The reader yields one event at a time so the parser needs no tree of the whole document.
@@ -24,7 +28,8 @@ use quick_xml::events::Event;
 /// What:
 ///     `quick_xml::reader::Reader` is the streaming XML reader that produces events.
 /// Why:
-///     Events are small and arrive as a string, so a streaming reader avoids building a DOM.
+///     Events are small and arrive as a string,
+///     so a streaming reader avoids building a DOM.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -33,7 +38,8 @@ use quick_xml::events::Event;
 use quick_xml::reader::Reader;
 /// What:
 ///     `std::collections::BTreeMap` is an ordered map from a field name to its value.
-///     Its sibling `HashMap` has no order, which would vary iteration between runs.
+///     Its sibling `HashMap` has no order,
+///     which would vary iteration between runs.
 /// Why:
 ///     Event data fields are stored by name and printed in a stable order.
 ///
@@ -57,9 +63,11 @@ use std::collections::BTreeMap;
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct WindowsEvent {
-    /// The event's number, such as 5157 for a refused connection.
+    /// The event's number,
+    /// such as 5157 for a refused connection.
     pub id: u32,
-    /// When the event happened, as the ISO 8601 text Windows wrote.
+    /// When the event happened,
+    /// as the ISO 8601 text Windows wrote.
     pub time: String,
     /// The named values under `EventData`.
     pub data: BTreeMap<String, String>,
@@ -94,7 +102,7 @@ pub fn parse_event_xml(xml: &str) -> WindowsEvent {
                     let key = attribute.key.local_name();
                     let value = attribute
                         .normalized_value(quick_xml::XmlVersion::Explicit1_0)
-                        .map(|text| return text.into_owned())
+                        .map(std::borrow::Cow::into_owned)
                         .unwrap_or_default();
                     if element == "TimeCreated" && key.as_ref() == "SystemTime" {
                         event.time = value;
@@ -112,7 +120,11 @@ pub fn parse_event_xml(xml: &str) -> WindowsEvent {
                 } else if element == "Data"
                     && let Some(name) = &data_name
                 {
-                    event.data.entry(name.clone()).or_default().push_str(value.as_str());
+                    event
+                        .data
+                        .entry(name.clone())
+                        .or_default()
+                        .push_str(value.as_str());
                 }
             }
             Ok(Event::GeneralRef(reference)) => {
@@ -127,7 +139,11 @@ pub fn parse_event_xml(xml: &str) -> WindowsEvent {
                 if element == "Data"
                     && let Some(name) = &data_name
                 {
-                    event.data.entry(name.clone()).or_default().push_str(decoded);
+                    event
+                        .data
+                        .entry(name.clone())
+                        .or_default()
+                        .push_str(decoded);
                 }
             }
             Ok(Event::End(_)) => {

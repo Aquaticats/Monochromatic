@@ -73,10 +73,13 @@ pub fn wide_text_from_bytes(bytes: &[u8]) -> Result<String, AccessError> {
             format!("expected an even byte count, got {}", bytes.len()),
         ));
     }
-    // `chunks_exact(2)` walks the bytes in UTF-16 code units without copying.
+    // `as_chunks::<2>()` walks the bytes in UTF-16 code units without copying.
     let units: Vec<u16> = bytes
-        .chunks_exact(2)
-        .map(|pair| return u16::from_le_bytes([pair[0], pair[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .copied()
+        .map(u16::from_le_bytes)
         .collect();
     return Ok(version_value::string_from_wide_units(&units));
 }

@@ -10,8 +10,7 @@
 //! ```
 
 /// What:
-///     `app_path_program` trims spaces and removes one pair of surrounding quotes
-///     from an App Paths default value.
+///     `app_path_program` trims spaces and removes one pair of surrounding quotes from an App Paths default value.
 ///     It returns owned `String` because trimming and quote removal make a new value.
 /// Why:
 ///     App Paths holds `"C:\...\Acrobat.exe"` for some programs and an unquoted path for others.

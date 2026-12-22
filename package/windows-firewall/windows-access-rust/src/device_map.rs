@@ -24,9 +24,11 @@
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DeviceMapping {
-    /// The kernel path prefix Windows reports, such as `\Device\HarddiskVolume2`.
+    /// The kernel path prefix Windows reports,
+    /// such as `\Device\HarddiskVolume2`.
     pub device: String,
-    /// The drive letter that prefix is mounted as, such as `C`.
+    /// The drive letter that prefix is mounted as,
+    /// such as `C`.
     pub drive_letter: char,
 }
 

@@ -1,9 +1,14 @@
 //! Controls for parsing Windows' TCP and UDP owner tables.
 
-/// Everything in the file under test, its private names included.
+/// Everything in the file under test,
+/// its private names included.
 use super::*;
 
-/// Build an IPv4 TCP row with a state, address, port, remote address, remote port and process.
+/// Build an IPv4 TCP row with a state,
+/// address,
+/// port,
+/// remote address,
+/// remote port and process.
 fn tcp4_row(values: &[u32]) -> Vec<u8> {
     let mut bytes: Vec<u8> = Vec::new();
     for value in values {

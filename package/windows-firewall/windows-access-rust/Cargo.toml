@@ -25,7 +25,7 @@ path = "src/lib.rs"
 
 [dependencies]
 # The exact Windows rule, protocol, direction, action and network set the rule core decides for wfwc.
-monochromatic-windows-firewall-rule-core = { path = "../rule-core-rust" }
+monochromatic-windows-firewall-rule-core = { path = "../rule-core-rust", version = "=0.1.0" }
 # Reads the small fields wfwc needs from a rendered Windows event log XML document.
 quick-xml = { workspace = true }
 
@@ -34,6 +34,7 @@ quick-xml = { workspace = true }
 windows = { workspace = true, features = [
   "Win32_Foundation",
   "Win32_NetworkManagement_IpHelper",
+  "Win32_NetworkManagement_Ndis",
   "Win32_NetworkManagement_WindowsFirewall",
   "Win32_Networking_WinSock",
   "Win32_Security",
@@ -41,6 +42,7 @@ windows = { workspace = true, features = [
   "Win32_Security_Cryptography",
   "Win32_Security_Cryptography_Catalog",
   "Win32_Security_Cryptography_Sip",
+  "Win32_Security_WinTrust",
   "Win32_Storage_FileSystem",
   "Win32_System_Com",
   "Win32_System_Diagnostics_ToolHelp",

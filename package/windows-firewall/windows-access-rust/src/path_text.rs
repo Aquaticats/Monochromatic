@@ -24,7 +24,8 @@
 const VERBATIM_PREFIX: &str = r"\\?\";
 
 /// What:
-///     `VERBATIM_UNC_PREFIX` is `\\?\UNC\`, the verbatim spelling of a network path.
+///     `VERBATIM_UNC_PREFIX` is `\\?\UNC\`,
+///     the verbatim spelling of a network path.
 ///     Its sibling `VERBATIM_PREFIX` covers drive-letter paths.
 /// Why:
 ///     A network path needs `\\server\share` put back,

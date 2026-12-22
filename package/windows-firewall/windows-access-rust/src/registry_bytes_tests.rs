@@ -1,6 +1,7 @@
 //! Controls for converting raw registry value bytes into a number or text.
 
-/// Everything in the file under test, its private names included.
+/// Everything in the file under test,
+/// its private names included.
 use super::*;
 
 /// Four little-endian bytes become one unsigned DWORD.

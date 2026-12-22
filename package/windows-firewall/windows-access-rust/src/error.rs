@@ -64,7 +64,8 @@ impl AccessError {
     /// What:
     ///     `AccessError::new` builds a failure from an operation name and a message this crate wrote.
     ///     `&str` borrows the caller's text,
-    ///     where `String` would own it; the body copies both into owned fields.
+    ///     where `String` would own it;
+    ///     the body copies both into owned fields.
     /// Why:
     ///     Validation failures in this crate need the same error value as Windows failures.
     ///
@@ -180,7 +181,9 @@ impl AccessError {
 }
 
 /// What:
-///     `impl Display for AccessError` writes `operation: message` and, when present, the code.
+///     `impl Display for AccessError` writes `operation: message` and,
+///     when present,
+///     the code.
 /// Why:
 ///     A person sees which step failed and Windows' own message in one line.
 ///
@@ -205,11 +208,13 @@ impl Display for AccessError {
     ) -> std::fmt::Result {
         // `match` reads the optional code; `Some` means the failure has a numeric code.
         match self.code {
-            Some(code) => return write!(
-                f,
-                "{}: {} (code 0x{code:08X})",
-                self.operation, self.message
-            ),
+            Some(code) => {
+                return write!(
+                    f,
+                    "{}: {} (code 0x{code:08X})",
+                    self.operation, self.message
+                );
+            }
             None => return write!(f, "{}: {}", self.operation, self.message),
         }
     }

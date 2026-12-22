@@ -1,7 +1,8 @@
 //! What:
 //!     Small value helpers for reading a file's version resource and for decoding wide text.
 //! Why:
-//!     They contain no Windows calls, so their choices are tested on Linux.
+//!     They contain no Windows calls,
+//!     so their choices are tested on Linux.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,7 +14,8 @@
 /// What:
 ///     `choose_translation` reads the first `(language, codepage)` pair from
 ///     the bytes of a version resource's `Translation` value.
-///     It returns `Option<(u16, u16)>`: a pair of 16-bit unsigned numbers or nothing;
+///     It returns `Option<(u16, u16)>`:
+///     a pair of 16-bit unsigned numbers or nothing;
 ///     its sibling `(u16, u16)` would need a sentinel for an empty table.
 /// Why:
 ///     Windows stores each translation as four little-endian bytes,
@@ -50,6 +52,19 @@ pub fn product_name_query(
 }
 
 /// What:
+///     `is_zero_unit` says whether one UTF-16 unit is the terminator zero.
+/// Why:
+///     The wide-string decoder stops at the first zero unit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isZeroUnit(unit: number): boolean { return unit === 0; }
+/// ```
+fn is_zero_unit(unit: &u16) -> bool {
+    return *unit == 0;
+}
+
+/// What:
 ///     `string_from_wide_units` turns UTF-16 code units into owned Rust text,
 ///     stopping at the first zero unit and replacing unpaired surrogates safely.
 ///     `String` owns the decoded text;
@@ -63,7 +78,7 @@ pub fn product_name_query(
 /// ```
 pub fn string_from_wide_units(units: &[u16]) -> String {
     // `position` finds the first zero unit; `unwrap_or` uses the whole slice when none exists.
-    let end: usize = units.iter().position(|unit| return *unit == 0).unwrap_or(units.len());
+    let end: usize = units.iter().position(is_zero_unit).unwrap_or(units.len());
     let body: &[u16] = &units[..end];
     // `String::from_utf16_lossy` decodes UTF-16 and substitutes U+FFFD for unpaired surrogates.
     return String::from_utf16_lossy(body);

@@ -62,8 +62,10 @@ pub struct RawListener {
 }
 
 /// What:
-///     `Layout` says where the address, port and process number sit in one table's row bytes,
-///     how long each row is, and whether its address is IPv6.
+///     `Layout` says where the address,
+///     port and process number sit in one table's row bytes,
+///     how long each row is,
+///     and whether its address is IPv6.
 ///     Its sibling is one hard-coded parser per table,
 ///     which would repeat the same byte arithmetic four times.
 /// Why:
@@ -79,7 +81,8 @@ struct Layout {
     row: usize,
     /// Offset of the local address bytes.
     address: usize,
-    /// Offset of the port number, whose lower two bytes are in network order.
+    /// Offset of the port number,
+    /// whose lower two bytes are in network order.
     port: usize,
     /// Offset of the owning process number.
     process: usize,
@@ -89,7 +92,8 @@ struct Layout {
 
 /// What:
 ///     `TCP4` describes one IPv4 TCP row of `MIB_TCPROW_OWNER_PID`.
-///     Its siblings `TCP6`, `UDP4` and `UDP6` describe the other three table row shapes.
+///     Its siblings `TCP6`,
+///     `UDP4` and `UDP6` describe the other three table row shapes.
 /// Why:
 ///     The parser reads the port and process number at these measured offsets.
 ///
@@ -231,7 +235,10 @@ fn parse_table(
     };
     for index in 0..count as usize {
         // `checked_mul` and `checked_add` refuse an index large enough to overflow.
-        let Some(start) = index.checked_mul(layout.row).and_then(|offset| return offset.checked_add(4)) else {
+        let Some(offset) = index.checked_mul(layout.row) else {
+            break;
+        };
+        let Some(start) = offset.checked_add(4) else {
             break;
         };
         let Some(end) = start.checked_add(layout.row) else {
@@ -241,10 +248,9 @@ fn parse_table(
             break;
         };
         // `word_at` returns nothing when this row stops before the port or process number.
-        let (Some(port_word), Some(process_id)) = (
-            word_at(row, layout.port),
-            word_at(row, layout.process),
-        ) else {
+        let (Some(port_word), Some(process_id)) =
+            (word_at(row, layout.port), word_at(row, layout.process))
+        else {
             break;
         };
         // The lower two bytes of the port DWORD hold the port in network byte order.
@@ -286,6 +292,24 @@ fn word_at(
 }
 
 /// What:
+///     `all_bytes_zero` says whether every byte in a slice is zero.
+/// Why:
+///     An IPv6 loopback address needs fifteen zero bytes before its final one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function allBytesZero(bytes: Uint8Array): boolean { return bytes.every((b) => b === 0); }
+/// ```
+fn all_bytes_zero(bytes: &[u8]) -> bool {
+    for byte in bytes {
+        if *byte != 0 {
+            return false;
+        }
+    }
+    return true;
+}
+
+/// What:
 ///     `is_loopback` says whether the row's local address is the IPv4 `127.0.0.0/8` range
 ///     or the IPv6 `::1` address.
 /// Why:
@@ -306,7 +330,7 @@ fn is_loopback(
         return false;
     };
     if layout.six {
-        let prefix_is_zero: bool = address.get(..15).is_some_and(|head| return head.iter().all(|byte| return *byte == 0));
+        let prefix_is_zero: bool = address.get(..15).is_some_and(all_bytes_zero);
         return prefix_is_zero && address.get(15) == Some(&1);
     }
     return address.first() == Some(&127);

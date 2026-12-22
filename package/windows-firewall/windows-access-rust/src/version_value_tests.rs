@@ -1,6 +1,7 @@
 //! Controls for version resource helpers and wide-text decoding.
 
-/// Everything in the file under test, its private names included.
+/// Everything in the file under test,
+/// its private names included.
 use super::*;
 
 /// The first translation pair is read from four little-endian bytes.

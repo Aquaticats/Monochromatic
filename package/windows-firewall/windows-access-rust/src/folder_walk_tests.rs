@@ -1,6 +1,7 @@
 //! Controls for walking a folder's program files without looping on links.
 
-/// Everything in the file under test, its private names included.
+/// Everything in the file under test,
+/// its private names included.
 use super::*;
 
 /// What:
@@ -31,21 +32,21 @@ static NEXT_SCRATCH: AtomicU64 = AtomicU64::new(0);
 /// const SCRATCH_ROOT = `${import.meta.dirname}/../target/test-scratch`;
 /// ```
 fn scratch_root() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("target").join("test-scratch");
+    return Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("target")
+        .join("test-scratch");
 }
 
 /// Make a fresh scratch folder and return its path.
 fn scratch_folder(label: &str) -> PathBuf {
     let number: u64 = NEXT_SCRATCH.fetch_add(1, Ordering::SeqCst);
-    let path: PathBuf = scratch_root().join(format!(
-        "{label}-{}-{number}",
-        std::process::id()
-    ));
+    let path: PathBuf = scratch_root().join(format!("{label}-{}-{number}", std::process::id()));
     std::fs::create_dir_all(path.as_path()).expect("scratch folder is made");
     return path;
 }
 
-/// Write a file with the given text inside a folder, creating parent folders.
+/// Write a file with the given text inside a folder,
+/// creating parent folders.
 fn write_file(
     path: &Path,
     source: &str,
@@ -56,14 +57,18 @@ fn write_file(
     std::fs::write(path, source).expect("fixture file is written");
 }
 
-/// A folder with nested subfolders lists every program file, ignoring case and other files.
+/// A folder with nested subfolders lists every program file,
+/// ignoring case and other files.
 #[test]
 fn nested_program_files_are_listed() {
     let root: PathBuf = scratch_folder("nested");
     write_file(root.join("top.exe").as_path(), "top");
     write_file(root.join("readme.txt").as_path(), "text");
     write_file(root.join("sub").join("child.EXE").as_path(), "child");
-    write_file(root.join("sub").join("deeper").join("leaf.exe").as_path(), "leaf");
+    write_file(
+        root.join("sub").join("deeper").join("leaf.exe").as_path(),
+        "leaf",
+    );
     let found: Vec<PathBuf> = program_files_in_folder(root.as_path()).expect("folder is readable");
     assert_eq!(
         found,
@@ -104,7 +109,8 @@ fn link_to_another_folder_is_followed() {
     std::fs::remove_dir_all(target.as_path()).expect("scratch target is removed");
 }
 
-/// A missing root returns the system's own message, while an unreadable child is skipped.
+/// A missing root returns the system's own message,
+/// while an unreadable child is skipped.
 #[test]
 fn missing_root_is_an_error_and_unreadable_child_is_skipped() {
     let root: PathBuf = scratch_folder("missing-child");
@@ -113,7 +119,8 @@ fn missing_root_is_an_error_and_unreadable_child_is_skipped() {
     let expected: String = std::fs::read_dir(missing.as_path())
         .expect_err("missing folder cannot be read")
         .to_string();
-    let error: AccessError = program_files_in_folder(missing.as_path()).expect_err("missing root fails");
+    let error: AccessError =
+        program_files_in_folder(missing.as_path()).expect_err("missing root fails");
     assert_eq!(error.message(), expected);
     #[cfg(unix)]
     {
@@ -122,10 +129,11 @@ fn missing_root_is_an_error_and_unreadable_child_is_skipped() {
         write_file(blocked.join("hidden.exe").as_path(), "hidden");
         std::fs::set_permissions(
             blocked.as_path(),
-            std::os::unix::fs::PermissionsExt::from_mode(0),
+            std::os::unix::fs::PermissionsExt::from_mode(0o0),
         )
         .expect("permissions are changed");
-        let found: Vec<PathBuf> = program_files_in_folder(root.as_path()).expect("root is readable");
+        let found: Vec<PathBuf> =
+            program_files_in_folder(root.as_path()).expect("root is readable");
         assert_eq!(found, vec![root.join("kept.exe")]);
         std::fs::set_permissions(
             blocked.as_path(),

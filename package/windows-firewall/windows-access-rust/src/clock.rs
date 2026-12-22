@@ -14,7 +14,8 @@
 ///     `std::time::SystemTime` is the wall clock time of this machine.
 ///     Its sibling `Instant` measures elapsed time and cannot name a calendar moment.
 /// Why:
-///     Rules end at a Unix time, which is a moment on the wall clock.
+///     Rules end at a Unix time,
+///     which is a moment on the wall clock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -44,6 +45,19 @@ use std::time::UNIX_EPOCH;
 use crate::error::AccessError;
 
 /// What:
+///     `clock_error` turns a clock conversion failure into the crate's error value.
+/// Why:
+///     Both the before-1970 and overflow failures share the same operation name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clockError(error: Error): AccessError { return new AccessError('reading the system clock', String(error)); }
+/// ```
+fn clock_error<E: std::fmt::Display>(error: E) -> AccessError {
+    return AccessError::new("reading the system clock", error.to_string());
+}
+
+/// What:
 ///     `unix_seconds_from_system_time` turns one system time into signed seconds since 1970.
 ///     `i64` is the width rule-core's expiry uses and covers times before 1970 and after 2038;
 ///     its siblings `u32` and `u32` could not.
@@ -56,9 +70,9 @@ use crate::error::AccessError;
 /// ```
 pub fn unix_seconds_from_system_time(time: SystemTime) -> Result<i64, AccessError> {
     // `duration_since` gives elapsed time or an error when the clock is before 1970.
-    let elapsed = time.duration_since(UNIX_EPOCH).map_err(|error| return AccessError::new("reading the system clock", error.to_string()))?;
+    let elapsed = time.duration_since(UNIX_EPOCH).map_err(clock_error)?;
     // `as_secs` returns `u64`; `i64::try_from` refuses a value too large for the signed width.
-    let seconds: i64 = i64::try_from(elapsed.as_secs()).map_err(|error| return AccessError::new("reading the system clock", error.to_string()))?;
+    let seconds: i64 = i64::try_from(elapsed.as_secs()).map_err(clock_error)?;
     return Ok(seconds);
 }
 

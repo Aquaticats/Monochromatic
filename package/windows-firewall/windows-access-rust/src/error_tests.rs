@@ -1,6 +1,7 @@
 //! Controls for the one error value this crate returns on failure.
 
-/// Everything in the file under test, its private names included.
+/// Everything in the file under test,
+/// its private names included.
 use super::*;
 
 /// What:
@@ -28,7 +29,8 @@ fn new_error_shows_operation_and_message() {
 #[test]
 fn coded_error_keeps_and_prints_the_code() {
     let code: i32 = -2147024891;
-    let error: AccessError = AccessError::with_code("CoCreateInstance", code, "Access is denied.".to_string());
+    let error: AccessError =
+        AccessError::with_code("CoCreateInstance", code, "Access is denied.".to_string());
     assert_eq!(error.code(), Some(code));
     assert_eq!(error.message(), "Access is denied.");
     assert_eq!(

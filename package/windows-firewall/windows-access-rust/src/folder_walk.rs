@@ -50,7 +50,8 @@ use crate::error::AccessError;
 /// What:
 ///     `crate::path_text::{ plain_path_text, verbatim_path_text }` convert between path spellings.
 /// Why:
-///     Filesystem calls use the verbatim form on Windows, while results use plain paths.
+///     Filesystem calls use the verbatim form on Windows,
+///     while results use plain paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -62,7 +63,8 @@ use crate::path_text::{
 };
 
 /// What:
-///     `PROGRAM_FILE_EXTENSION` is the extension of a Windows program file, without the dot.
+///     `PROGRAM_FILE_EXTENSION` is the extension of a Windows program file,
+///     without the dot.
 /// Why:
 ///     Folder rules and lookups deal in `.exe` program files.
 ///
@@ -73,11 +75,25 @@ use crate::path_text::{
 pub const PROGRAM_FILE_EXTENSION: &str = "exe";
 
 /// What:
+///     `folder_error` turns one folder read failure into the crate's error value.
+/// Why:
+///     Reading the caller's root folder reports the Windows message on failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderError(error: Error): AccessError { return accessErrorIo('reading a folder', error); }
+/// ```
+fn folder_error(error: std::io::Error) -> AccessError {
+    return AccessError::io("reading a folder", &error);
+}
+
+/// What:
 ///     `program_files_in_folder` lists every `.exe` file under `folder` and its subfolders.
 ///     It returns owned paths sorted in text order;
 ///     its sibling returns all files of any extension.
 /// Why:
-///     A folder rule needs every program under the folder, and stable order makes checks repeat.
+///     A folder rule needs every program under the folder,
+///     and stable order makes checks repeat.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -88,8 +104,7 @@ pub fn program_files_in_folder(folder: &Path) -> Result<Vec<PathBuf>, AccessErro
 }
 
 /// What:
-///     `files_with_extension_in_folder` lists every file with the given extension
-///     under `folder` and its subfolders.
+///     `files_with_extension_in_folder` lists every file with the given extension under `folder` and its subfolders.
 ///     Unreadable entries and looping links are skipped,
 ///     while a folder that itself cannot be read returns an error.
 /// Why:
@@ -111,8 +126,7 @@ pub fn files_with_extension_in_folder(
     let mut found: Vec<PathBuf> = Vec::new();
     let root_io: PathBuf = io_path(folder);
     // Reading the caller's own folder reports a failure; every later entry is skipped instead.
-    let root_entries = std::fs::read_dir(root_io.as_path())
-        .map_err(|error| return AccessError::io("reading a folder", &error))?;
+    let root_entries = std::fs::read_dir(root_io.as_path()).map_err(folder_error)?;
     // Record the root's real identity before descending so a link back to it is skipped.
     let _root_remembered: bool = remember_folder(folder, &mut entered);
     collect_entries(
@@ -127,13 +141,7 @@ pub fn files_with_extension_in_folder(
         let Ok(entries) = std::fs::read_dir(current_io.as_path()) else {
             continue;
         };
-        collect_entries(
-            entries,
-            extension,
-            &mut entered,
-            &mut pending,
-            &mut found,
-        );
+        collect_entries(entries, extension, &mut entered, &mut pending, &mut found);
     }
     found.sort();
     return Ok(found);
@@ -193,7 +201,9 @@ fn collect_entries(
             continue;
         }
         // A link whose target is not a file is not a program or shortcut file.
-        if is_link && !std::fs::metadata(io_path(plain.as_path())).is_ok_and(|metadata| return metadata.is_file()) {
+        if is_link
+            && !matches!(std::fs::metadata(io_path(plain.as_path())), Ok(metadata) if metadata.is_file())
+        {
             continue;
         }
         found.push(plain);
@@ -205,7 +215,9 @@ fn collect_entries(
 ///     returning true when this is the first time it was seen.
 ///     `HashSet<PathBuf>` owns the recorded paths because they outlive each iteration.
 /// Why:
-///     Two routes to one folder, such as a link back to its ancestor, must walk its files once.
+///     Two routes to one folder,
+///     such as a link back to its ancestor,
+///     must walk its files once.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -229,7 +241,8 @@ fn remember_folder(
 ///     `bool` names the answer directly;
 ///     its sibling `Option<bool>` would need a reason for absence.
 /// Why:
-///     Windows file names are case-insensitive, so `.EXE` is the same as `.exe`.
+///     Windows file names are case-insensitive,
+///     so `.EXE` is the same as `.exe`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -247,7 +260,8 @@ fn has_extension(
 
 /// What:
 ///     `io_path` returns the path spelling filesystem calls use on this platform:
-///     verbatim on Windows so long paths work, unchanged elsewhere.
+///     verbatim on Windows so long paths work,
+///     unchanged elsewhere.
 /// Why:
 ///     `read_dir` and `metadata` must reach paths past the 260-character limit.
 ///
@@ -326,7 +340,7 @@ fn is_reparse_point(entry: &std::fs::DirEntry) -> bool {
 /// ```
 #[cfg(not(windows))]
 fn is_reparse_point(entry: &std::fs::DirEntry) -> bool {
-    return entry.file_type().map(|file_type| return file_type.is_symlink()).unwrap_or(false);
+    return matches!(entry.file_type(), Ok(file_type) if file_type.is_symlink());
 }
 
 /// What:

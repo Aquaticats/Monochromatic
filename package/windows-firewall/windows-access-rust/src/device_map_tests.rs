@@ -1,6 +1,7 @@
 //! Controls for turning kernel device paths into drive-letter paths.
 
-/// Everything in the file under test, its private names included.
+/// Everything in the file under test,
+/// its private names included.
 use super::*;
 
 /// A kernel path with the matching device prefix becomes a drive-letter path.

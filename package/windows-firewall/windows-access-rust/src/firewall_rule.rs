@@ -14,6 +14,33 @@
 //! ```
 
 /// What:
+///     `crate::firewall_protocol::{ protocol_from_number, protocol_number }`
+///     map between the rule core's protocol enum and Windows' numeric protocol.
+/// Why:
+///     Windows stores a protocol number while the exact Windows rule uses the enum.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { protocolFromNumber, protocolNumber } from './firewall_protocol.ts';
+/// ```
+use crate::firewall_protocol::{
+    protocol_from_number,
+    protocol_number,
+};
+/// What:
+///     `std::fmt::{ Display, Formatter }` write `RuleNotExpressible` as text.
+/// Why:
+///     A caller can show which firewall rule property has no `WindowsRule` field.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a class overrides `toString()`.
+/// ```
+use std::fmt::{
+    Display,
+    Formatter,
+};
+/// What:
 ///     `wfwc_rule_core::{ Action, Direction, Networks, Protocol, WindowsPath, WindowsRule }`
 ///     are the rule core's exact Windows rule pieces.
 /// Why:
@@ -31,19 +58,6 @@ use wfwc_rule_core::{
     WindowsPath,
     WindowsRule,
 };
-/// What:
-///     `std::fmt::{ Display, Formatter }` write `RuleNotExpressible` as text.
-/// Why:
-///     A caller can show which firewall rule property has no `WindowsRule` field.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: a class overrides `toString()`.
-/// ```
-use std::fmt::{
-    Display,
-    Formatter,
-};
 
 /// What:
 ///     `WFWC_GROUP` is the `Grouping` value wfwc puts on every rule it creates.
@@ -59,7 +73,8 @@ pub const WFWC_GROUP: &str = "wfwc";
 ///     `PROTOCOL_ANY` is Windows Firewall's protocol number for any protocol.
 ///     Its siblings `PROTOCOL_TCP` and `PROTOCOL_UDP` name the two protocols a port can use.
 /// Why:
-///     `INetFwRule.Protocol` stores numbers, not an enum.
+///     `INetFwRule.Protocol` stores numbers,
+///     not an enum.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,9 +143,11 @@ const PROFILE_PUBLIC_BIT: i32 = 4;
 /// ```
 const PROFILE_ALL_BITS: i32 = 0x7FFF_FFFF;
 /// What:
-///     `DEFAULT_LOCAL_ADDRESSES` is `*`, which Windows returns for a rule with no local address limit.
+///     `DEFAULT_LOCAL_ADDRESSES` is `*`,
+///     which Windows returns for a rule with no local address limit.
 /// Why:
-///     A fresh rule holds this text, and translation treats it as no limit.
+///     A fresh rule holds this text,
+///     and translation treats it as no limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -138,9 +155,11 @@ const PROFILE_ALL_BITS: i32 = 0x7FFF_FFFF;
 /// ```
 const DEFAULT_LOCAL_ADDRESSES: &str = "*";
 /// What:
-///     `DEFAULT_REMOTE_ADDRESSES` is `*`, which Windows returns for a rule with no remote address limit.
+///     `DEFAULT_REMOTE_ADDRESSES` is `*`,
+///     which Windows returns for a rule with no remote address limit.
 /// Why:
-///     A fresh rule holds this text, and translation treats it as no limit.
+///     A fresh rule holds this text,
+///     and translation treats it as no limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -148,9 +167,11 @@ const DEFAULT_LOCAL_ADDRESSES: &str = "*";
 /// ```
 const DEFAULT_REMOTE_ADDRESSES: &str = "*";
 /// What:
-///     `DEFAULT_INTERFACE_TYPES` is `All`, which Windows returns for a rule with no interface-kind limit.
+///     `DEFAULT_INTERFACE_TYPES` is `All`,
+///     which Windows returns for a rule with no interface-kind limit.
 /// Why:
-///     A fresh rule holds this text, and translation treats it as no limit.
+///     A fresh rule holds this text,
+///     and translation treats it as no limit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,27 +207,38 @@ pub struct FirewallRule {
     pub name: String,
     /// The description shown in Windows' firewall dialogs.
     pub description: String,
-    /// The rule's group; `WFWC_GROUP` marks rules wfwc made.
+    /// The rule's group;
+    /// `WFWC_GROUP` marks rules wfwc made.
     pub grouping: String,
-    /// The exact program file the rule names, or empty for a port-only rule.
+    /// The exact program file the rule names,
+    /// or empty for a port-only rule.
     pub application_name: String,
-    /// The Windows service name the rule is limited to, or empty.
+    /// The Windows service name the rule is limited to,
+    /// or empty.
     pub service_name: String,
-    /// The IP protocol number, such as `PROTOCOL_TCP` or `PROTOCOL_ANY`.
+    /// The IP protocol number,
+    /// such as `PROTOCOL_TCP` or `PROTOCOL_ANY`.
     pub protocol: i32,
-    /// This PC's ports as Windows writes them, such as `25565` or `80,443`.
+    /// This PC's ports as Windows writes them,
+    /// such as `25565` or `80,443`.
     pub local_ports: String,
-    /// The other side's ports as Windows writes them, or empty.
+    /// The other side's ports as Windows writes them,
+    /// or empty.
     pub remote_ports: String,
-    /// This PC's addresses as Windows writes them, normally `*`.
+    /// This PC's addresses as Windows writes them,
+    /// normally `*`.
     pub local_addresses: String,
-    /// The other side's addresses as Windows writes them, normally `*`.
+    /// The other side's addresses as Windows writes them,
+    /// normally `*`.
     pub remote_addresses: String,
-    /// ICMP types and codes as Windows writes them, or empty.
+    /// ICMP types and codes as Windows writes them,
+    /// or empty.
     pub icmp_types_and_codes: String,
-    /// The interface kinds as Windows writes them, normally `All`.
+    /// The interface kinds as Windows writes them,
+    /// normally `All`.
     pub interface_types: String,
-    /// The named network adapters the rule is limited to, empty for all adapters.
+    /// The named network adapters the rule is limited to,
+    /// empty for all adapters.
     pub interfaces: Vec<String>,
     /// Whether the rule covers traffic leaving or arriving at this PC.
     pub direction: Direction,
@@ -220,17 +252,24 @@ pub struct FirewallRule {
     pub edge_traversal: bool,
     /// The finer edge traversal setting Windows stores.
     pub edge_traversal_options: i32,
-    /// The Store app package the rule is limited to, or empty.
+    /// The Store app package the rule is limited to,
+    /// or empty.
     pub package_id: String,
-    /// The account that owns the rule, or empty.
+    /// The account that owns the rule,
+    /// or empty.
     pub user_owner: String,
-    /// Accounts the rule applies to, as a security descriptor, or empty.
+    /// Accounts the rule applies to,
+    /// as a security descriptor,
+    /// or empty.
     pub user_authorized: String,
-    /// Remote users the rule applies to, or empty.
+    /// Remote users the rule applies to,
+    /// or empty.
     pub remote_users_authorized: String,
-    /// Remote machines the rule applies to, or empty.
+    /// Remote machines the rule applies to,
+    /// or empty.
     pub remote_machines_authorized: String,
-    /// The connection security level the rule requires, or zero.
+    /// The connection security level the rule requires,
+    /// or zero.
     pub secure_flags: i32,
 }
 
@@ -253,6 +292,21 @@ pub struct RuleNotExpressible {
 
 /// The accessor and text of `RuleNotExpressible`.
 impl RuleNotExpressible {
+    /// What:
+    ///     `new` builds the refusal for one unexpressible property name.
+    /// Why:
+    ///     Sibling modules refuse a property without reaching into the private field.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// new RuleNotExpressible(property: string)
+    /// ```
+    pub(crate) fn new(property: &'static str) -> Self {
+        return Self {
+            property,
+        };
+    }
+
     /// What:
     ///     `property` lends the name of the property that cannot be expressed.
     /// Why:
@@ -381,53 +435,14 @@ pub fn networks_from_profile_mask(mask: i32) -> Result<Networks, RuleNotExpressi
 }
 
 /// What:
-///     `protocol_number` maps a `Protocol` to Windows' numeric protocol value.
-/// Why:
-///     `INetFwRule.Protocol` stores a number while wfwc's rules use the enum.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function protocolNumber(protocol: Protocol): number
-/// ```
-fn protocol_number(protocol: Protocol) -> i32 {
-    // `match` reads the protocol enum; each arm returns its Windows number.
-    return match protocol {
-        Protocol::Any => PROTOCOL_ANY,
-        Protocol::Tcp => PROTOCOL_TCP,
-        Protocol::Udp => PROTOCOL_UDP,
-    };
-}
-
-/// What:
-///     `protocol_from_number` maps Windows' numeric protocol to `Protocol`,
-///     refusing ICMP and any other protocol `WindowsRule` cannot name.
-/// Why:
-///     An ICMP rule has no `Protocol` variant and must not be called equal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function protocolFromNumber(number: number): Protocol
-/// ```
-fn protocol_from_number(number: i32) -> Result<Protocol, RuleNotExpressible> {
-    // `match` reads the numeric protocol; other numbers are refused with the property name.
-    return match number {
-        PROTOCOL_ANY => Ok(Protocol::Any),
-        PROTOCOL_TCP => Ok(Protocol::Tcp),
-        PROTOCOL_UDP => Ok(Protocol::Udp),
-        _ => Err(RuleNotExpressible {
-            property: "protocol",
-        }),
-    };
-}
-
-/// What:
 ///     `single_port` reads an empty port text as no limit,
 ///     or one decimal port number from 0 to 65535,
 ///     refusing lists and ranges.
 ///     `Option<u16>` is a port or no limit;
 ///     its sibling `u16` would need a sentinel port.
 /// Why:
-///     `WindowsRule` holds one port number, while Windows stores comma lists and ranges.
+///     `WindowsRule` holds one port number,
+///     while Windows stores comma lists and ranges.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -451,8 +466,8 @@ fn single_port(
 }
 
 /// What:
-///     `single_address` reads Windows' address text as no limit (`*` or empty)
-///     or one address token, refusing comma lists.
+///     `single_address` reads Windows' address text as no limit (`*` or empty) or one address token,
+///     refusing comma lists.
 ///     `Option<String>` owns the one address;
 ///     its sibling `&str` could not borrow from a trimmed temporary.
 /// Why:
@@ -549,7 +564,9 @@ pub fn firewall_rule_from_windows_rule(
 /// ```ts
 /// function windowsRuleFromFirewallRule(rule: FirewallRule): WindowsRule
 /// ```
-pub fn windows_rule_from_firewall_rule(rule: &FirewallRule) -> Result<WindowsRule, RuleNotExpressible> {
+pub fn windows_rule_from_firewall_rule(
+    rule: &FirewallRule
+) -> Result<WindowsRule, RuleNotExpressible> {
     if !rule.enabled {
         return Err(RuleNotExpressible {
             property: "enabled",
@@ -563,7 +580,9 @@ pub fn windows_rule_from_firewall_rule(rule: &FirewallRule) -> Result<WindowsRul
     let protocol: Protocol = protocol_from_number(rule.protocol)?;
     let local_port: Option<u16> = single_port(rule.local_ports.as_str(), "local_ports")?;
     let remote_port: Option<u16> = single_port(rule.remote_ports.as_str(), "remote_ports")?;
-    if !rule.local_addresses.trim().is_empty() && rule.local_addresses.trim() != DEFAULT_LOCAL_ADDRESSES {
+    if !rule.local_addresses.trim().is_empty()
+        && rule.local_addresses.trim() != DEFAULT_LOCAL_ADDRESSES
+    {
         return Err(RuleNotExpressible {
             property: "local_addresses",
         });
@@ -574,7 +593,9 @@ pub fn windows_rule_from_firewall_rule(rule: &FirewallRule) -> Result<WindowsRul
             property: "icmp_types_and_codes",
         });
     }
-    if !rule.interface_types.trim().is_empty() && rule.interface_types.trim() != DEFAULT_INTERFACE_TYPES {
+    if !rule.interface_types.trim().is_empty()
+        && rule.interface_types.trim() != DEFAULT_INTERFACE_TYPES
+    {
         return Err(RuleNotExpressible {
             property: "interface_types",
         });

@@ -1,6 +1,7 @@
 //! Controls for turning a parsed Security event 5157 into a refused connection.
 
-/// Everything in the file under test, its private names included.
+/// Everything in the file under test,
+/// its private names included.
 use super::*;
 
 /// What:
@@ -44,7 +45,10 @@ fn outbound_refusal_reads_both_ports_and_remote_address() {
     let parsed: WindowsEvent = event(
         5157,
         &[
-            ("Application", r"\device\harddiskvolume2\windows\system32\cmd.exe"),
+            (
+                "Application",
+                r"\device\harddiskvolume2\windows\system32\cmd.exe",
+            ),
             ("Direction", DIRECTION_OUTBOUND_CODE),
             ("SourceAddress", "10.0.2.15"),
             ("SourcePort", "49790"),
@@ -88,13 +92,17 @@ fn inbound_refusal_swaps_local_and_remote_sides() {
     assert_eq!(found.protocol, ConnectionProtocol::Udp);
 }
 
-/// Another event number, another direction code or a bad port yields no connection.
+/// Another event number,
+/// another direction code or a bad port yields no connection.
 #[test]
 fn other_events_and_bad_fields_are_ignored() {
     let other_id: WindowsEvent = event(5152, &[("Direction", DIRECTION_OUTBOUND_CODE)]);
     assert_eq!(refused_connection_from_event(&other_id, &mappings()), None);
     let other_direction: WindowsEvent = event(5157, &[("Direction", "%%1")]);
-    assert_eq!(refused_connection_from_event(&other_direction, &mappings()), None);
+    assert_eq!(
+        refused_connection_from_event(&other_direction, &mappings()),
+        None
+    );
     let bad_port: WindowsEvent = event(
         5157,
         &[
