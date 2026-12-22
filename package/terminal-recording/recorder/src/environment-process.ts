@@ -27,6 +27,9 @@ import {
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  environmentWithoutGithubToken,
+} from './child-environment.ts';
+import {
   stageCliDependencies,
 } from './cli-dependencies.ts';
 import {
@@ -101,11 +104,14 @@ export async function runPodman({
   const child = spawn(
     podmanProgram,
     [...args,],
-    { stdio: [
-      'ignore',
-      'pipe',
-      'pipe',
-    ], },
+    {
+      env: environmentWithoutGithubToken(process.env,),
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
   );
   child.stdout
     .setEncoding('utf8',);

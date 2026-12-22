@@ -318,8 +318,13 @@ export async function defaultPrivateDataScanOptions(): Promise<PrivateDataScanOp
  @param stagingRoot - parent folder, or absent for the default cache base
 
  @returns absolute path of the fresh staging folder
+
+ @example
+ ```ts
+ const staging = await createRecordingStagingFolder();
+ ```
  */
-async function stagingFolder(stagingRoot?: string,): Promise<string> {
+export async function createRecordingStagingFolder(stagingRoot?: string,): Promise<string> {
   if (stagingRoot === undefined)
     return createStagingDirectory();
   await mkdir(
@@ -388,7 +393,7 @@ export async function recordScenarioToReadme(
   /**
    Temporary host folder holding staged inputs and the recorded cast.
    */
-  const stagingDirectory = await stagingFolder(options.stagingRoot,);
+  const stagingDirectory = await createRecordingStagingFolder(options.stagingRoot,);
   /**
    Environment that records the scenario into the staging folder.
    */
