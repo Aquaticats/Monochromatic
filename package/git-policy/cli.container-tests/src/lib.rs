@@ -2720,3 +2720,52 @@ pub mod remote_branch_options;
 
 /// The branch check orchestration equivalent to `native:rented:branch`.
 pub mod remote_branch;
+
+/// What:
+///  The crate source walk record and shared names of the split's source readings.
+/// Why:
+///  Every source path, standing, subject and target folder reading shares them.
+pub mod split_rust_source_paths_sources;
+
+/// What:
+///  Source path names,
+///  module chains and the crate each file belongs to.
+/// Why:
+///  Split readings name files by their path under `src` and follow declarations.
+pub mod split_rust_source_paths_paths;
+
+/// What:
+///  The modules standing in each source folder of the crate.
+/// Why:
+///  The split rule joins a module with placed modules in its own folder.
+pub mod split_rust_source_paths_standing;
+
+/// What:
+///  The files each source declares through `#[path]` and an index's `mod` lines.
+/// Why:
+///  Sidecar subjects and placement readings read declarations from source text.
+pub mod split_rust_source_paths_declarations;
+
+/// What:
+///  Sidecar subjects and the test target roots the manifest names.
+/// Why:
+///  A sidecar follows its declaring file while a test target takes its own row.
+pub mod split_rust_source_paths_sidecar_subjects;
+
+/// What:
+///  Where each target folder of the plan's data stands after the move.
+/// Why:
+///  A row's folder name is compared at the shelf path or lifted spelled folder.
+pub mod split_rust_source_paths_target_folders;
+
+/// What:
+///  The tree facts and mover reading one placement is handed.
+/// Why:
+///  A placing combines the plan's data with the tree's own standing and subjects.
+pub mod split_rust_source_paths_placement_facts;
+
+/// What:
+///  The public facade of the split rust source path modules.
+/// Why:
+///  One import reaches every reusable record and function this group ported.
+pub mod split_rust_source_paths;
