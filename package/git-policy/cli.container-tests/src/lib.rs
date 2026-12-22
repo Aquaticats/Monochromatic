@@ -91,6 +91,45 @@ pub mod gate_verdict_check_lines;
 /// Asking systemd whether one user unit still runs.
 pub mod gate_verdict_unit_running;
 
+/// The exported constants of the gate syscall profile module.
+pub mod gate_profile_constants;
+
+/// Ordered JSON reading and writing that keeps host profile field order and JavaScript spelling.
+pub mod gate_profile_ordered_json;
+
+/// Deserializing JSON text into the ordered value with serde's streaming visitor.
+mod gate_profile_ordered_json_reading;
+
+/// Writing the ordered value with tab indentation and `JSON.stringify` escaping.
+pub mod gate_profile_ordered_json_writing;
+
+/// The typed records the gate syscall profile readers and writers exchange.
+pub mod gate_profile_records;
+
+/// The Linux signal names a signaled podman query prints.
+pub mod gate_profile_signal_name;
+
+/// The typed refusals of the gate syscall profile readers and writer.
+pub mod gate_profile_error;
+
+/// JSON parsing and the profile and podman report shape checks.
+pub mod gate_profile_rule_shapes;
+
+/// Profile parsing, mount rule selection and selected-rule name editing.
+pub mod gate_profile_rule_editing;
+
+/// Deriving the gate's profile from the host's own seccomp profile.
+pub mod gate_profile_derivation;
+
+/// Running one bounded podman security query through the shared program supervisor.
+pub mod gate_profile_podman_command;
+
+/// Reading podman's reported security settings and the injectable query seam.
+pub mod gate_profile_podman_report;
+
+/// Choosing the container seccomp profile, arguments and printed lines.
+pub mod gate_profile_syscall_profile;
+
 /// Bounds and file modes every guest driver shares.
 /// What:
 ///     The module holds the host-command timeout,
