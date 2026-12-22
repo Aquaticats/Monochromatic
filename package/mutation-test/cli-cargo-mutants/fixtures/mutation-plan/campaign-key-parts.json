@@ -1,0 +1,242 @@
+{
+  "suite": "shared mutation campaign key parts",
+  "sourceRevision": "392d0f685a746ea3fcd5407dd1d0f78d623cc1c1",
+  "nodeVersion": "v26.15.1",
+  "sourceFiles": [
+    "package/mutation-test/cli-cargo-mutants/src/campaign-ledger.ts",
+    "package/mutation-test/cli-cargo-mutants/src/campaign-attempt.ts"
+  ],
+  "normalization": "Only the disposable root path is replaced by <root>. Claim files (campaign.owner.<generation>) written by the campaign lock are not part of this corpus.",
+  "cases": [
+    {
+      "id": "one-pass-key-parts-directory-and-identity",
+      "operation": "openCampaign",
+      "input": {
+        "evidenceRoot": "<root>/evidence",
+        "evidencePrefix": "native-mutation-",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-a",
+          "harness-a"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "key": "18b7c1d68878",
+          "evidence": "<root>/evidence/native-mutation-18b7c1d68878",
+          "identity": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-a\"\n  ]\n}\n"
+        }
+      }
+    },
+    {
+      "id": "one-pass-empty-key-parts-keeps-old-shape",
+      "operation": "openCampaign",
+      "input": {
+        "evidenceRoot": "<root>/evidence",
+        "evidencePrefix": "native-mutation-",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": []
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "key": "9692fec34d7e",
+          "evidence": "<root>/evidence/native-mutation-9692fec34d7e",
+          "identity": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        }
+      }
+    },
+    {
+      "id": "one-pass-absent-key-parts-keeps-old-shape",
+      "operation": "openCampaign",
+      "input": {
+        "evidenceRoot": "<root>/evidence",
+        "evidencePrefix": "native-mutation-",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "key": "9692fec34d7e",
+          "evidence": "<root>/evidence/native-mutation-9692fec34d7e",
+          "identity": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ]\n}\n"
+        }
+      }
+    },
+    {
+      "id": "one-pass-other-condition-has-another-directory",
+      "operation": "openCampaign",
+      "input": {
+        "evidenceRoot": "<root>/evidence",
+        "evidencePrefix": "native-mutation-",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-b",
+          "harness-a"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "key": "e15c22cac08e",
+          "evidence": "<root>/evidence/native-mutation-e15c22cac08e",
+          "identity": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-b\",\n    \"harness-a\"\n  ]\n}\n"
+        }
+      }
+    },
+    {
+      "id": "two-pass-key-parts-directory-and-identity",
+      "operation": "openCampaign",
+      "input": {
+        "evidenceRoot": "<root>/evidence",
+        "evidencePrefix": "native-mutation-",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-a",
+          "harness-a"
+        ],
+        "passes": 2
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "key": "18b7c1d68878",
+          "evidence": "<root>/evidence/native-mutation-18b7c1d68878",
+          "identity": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-a\"\n  ],\n  \"passes\": 2\n}\n"
+        }
+      }
+    },
+    {
+      "id": "refuses-identity-belonging-to-other-conditions",
+      "operation": "openCampaign",
+      "input": {
+        "evidenceRoot": "<root>/evidence",
+        "evidencePrefix": "native-mutation-",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-a",
+          "harness-a"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/evidence/native-mutation-18b7c1d68878 belongs to another image, command or set of product conditions (<root>/evidence/native-mutation-18b7c1d68878/campaign.json); move it away to start this campaign afresh."
+        },
+        "identityAfter": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-z\"\n  ]\n}\n"
+      }
+    },
+    {
+      "id": "refuses-one-pass-identity-in-two-pass-run",
+      "operation": "openCampaign",
+      "input": {
+        "evidenceRoot": "<root>/evidence",
+        "evidencePrefix": "native-mutation-",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-a",
+          "harness-a"
+        ],
+        "passes": 2
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/evidence/native-mutation-18b7c1d68878 holds a one-pass run of this campaign, and running it as a two-pass one would score its mutants again. Run it the same way as before, or move <root>/evidence/native-mutation-18b7c1d68878 away to start this campaign afresh."
+        },
+        "identityAfter": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-a\"\n  ]\n}\n"
+      }
+    },
+    {
+      "id": "refuses-two-pass-identity-in-one-pass-run",
+      "operation": "openCampaign",
+      "input": {
+        "evidenceRoot": "<root>/evidence",
+        "evidencePrefix": "native-mutation-",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-a",
+          "harness-a"
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "error": {
+          "name": "CargoMutantsToolingError",
+          "message": "<root>/evidence/native-mutation-18b7c1d68878 holds a two-pass run of this campaign, and running it as a one-pass one would score its mutants again. Run it the same way as before, or move <root>/evidence/native-mutation-18b7c1d68878 away to start this campaign afresh."
+        },
+        "identityAfter": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-a\"\n  ],\n  \"passes\": 2\n}\n"
+      }
+    },
+    {
+      "id": "prepare-attempt-with-key-parts",
+      "operation": "prepareAttempt",
+      "input": {
+        "evidenceRoot": "<root>/evidence",
+        "evidencePrefix": "native-mutation-",
+        "baseImage": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "command": [
+          "cargo",
+          "mutants"
+        ],
+        "keyParts": [
+          "controls-a",
+          "harness-a"
+        ]
+      },
+      "expected": {
+        "ok": true,
+        "value": {
+          "key": "18b7c1d68878",
+          "evidence": "<root>/evidence/native-mutation-18b7c1d68878",
+          "number": 1,
+          "reportDirectory": "<root>/evidence/native-mutation-18b7c1d68878/attempt-001",
+          "scoredBefore": {
+            "caught": [],
+            "missed": [],
+            "timeout": [],
+            "unviable": []
+          },
+          "seededMutants": 0,
+          "identity": "{\n  \"baseImage\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"command\": [\n    \"cargo\",\n    \"mutants\"\n  ],\n  \"keyParts\": [\n    \"controls-a\",\n    \"harness-a\"\n  ]\n}\n"
+        },
+        "attemptProtocol": "{\n  \"version\": 1\n}\n"
+      }
+    }
+  ]
+}
