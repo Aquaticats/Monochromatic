@@ -10,6 +10,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
+import { IncompleteListingError, } from '../../incomplete-listing.ts';
 import type { VmInfo, } from '../../list.ts';
 import { ephemeralRun, } from '../ephemeral-run.ts';
 import {
@@ -66,7 +67,7 @@ const CHAIN_PROVIDERS: readonly ProviderName[] = PROVIDER_NAMES;
 
  @returns every machine with its provider field
 
- @throws Error when any provider's listing failed, naming each failure
+ @throws IncompleteListingError when a provider failed and the visible subset cannot prove absence
 
  @example
  ```ts
@@ -82,8 +83,32 @@ export async function listOverChain({ ctx, }: { readonly ctx: VirtualContext; },
    Joined failure sentences of any listing that failed.
    */
   const failures = listingFailuresSentence(listings,);
+  /**
+   Rows a caller can display even if another provider could not answer.
+   */
+  const visible = listings.flatMap(function rows(listing,) {
+    return (listing.partialMachines ?? listing.machines)
+      .map(function withProvider(vm,) {
+        return {
+          ...vm,
+          provider: listing.provider,
+        };
+      },);
+  },);
   if (failures !== '') {
-    throw new Error(`could not list every provider of the chain: ${failures}`,);
+    // A missing provider can still hold any recorded machine. Keep every record.
+    throw new IncompleteListingError({
+      machines: visible,
+      unavailable: listings
+        .filter(function failed(listing,) {
+          return listing.failure !== '';
+        },)
+        .map(function label(listing,) {
+          return providerLabel(listing.provider,);
+        },)
+        .join(', ',),
+      detail: `could not list every provider of the chain: ${failures}`,
+    },);
   }
   /**
    Records this list reconciles against the listings.
@@ -114,15 +139,7 @@ export async function listOverChain({ ctx, }: { readonly ctx: VirtualContext; },
     return ctx.records
       .remove(name,);
   },),);
-  return listings.flatMap(function rows(listing,) {
-    return listing.machines
-      .map(function withProvider(vm,) {
-        return {
-          ...vm,
-          provider: listing.provider,
-        };
-      },);
-  },);
+  return visible;
 }
 
 /**

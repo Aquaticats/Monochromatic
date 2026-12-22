@@ -6,6 +6,7 @@
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
+import { IncompleteListingError, } from '../../incomplete-listing.ts';
 import type { Backend, } from '../types.ts';
 import {
   PROVIDER_NAMES,
@@ -50,6 +51,7 @@ export async function listProvider({
   }
   catch (error: unknown) {
     return {
+      ...(error instanceof IncompleteListingError ? { partialMachines: error.machines, } : {}),
       failure: caughtValueText(error,),
       machines: [],
       provider,

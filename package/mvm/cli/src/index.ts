@@ -384,6 +384,7 @@ export * from './host-guest-file-transfer.ts';
  @internal
  */
 export { createIso, } from './iso9660.ts';
+export * from './incomplete-listing.ts';
 export * from './libvirt-errors.ts';
 export * from './libvirt-tools.ts';
 export * from './list.ts';

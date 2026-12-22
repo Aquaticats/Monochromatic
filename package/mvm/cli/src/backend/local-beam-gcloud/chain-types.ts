@@ -105,6 +105,11 @@ export type VirtualContext = {
  One provider's listing answer during a sweep.
  */
 export type ProviderListing = {
+  /**
+   Displayable subset when the provider could not prove the complete inventory.
+   Keep it separate from the rows used for routing and destruction.
+   */
+  readonly partialMachines?: readonly VmInfo[];
   readonly provider: ProviderName;
   readonly machines: readonly VmInfo[];
   readonly failure: string;
