@@ -267,6 +267,7 @@ by reading what a person types.
   `package/mvm/cli`,
   `package/nested-wayland-session/cli`,
   `package/open-code-review-issue/cli`,
+  `package/page-weight/cli`,
   `package/pi-plugin/spawn`,
   `package/pnpm-shadow/cli`,
   `package/repository-link/check`,
@@ -289,7 +290,8 @@ by reading what a person types.
   `package/pi-shared/subagent-driver`,
   `package/browserslist/core-rust`.
 - `package/backup-path/cli`,
-  `package/dependency-catalog/cli-tighten` and `package/deps-update/cli` declare no program,
+  `package/dependency-catalog/cli-tighten`,
+  `package/deps-update/cli` and `package/page-weight/cli` declare no program,
   so a search of manifests alone misses them.
 
 ## Limits
