@@ -12124,8 +12124,9 @@ pants --no-pantsd run //package/git-policy/cli:test.git-image -- --memory 4g
   runs the gate and then the mutation step with their default options.
 - `test:e2e:concurrent:native` takes `--memory` and `--cpus` as task flags and applies them to the run.
   The image build it depends on uses the defaults,
-  and `test:e2e:concurrent:native:image` and `test:e2e:concurrent:image` take the same options after the `--`.
-  The e2e containers have no process cap either.
+  and the compiled command also accepts them after `image` or `base` through
+  `pants --no-pantsd run //package/git-policy/cli.e2e:suite -- image`.
+  The offline suite uses the shared container process limit and its own init process.
 - The mutation manifest records the limits it ran with,
   and the gate and image-build manifests record the container argument arrays.
 - `native:mutation:scoped` reuses the image of the last gate,

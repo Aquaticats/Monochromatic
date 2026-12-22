@@ -47,19 +47,22 @@ and the sections that describe measurements say so where they cite it.
 
 - `E2E_WRAPPER` (empty or `native`,
    the only wrapper) names the directory whose `git` shadows the real Git
-  (`wrapper-selection-fixture.ts`);
-  the consumer checks that this `git` is an ELF executable and prints the result first.
+  (the consumer checks the executable at startup).
+  The first line reports the executable path and the ELF check.
 - `test:e2e:concurrent:native:image` compiles the release `monochromatic-git-policy-cli` in the gate's base image
   (CachyOS with Rust,
   `native-test-base.Containerfile`)
   and links it as `/opt/native/bin/git` in a copy of the `cli-git-concurrent-e2e` base image,
   which starts from the same CachyOS image.
+  The image also carries the Rust catalog,
+  Git hook,
+  editors and trace in `/fixture/e2e`.
+  The offline run uses an init process to reap orphans.
+  It needs no mounted checkout or Node runtime.
   `GIT_POLICY_NATIVE_IMAGE_TAG` names the native image's tag,
-  so concurrent worktrees never share one.
+  so give independent experimental builds different tags.
 - `test:e2e:concurrent:image` builds the base image alone (CachyOS,
-  Node,
-   the Git build,
-   `ssh-keygen`).
+  Git and `ssh-keygen`).
   It pulls the CachyOS `latest` tag and names the image after that pull and the Containerfile,
    so a new CachyOS image builds a new base and a trial build never replaces the image other runs use.
 

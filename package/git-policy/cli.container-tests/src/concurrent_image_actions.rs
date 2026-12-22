@@ -407,7 +407,10 @@ fn run_suite<L: ConcurrentImageLayers + ?Sized>(
         stderr: None,
     };
     let mut arguments: Vec<String> = vec![String::from("run")];
-    arguments.extend(run_limit_arguments(limits, false, &mut disk_options));
+    // All three seed runs in the self-contained image passed with the shared process limit.
+    // The captured TypeScript command still describes the original invocation.
+    let compiled = matches!(request.consumer, ConcurrentSuiteConsumer::RustEntry { .. });
+    arguments.extend(run_limit_arguments(limits, compiled, &mut disk_options));
     arguments.extend([
         String::from("--rm"),
         String::from("--network=none"),
