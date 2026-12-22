@@ -15,7 +15,9 @@
 
 /// Import the typed fixture readers and disposable repository builder.
 /// What:
-///     `claim_settlement_fixture`, `scratch_directory`, `scenario_repository` and the typed case records
+///     `claim_settlement_fixture`,
+/// `scratch_directory`,
+/// `scenario_repository` and the typed case records
 ///     carry the committed TypeScript oracle into these tests.
 /// Why:
 ///     Tests replay the captured bytes instead of rebuilding untyped JSON expectations.
@@ -50,7 +52,9 @@ use fixture::{
 
 /// Import the production functions and constants under test.
 /// What:
-///     The parent module exports the waits, claim recovery functions, constants and lease guard.
+///     The parent module exports the waits,
+/// claim recovery functions,
+/// constants and lease guard.
 /// Why:
 ///     The tests compare the Rust implementation with the captured TypeScript cases.
 ///
@@ -120,9 +124,11 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 /// ```
 use git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_errno_and_reason_words_a_status_line_carries::probe_errno_names::errno_of;
 
-/// Import standard I/O, filesystem and path types for the tests.
+/// Import standard I/O,
+/// filesystem and path types for the tests.
 /// What:
-///     `io` carries the production result type, `fs` creates and renames work files and `Path` borrows directories.
+///     `io` carries the production result type,
+/// `fs` creates and renames work files and `Path` borrows directories.
 /// Why:
 ///     The non-pure waits and state transitions run against disposable real directories.
 ///
@@ -366,7 +372,8 @@ fn staging_predicate_matches_captured_candidates() {
 /// What:
 ///  Replay every captured waitForServiceWork case over disposable directories.
 /// Why:
-///  Staging filtering, absent directories and state order must match TypeScript exactly.
+///  Staging filtering,
+///  absent directories and state order must match TypeScript exactly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -413,7 +420,8 @@ async fn wait_for_service_work_cases_match_capture() {
 /// What:
 ///  Replay every captured staging candidate through the public wait.
 /// Why:
-///  The staging predicate is private in TypeScript, so its captured cases observe the public result.
+///  The staging predicate is private in TypeScript,
+///  so its captured cases observe the public result.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -788,7 +796,8 @@ async fn settle_service_work_cases_match_capture() {
 /// What:
 ///  Replay every captured claimsAtKill case against a live scenario repository record.
 /// Why:
-///  Claimed ids, the push expectation and holder-token detail must match TypeScript.
+///  Claimed ids,
+///  the push expectation and holder-token detail must match TypeScript.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -844,7 +853,8 @@ fn claims_at_kill_cases_match_capture() {
 /// What:
 ///  Replay every captured claimsRunExpectation case against a live scenario repository record.
 /// Why:
-///  Settlement state, single-placement rule and recovery tries must match TypeScript.
+///  Settlement state,
+///  single-placement rule and recovery tries must match TypeScript.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -899,7 +909,8 @@ fn claims_run_expectation_cases_match_capture() {
 /// What:
 ///  Check the waiting loop keeps polling until the deadline and settles when records leave.
 /// Why:
-///  The captured cases use a zero deadline, so this proves the bounded loop with a real timeout.
+///  The captured cases use a zero deadline,
+///  so this proves the bounded loop with a real timeout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -968,7 +979,8 @@ async fn wait_with_timeout_reports_leftovers_then_settles() {
 /// What:
 ///  Check the claim recovery budget guard accepts only budgets between lease and timeout.
 /// Why:
-///  A lowered budget must fail the guard, and the settlement wait must stay shorter than the lease.
+///  A lowered budget must fail the guard,
+///  and the settlement wait must stay shorter than the lease.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

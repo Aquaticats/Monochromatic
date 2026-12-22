@@ -78,8 +78,10 @@ use tempfile::{
 
 /// Import the live scenario repository and option records.
 /// What:
-///     `ScenarioRepository`, `RepositoryOptions`, `RepositoryWorktree`, `RepositoryHooks` and
-///     `ScenarioService` are the live repository records claim recovery reads.
+///     `ScenarioRepository`,
+/// `RepositoryOptions`,
+/// `RepositoryWorktree`,
+/// `RepositoryHooks` and `ScenarioService` are the live repository records claim recovery reads.
 /// Why:
 ///     The tests build the real live repository type rather than a parallel fixture model.
 ///
@@ -97,7 +99,8 @@ use crate::concurrent_repository_model::{
 
 /// Import the expectation record the claim recovery functions return.
 /// What:
-///     `ExpectationObservation` carries the expectation name, holds flag and detail sentence.
+///     `ExpectationObservation` carries the expectation name,
+/// holds flag and detail sentence.
 /// Why:
 ///     Captured claim recovery outputs deserialize directly into the production expectation type.
 ///
@@ -130,7 +133,8 @@ pub struct FixtureSource {
 /// What:
 ///  The normalization limits a fixture document records.
 /// Why:
-///  Tests verify that omitted paths, readdir order and error messages are declared rather than hidden.
+///  Tests verify that omitted paths,
+///  readdir order and error messages are declared rather than hidden.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -174,7 +178,9 @@ pub struct FixtureConstants {
 /// What:
 ///  The record ids the captured claim recovery cases use.
 /// Why:
-///  The tests reuse the same commit, branch, ids and holder token in their setup assertions.
+///  The tests reuse the same commit,
+///  branch,
+///  ids and holder token in their setup assertions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -198,7 +204,8 @@ pub struct FixtureIds {
 /// What:
 ///  One work record file written into a disposable Git directory.
 /// Why:
-///  Wait, transition and claim recovery cases share this setup record.
+///  Wait,
+///  transition and claim recovery cases share this setup record.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -285,7 +292,9 @@ pub struct PlacementRef {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct TransitionStep {
-    /// Action kind: `wait`, `rename` or `write`.
+    /// Action kind:
+    /// `wait`,
+    /// `rename` or `write`.
     pub action: String,
     /// Deadline in milliseconds for the wait after the action.
     #[serde(default)]

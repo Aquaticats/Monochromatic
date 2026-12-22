@@ -29,11 +29,16 @@ Captured from the worktree at commit
 whose TypeScript sources were captured as they stood there.
 The last change to each captured TypeScript file was:
 
-- `package/git-policy/cli/e2e/service-settle-fixture.ts`: `e048b1feb51cdd0b1a4d82509da60f96391b3a72`
-- `package/git-policy/cli/e2e/service-settle.unit.test.ts`: `59d39fbbd33543d9e6a21daaa69faba6197c9af8`
-- `package/git-policy/cli/e2e/scenario-claim-recovery-fixture.ts`: `8404e74faac794fd001609ba1fad0ca6bcfddec0`
-- `package/git-policy/cli/e2e/service-kill-lease.unit.test.ts`: `54bf3b28ce8b8d5ec1af048ac16c4e39516048c4`
-- `package/git-policy/cli/e2e/push-work-records.unit.test.ts`: `f48bcf73575555f76e981c49f56f1459497c1ae7`
+- `package/git-policy/cli/e2e/service-settle-fixture.ts`:
+  `e048b1feb51cdd0b1a4d82509da60f96391b3a72`
+- `package/git-policy/cli/e2e/service-settle.unit.test.ts`:
+  `59d39fbbd33543d9e6a21daaa69faba6197c9af8`
+- `package/git-policy/cli/e2e/scenario-claim-recovery-fixture.ts`:
+  `8404e74faac794fd001609ba1fad0ca6bcfddec0`
+- `package/git-policy/cli/e2e/service-kill-lease.unit.test.ts`:
+  `54bf3b28ce8b8d5ec1af048ac16c4e39516048c4`
+- `package/git-policy/cli/e2e/push-work-records.unit.test.ts`:
+  `f48bcf73575555f76e981c49f56f1459497c1ae7`
 
 The capture ran with Node v26.15.1.
 The capture driver stayed in the run's scratch folder and is not committed.

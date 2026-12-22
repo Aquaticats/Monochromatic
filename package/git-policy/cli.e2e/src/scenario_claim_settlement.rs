@@ -58,9 +58,11 @@ use std::time::Duration;
 
 /// Import the absent-path predicate shared with the service connection fixture.
 /// What:
-///     `is_absent` is true for `ENOENT` and `ECONNREFUSED`, the two codes TypeScript treats as absence.
+///     `is_absent` is true for `ENOENT` and `ECONNREFUSED`,
+/// the two codes TypeScript treats as absence.
 /// Why:
-///     A repository without a work directory has no records, while another read failure must propagate.
+///     A repository without a work directory has no records,
+/// while another read failure must propagate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,7 +94,8 @@ use crate::concurrent_report_work_record::{
 ///     `ScenarioRepository` holds the worktree Git directory,
 ///     common directory and checked-out branch for one scenario.
 /// Why:
-///     The live callers hold this repository record, so claim recovery reads its fields directly.
+///     The live callers hold this repository record,
+/// so claim recovery reads its fields directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,7 +105,8 @@ use crate::concurrent_repository_model::ScenarioRepository;
 
 /// Import the expectation record workloads return.
 /// What:
-///     `ExpectationObservation` holds an expectation name, its holds flag and a detail sentence.
+///     `ExpectationObservation` holds an expectation name,
+/// its holds flag and a detail sentence.
 /// Why:
 ///     Claim recovery returns the same expectation shape the scenario runner checks.
 ///
@@ -137,7 +141,8 @@ use crate::seeded_random_number_text::javascript_number_to_string;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE;
 
 /// What:
-///  Pause between two polls of the work state directories, in milliseconds.
+///  Pause between two polls of the work state directories,
+///  in milliseconds.
 /// Why:
 ///  The TypeScript settlement wait ticks at ten milliseconds.
 ///
@@ -148,7 +153,8 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::th
 pub const POLL_MILLISECONDS: u64 = 10;
 
 /// What:
-///  How long the default settlement wait watches for after-commit work, in milliseconds.
+///  How long the default settlement wait watches for after-commit work,
+///  in milliseconds.
 /// Why:
 ///  The TypeScript helper uses thirty seconds unless a caller supplies another deadline.
 ///
@@ -184,7 +190,8 @@ pub const DONE: &str = "done";
 /// What:
 ///  The expectation name for a service killed while holding the push claim.
 /// Why:
-///  The scenario report names this expectation, and every captured case pins its exact text.
+///  The scenario report names this expectation,
+///  and every captured case pins its exact text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -195,7 +202,8 @@ const KILLED_HOLDING_PUSH_CLAIM_NAME: &str = "service-killed-holding-the-push-cl
 /// What:
 ///  The expectation name for claimed items settled once by the successor service.
 /// Why:
-///  The scenario report names this expectation, and every captured case pins its exact text.
+///  The scenario report names this expectation,
+///  and every captured case pins its exact text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -206,7 +214,8 @@ const CLAIMED_WORK_SETTLED_NAME: &str = "claimed-work-settled-once-by-the-succes
 /// What:
 ///  Whether a directory entry is the staging file a writer makes beside a work record.
 /// Why:
-///  The service ignores staging files, so the settlement wait must neither report nor wait for them.
+///  The service ignores staging files,
+///  so the settlement wait must neither report nor wait for them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -270,7 +279,8 @@ fn is_staging_name(name: &str) -> bool {
 }
 
 /// What:
-///  List published entry names in one directory, treating an absent directory as empty.
+///  List published entry names in one directory,
+///  treating an absent directory as empty.
 /// Why:
 ///  Work directories appear with the first landed commit,
 ///  and a staging file beside a record is not a published name.
@@ -367,7 +377,8 @@ fn names_in(directory: &Path) -> io::Result<Vec<String>> {
 }
 
 /// What:
-///  Collect the `state/name` records still pending, claimed or being recovered.
+///  Collect the `state/name` records still pending,
+///  claimed or being recovered.
 /// Why:
 ///  The settlement wait reports every outstanding record once its deadline passes.
 ///
@@ -434,7 +445,8 @@ fn outstanding_records(git_dir: &Path) -> io::Result<Vec<String>> {
 }
 
 /// What:
-///  Wait until no after-commit work record stays pending, claimed or recovering.
+///  Wait until no after-commit work record stays pending,
+///  claimed or recovering.
 /// Why:
 ///  Callers use the recorded thirty-second deadline and ten-millisecond poll interval.
 ///
@@ -599,7 +611,8 @@ pub struct ClaimsAtKill {
 /// What:
 ///  Borrow the live work-record reader over a scenario repository.
 /// Why:
-///  Placement reads need the scenario's Git directory, common directory and branch together.
+///  Placement reads need the scenario's Git directory,
+///  common directory and branch together.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -696,7 +709,8 @@ fn items_of(
 /// What:
 ///  Name each placement of one item for a report detail.
 /// Why:
-///  A failed claim expectation shows the state, file name and recovery tries of every placement.
+///  A failed claim expectation shows the state,
+///  file name and recovery tries of every placement.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1037,7 +1051,8 @@ pub fn claim_recovery_budget_fits(
 }
 
 /// What:
-///  Unit controls for settlement waits, claim recovery and the lease budget guard.
+///  Unit controls for settlement waits,
+///  claim recovery and the lease budget guard.
 /// Why:
 ///  Keeps test functions in a sidecar file as the repository's Rust rules require.
 ///
