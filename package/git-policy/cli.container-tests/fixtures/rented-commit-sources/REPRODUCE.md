@@ -1,26 +1,42 @@
 # Reproducing the rented commit source fixtures
 
 Run all steps from the repository root with Node 26.
-Use a disposable directory under `$HOME/temp/agent` and create `home`, `runtime`, `tmp` and the four `XDG_` folders inside it.
+Use a disposable directory under `$HOME/temp/agent` and create `home`,
+`runtime`,
+`tmp` and the four `XDG_` folders inside it.
 Unset `DBUS_SESSION_BUS_ADDRESS` for every Node and Git command.
 
 ## Capture steps
 
-1. Make the disposable fixture directory and its `home`, `runtime`, `tmp`, `cache`, `config`, `data` and `state` folders.
+1. Make the disposable fixture directory and its `home`,
+   `runtime`,
+   `tmp`,
+   `cache`,
+   `config`,
+   `data` and `state` folders.
 2. Write a disposable executable `git` first on the capture `PATH` for the injected-Git group.
-   It reads `FAKE_GIT_SCENARIO_FILE`, checks that the first two arguments are `-C` and the scripted root,
+   It reads `FAKE_GIT_SCENARIO_FILE`,
+   checks that the first two arguments are `-C` and the scripted root,
    looks up the remaining words in the scripted answers array by exact JSON equality,
    prints the scripted standard output and exits with the scripted status.
-3. Give the capture process the disposable `HOME`, `XDG_RUNTIME_DIR` and `XDG_` folders,
-   `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`, and a `PATH` with the disposable Node folder and `/usr/bin:/bin`.
+3. Give the capture process the disposable `HOME`,
+   `XDG_RUNTIME_DIR` and `XDG_` folders,
+   `GIT_CONFIG_GLOBAL=/dev/null`,
+   `GIT_CONFIG_NOSYSTEM=1`,
+   and a `PATH` with the disposable Node folder and `/usr/bin:/bin`.
 4. Import the TypeScript modules by `file://` URL from `package/git-policy/cli/bin`.
 5. Capture the cases of each group:
    - address and checkout text cases call the exported functions directly;
    - injected-Git cases set `FAKE_GIT_SCENARIO_FILE` to a scenario file built from the case `input.answers`,
-     prepend the stand-in folder to that process's `PATH`, and call the exported async function;
+     prepend the stand-in folder to that process's `PATH`,
+     and call the exported async function;
    - repository cases create throwaway bare and checkout repositories with plain `git`,
-     isolate `HOME`, `XDG_RUNTIME_DIR` and `GIT_CONFIG_GLOBAL`, unset `DBUS_SESSION_BUS_ADDRESS`,
-     and replace the disposable root, bare path and commit hash with `<root>`, `<bare>` and `<commit>`;
+     isolate `HOME`,
+     `XDG_RUNTIME_DIR` and `GIT_CONFIG_GLOBAL`,
+     unset `DBUS_SESSION_BUS_ADDRESS`,
+     and replace the disposable root,
+     bare path and commit hash with `<root>`,
+     `<bare>` and `<commit>`;
    - shell-run cases write `commitFetchScriptOf` output from the TypeScript function and run it with `sh -c`
      against a `file://` bare remote with the same isolated environment.
 6. Write each JSON file with two-space indentation and one trailing newline.
@@ -29,7 +45,9 @@ Unset `DBUS_SESSION_BUS_ADDRESS` for every Node and Git command.
 
 ## Recheck of the pure text cases
 
-This checks the address, environment, checkout line and push-command cases against the live TypeScript.
+This checks the address,
+environment,
+checkout line and push-command cases against the live TypeScript.
 It needs no stand-in Git and no repository.
 
 ```sh

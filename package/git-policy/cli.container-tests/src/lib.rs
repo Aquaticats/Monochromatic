@@ -62,9 +62,11 @@ pub mod rented_commit_address;
 pub mod rented_commit_shell_quote;
 /// Whether a worktree commit is already published at its remote.
 pub mod rented_commit_published;
-/// Remote name lookup, branch holding lookup and the plain push command.
+/// Remote name lookup,
+/// branch holding lookup and the plain push command.
 pub mod rented_commit_remote;
-/// Checkout lines, fetch script text and anonymous Git environment lines.
+/// Checkout lines,
+/// fetch script text and anonymous Git environment lines.
 pub mod rented_commit_checkout;
 /// Fetch-or-archive commit source planning before a machine is made.
 pub mod rented_commit_source;

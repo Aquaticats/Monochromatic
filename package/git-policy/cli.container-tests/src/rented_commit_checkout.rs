@@ -2,7 +2,8 @@
 //!  The lines a rented machine's shell runs to check out one exact commit from its anonymous remote.
 //! Why:
 //!  The repository keeps its `.git` folder between calls so unchanged files keep their modification time.
-//!  `git fetch --depth=1` asks for the full commit hash, the URL has every credential removed,
+//!  `git fetch --depth=1` asks for the full commit hash,
+//!  the URL has every credential removed,
 //!  and the full hash is compared with `HEAD` before anything builds.
 //!  The anonymous Git environment is taken back once the checkout proved its commit.
 //!
@@ -57,7 +58,8 @@ pub fn anonymous_git_environment_unset_line_of() -> String {
     return format!("unset {}", names.join(" "));
 }
 
-/// One Git command inside the machine's tree, with any account wrapper a gate script puts before it.
+/// One Git command inside the machine's tree,
+/// with any account wrapper a gate script puts before it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -74,7 +76,8 @@ fn git_line_of(
     );
 }
 
-/// The lines a machine's shell runs to check out one exact commit, or verify it already is that commit.
+/// The lines a machine's shell runs to check out one exact commit,
+/// or verify it already is that commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -196,7 +199,8 @@ pub struct CommitCheckoutOptions<'a> {
     pub remote_url: &'a str,
     /// The full commit hash.
     pub commit: &'a str,
-    /// Words before every `git`, empty for an account's own script.
+    /// Words before every `git`,
+    /// empty for an account's own script.
     pub git_prefix: &'a str,
     /// Lines run inside the folder's replacement when it holds no `.git`.
     pub before_init_lines: &'a [String],

@@ -1,4 +1,5 @@
-//! Fixture file reading, JSON value builders and isolated fixture Git programming.
+//! Fixture file reading,
+//! JSON value builders and isolated fixture Git programming.
 
 use git_policy_cli_container_tests::rented_commit_git_query::GitQueries;
 use git_policy_cli_container_tests::rented_commit_git_query::PlainGit;
@@ -13,7 +14,8 @@ use std::process::Output;
 use std::time::Duration;
 use tempfile::TempDir;
 
-/// Search path of a disposable fixture's Git, matching the TypeScript fixture environment.
+/// Search path of a disposable fixture's Git,
+/// matching the TypeScript fixture environment.
 pub const FIXTURE_GIT_PATH: &str = "/usr/bin:/bin";
 
 /// One disposable bare remote and checkout pair.

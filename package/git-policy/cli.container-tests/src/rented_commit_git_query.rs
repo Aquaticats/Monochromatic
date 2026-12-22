@@ -1,5 +1,6 @@
 //! What:
-//!  The bounded, promptless host Git queries a rented commit step makes.
+//!  The bounded,
+//!  promptless host Git queries a rented commit step makes.
 //! Why:
 //!  Every query runs one argument array with no shell and no password prompt,
 //!  and returns its status and standard output so an unanswered remote is told apart
@@ -14,7 +15,8 @@
 /// Import the shared bounded child runner.
 /// What:
 ///     `output_of_within_bound` starts one program with output kept in anonymous files,
-///     ends it at a duration ceiling, and returns its exit status and captured output.
+///     ends it at a duration ceiling,
+/// and returns its exit status and captured output.
 ///     Its sibling `Command::output` would block with no ceiling.
 /// Why:
 ///     a Git query must end at a bound and must not be run directly by this sidecar.
@@ -26,8 +28,10 @@
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
 /// Import the program builder for one child.
 /// What:
-///     `std::process::Command` owns the program name, arguments and child-only environment.
-///     Its sibling `std::process::Child` is a started process, not the description of one.
+///     `std::process::Command` owns the program name,
+/// arguments and child-only environment.
+///     Its sibling `std::process::Child` is a started process,
+/// not the description of one.
 /// Why:
 ///     building the command first lets the shared runner attach pipes and start it.
 ///
@@ -38,9 +42,11 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 use std::process::Command;
 /// Import the span type for the query deadline.
 /// What:
-///     `Duration` holds a span of time; its sibling `Instant` holds a clock reading.
+///     `Duration` holds a span of time;
+/// its sibling `Instant` holds a clock reading.
 /// Why:
-///     the shared runner takes a ceiling span, not a wall-clock timestamp.
+///     the shared runner takes a ceiling span,
+/// not a wall-clock timestamp.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -49,7 +55,8 @@ use std::process::Command;
 use std::time::Duration;
 
 /// What:
-///     `GIT_PROGRAM` is the word `git`, found through the caller's search path.
+///     `GIT_PROGRAM` is the word `git`,
+///     found through the caller's search path.
 ///     Its sibling an absolute path would skip the search order and the wrapper on it.
 /// Why:
 ///     the TypeScript Git lines and host queries all name this one program word.
@@ -76,7 +83,8 @@ pub const GIT_DEADLINE_MILLISECONDS: u64 = 600_000;
 ///     `GitQueryOutcome` is the exit status and standard output of one Git query.
 ///     Its siblings would carry standard error (not read by these decisions) or an error value.
 /// Why:
-///     a failed remote query is an `Unanswered` answer, while a zero query with no ref is `Read`.
+///     a failed remote query is an `Unanswered` answer,
+///     while a zero query with no ref is `Read`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -85,7 +93,8 @@ pub const GIT_DEADLINE_MILLISECONDS: u64 = 600_000;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GitQueryOutcome {
     /// What:
-    ///     `status` is the exit code, or `-1` when the bound stopped the query or its start failed.
+    ///     `status` is the exit code,
+    ///     or `-1` when the bound stopped the query or its start failed.
     ///     Its sibling `Option<i32>` would make callers unwrap an absent status.
     /// Why:
     ///     the TypeScript outcome uses `-1` for a timed-out query.
@@ -138,7 +147,8 @@ pub trait GitQueries {
 ///     `PlainGit` starts an actual Git program with child-only environment changes.
 ///     Its siblings are a record-only stand-in and a hardcoded program name.
 /// Why:
-///     production needs the plain `git` word, and tests need an isolated HOME and a stand-in program
+///     production needs the plain `git` word,
+///     and tests need an isolated HOME and a stand-in program
 ///     without changing the test process's environment.
 ///
 /// In TS you'd write (pseudocode):
@@ -147,7 +157,8 @@ pub trait GitQueries {
 /// ```
 pub struct PlainGit {
     /// What:
-    ///     `program` is the program word to start, `git` in production.
+    ///     `program` is the program word to start,
+    ///     `git` in production.
     ///     Its sibling a fixed constant would stop tests from injecting a stand-in.
     /// Why:
     ///     the injected stand-in is a program in a disposable folder.
@@ -207,7 +218,8 @@ impl PlainGit {
     /// What:
     ///     `with_environment` builds one runner with child-only environment additions and removals.
     /// Why:
-    ///     a disposable fixture or a stand-in program runs with its own HOME, runtime folder and PATH.
+    ///     a disposable fixture or a stand-in program runs with its own HOME,
+    ///     runtime folder and PATH.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -323,7 +335,8 @@ pub fn git_query_outcome_of<G: GitQueries + ?Sized>(
     return git.query(root, args);
 }
 
-/// Read one Git configuration setting, or nothing when it is absent or empty.
+/// Read one Git configuration setting,
+/// or nothing when it is absent or empty.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

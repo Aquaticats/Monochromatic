@@ -1,8 +1,12 @@
 //! What:
-//!  The host's reads of a worktree's remote name, the branch that holds its commit, and the push command.
+//!  The host's reads of a worktree's remote name,
+//!  the branch that holds its commit,
+//!  and the push command.
 //! Why:
-//!  The remote follows Git's own push order: the branch's `pushRemote`,
-//!  then `remote.pushDefault`, then the branch's `remote`,
+//!  The remote follows Git's own push order:
+//!  the branch's `pushRemote`,
+//!  then `remote.pushDefault`,
+//!  then the branch's `remote`,
 //!  and finally `origin` or the only remote the repository holds.
 //!  A refusal names a plain `git push` command a person can run.
 //!
@@ -82,7 +86,8 @@ pub fn remote_name_of<G: GitQueries + ?Sized>(
     return Some(first.clone());
 }
 
-/// A branch that holds a commit, for the command a refusal gives.
+/// A branch that holds a commit,
+/// for the command a refusal gives.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

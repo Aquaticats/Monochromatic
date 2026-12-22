@@ -1,10 +1,15 @@
 //! What:
 //!  A small URL reader matching the parts Node's URL parser gives the rented commit address code.
 //! Why:
-//!  The anonymous remote URL strips userinfo, query and fragment after HTTP,
-//!  HTTPS, SSH or Git URL parsing, and rejects text that is no URL.
-//!  The crate has no URL library dependency, so the supported parsing subset lives here.
-//!  Its limits are stated in the fixture README: ASCII hosts and the captured URL shapes.
+//!  The anonymous remote URL strips userinfo,
+//!  query and fragment after HTTP,
+//!  HTTPS,
+//!  SSH or Git URL parsing,
+//!  and rejects text that is no URL.
+//!  The crate has no URL library dependency,
+//!  so the supported parsing subset lives here.
+//!  Its limits are stated in the fixture README:
+//!  ASCII hosts and the captured URL shapes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,9 +18,12 @@
 
 /// What:
 ///     `ParsedWebUrl` holds the parts the anonymous-address decision reads.
-///     Its sibling a whole WHATWG URL object would hold origin, credentials and setters this crate does not use.
+///     Its sibling a whole WHATWG URL object would hold origin,
+///     credentials and setters this crate does not use.
 /// Why:
-///     the caller needs protocol, host, hostname and pathname only.
+///     the caller needs protocol,
+///     host,
+///     hostname and pathname only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -24,7 +32,8 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParsedWebUrl {
     /// What:
-    ///     `protocol` is the lowercase scheme with its colon, such as `https:`.
+    ///     `protocol` is the lowercase scheme with its colon,
+    ///     such as `https:`.
     ///     Its sibling without the colon would need every comparison to add one.
     /// Why:
     ///     the TypeScript compares `parsed.protocol` with `http:` and similar.
@@ -35,7 +44,8 @@ pub struct ParsedWebUrl {
     /// ```
     pub protocol: String,
     /// What:
-    ///     `hostname` is the host without its port; IPv6 keeps its brackets.
+    ///     `hostname` is the host without its port;
+    ///     IPv6 keeps its brackets.
     ///     Its sibling `host` includes a port when one is written.
     /// Why:
     ///     SSH and Git URLs drop their port when rewritten to HTTPS.
@@ -57,7 +67,8 @@ pub struct ParsedWebUrl {
     /// ```
     pub host: String,
     /// What:
-    ///     `pathname` is the percent-encoded path, `/` for an empty HTTP or HTTPS path and empty for an empty SSH or Git path.
+    ///     `pathname` is the percent-encoded path,
+    ///     `/` for an empty HTTP or HTTPS path and empty for an empty SSH or Git path.
     ///     Its sibling the raw input path would keep spaces unescaped.
     /// Why:
     ///     the anonymous URL is built from these exact parsed parts.
@@ -79,7 +90,8 @@ fn path_needs_encoding(character: char) -> bool {
         || !character.is_ascii();
 }
 
-/// Percent-encode one path text, replacing special-scheme backslashes when asked.
+/// Percent-encode one path text,
+/// replacing special-scheme backslashes when asked.
 fn encode_path(
     raw_path: &str,
     backslash_is_separator: bool,

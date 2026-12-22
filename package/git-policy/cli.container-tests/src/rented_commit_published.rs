@@ -2,7 +2,8 @@
 //!  Whether a worktree's full commit hash is already held by its remote.
 //! Why:
 //!  The remote is asked with a promptless `git ls-remote`:
-//!  a failed query is an unanswered remote, which the archive push answers;
+//!  a failed query is an unanswered remote,
+//!  which the archive push answers;
 //!  a successful query proves the commit with a ref at it or with a remote-tracking ref
 //!  or tag the remote still lists that contains it.
 //!  Local branches never prove publication.
@@ -21,7 +22,8 @@ use crate::rented_commit_git_query::GitQueries;
 use crate::rented_commit_git_query::GitQueryOutcome;
 /// Import the ordered set that keeps one copy of each remote-listed sha.
 /// What:
-///     `BTreeSet` is Rust's ordered set of owned strings; its sibling `HashSet` has no stable order.
+///     `BTreeSet` is Rust's ordered set of owned strings;
+/// its sibling `HashSet` has no stable order.
 /// Why:
 ///     duplicate ref lines collapse to one sha and fixtures compare the answer as a sorted list.
 ///
@@ -53,11 +55,13 @@ pub enum RemoteRefsAnswer {
         /// ```
         shas: BTreeSet<String>,
     },
-    /// The remote did not answer, which is what the archive path answers.
+    /// The remote did not answer,
+    /// which is what the archive path answers.
     Unanswered,
 }
 
-/// The worktree's full commit hash, checked to be a full hash.
+/// The worktree's full commit hash,
+/// checked to be a full hash.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

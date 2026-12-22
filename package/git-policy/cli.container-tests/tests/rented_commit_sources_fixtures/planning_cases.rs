@@ -1,4 +1,5 @@
-//! Commit-source planning, head commit and remote name fixture cases against local repositories.
+//! Commit-source planning,
+//! head commit and remote name fixture cases against local repositories.
 
 use git_policy_cli_container_tests::rented_commit_published::head_commit_of;
 use git_policy_cli_container_tests::rented_commit_remote::remote_name_of;

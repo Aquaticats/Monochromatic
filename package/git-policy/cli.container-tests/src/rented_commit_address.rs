@@ -1,7 +1,9 @@
 //! What:
-//!  Which remote URL a rented machine may fetch anonymously, and what a full commit hash looks like.
+//!  Which remote URL a rented machine may fetch anonymously,
+//!  and what a full commit hash looks like.
 //! Why:
-//!  The configured remote URL is stripped of userinfo, query and fragment before it reaches a machine,
+//!  The configured remote URL is stripped of userinfo,
+//!  query and fragment before it reaches a machine,
 //!  so no credential leaves the workstation.
 //!  SSH and Git URLs become HTTPS because the machine has no key;
 //!  a local path or file URL is refused so the archive path answers instead.
@@ -11,7 +13,9 @@
 //! anonymousRemoteUrlOf({ url }); // { kind: 'anonymous', url } | { kind: 'refused' }
 //! ```
 
-/// Import the URL reader that supplies protocol, host, hostname and pathname.
+/// Import the URL reader that supplies protocol,
+/// host,
+/// hostname and pathname.
 /// What:
 ///     `parse_url` is this crate's subset of Node's URL parser.
 ///     Its sibling raw string splitting would miss userinfo and default ports.
@@ -75,7 +79,8 @@ pub enum AnonymousRemoteUrl {
         /// ```
         url: String,
     },
-    /// The URL is local or unsupported, so the archive path answers.
+    /// The URL is local or unsupported,
+    /// so the archive path answers.
     Refused,
 }
 
@@ -155,7 +160,8 @@ fn is_account_text(account: &str) -> bool {
 ///     `scp_parts_of` reads the host and path of an scp-like Git URL.
 ///     Its sibling returning `Option<(&str, &str)>` would be the same two borrowed words.
 /// Why:
-///     a URL without `://` is treated as Git's scp-like form, whose path follows the first colon.
+///     a URL without `://` is treated as Git's scp-like form,
+///     whose path follows the first colon.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -190,7 +196,9 @@ fn scp_parts_of(text: &str) -> Option<(&str, &str)> {
     return Some((host, path));
 }
 
-/// The anonymous URL of a configured remote, with userinfo, query and fragment removed.
+/// The anonymous URL of a configured remote,
+/// with userinfo,
+/// query and fragment removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -1,5 +1,6 @@
 //! What:
-//!  Which commit a rented machine works on, and how the host decides before any machine is made.
+//!  Which commit a rented machine works on,
+//!  and how the host decides before any machine is made.
 //! Why:
 //!  The commit's remote is asked with a promptless query:
 //!  a remote that holds the commit answers its full hash and an anonymous URL the machine fetches;
@@ -19,17 +20,20 @@ use crate::rented_commit_error::RentedMachineError;
 /// Import the Git query seam for setting lookup.
 use crate::rented_commit_git_query::GitQueries;
 use crate::rented_commit_git_query::git_setting_of;
-/// Import head commit reading, remote refs reading and publication check.
+/// Import head commit reading,
+/// remote refs reading and publication check.
 use crate::rented_commit_published::RemoteRefsAnswer;
 use crate::rented_commit_published::head_commit_of;
 use crate::rented_commit_published::is_published_at_remote_of;
 use crate::rented_commit_published::remote_refs_of;
-/// Import remote name lookup, branch lookup and the plain push command.
+/// Import remote name lookup,
+/// branch lookup and the plain push command.
 use crate::rented_commit_remote::branch_holding_of;
 use crate::rented_commit_remote::push_command_of;
 use crate::rented_commit_remote::remote_name_of;
 
-/// One commit a machine can fetch from its anonymous remote: its full hash and its URL.
+/// One commit a machine can fetch from its anonymous remote:
+/// its full hash and its URL.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

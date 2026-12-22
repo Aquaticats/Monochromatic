@@ -1,4 +1,5 @@
-//! Published commit, branch holding and remote refs fixture cases against local repositories.
+//! Published commit,
+//! branch holding and remote refs fixture cases against local repositories.
 
 use git_policy_cli_container_tests::rented_commit_published::is_published_at_remote_of;
 use git_policy_cli_container_tests::rented_commit_published::remote_refs_of;

@@ -1,7 +1,8 @@
 //! What:
 //!  The one refusal type the rented commit steps throw for an answer a person can act on.
 //! Why:
-//!  A refusal names the worktree, the commit or the remote and what a person does next.
+//!  A refusal names the worktree,
+//!  the commit or the remote and what a person does next.
 //!  The type carries the name `RentedMachineError` so a log reader can tell a rented refusal
 //!  apart from an unrelated failure.
 //!
@@ -55,7 +56,8 @@ pub struct RentedMachineError {
 /// Helpers on one rented-machine refusal.
 impl RentedMachineError {
     /// What:
-    ///     `new` builds one refusal from text, accepting `String` or `&str`.
+    ///     `new` builds one refusal from text,
+    ///     accepting `String` or `&str`.
     /// Why:
     ///     every refusal site formats a sentence and does not repeat the struct shape.
     ///
