@@ -33,7 +33,11 @@ This page says in what order, and how each piece is shown to work.
 7.  **Taking over.** Existing folder rules are read once and kept. Then the old code goes.
     Shown by: a copy of the owner's rules, before anything touches the PC.
 
-## Open
+## Testing on Windows
 
-- Whether the throwaway Windows machine may be used for all of this work.
-  The owner allowed it for the pop-up test.
+The throwaway Windows machine may be started whenever a piece needs it, for `wfwc` only.
+The owner said so on 2026-12-22: "Yes, for wfwc (Recommended)".
+`mvm --backend libvirt create --image windows <name>` starts one in about ten seconds.
+Its firewall is off at first and has to be switched on: `Set-NetFirewallProfile -All -Enabled True`.
+It has no ordinary user either; the pop-up test made one and signed it in.
+Programs for it are built in a CachyOS container with `mingw-w64-gcc` for `x86_64-pc-windows-gnu`.
