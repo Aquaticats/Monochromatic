@@ -1,0 +1,193 @@
+{
+  "title": "deletes a `group-file` line for the file the move takes out, and keeps the line for a file the move leaves",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/group_source",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture group folder moves"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\ngroup-file src/native/group_source grouped_file.rs\ngroup-file src/native/group_source a_file_nothing_places.rs\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/group_source",
+          "targetFolders": [
+            "target_one"
+          ],
+          "placements": [
+            {
+              "source": "native/group_source/grouped_file.rs",
+              "module": "grouped_file",
+              "target": "native/target_one/grouped_file.rs",
+              "targetModule": "grouped_file",
+              "targetFolder": "target_one",
+              "modulePath": "target_one",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/group_source/mod.rs",
+              "module": "mod",
+              "target": "native/target_one/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "target_one",
+              "modulePath": "target_one",
+              "crate": "cli",
+              "rule": "its source folder's one target native/group_source"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/group_source/grouped_file.rs",
+              "to": "src/native/target_one/grouped_file.rs"
+            },
+            {
+              "from": "src/native/group_source/mod.rs",
+              "to": "src/native/target_one/mod.rs"
+            }
+          ],
+          "rewritten": [],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 7,
+            "afterLines": 6,
+            "beforeByFirstWord": {
+              "group-file": 2,
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "group-file": 1,
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "renamed": [],
+            "deleted": [
+              "group-file src/native/group_source grouped_file.rs"
+            ],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/target_one/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "grouped_file.rs"
+              ],
+              "wroteList": true
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [
+            "src/native/target_one/grouped_file.rs",
+            "src/native/target_one/mod.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture group folder moves",
+            "paths": [
+              "src/native/target_one/grouped_file.rs",
+              "src/native/target_one/mod.rs",
+              "src/native/group_source/grouped_file.rs",
+              "src/native/group_source/mod.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_one/grouped_file.rs",
+          "src/native/target_one/mod.rs",
+          "src/native/group_source/grouped_file.rs",
+          "src/native/group_source/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_one/grouped_file.rs",
+          "src/native/target_one/mod.rs",
+          "src/native/group_source/grouped_file.rs",
+          "src/native/group_source/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture group folder moves",
+          "--",
+          "src/native/target_one/grouped_file.rs",
+          "src/native/target_one/mod.rs",
+          "src/native/group_source/grouped_file.rs",
+          "src/native/group_source/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\ngroup-file src/native/group_source a_file_nothing_places.rs\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/group_source": null,
+        "src/native/group_source/grouped_file.rs": null,
+        "src/native/group_source/mod.rs": null,
+        "src/native/target_one": {
+          "kind": "dir"
+        },
+        "src/native/target_one/grouped_file.rs": {
+          "kind": "file",
+          "text": "//! The file the fixture's group folder holds and the move takes out.\npub fn grouped_file() {}\n"
+        },
+        "src/native/target_one/mod.rs": {
+          "kind": "file",
+          "text": "//! The fixture's folder whose only file leaves it.\n\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `grouped_file.rs`\n\npub mod grouped_file;\n"
+        }
+      }
+    }
+  ]
+}

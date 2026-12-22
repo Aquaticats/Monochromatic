@@ -1,0 +1,27 @@
+{
+  "title": "refuses an index the splitting module cannot split, naming the line and its reason, and writes nothing",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/split_folder",
+        "dryRun": false,
+        "message": "refactor(cli): a move that is refused"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "src/native/split_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture's folder whose files go to two target folders.\n//! Why:\n//!  A folder no one target folder holds, so its index is split in two.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`:\n//!   the beta module, which goes to the second target.\n//! - `gamma.rs`:\n//!   the gamma module, which takes another name in its target folder.\n//! - `alpha.rs`:\n//!   the alpha module, which goes to the first target.\n//! - `alpha_arm.rs`:\n//!   the arm the index declares by a path of its own.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // import { alpha } from './split_folder/index.ts'\n//! ```\npub mod beta;\npub mod gamma;\n\n/// The arm the fixture's index declares by a path of its own, which keeps the name its declaration gives.\n#[cfg(test)]\n#[path = \"alpha_arm.rs\"]\npub(crate) mod extra_alpha;\n\npub mod alpha;\n\npub use alpha::alpha;\n\npub use gamma::the_window as the_split_window;\npub mod a_module_no_row_places;\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "The index of 'native/split_folder' holds the line 35 that this reading cannot split, because it names no placed module: pub mod a_module_no_row_places;"
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

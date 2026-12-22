@@ -1,0 +1,289 @@
+{
+  "title": "names an item a nested folder's own index declares by the folder chain it stands behind, not by a module called mod",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/parent_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture parent folder moves the index an item stands behind"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"child_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"child_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/parent_folder/child_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nmissing-link src/native/reader_folder -> src/native/parent_folder/child_folder\n"
+        },
+        "src/native/parent_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/child_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/child_folder/child_module.rs": {
+          "kind": "file",
+          "text": "//! The one module of the nested folder.\n/// The item the nested folder index re-exports.\npub fn from_the_module() {}\n"
+        },
+        "src/native/parent_folder/child_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder inside the parent folder.\n//! Why:\n//!  Its own index declares the item the reader folder names, so the item stands behind the folder chain alone.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the one module of the nested folder.\n\npub mod child_module;\n\n/// The item the nested folder index re-exports, which stands at the folder chain alone.\npub use child_module::from_the_module;\n"
+        },
+        "src/native/parent_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder whose one declared folder carries the item a folder beside it uses.\n//! Why:\n//!  A parent folder the move carries no file of its own from.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `mod.rs`:\n//!   the folder the declaration below names.\n\npub mod child_folder;\n"
+        },
+        "src/native/reader_folder/reader_index.rs": {
+          "kind": "file",
+          "text": "//! The file that uses an item a nested folder index declares.\nuse crate::parent_folder::child_folder::from_the_module;\n/// Uses the item, so the ledger line that tolerates the pair has its proof.\npub fn read_index() { from_the_module(); }\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/parent_folder",
+          "targetFolders": [
+            "target_folder"
+          ],
+          "placements": [
+            {
+              "source": "native/parent_folder/child_folder/child_module.rs",
+              "module": "child_module",
+              "target": "native/target_folder/child_module.rs",
+              "targetModule": "child_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/parent_folder/child_folder/mod.rs",
+              "module": "mod",
+              "target": "native/target_folder/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "its source folder's one target native/parent_folder/child_folder"
+            },
+            {
+              "source": "native/parent_folder/mod.rs",
+              "module": "mod",
+              "target": "native/target_folder/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the one target folder its own rows name"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/parent_folder/child_folder/child_module.rs",
+              "to": "src/native/target_folder/child_module.rs"
+            },
+            {
+              "from": "src/native/parent_folder/child_folder/mod.rs",
+              "to": "src/native/target_folder/mod.rs"
+            },
+            {
+              "from": "src/native/parent_folder/mod.rs",
+              "to": "src/native/target_folder/mod.rs"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/native/reader_folder/reader_index.rs",
+              "lines": [
+                2
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 6,
+            "afterLines": 6,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 3,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 3,
+              "uses": 2
+            },
+            "renamed": [
+              {
+                "from": "missing-link src/native/reader_folder -> src/native/parent_folder/child_folder",
+                "to": [
+                  "missing-link src/native/reader_folder -> src/native/target_folder"
+                ]
+              }
+            ],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/target_folder/mod.rs",
+              "blockOrder": [
+                "first_module.rs",
+                "second_module.rs"
+              ],
+              "writtenOrder": [
+                "child_module.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The fixture folder's job sentence."
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [
+            {
+              "source": "src/native/parent_folder/child_folder/mod.rs",
+              "targetFolder": "target_folder",
+              "target": "src/native/target_folder/mod.rs",
+              "modulePath": "target_folder",
+              "text": "//! The fixture folder the one-target cases move into.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the one module of the nested folder.\npub mod child_module;\n\n/// The item the nested folder index re-exports, which stands at the folder chain alone.\npub use child_module::from_the_module;\n",
+              "carried": [
+                "pub mod child_module;",
+                "",
+                "/// The item the nested folder index re-exports, which stands at the folder chain alone.",
+                "pub use child_module::from_the_module;"
+              ],
+              "reexportedNames": [
+                "from_the_module"
+              ],
+              "oldParagraph": "//! What:\n//!  The fixture folder inside the parent folder.\n//! Why:\n//!  Its own index declares the item the reader folder names, so the item stands behind the folder chain alone.",
+              "oldNoteAfterTheList": ""
+            }
+          ],
+          "removed": [],
+          "formatted": [
+            "src/native/reader_folder/reader_index.rs",
+            "src/native/target_folder/child_module.rs",
+            "src/native/target_folder/mod.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture parent folder moves the index an item stands behind",
+            "paths": [
+              "src/native/target_folder/child_module.rs",
+              "src/native/target_folder/mod.rs",
+              "src/native/parent_folder/child_folder/child_module.rs",
+              "src/native/parent_folder/child_folder/mod.rs",
+              "src/native/parent_folder/mod.rs",
+              "src/native/reader_folder/reader_index.rs",
+              "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_folder/child_module.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/parent_folder/child_folder/child_module.rs",
+          "src/native/parent_folder/child_folder/mod.rs",
+          "src/native/parent_folder/mod.rs",
+          "src/native/reader_folder/reader_index.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_folder/child_module.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/parent_folder/child_folder/child_module.rs",
+          "src/native/parent_folder/child_folder/mod.rs",
+          "src/native/parent_folder/mod.rs",
+          "src/native/reader_folder/reader_index.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture parent folder moves the index an item stands behind",
+          "--",
+          "src/native/target_folder/child_module.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/parent_folder/child_folder/child_module.rs",
+          "src/native/parent_folder/child_folder/mod.rs",
+          "src/native/parent_folder/mod.rs",
+          "src/native/reader_folder/reader_index.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/parent_folder/child_folder/mod.rs`\n\nThe commit `refactor(cli): the fixture parent folder moves the index an item stands behind` moved this folder.\n\n````text\n//! What:\n//!  The fixture folder inside the parent folder.\n//! Why:\n//!  Its own index declares the item the reader folder names, so the item stands behind the folder chain alone.\n````\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/reader_folder -> src/native/target_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/parent_folder": null,
+        "src/native/parent_folder/child_folder": null,
+        "src/native/parent_folder/child_folder/child_module.rs": null,
+        "src/native/parent_folder/child_folder/mod.rs": null,
+        "src/native/parent_folder/mod.rs": null,
+        "src/native/reader_folder/reader_index.rs": {
+          "kind": "file",
+          "text": "//! The file that uses an item a nested folder index declares.\nuse crate::target_folder::from_the_module;\n/// Uses the item, so the ledger line that tolerates the pair has its proof.\npub fn read_index() {\n    from_the_module();\n}\n"
+        },
+        "src/native/target_folder": {
+          "kind": "dir"
+        },
+        "src/native/target_folder/child_module.rs": {
+          "kind": "file",
+          "text": "//! The one module of the nested folder.\n/// The item the nested folder index re-exports.\npub fn from_the_module() {}\n"
+        },
+        "src/native/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder whose one declared folder carries the item a folder beside it uses.\n//! Why:\n//!  A parent folder the move carries no file of its own from.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the one module of the nested folder.\n\npub mod child_folder;\n\npub mod child_module;\n\n/// The item the nested folder index re-exports, which stands at the folder chain alone.\npub use child_module::from_the_module;\n"
+        }
+      }
+    }
+  ]
+}

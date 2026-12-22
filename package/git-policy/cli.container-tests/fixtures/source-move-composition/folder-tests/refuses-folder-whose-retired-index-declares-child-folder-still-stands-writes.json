@@ -1,0 +1,45 @@
+{
+  "title": "refuses a folder whose retired index declares a child folder that still stands, and writes nothing",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/parent_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture parent folder's index names a folder that still stands"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"child_module\": [\n        \"cli\",\n        \"target_two\",\n        \"child_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/parent_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/parent_folder/child_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "src/native/parent_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/child_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/child_folder/child_module.rs": {
+          "kind": "file",
+          "text": "//! The child folder's one module.\npub fn child() {}\n"
+        },
+        "src/native/parent_folder/child_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder the parent folder declares, which still stands.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\n\npub mod child_module;\n"
+        },
+        "src/native/parent_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder whose one child folder never left.\n//!\npub mod child_folder;\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "the index 'native/parent_folder/mod.rs' declares the child folder 'child_folder', whose file 'src/native/parent_folder/child_folder/mod.rs' stays\n beside this move: the move would retire the index of a folder whose child never left, so nothing of this move is written"
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

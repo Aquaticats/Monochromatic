@@ -1,0 +1,121 @@
+{
+  "title": "reads a single-item row the data marks as removed as placing nothing, so the folder still moves",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/source_folder",
+        "dryRun": true,
+        "message": "refactor(cli): a dry run over a data holding one removed item row"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"first_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"first_module\"\n      ],\n      \"second_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"second_module\"\n      ],\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"gamma\": [\n        \"cli\",\n        \"target_two\",\n        \"the_gamma\"\n      ],\n      \"alpha_arm\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha_arm\"\n      ],\n      \"standing_module\": [\n        \"cli\",\n        \"target_two\",\n        \"standing_module\"\n      ],\n      \"a_module_of_a_folded_crate\": [\n        \"a_folded_crate\",\n        \"a_folded_folder\",\n        \"a_module_of_a_folded_crate\"\n      ],\n      \"other\": [\n        \"cli\",\n        \"the_notes\",\n        \"other\"\n      ],\n      \"sorts_after\": [\n        \"cli\",\n        \"the_notes\",\n        \"sorts_after\"\n      ],\n      \"grouped_module\": [\n        \"cli\",\n        \"a_group_folder\",\n        \"grouped_module\"\n      ],\n      \"alpha_summary\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha_summary\"\n      ],\n      \"alpha_entry\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha_entry\"\n      ],\n      \"gamma_entry\": [\n        \"cli\",\n        \"target_two\",\n        \"gamma_entry\"\n      ],\n      \"beta_summary\": [\n        \"cli\",\n        \"a_group_folder\",\n        \"beta_summary\"\n      ],\n      \"gamma_summary\": [\n        \"cli\",\n        \"target_two\",\n        \"gamma_summary\"\n      ],\n      \"grouped_file\": [\n        \"cli\",\n        \"target_one\",\n        \"grouped_file\"\n      ],\n      \"lifted_module\": [\n        \"a_lifted_crate\",\n        \"a_lifted_folder\",\n        \"lifted_module\"\n      ],\n      \"folded_module\": [\n        \"a_folded_crate\",\n        \"a_folded_folder\",\n        \"folded_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/source_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 2\n        }\n      ],\n      \"native/group_source\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {\n      \"cli/target_folder\": \"The fixture folder's job sentence.\"\n    },\n    \"rows_whose_file_is_gone\": []\n  },\n  \"items\": {\n    \"first_module::first\": \"target_folder\",\n    \"first_module::an_item_that_left\": \"(removed)\"\n  }\n}\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": true,
+          "nothingToMove": false,
+          "sourceFolder": "native/source_folder",
+          "targetFolders": [
+            "target_folder"
+          ],
+          "placements": [
+            {
+              "source": "native/source_folder/first_module.rs",
+              "module": "first_module",
+              "target": "native/target_folder/first_module.rs",
+              "targetModule": "first_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/source_folder/first_module_tests.rs",
+              "module": "first_module_tests",
+              "target": "native/target_folder/first_module_tests.rs",
+              "targetModule": "first_module_tests",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the sidecar rule, which follows first_module (its name, which begins with first_module)"
+            },
+            {
+              "source": "native/source_folder/mod.rs",
+              "module": "mod",
+              "target": "native/target_folder/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "its source folder's one target native/source_folder"
+            },
+            {
+              "source": "native/source_folder/odd_guest_tests.rs",
+              "module": "odd_guest_tests",
+              "target": "native/target_folder/odd_guest_tests.rs",
+              "targetModule": "odd_guest_tests",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the sidecar rule, which follows second_module (its `#[path]` line in native/source_folder/second_module.rs)"
+            },
+            {
+              "source": "native/source_folder/second_module.rs",
+              "module": "second_module",
+              "target": "native/target_folder/second_module.rs",
+              "targetModule": "second_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/source_folder/first_module.rs",
+              "to": "src/native/target_folder/first_module.rs"
+            },
+            {
+              "from": "src/native/source_folder/first_module_tests.rs",
+              "to": "src/native/target_folder/first_module_tests.rs"
+            },
+            {
+              "from": "src/native/source_folder/mod.rs",
+              "to": "src/native/target_folder/mod.rs"
+            },
+            {
+              "from": "src/native/source_folder/odd_guest_tests.rs",
+              "to": "src/native/target_folder/odd_guest_tests.rs"
+            },
+            {
+              "from": "src/native/source_folder/second_module.rs",
+              "to": "src/native/target_folder/second_module.rs"
+            }
+          ],
+          "rewritten": [],
+          "index": [],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          }
+        }
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "title": "places a file that already stands at its row's target and moves nothing, and commits nothing when every file of the folder stands there",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/target_folder",
+        "dryRun": false,
+        "message": "refactor(cli): a folder that already stands at its target"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "src/native/target_folder": {
+          "kind": "dir"
+        },
+        "src/native/target_folder/first_module.rs": {
+          "kind": "file",
+          "text": "//! The first module of the fixture.\nuse crate::source_folder::second_module::Second;\n/// The first function, which hands back the second module's value.\npub fn first() -> Option<Second> { None }\n"
+        },
+        "src/native/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture's one-target folder.\n//! Why:\n//!  A folder whose files one row and one folder target place.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first_module.rs`:\n//!   the first module of the fixture.\n//! - `second_module.rs`:\n//!   the second module of the fixture.\n\npub mod first_module;\npub mod second_module;\n\npub use first_module::first;\n"
+        },
+        "src/native/target_folder/second_module.rs": {
+          "kind": "file",
+          "text": "//! The second module of the fixture.\n/// The second module's own value.\npub struct Second;\n#[cfg(test)]\n#[path = \"odd_guest_tests.rs\"]\nmod guest_tests;\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": true,
+          "sourceFolder": "native/target_folder",
+          "targetFolders": [
+            "target_folder"
+          ],
+          "placements": [
+            {
+              "source": "native/target_folder/first_module.rs",
+              "module": "first_module",
+              "target": "native/target_folder/first_module.rs",
+              "targetModule": "first_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/target_folder/mod.rs",
+              "module": "mod",
+              "target": "native/target_folder/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the one target folder its own rows name"
+            },
+            {
+              "source": "native/target_folder/second_module.rs",
+              "module": "second_module",
+              "target": "native/target_folder/second_module.rs",
+              "targetModule": "second_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/target_folder/first_module.rs",
+              "to": "src/native/target_folder/first_module.rs"
+            },
+            {
+              "from": "src/native/target_folder/mod.rs",
+              "to": "src/native/target_folder/mod.rs"
+            },
+            {
+              "from": "src/native/target_folder/second_module.rs",
+              "to": "src/native/target_folder/second_module.rs"
+            }
+          ],
+          "rewritten": [],
+          "index": [],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          }
+        }
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

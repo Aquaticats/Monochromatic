@@ -1,0 +1,254 @@
+{
+  "Cargo.toml": {
+    "kind": "file",
+    "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/native/lib.rs\"\n\n[[bin]]\nname = \"fixture\"\npath = \"src/native/main.rs\"\n"
+  },
+  "README.md": {
+    "kind": "file",
+    "text": "The fixture lists the folder in `src/native/source_folder/` for a reader.\n"
+  },
+  "SPEC.md": {
+    "kind": "file",
+    "text": "  in `src/native/source_folder/`,\n"
+  },
+  "bin": {
+    "kind": "dir"
+  },
+  "bin/fixture_paths.ts": {
+    "kind": "file",
+    "text": "export const filter: string = 'source_folder::first_module::a_control';\nexport const path: string = 'src/native/source_folder/first_module.rs';\n"
+  },
+  "data.json": {
+    "kind": "file",
+    "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"first_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"first_module\"\n      ],\n      \"second_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"second_module\"\n      ],\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"gamma\": [\n        \"cli\",\n        \"target_two\",\n        \"the_gamma\"\n      ],\n      \"alpha_arm\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha_arm\"\n      ],\n      \"standing_module\": [\n        \"cli\",\n        \"target_two\",\n        \"standing_module\"\n      ],\n      \"a_module_of_a_folded_crate\": [\n        \"a_folded_crate\",\n        \"a_folded_folder\",\n        \"a_module_of_a_folded_crate\"\n      ],\n      \"other\": [\n        \"cli\",\n        \"the_notes\",\n        \"other\"\n      ],\n      \"sorts_after\": [\n        \"cli\",\n        \"the_notes\",\n        \"sorts_after\"\n      ],\n      \"grouped_module\": [\n        \"cli\",\n        \"a_group_folder\",\n        \"grouped_module\"\n      ],\n      \"alpha_summary\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha_summary\"\n      ],\n      \"alpha_entry\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha_entry\"\n      ],\n      \"gamma_entry\": [\n        \"cli\",\n        \"target_two\",\n        \"gamma_entry\"\n      ],\n      \"beta_summary\": [\n        \"cli\",\n        \"a_group_folder\",\n        \"beta_summary\"\n      ],\n      \"gamma_summary\": [\n        \"cli\",\n        \"target_two\",\n        \"gamma_summary\"\n      ],\n      \"grouped_file\": [\n        \"cli\",\n        \"target_one\",\n        \"grouped_file\"\n      ],\n      \"lifted_module\": [\n        \"a_lifted_crate\",\n        \"a_lifted_folder\",\n        \"lifted_module\"\n      ],\n      \"folded_module\": [\n        \"a_folded_crate\",\n        \"a_folded_folder\",\n        \"folded_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/source_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 2\n        }\n      ],\n      \"native/group_source\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {\n      \"cli/target_folder\": \"The fixture folder's job sentence.\"\n    },\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+  },
+  "decided": {
+    "kind": "dir"
+  },
+  "decided/native.json": {
+    "kind": "file",
+    "text": "{\n  \"native/lib.rs\": {\n    \"crate\": \"cli\",\n    \"folder\": \"\",\n    \"file\": \"lib\",\n    \"why\": \"The plan keeps the crate root module at the top of src/.\"\n  },\n  \"native/main.rs\": {\n    \"crate\": \"cli\",\n    \"folder\": \"\",\n    \"file\": \"main\",\n    \"why\": \"The plan keeps the entry file at the top of src/.\"\n  }\n}\n"
+  },
+  "doc": {
+    "kind": "dir"
+  },
+  "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+    "kind": "file",
+    "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n"
+  },
+  "layout-allow-list": {
+    "kind": "dir"
+  },
+  "layout-allow-list/folder-rule.txt": {
+    "kind": "file",
+    "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\n"
+  },
+  "lifts.json": {
+    "kind": "file",
+    "text": "{\n  \"lifted, in the order of the lifts\": [\n    \"a_lifted_crate\"\n  ],\n  \"folded into the program\": [\n    \"a_folded_crate\"\n  ]\n}\n"
+  },
+  "src": {
+    "kind": "dir"
+  },
+  "src/native": {
+    "kind": "dir"
+  },
+  "src/native/group_source": {
+    "kind": "dir"
+  },
+  "src/native/group_source/grouped_file.rs": {
+    "kind": "file",
+    "text": "//! The file the fixture's group folder holds and the move takes out.\npub fn grouped_file() {}\n"
+  },
+  "src/native/group_source/mod.rs": {
+    "kind": "file",
+    "text": "//! The fixture's folder whose only file leaves it.\n\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `grouped_file.rs`:\n//!   the file the group holds and the move takes out.\n\npub mod grouped_file;\n"
+  },
+  "src/native/grouped_source": {
+    "kind": "dir"
+  },
+  "src/native/grouped_source/folded_module.rs": {
+    "kind": "file",
+    "text": "//! The module folded_module, which one row sends out of the source root.\npub fn folded_module() {}\n"
+  },
+  "src/native/grouped_source/grouped_module.rs": {
+    "kind": "file",
+    "text": "//! The module grouped_module, which one row sends out of the source root.\npub fn grouped_module() {}\n"
+  },
+  "src/native/grouped_source/lifted_module.rs": {
+    "kind": "file",
+    "text": "//! The module lifted_module, which one row sends out of the source root.\npub fn lifted_module() {}\n"
+  },
+  "src/native/lib.rs": {
+    "kind": "file",
+    "text": "//! The fixture's crate root, whose `source_folder` folder one row places.\n/// What one folder of the fixture does.\npub mod source_folder;\n\n/// The fixture's folder whose files go into a group, into a lifted library and into a folded one.\npub mod grouped_source;\n"
+  },
+  "src/native/main.rs": {
+    "kind": "file",
+    "text": "//! The fixture's entry file, which the level take moves beside its crate root.\nfn main() {}\n"
+  },
+  "src/native/notes_folder": {
+    "kind": "dir"
+  },
+  "src/native/notes_folder/other.rs": {
+    "kind": "file",
+    "text": "/// The other value the notes folder's second file uses.\npub struct Other;\n"
+  },
+  "src/native/notes_folder/sorts_after.rs": {
+    "kind": "file",
+    "text": "//! The file whose two use items the move's rewrite reorders.\nuse crate::notes_folder::other::Other;\nuse crate::testing::test_support::fixture;\n/// Uses both, so neither use is dropped as unused.\npub fn sorts() { let _ = (Other, fixture); }\n"
+  },
+  "src/native/reader_folder": {
+    "kind": "dir"
+  },
+  "src/native/reader_folder/reader.rs": {
+    "kind": "file",
+    "text": "//! The folder that reads the moved one.\nuse crate::source_folder::first_module::first;\n/// Reads the moved folder's first function.\npub fn read() { first(); }\n"
+  },
+  "src/native/reader_folder/reader_four.rs": {
+    "kind": "file",
+    "text": "//! The folder that names an item through the split folder's re-exports.\nuse crate::split_folder::the_split_window;\n/// Reads the window the split folder's index re-exports.\npub fn read_four() { let _ = the_split_window; }\n"
+  },
+  "src/native/reader_folder/reader_three.rs": {
+    "kind": "file",
+    "text": "//! The folder that names the moved folder's own items in a brace group, and one item it re-exports.\nuse crate::source_folder::{\n    first_module::first,\n    second_module::Second,\n};\nuse crate::source_folder::first as the_first;\n/// Reads both items of the moved folder through its own name.\npub fn read_three() { first(); let _ = Second; }\n"
+  },
+  "src/native/reader_folder/reader_two.rs": {
+    "kind": "file",
+    "text": "//! The folder that reads both modules of the folder that goes to two targets.\nuse crate::split_folder::alpha::alpha;\nuse crate::split_folder::beta::Beta;\n/// Reads both modules of the split folder.\npub fn read_two() { alpha(); let _ = Beta; }\n"
+  },
+  "src/native/reader_folder/uses": {
+    "kind": "dir"
+  },
+  "src/native/reader_folder/uses/source_folder": {
+    "kind": "link",
+    "target": "../../source_folder"
+  },
+  "src/native/reader_folder/uses/split_folder": {
+    "kind": "link",
+    "target": "../../split_folder"
+  },
+  "src/native/source_folder": {
+    "kind": "dir"
+  },
+  "src/native/source_folder/first_module.rs": {
+    "kind": "file",
+    "text": "//! The first module of the fixture.\nuse crate::source_folder::second_module::Second;\n/// The first function, which hands back the second module's value.\npub fn first() -> Option<Second> { None }\n"
+  },
+  "src/native/source_folder/first_module_tests.rs": {
+    "kind": "file",
+    "text": "use crate::source_folder::first_module::first;\nuse crate::testing::test_support::fixture;\n#[test]\nfn a_control() { let _ = (first, fixture); }\n"
+  },
+  "src/native/source_folder/mod.rs": {
+    "kind": "file",
+    "text": "//! What:\n//!  The fixture's one-target folder.\n//! Why:\n//!  A folder whose files one row and one folder target place.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first_module.rs`:\n//!   the first module of the fixture.\n//! - `second_module.rs`:\n//!   the second module of the fixture.\n\npub mod first_module;\npub mod second_module;\n\npub use first_module::first;\n"
+  },
+  "src/native/source_folder/odd_guest_tests.rs": {
+    "kind": "file",
+    "text": "// The sidecar whose name is not its subject's prefix.\n"
+  },
+  "src/native/source_folder/second_module.rs": {
+    "kind": "file",
+    "text": "//! The second module of the fixture.\n/// The second module's own value.\npub struct Second;\n#[cfg(test)]\n#[path = \"odd_guest_tests.rs\"]\nmod guest_tests;\n"
+  },
+  "src/native/source_folder/uses": {
+    "kind": "dir"
+  },
+  "src/native/source_folder/uses/testing": {
+    "kind": "link",
+    "target": "../../testing"
+  },
+  "src/native/source_guard": {
+    "kind": "dir"
+  },
+  "src/native/source_guard/items_nameable_from_outside_release.txt": {
+    "kind": "file",
+    "text": "# The fixture's published names.\nsource_folder::first_module fn first\n"
+  },
+  "src/native/split_folder": {
+    "kind": "dir"
+  },
+  "src/native/split_folder/alpha.rs": {
+    "kind": "file",
+    "text": "//! The alpha module, which goes to the first target.\nuse crate::reader_folder::reader_two::read_two;\nuse crate::split_folder::beta::Beta;\n/// Uses a sibling of its own folder, which the move sends to another target.\npub fn alpha() { let _ = (read_two, super::beta::Beta); }\n"
+  },
+  "src/native/split_folder/alpha_arm.rs": {
+    "kind": "file",
+    "text": "//! The arm the split folder's index declares by a path of its own.\n/// The arm's own value.\npub fn the_arm() {}\n"
+  },
+  "src/native/split_folder/beta.rs": {
+    "kind": "file",
+    "text": "//! The beta module, which goes to the second target.\n/// The beta value.\npub struct Beta;\n"
+  },
+  "src/native/split_folder/gamma.rs": {
+    "kind": "file",
+    "text": "//! The gamma module, which takes another name in its target folder.\n/// The gamma value.\npub struct Gamma;\n"
+  },
+  "src/native/split_folder/mod.rs": {
+    "kind": "file",
+    "text": "//! What:\n//!  The fixture's folder whose files go to two target folders.\n//! Why:\n//!  A folder no one target folder holds, so its index is split in two.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`:\n//!   the beta module, which goes to the second target.\n//! - `gamma.rs`:\n//!   the gamma module, which takes another name in its target folder.\n//! - `alpha.rs`:\n//!   the alpha module, which goes to the first target.\n//! - `alpha_arm.rs`:\n//!   the arm the index declares by a path of its own.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // import { alpha } from './split_folder/index.ts'\n//! ```\npub mod beta;\npub mod gamma;\n\n/// The arm the fixture's index declares by a path of its own, which keeps the name its declaration gives.\n#[cfg(test)]\n#[path = \"alpha_arm.rs\"]\npub(crate) mod extra_alpha;\n\npub mod alpha;\n\npub use alpha::alpha;\n\npub use gamma::the_window as the_split_window;\n"
+  },
+  "src/native/summary_entries": {
+    "kind": "dir"
+  },
+  "src/native/summary_entries/alpha_entry.rs": {
+    "kind": "file",
+    "text": "//! The entry folder's first module, which goes to the first target folder.\npub fn alpha_entry() {}\n"
+  },
+  "src/native/summary_entries/gamma_entry.rs": {
+    "kind": "file",
+    "text": "//! The entry folder's second module, which goes to the second target folder and which no summary use reaches.\npub fn gamma_entry() {}\n"
+  },
+  "src/native/summary_source": {
+    "kind": "dir"
+  },
+  "src/native/summary_source/alpha_summary.rs": {
+    "kind": "file",
+    "text": "//! The summary folder's first module, which goes to the first target folder.\npub fn alpha_summary() {}\n"
+  },
+  "src/native/summary_source/beta_summary.rs": {
+    "kind": "file",
+    "text": "//! The summary folder's second module, which goes to a folder inside the fixture's group.\npub fn beta_summary() {}\n"
+  },
+  "src/native/summary_source/gamma_summary.rs": {
+    "kind": "file",
+    "text": "//! The summary folder's third module, which goes to the second target folder and which no summary use reaches.\npub fn gamma_summary() {}\n"
+  },
+  "src/native/testing": {
+    "kind": "dir"
+  },
+  "src/native/testing/test_support.rs": {
+    "kind": "file",
+    "text": "/// A test support helper the moved folder uses.\npub fn fixture() {}\n"
+  },
+  "src/native/the_group": {
+    "kind": "dir"
+  },
+  "src/native/the_group/a_child": {
+    "kind": "dir"
+  },
+  "src/native/the_group/a_child/mod.rs": {
+    "kind": "file",
+    "text": "//! The child folder of the fixture's group folder.\npub mod reader;\n"
+  },
+  "src/native/the_group/a_child/reader.rs": {
+    "kind": "file",
+    "text": "//! The child of the group folder, which a summary test makes use two target folders.\n"
+  },
+  "src/native/the_group/a_module.rs": {
+    "kind": "file",
+    "text": "//! The module the group folder holds, which a folder names through the group.\npub struct Named;\n"
+  },
+  "src/native/the_group/mod.rs": {
+    "kind": "file",
+    "text": "//! The fixture's group folder, which a folder names.\npub mod a_module;\npub mod a_child;\n"
+  },
+  "target-tree.md": {
+    "kind": "file",
+    "text": "# Target tree of the fixture\n\n```text\npackage/fixture/src/\n  target_folder/\n    mod.rs  (index: top doc lists the files below in this order, then one `mod` line each)\n    (new folder of this round: The fixture folder's job sentence.)\n    first_module.rs  <- src/native/source_folder/first_module.rs\n      The first module of the fixture.\n    second_module.rs  <- src/native/source_folder/second_module.rs\n      The second module of the fixture.\n```\n"
+  },
+  "the-group-of-each-target-folder.json": {
+    "kind": "file",
+    "text": "{\n  \"shelves\": {\n    \"target_folder\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's entry of one folder, which a target folder needs.\",\n      \"children\": [\n        \"target_folder\"\n      ]\n    },\n    \"target_one\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's first entry of one folder.\",\n      \"children\": [\n        \"target_one\"\n      ]\n    },\n    \"target_two\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's second entry of one folder.\",\n      \"children\": [\n        \"target_two\"\n      ]\n    },\n    \"the_notes\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's entry of the folder whose two files a move rewrites.\",\n      \"children\": [\n        \"the_notes\"\n      ]\n    },\n    \"a_group_of_two_folders\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture's group of two folders.\",\n      \"children\": [\n        \"a_group_folder\",\n        \"another_group_folder\"\n      ]\n    },\n    \"a_folded_shelf\": {\n      \"kind\": \"group\",\n      \"purpose\": \"The fixture's shelf that holds a folded library's folder.\",\n      \"children\": [\n        \"a_folded_folder\"\n      ]\n    }\n  },\n  \"target_folders\": {\n    \"cli/target_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_folder\",\n      \"stands_under\": \"target_folder\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The fixture folder the one-target cases move into.\"\n    },\n    \"cli/target_one\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_one\",\n      \"stands_under\": \"target_one\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The first target folder of the fixture's split folder.\"\n    },\n    \"cli/target_two\": {\n      \"crate\": \"cli\",\n      \"folder\": \"target_two\",\n      \"stands_under\": \"target_two\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The second target folder of the fixture's split folder.\"\n    },\n    \"cli/the_notes\": {\n      \"crate\": \"cli\",\n      \"folder\": \"the_notes\",\n      \"stands_under\": \"the_notes\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\"\n    },\n    \"cli/a_group_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"a_group_folder\",\n      \"stands_under\": \"a_group_of_two_folders\",\n      \"why\": \"The fixture puts this folder in its group of two folders.\"\n    },\n    \"cli/another_group_folder\": {\n      \"crate\": \"cli\",\n      \"folder\": \"another_group_folder\",\n      \"stands_under\": \"a_group_of_two_folders\",\n      \"why\": \"The fixture puts the second folder of its group beside the first.\"\n    },\n    \"a_lifted_crate/a_lifted_folder\": {\n      \"crate\": \"a_lifted_crate\",\n      \"folder\": \"a_lifted_folder\",\n      \"stands_under\": \"a_lifted_crate\",\n      \"why\": \"The lifted library's folders stand under its own spelled folder.\"\n    },\n    \"a_folded_crate/a_folded_folder\": {\n      \"crate\": \"a_folded_crate\",\n      \"folder\": \"a_folded_folder\",\n      \"stands_under\": \"a_folded_shelf\",\n      \"why\": \"A folded library's folder stands under the group the owner's map gives it.\"\n    }\n  },\n  \"libraries\": {\n    \"a_lifted_crate\": {\n      \"spelled_as\": \"a_lifted_crate\",\n      \"stands\": \"lifted\",\n      \"holds_target_folders\": true,\n      \"why\": \"The fixture lifts this crate later.\"\n    },\n    \"a_folded_crate\": {\n      \"spelled_as\": \"a_folded_crate\",\n      \"stands\": \"folded into the program\",\n      \"holds_target_folders\": true,\n      \"why\": \"The fixture folds this crate into the program.\"\n    }\n  }\n}\n"
+  }
+}

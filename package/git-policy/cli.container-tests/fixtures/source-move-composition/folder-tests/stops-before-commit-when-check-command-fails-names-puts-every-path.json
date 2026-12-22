@@ -1,0 +1,85 @@
+{
+  "title": "stops before the commit when the check command fails, names it, and puts every path back",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/source_folder",
+        "dryRun": false,
+        "message": "refactor(cli): a move whose check fails",
+        "checkCommand": "printf \"the fixture check failed\\n\" >&2; exit 7"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {},
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "the check command 'printf \"the fixture check failed\\n\" >&2; exit 7' exited 7 before the commit:\n\nthe fixture check failed\n\nthe move stopped before its commit and put back 20 paths to 0123456789abcdef0123456789abcdef01234567: src/native/target_folder/second_module.rs, src/native/target_folder/odd_guest_tests.rs, src/native/target_folder/mod.rs, src/native/target_folder/first_module_tests.rs, src/native/target_folder/first_module.rs, src/native/reader_folder/reader_three.rs, src/native/reader_folder/reader.rs, src/native/lib.rs, src/native/source_guard/items_nameable_from_outside_release.txt, layout-allow-list/folder-rule.txt, SPEC.md, README.md, bin/fixture_paths.ts, src/native/reader_folder/uses/source_folder, src/native/source_folder/uses/testing, src/native/source_folder/second_module.rs, src/native/source_folder/odd_guest_tests.rs, src/native/source_folder/mod.rs, src/native/source_folder/first_module_tests.rs, src/native/source_folder/first_module.rs"
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_folder/first_module.rs",
+          "src/native/target_folder/first_module_tests.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/target_folder/odd_guest_tests.rs",
+          "src/native/target_folder/second_module.rs",
+          "src/native/target_folder/uses/testing",
+          "src/native/reader_folder/uses/target_folder",
+          "src/native/source_folder/first_module.rs",
+          "src/native/source_folder/first_module_tests.rs",
+          "src/native/source_folder/mod.rs",
+          "src/native/source_folder/odd_guest_tests.rs",
+          "src/native/source_folder/second_module.rs",
+          "src/native/source_folder/uses/testing",
+          "src/native/reader_folder/uses/source_folder",
+          "src/native/lib.rs",
+          "src/native/reader_folder/reader.rs",
+          "src/native/reader_folder/reader_three.rs",
+          "bin/fixture_paths.ts",
+          "README.md",
+          "SPEC.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "ls-tree",
+          "--name-only",
+          "-r",
+          "0123456789abcdef0123456789abcdef01234567",
+          "--",
+          "src/native/target_folder/first_module.rs",
+          "src/native/target_folder/first_module_tests.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/target_folder/odd_guest_tests.rs",
+          "src/native/target_folder/second_module.rs",
+          "src/native/target_folder/uses/testing",
+          "src/native/reader_folder/uses/target_folder",
+          "src/native/source_folder/first_module.rs",
+          "src/native/source_folder/first_module_tests.rs",
+          "src/native/source_folder/mod.rs",
+          "src/native/source_folder/odd_guest_tests.rs",
+          "src/native/source_folder/second_module.rs",
+          "src/native/source_folder/uses/testing",
+          "src/native/reader_folder/uses/source_folder",
+          "src/native/lib.rs",
+          "src/native/reader_folder/reader.rs",
+          "src/native/reader_folder/reader_three.rs",
+          "bin/fixture_paths.ts",
+          "README.md",
+          "SPEC.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ]
+      ],
+      "changes": {}
+    }
+  ]
+}

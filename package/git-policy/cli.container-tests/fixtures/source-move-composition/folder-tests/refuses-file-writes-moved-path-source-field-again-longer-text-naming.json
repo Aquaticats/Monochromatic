@@ -1,0 +1,27 @@
+{
+  "title": "refuses a file that writes one moved path in a `source:` field and again in a longer text, naming both",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/source_folder",
+        "dryRun": false,
+        "message": "refactor(cli): a row and a sentence that name one path two ways refuse the move"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "bin/one_path_in_a_row_and_a_sentence.ts": {
+          "kind": "file",
+          "text": "//! The fixture file that writes one moved path in a row and in a sentence.\nexport const ROWS = [\n  {\n    source: 'src/native/source_folder/first_module.rs',\n    why: 'the same file, written without the source root, stands at src/source_folder/first_module.rs',\n  },\n];\n"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "name": "SourceFolderMoveRefusalError",
+        "message": "'bin/one_path_in_a_row_and_a_sentence.ts' writes one moved path two ways: this move rewrote 'src/native/source_folder/first_module.rs' and left 'src/source_folder/first_module.rs' standing, which name the same file; a file left naming one path two ways is refused, so nothing of this move is written."
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

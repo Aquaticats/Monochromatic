@@ -1,0 +1,293 @@
+{
+  "title": "keeps the name a renamed module was written under, so no body naming it changes",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/the_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the small fixture's renamed module moves whole"
+      },
+      "environment": {},
+      "usesSharedCrate": false,
+      "before": {
+        "Cargo.toml": {
+          "kind": "file",
+          "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/native/lib.rs\"\n"
+        },
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"the_ledger\": [\n        \"cli\",\n        \"the_moved\",\n        \"the_gaps\"\n      ],\n      \"the_reader\": [\n        \"cli\",\n        \"the_moved\",\n        \"the_reader\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/the_folder\": [\n        {\n          \"target\": \"cli/the_moved\",\n          \"files\": 3\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "decided": {
+          "kind": "dir"
+        },
+        "decided/native.json": {
+          "kind": "file",
+          "text": "{\n  \"native/lib.rs\": {\n    \"crate\": \"cli\",\n    \"folder\": \"\",\n    \"file\": \"lib\",\n    \"why\": \"The fixture keeps the crate root module at the top of src/.\"\n  }\n}\n"
+        },
+        "doc": {
+          "kind": "dir"
+        },
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n"
+        },
+        "layout-allow-list": {
+          "kind": "dir"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The small fixture's allow list.\n"
+        },
+        "lifts.json": {
+          "kind": "file",
+          "text": "{\n  \"lifted, in the order of the lifts\": [],\n  \"folded into the program\": []\n}\n"
+        },
+        "src": {
+          "kind": "dir"
+        },
+        "src/native": {
+          "kind": "dir"
+        },
+        "src/native/lib.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's crate root.\npub mod the_folder;\n"
+        },
+        "src/native/source_guard": {
+          "kind": "dir"
+        },
+        "src/native/source_guard/items_nameable_from_outside_release.txt": {
+          "kind": "file",
+          "text": "# The small fixture's published names.\n"
+        },
+        "src/native/the_folder": {
+          "kind": "dir"
+        },
+        "src/native/the_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's folder whose module takes another name where it lands.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_ledger.rs`:\n//!   the module that takes another name.\n//! - `the_reader.rs`:\n//!   the file that names it in a body.\n\npub mod the_ledger;\npub mod the_reader;\n"
+        },
+        "src/native/the_folder/the_ledger.rs": {
+          "kind": "file",
+          "text": "//! The module that takes another name.\npub fn note() {}\n"
+        },
+        "src/native/the_folder/the_reader.rs": {
+          "kind": "file",
+          "text": "//! The file that names the renamed module in a body.\nuse crate::the_folder::the_ledger;\n/// Names the module by the name the file wrote.\npub fn read() { the_ledger::note(); }\n"
+        },
+        "target-tree.md": {
+          "kind": "file",
+          "text": "# The small fixture's target tree\n"
+        },
+        "the-group-of-each-target-folder.json": {
+          "kind": "file",
+          "text": "{\n  \"shelves\": {\n    \"the_moved\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's the_moved folder.\",\n      \"children\": [\n        \"the_moved\"\n      ]\n    }\n  },\n  \"target_folders\": {\n    \"cli/the_moved\": {\n      \"crate\": \"cli\",\n      \"folder\": \"the_moved\",\n      \"stands_under\": \"the_moved\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The small fixture's folder a renamed module lands in.\"\n    }\n  },\n  \"libraries\": {}\n}\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/the_folder",
+          "targetFolders": [
+            "the_moved"
+          ],
+          "placements": [
+            {
+              "source": "native/the_folder/mod.rs",
+              "module": "mod",
+              "target": "native/the_moved/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "the_moved",
+              "modulePath": "the_moved",
+              "crate": "cli",
+              "rule": "its source folder's one target native/the_folder"
+            },
+            {
+              "source": "native/the_folder/the_ledger.rs",
+              "module": "the_ledger",
+              "target": "native/the_moved/the_gaps.rs",
+              "targetModule": "the_gaps",
+              "targetFolder": "the_moved",
+              "modulePath": "the_moved",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/the_folder/the_reader.rs",
+              "module": "the_reader",
+              "target": "native/the_moved/the_reader.rs",
+              "targetModule": "the_reader",
+              "targetFolder": "the_moved",
+              "modulePath": "the_moved",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/the_folder/mod.rs",
+              "to": "src/native/the_moved/mod.rs"
+            },
+            {
+              "from": "src/native/the_folder/the_ledger.rs",
+              "to": "src/native/the_moved/the_gaps.rs"
+            },
+            {
+              "from": "src/native/the_folder/the_reader.rs",
+              "to": "src/native/the_moved/the_reader.rs"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/native/lib.rs",
+              "lines": [
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 0,
+            "afterLines": 0,
+            "beforeByFirstWord": {},
+            "afterByFirstWord": {},
+            "renamed": [],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 1,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/the_moved/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "the_gaps.rs",
+                "the_reader.rs"
+              ],
+              "wroteList": true
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [
+            "src/native/lib.rs",
+            "src/native/the_moved/mod.rs",
+            "src/native/the_moved/the_gaps.rs",
+            "src/native/the_moved/the_reader.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the small fixture's renamed module moves whole",
+            "paths": [
+              "src/native/the_moved/mod.rs",
+              "src/native/the_moved/the_gaps.rs",
+              "src/native/the_moved/the_reader.rs",
+              "src/native/the_folder/mod.rs",
+              "src/native/the_folder/the_ledger.rs",
+              "src/native/the_folder/the_reader.rs",
+              "src/native/lib.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/the_moved/mod.rs",
+          "src/native/the_moved/the_gaps.rs",
+          "src/native/the_moved/the_reader.rs",
+          "src/native/the_folder/mod.rs",
+          "src/native/the_folder/the_ledger.rs",
+          "src/native/the_folder/the_reader.rs",
+          "src/native/lib.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/the_moved/mod.rs",
+          "src/native/the_moved/the_gaps.rs",
+          "src/native/the_moved/the_reader.rs",
+          "src/native/the_folder/mod.rs",
+          "src/native/the_folder/the_ledger.rs",
+          "src/native/the_folder/the_reader.rs",
+          "src/native/lib.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the small fixture's renamed module moves whole",
+          "--",
+          "src/native/the_moved/mod.rs",
+          "src/native/the_moved/the_gaps.rs",
+          "src/native/the_moved/the_reader.rs",
+          "src/native/the_folder/mod.rs",
+          "src/native/the_folder/the_ledger.rs",
+          "src/native/the_folder/the_reader.rs",
+          "src/native/lib.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "src/native/lib.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's crate root.\n/// The fixture's the_moved folder.\npub mod the_moved;\n"
+        },
+        "src/native/the_folder": null,
+        "src/native/the_folder/mod.rs": null,
+        "src/native/the_folder/the_ledger.rs": null,
+        "src/native/the_folder/the_reader.rs": null,
+        "src/native/the_moved": {
+          "kind": "dir"
+        },
+        "src/native/the_moved/mod.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's folder whose module takes another name where it lands.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_gaps.rs`\n//! - `the_reader.rs`\n\npub mod the_ledger;\npub mod the_reader;\n"
+        },
+        "src/native/the_moved/the_gaps.rs": {
+          "kind": "file",
+          "text": "//! The module that takes another name.\npub fn note() {}\n"
+        },
+        "src/native/the_moved/the_reader.rs": {
+          "kind": "file",
+          "text": "//! The file that names the renamed module in a body.\nuse crate::the_moved::the_gaps as the_ledger;\n/// Names the module by the name the file wrote.\npub fn read() {\n    the_ledger::note();\n}\n"
+        }
+      }
+    }
+  ]
+}

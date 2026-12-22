@@ -1,0 +1,290 @@
+{
+  "title": "rewrites a `#[path]` value that spells a path from the old folder into the sibling's path from the new one",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/directory_a",
+        "dryRun": false,
+        "message": "refactor(cli): the small fixture's spelling folder moves whole"
+      },
+      "environment": {},
+      "usesSharedCrate": false,
+      "before": {
+        "Cargo.toml": {
+          "kind": "file",
+          "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/native/lib.rs\"\n"
+        },
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"the_record\": [\n        \"cli\",\n        \"the_owner\",\n        \"the_record\"\n      ],\n      \"the_owner_index\": [\n        \"cli\",\n        \"the_owner\",\n        \"mod\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/directory_a\": [\n        {\n          \"target\": \"cli/the_owner\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "decided": {
+          "kind": "dir"
+        },
+        "decided/native.json": {
+          "kind": "file",
+          "text": "{\n  \"native/lib.rs\": {\n    \"crate\": \"cli\",\n    \"folder\": \"\",\n    \"file\": \"lib\",\n    \"why\": \"The fixture keeps the crate root module at the top of src/.\"\n  }\n}\n"
+        },
+        "doc": {
+          "kind": "dir"
+        },
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n"
+        },
+        "layout-allow-list": {
+          "kind": "dir"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The small fixture's allow list.\n"
+        },
+        "lifts.json": {
+          "kind": "file",
+          "text": "{\n  \"lifted, in the order of the lifts\": [],\n  \"folded into the program\": []\n}\n"
+        },
+        "src": {
+          "kind": "dir"
+        },
+        "src/native": {
+          "kind": "dir"
+        },
+        "src/native/directory_a": {
+          "kind": "dir"
+        },
+        "src/native/directory_a/mod.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's folder whose file declares a sibling by a spelled `#[path]`.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_record.rs`:\n//!   the record, whose controls stand in the folder the earlier move wrote.\n\npub mod the_record;\n"
+        },
+        "src/native/directory_a/the_record.rs": {
+          "kind": "file",
+          "text": "//! The record, whose controls a spelled `#[path]` mounts.\n/// The held record's controls, which stand in the folder an earlier move wrote.\n#[cfg(test)]\n#[path = \"../directory_b/held_record_tests.rs\"]\nmod held_record_tests;\n/// The record's one value.\npub struct Record;\n"
+        },
+        "src/native/lib.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's crate root.\npub mod directory_a;\npub mod the_owner;\n"
+        },
+        "src/native/source_guard": {
+          "kind": "dir"
+        },
+        "src/native/source_guard/items_nameable_from_outside_release.txt": {
+          "kind": "file",
+          "text": "# The small fixture's published names.\n"
+        },
+        "src/native/the_owner": {
+          "kind": "dir"
+        },
+        "src/native/the_owner/held_record_tests.rs": {
+          "kind": "file",
+          "text": "//! The held record's controls.\n"
+        },
+        "src/native/the_owner/mod.rs": {
+          "kind": "file",
+          "text": "//! The folder an earlier move wrote, which holds the sibling the spelled `#[path]` names.\npub mod held_record_tests;\n"
+        },
+        "target-tree.md": {
+          "kind": "file",
+          "text": "# The small fixture's target tree\n"
+        },
+        "the-group-of-each-target-folder.json": {
+          "kind": "file",
+          "text": "{\n  \"shelves\": {\n    \"the_owner\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's the_owner folder.\",\n      \"children\": [\n        \"the_owner\"\n      ]\n    }\n  },\n  \"target_folders\": {\n    \"cli/the_owner\": {\n      \"crate\": \"cli\",\n      \"folder\": \"the_owner\",\n      \"stands_under\": \"the_owner\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The small fixture's folder the spelled `#[path]` lands in.\"\n    }\n  },\n  \"libraries\": {}\n}\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/directory_a",
+          "targetFolders": [
+            "the_owner"
+          ],
+          "placements": [
+            {
+              "source": "native/directory_a/mod.rs",
+              "module": "mod",
+              "target": "native/the_owner/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "the_owner",
+              "modulePath": "the_owner",
+              "crate": "cli",
+              "rule": "its source folder's one target native/directory_a"
+            },
+            {
+              "source": "native/directory_a/the_record.rs",
+              "module": "the_record",
+              "target": "native/the_owner/the_record.rs",
+              "targetModule": "the_record",
+              "targetFolder": "the_owner",
+              "modulePath": "the_owner",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/directory_a/mod.rs",
+              "to": "src/native/the_owner/mod.rs"
+            },
+            {
+              "from": "src/native/directory_a/the_record.rs",
+              "to": "src/native/the_owner/the_record.rs"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/native/lib.rs",
+              "lines": [
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 0,
+            "afterLines": 0,
+            "beforeByFirstWord": {},
+            "afterByFirstWord": {},
+            "renamed": [],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 1,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/the_owner/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "the_record.rs"
+              ],
+              "wroteList": true
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [
+            {
+              "source": "src/native/directory_a/mod.rs",
+              "targetFolder": "the_owner",
+              "target": "src/native/the_owner/mod.rs",
+              "modulePath": "the_owner",
+              "text": "//! The small fixture's folder the spelled `#[path]` lands in.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_record.rs`:\n//!   the record, whose controls stand in the folder the earlier move wrote.\npub mod the_record;\n",
+              "carried": [
+                "pub mod the_record;"
+              ],
+              "reexportedNames": [],
+              "oldParagraph": "//! The small fixture's folder whose file declares a sibling by a spelled `#[path]`.",
+              "oldNoteAfterTheList": ""
+            }
+          ],
+          "removed": [],
+          "formatted": [
+            "src/native/lib.rs",
+            "src/native/the_owner/mod.rs",
+            "src/native/the_owner/the_record.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the small fixture's spelling folder moves whole",
+            "paths": [
+              "src/native/the_owner/mod.rs",
+              "src/native/the_owner/the_record.rs",
+              "src/native/directory_a/mod.rs",
+              "src/native/directory_a/the_record.rs",
+              "src/native/lib.rs",
+              "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/the_owner/mod.rs",
+          "src/native/the_owner/the_record.rs",
+          "src/native/directory_a/mod.rs",
+          "src/native/directory_a/the_record.rs",
+          "src/native/lib.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/the_owner/mod.rs",
+          "src/native/the_owner/the_record.rs",
+          "src/native/directory_a/mod.rs",
+          "src/native/directory_a/the_record.rs",
+          "src/native/lib.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the small fixture's spelling folder moves whole",
+          "--",
+          "src/native/the_owner/mod.rs",
+          "src/native/the_owner/the_record.rs",
+          "src/native/directory_a/mod.rs",
+          "src/native/directory_a/the_record.rs",
+          "src/native/lib.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/directory_a/mod.rs`\n\nThe commit `refactor(cli): the small fixture's spelling folder moves whole` moved this folder.\n\n````text\n//! The small fixture's folder whose file declares a sibling by a spelled `#[path]`.\n````\n"
+        },
+        "src/native/directory_a": null,
+        "src/native/directory_a/mod.rs": null,
+        "src/native/directory_a/the_record.rs": null,
+        "src/native/lib.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's crate root.\npub mod the_owner;\n"
+        },
+        "src/native/the_owner/mod.rs": {
+          "kind": "file",
+          "text": "//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `the_record.rs`:\n//!   the record, whose controls stand in the folder the earlier move wrote.\n\n//! The folder an earlier move wrote, which holds the sibling the spelled `#[path]` names.\npub mod held_record_tests;\n\npub mod the_record;\n"
+        },
+        "src/native/the_owner/the_record.rs": {
+          "kind": "file",
+          "text": "//! The record, whose controls a spelled `#[path]` mounts.\n/// The held record's controls, which stand in the folder an earlier move wrote.\n#[cfg(test)]\n#[path = \"held_record_tests.rs\"]\nmod held_record_tests;\n/// The record's one value.\npub struct Record;\n"
+        }
+      }
+    }
+  ]
+}

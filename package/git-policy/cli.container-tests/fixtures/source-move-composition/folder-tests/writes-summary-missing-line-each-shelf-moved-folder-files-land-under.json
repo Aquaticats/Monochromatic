@@ -1,0 +1,1212 @@
+{
+  "title": "writes one `summary-missing` line for each shelf the moved folder's files land under, proved, and none where the summary links nothing",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/summary_entries",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture summary folder moves"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nsummary-missing src/native/the_group src/native/summary_entries\n"
+        },
+        "src/native/the_group/a_child/reader.rs": {
+          "kind": "file",
+          "text": "//! The child of the group folder, whose uses a summary links.\nuse crate::summary_entries::alpha_entry::alpha_entry;\n/// Uses the first module the summary links.\npub fn reads() { alpha_entry(); }\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/summary_entries",
+          "targetFolders": [
+            "target_one",
+            "target_two"
+          ],
+          "placements": [
+            {
+              "source": "native/summary_entries/alpha_entry.rs",
+              "module": "alpha_entry",
+              "target": "native/target_one/alpha_entry.rs",
+              "targetModule": "alpha_entry",
+              "targetFolder": "target_one",
+              "modulePath": "target_one",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/summary_entries/gamma_entry.rs",
+              "module": "gamma_entry",
+              "target": "native/target_two/gamma_entry.rs",
+              "targetModule": "gamma_entry",
+              "targetFolder": "target_two",
+              "modulePath": "target_two",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/summary_entries/alpha_entry.rs",
+              "to": "src/native/target_one/alpha_entry.rs"
+            },
+            {
+              "from": "src/native/summary_entries/gamma_entry.rs",
+              "to": "src/native/target_two/gamma_entry.rs"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/native/the_group/a_child/reader.rs",
+              "lines": [
+                2
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 6,
+            "afterLines": 7,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "summary-missing": 1,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 3,
+              "summary-missing": 1,
+              "uses": 2
+            },
+            "renamed": [
+              {
+                "from": "summary-missing src/native/the_group src/native/summary_entries",
+                "to": [
+                  "summary-missing src/native/the_group src/native/target_one"
+                ]
+              }
+            ],
+            "deleted": [],
+            "added": [
+              {
+                "line": "summary-missing src/native/the_group src/native/target_one",
+                "usedBy": [
+                  "src/native/the_group/a_child/reader.rs"
+                ],
+                "stoodBefore": [
+                  "src/native/summary_entries/alpha_entry.rs"
+                ]
+              },
+              {
+                "line": "missing-link src/native/the_group/a_child -> src/native/target_one",
+                "usedBy": [
+                  "src/native/the_group/a_child/reader.rs"
+                ],
+                "stoodBefore": [
+                  "src/native/the_group/a_child/reader.rs"
+                ]
+              }
+            ]
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [
+            "src/native/target_one/alpha_entry.rs",
+            "src/native/target_two/gamma_entry.rs",
+            "src/native/the_group/a_child/reader.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture summary folder moves",
+            "paths": [
+              "src/native/target_one/alpha_entry.rs",
+              "src/native/target_two/gamma_entry.rs",
+              "src/native/summary_entries/alpha_entry.rs",
+              "src/native/summary_entries/gamma_entry.rs",
+              "src/native/the_group/a_child/reader.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_one/alpha_entry.rs",
+          "src/native/target_two/gamma_entry.rs",
+          "src/native/summary_entries/alpha_entry.rs",
+          "src/native/summary_entries/gamma_entry.rs",
+          "src/native/the_group/a_child/reader.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_one/alpha_entry.rs",
+          "src/native/target_two/gamma_entry.rs",
+          "src/native/summary_entries/alpha_entry.rs",
+          "src/native/summary_entries/gamma_entry.rs",
+          "src/native/the_group/a_child/reader.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture summary folder moves",
+          "--",
+          "src/native/target_one/alpha_entry.rs",
+          "src/native/target_two/gamma_entry.rs",
+          "src/native/summary_entries/alpha_entry.rs",
+          "src/native/summary_entries/gamma_entry.rs",
+          "src/native/the_group/a_child/reader.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nmissing-link src/native/the_group/a_child -> src/native/target_one\nsummary-missing src/native/the_group src/native/target_one\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/summary_entries": null,
+        "src/native/summary_entries/alpha_entry.rs": null,
+        "src/native/summary_entries/gamma_entry.rs": null,
+        "src/native/target_one": {
+          "kind": "dir"
+        },
+        "src/native/target_one/alpha_entry.rs": {
+          "kind": "file",
+          "text": "//! The entry folder's first module, which goes to the first target folder.\npub fn alpha_entry() {}\n"
+        },
+        "src/native/target_two": {
+          "kind": "dir"
+        },
+        "src/native/target_two/gamma_entry.rs": {
+          "kind": "file",
+          "text": "//! The entry folder's second module, which goes to the second target folder and which no summary use reaches.\npub fn gamma_entry() {}\n"
+        },
+        "src/native/the_group/a_child/reader.rs": {
+          "kind": "file",
+          "text": "//! The child of the group folder, whose uses a summary links.\nuse crate::target_one::alpha_entry::alpha_entry;\n/// Uses the first module the summary links.\npub fn reads() {\n    alpha_entry();\n}\n"
+        }
+      }
+    },
+    {
+      "options": {
+        "sourceFolder": "native/summary_source",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture summary folder moves onto a shelf"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nsummary-missing src/native/the_group src/native/summary_source\n"
+        },
+        "src/native/the_group/a_child/reader.rs": {
+          "kind": "file",
+          "text": "//! The child of the group folder, whose uses a summary links.\nuse crate::summary_source::beta_summary::beta_summary;\n/// Uses the second module, which lands inside the fixture's group.\npub fn reads() { beta_summary(); }\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "levelTake": {
+            "entries": 37
+          },
+          "nothingToMove": false,
+          "sourceFolder": "native/summary_source",
+          "targetFolders": [
+            "a_group_folder",
+            "target_one",
+            "target_two"
+          ],
+          "placements": [
+            {
+              "source": "native/summary_source/alpha_summary.rs",
+              "module": "alpha_summary",
+              "target": "native/target_one/alpha_summary.rs",
+              "targetModule": "alpha_summary",
+              "targetFolder": "target_one",
+              "modulePath": "target_one",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/summary_source/beta_summary.rs",
+              "module": "beta_summary",
+              "target": "native/a_group_of_two_folders/a_group_folder/beta_summary.rs",
+              "targetModule": "beta_summary",
+              "targetFolder": "a_group_folder",
+              "modulePath": "a_group_of_two_folders::a_group_folder",
+              "shelf": "a_group_of_two_folders",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/summary_source/gamma_summary.rs",
+              "module": "gamma_summary",
+              "target": "native/target_two/gamma_summary.rs",
+              "targetModule": "gamma_summary",
+              "targetFolder": "target_two",
+              "modulePath": "target_two",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/summary_source/alpha_summary.rs",
+              "to": "src/target_one/alpha_summary.rs"
+            },
+            {
+              "from": "src/native/summary_source/beta_summary.rs",
+              "to": "src/a_group_of_two_folders/a_group_folder/beta_summary.rs"
+            },
+            {
+              "from": "src/native/summary_source/gamma_summary.rs",
+              "to": "src/target_two/gamma_summary.rs"
+            },
+            {
+              "from": "src/native/group_source/grouped_file.rs",
+              "to": "src/group_source/grouped_file.rs"
+            },
+            {
+              "from": "src/native/group_source/mod.rs",
+              "to": "src/group_source/mod.rs"
+            },
+            {
+              "from": "src/native/grouped_source/folded_module.rs",
+              "to": "src/grouped_source/folded_module.rs"
+            },
+            {
+              "from": "src/native/grouped_source/grouped_module.rs",
+              "to": "src/grouped_source/grouped_module.rs"
+            },
+            {
+              "from": "src/native/grouped_source/lifted_module.rs",
+              "to": "src/grouped_source/lifted_module.rs"
+            },
+            {
+              "from": "src/native/lib.rs",
+              "to": "src/lib.rs"
+            },
+            {
+              "from": "src/native/main.rs",
+              "to": "src/main.rs"
+            },
+            {
+              "from": "src/native/notes_folder/other.rs",
+              "to": "src/notes_folder/other.rs"
+            },
+            {
+              "from": "src/native/notes_folder/sorts_after.rs",
+              "to": "src/notes_folder/sorts_after.rs"
+            },
+            {
+              "from": "src/native/reader_folder/reader.rs",
+              "to": "src/reader_folder/reader.rs"
+            },
+            {
+              "from": "src/native/reader_folder/reader_four.rs",
+              "to": "src/reader_folder/reader_four.rs"
+            },
+            {
+              "from": "src/native/reader_folder/reader_three.rs",
+              "to": "src/reader_folder/reader_three.rs"
+            },
+            {
+              "from": "src/native/reader_folder/reader_two.rs",
+              "to": "src/reader_folder/reader_two.rs"
+            },
+            {
+              "from": "src/native/reader_folder/uses/source_folder",
+              "to": "src/reader_folder/uses/source_folder"
+            },
+            {
+              "from": "src/native/reader_folder/uses/split_folder",
+              "to": "src/reader_folder/uses/split_folder"
+            },
+            {
+              "from": "src/native/source_folder/first_module.rs",
+              "to": "src/source_folder/first_module.rs"
+            },
+            {
+              "from": "src/native/source_folder/first_module_tests.rs",
+              "to": "src/source_folder/first_module_tests.rs"
+            },
+            {
+              "from": "src/native/source_folder/mod.rs",
+              "to": "src/source_folder/mod.rs"
+            },
+            {
+              "from": "src/native/source_folder/odd_guest_tests.rs",
+              "to": "src/source_folder/odd_guest_tests.rs"
+            },
+            {
+              "from": "src/native/source_folder/second_module.rs",
+              "to": "src/source_folder/second_module.rs"
+            },
+            {
+              "from": "src/native/source_folder/uses/testing",
+              "to": "src/source_folder/uses/testing"
+            },
+            {
+              "from": "src/native/source_guard/items_nameable_from_outside_release.txt",
+              "to": "src/source_guard/items_nameable_from_outside_release.txt"
+            },
+            {
+              "from": "src/native/split_folder/alpha.rs",
+              "to": "src/split_folder/alpha.rs"
+            },
+            {
+              "from": "src/native/split_folder/alpha_arm.rs",
+              "to": "src/split_folder/alpha_arm.rs"
+            },
+            {
+              "from": "src/native/split_folder/beta.rs",
+              "to": "src/split_folder/beta.rs"
+            },
+            {
+              "from": "src/native/split_folder/gamma.rs",
+              "to": "src/split_folder/gamma.rs"
+            },
+            {
+              "from": "src/native/split_folder/mod.rs",
+              "to": "src/split_folder/mod.rs"
+            },
+            {
+              "from": "src/native/summary_entries/alpha_entry.rs",
+              "to": "src/summary_entries/alpha_entry.rs"
+            },
+            {
+              "from": "src/native/summary_entries/gamma_entry.rs",
+              "to": "src/summary_entries/gamma_entry.rs"
+            },
+            {
+              "from": "src/native/testing/test_support.rs",
+              "to": "src/testing/test_support.rs"
+            },
+            {
+              "from": "src/native/the_group/a_child/mod.rs",
+              "to": "src/the_group/a_child/mod.rs"
+            },
+            {
+              "from": "src/native/the_group/a_child/reader.rs",
+              "to": "src/the_group/a_child/reader.rs"
+            },
+            {
+              "from": "src/native/the_group/a_module.rs",
+              "to": "src/the_group/a_module.rs"
+            },
+            {
+              "from": "src/native/the_group/mod.rs",
+              "to": "src/the_group/mod.rs"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/the_group/a_child/reader.rs",
+              "lines": [
+                2
+              ]
+            },
+            {
+              "path": "bin/fixture_paths.ts",
+              "lines": [
+                2
+              ]
+            },
+            {
+              "path": "README.md",
+              "lines": [
+                1
+              ]
+            },
+            {
+              "path": "SPEC.md",
+              "lines": [
+                1
+              ]
+            },
+            {
+              "path": "Cargo.toml",
+              "lines": [
+                7,
+                11
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 6,
+            "afterLines": 7,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "summary-missing": 1,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 3,
+              "summary-missing": 1,
+              "uses": 2
+            },
+            "renamed": [
+              {
+                "from": "summary-missing src/native/the_group src/native/summary_source",
+                "to": [
+                  "summary-missing src/the_group src/a_group_of_two_folders"
+                ]
+              }
+            ],
+            "deleted": [],
+            "added": [
+              {
+                "line": "summary-missing src/the_group src/a_group_of_two_folders",
+                "usedBy": [
+                  "src/native/the_group/a_child/reader.rs"
+                ],
+                "stoodBefore": [
+                  "src/native/summary_source/beta_summary.rs"
+                ]
+              },
+              {
+                "line": "missing-link src/the_group/a_child -> src/a_group_of_two_folders/a_group_folder",
+                "usedBy": [
+                  "src/native/the_group/a_child/reader.rs"
+                ],
+                "stoodBefore": [
+                  "src/native/the_group/a_child/reader.rs"
+                ]
+              }
+            ]
+          },
+          "itemList": {
+            "path": "src/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [
+            "src/a_group_of_two_folders/a_group_folder/beta_summary.rs",
+            "src/a_group_of_two_folders/mod.rs",
+            "src/group_source/grouped_file.rs",
+            "src/group_source/mod.rs",
+            "src/grouped_source/folded_module.rs",
+            "src/grouped_source/grouped_module.rs",
+            "src/grouped_source/lifted_module.rs",
+            "src/lib.rs",
+            "src/main.rs",
+            "src/notes_folder/other.rs",
+            "src/notes_folder/sorts_after.rs",
+            "src/reader_folder/reader.rs",
+            "src/reader_folder/reader_four.rs",
+            "src/reader_folder/reader_three.rs",
+            "src/reader_folder/reader_two.rs",
+            "src/source_folder/first_module.rs",
+            "src/source_folder/first_module_tests.rs",
+            "src/source_folder/mod.rs",
+            "src/source_folder/odd_guest_tests.rs",
+            "src/source_folder/second_module.rs",
+            "src/split_folder/alpha.rs",
+            "src/split_folder/alpha_arm.rs",
+            "src/split_folder/beta.rs",
+            "src/split_folder/gamma.rs",
+            "src/split_folder/mod.rs",
+            "src/summary_entries/alpha_entry.rs",
+            "src/summary_entries/gamma_entry.rs",
+            "src/target_one/alpha_summary.rs",
+            "src/target_two/gamma_summary.rs",
+            "src/testing/test_support.rs",
+            "src/the_group/a_child/mod.rs",
+            "src/the_group/a_child/reader.rs",
+            "src/the_group/a_module.rs",
+            "src/the_group/mod.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture summary folder moves onto a shelf",
+            "paths": [
+              "src/target_one/alpha_summary.rs",
+              "src/a_group_of_two_folders/a_group_folder/beta_summary.rs",
+              "src/target_two/gamma_summary.rs",
+              "src/group_source/grouped_file.rs",
+              "src/group_source/mod.rs",
+              "src/grouped_source/folded_module.rs",
+              "src/grouped_source/grouped_module.rs",
+              "src/grouped_source/lifted_module.rs",
+              "src/lib.rs",
+              "src/main.rs",
+              "src/notes_folder/other.rs",
+              "src/notes_folder/sorts_after.rs",
+              "src/reader_folder/reader.rs",
+              "src/reader_folder/reader_four.rs",
+              "src/reader_folder/reader_three.rs",
+              "src/reader_folder/reader_two.rs",
+              "src/reader_folder/uses/source_folder",
+              "src/reader_folder/uses/split_folder",
+              "src/source_folder/first_module.rs",
+              "src/source_folder/first_module_tests.rs",
+              "src/source_folder/mod.rs",
+              "src/source_folder/odd_guest_tests.rs",
+              "src/source_folder/second_module.rs",
+              "src/source_folder/uses/testing",
+              "src/source_guard/items_nameable_from_outside_release.txt",
+              "src/split_folder/alpha.rs",
+              "src/split_folder/alpha_arm.rs",
+              "src/split_folder/beta.rs",
+              "src/split_folder/gamma.rs",
+              "src/split_folder/mod.rs",
+              "src/summary_entries/alpha_entry.rs",
+              "src/summary_entries/gamma_entry.rs",
+              "src/testing/test_support.rs",
+              "src/the_group/a_child/mod.rs",
+              "src/the_group/a_child/reader.rs",
+              "src/the_group/a_module.rs",
+              "src/the_group/mod.rs",
+              "src/native/summary_source/alpha_summary.rs",
+              "src/native/summary_source/beta_summary.rs",
+              "src/native/summary_source/gamma_summary.rs",
+              "src/native/group_source/grouped_file.rs",
+              "src/native/group_source/mod.rs",
+              "src/native/grouped_source/folded_module.rs",
+              "src/native/grouped_source/grouped_module.rs",
+              "src/native/grouped_source/lifted_module.rs",
+              "src/native/lib.rs",
+              "src/native/main.rs",
+              "src/native/notes_folder/other.rs",
+              "src/native/notes_folder/sorts_after.rs",
+              "src/native/reader_folder/reader.rs",
+              "src/native/reader_folder/reader_four.rs",
+              "src/native/reader_folder/reader_three.rs",
+              "src/native/reader_folder/reader_two.rs",
+              "src/native/reader_folder/uses/source_folder",
+              "src/native/reader_folder/uses/split_folder",
+              "src/native/source_folder/first_module.rs",
+              "src/native/source_folder/first_module_tests.rs",
+              "src/native/source_folder/mod.rs",
+              "src/native/source_folder/odd_guest_tests.rs",
+              "src/native/source_folder/second_module.rs",
+              "src/native/source_folder/uses/testing",
+              "src/native/source_guard/items_nameable_from_outside_release.txt",
+              "src/native/split_folder/alpha.rs",
+              "src/native/split_folder/alpha_arm.rs",
+              "src/native/split_folder/beta.rs",
+              "src/native/split_folder/gamma.rs",
+              "src/native/split_folder/mod.rs",
+              "src/native/summary_entries/alpha_entry.rs",
+              "src/native/summary_entries/gamma_entry.rs",
+              "src/native/testing/test_support.rs",
+              "src/native/the_group/a_child/mod.rs",
+              "src/native/the_group/a_child/reader.rs",
+              "src/native/the_group/a_module.rs",
+              "src/native/the_group/mod.rs",
+              "bin/fixture_paths.ts",
+              "README.md",
+              "SPEC.md",
+              "Cargo.toml",
+              "src/a_group_of_two_folders/mod.rs",
+              "layout-allow-list/folder-rule.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/target_one/alpha_summary.rs",
+          "src/a_group_of_two_folders/a_group_folder/beta_summary.rs",
+          "src/target_two/gamma_summary.rs",
+          "src/group_source/grouped_file.rs",
+          "src/group_source/mod.rs",
+          "src/grouped_source/folded_module.rs",
+          "src/grouped_source/grouped_module.rs",
+          "src/grouped_source/lifted_module.rs",
+          "src/lib.rs",
+          "src/main.rs",
+          "src/notes_folder/other.rs",
+          "src/notes_folder/sorts_after.rs",
+          "src/reader_folder/reader.rs",
+          "src/reader_folder/reader_four.rs",
+          "src/reader_folder/reader_three.rs",
+          "src/reader_folder/reader_two.rs",
+          "src/reader_folder/uses/source_folder",
+          "src/reader_folder/uses/split_folder",
+          "src/source_folder/first_module.rs",
+          "src/source_folder/first_module_tests.rs",
+          "src/source_folder/mod.rs",
+          "src/source_folder/odd_guest_tests.rs",
+          "src/source_folder/second_module.rs",
+          "src/source_folder/uses/testing",
+          "src/source_guard/items_nameable_from_outside_release.txt",
+          "src/split_folder/alpha.rs",
+          "src/split_folder/alpha_arm.rs",
+          "src/split_folder/beta.rs",
+          "src/split_folder/gamma.rs",
+          "src/split_folder/mod.rs",
+          "src/summary_entries/alpha_entry.rs",
+          "src/summary_entries/gamma_entry.rs",
+          "src/testing/test_support.rs",
+          "src/the_group/a_child/mod.rs",
+          "src/the_group/a_child/reader.rs",
+          "src/the_group/a_module.rs",
+          "src/the_group/mod.rs",
+          "src/native/summary_source/alpha_summary.rs",
+          "src/native/summary_source/beta_summary.rs",
+          "src/native/summary_source/gamma_summary.rs",
+          "src/native/group_source/grouped_file.rs",
+          "src/native/group_source/mod.rs",
+          "src/native/grouped_source/folded_module.rs",
+          "src/native/grouped_source/grouped_module.rs",
+          "src/native/grouped_source/lifted_module.rs",
+          "src/native/lib.rs",
+          "src/native/main.rs",
+          "src/native/notes_folder/other.rs",
+          "src/native/notes_folder/sorts_after.rs",
+          "src/native/reader_folder/reader.rs",
+          "src/native/reader_folder/reader_four.rs",
+          "src/native/reader_folder/reader_three.rs",
+          "src/native/reader_folder/reader_two.rs",
+          "src/native/reader_folder/uses/source_folder",
+          "src/native/reader_folder/uses/split_folder",
+          "src/native/source_folder/first_module.rs",
+          "src/native/source_folder/first_module_tests.rs",
+          "src/native/source_folder/mod.rs",
+          "src/native/source_folder/odd_guest_tests.rs",
+          "src/native/source_folder/second_module.rs",
+          "src/native/source_folder/uses/testing",
+          "src/native/source_guard/items_nameable_from_outside_release.txt",
+          "src/native/split_folder/alpha.rs",
+          "src/native/split_folder/alpha_arm.rs",
+          "src/native/split_folder/beta.rs",
+          "src/native/split_folder/gamma.rs",
+          "src/native/split_folder/mod.rs",
+          "src/native/summary_entries/alpha_entry.rs",
+          "src/native/summary_entries/gamma_entry.rs",
+          "src/native/testing/test_support.rs",
+          "src/native/the_group/a_child/mod.rs",
+          "src/native/the_group/a_child/reader.rs",
+          "src/native/the_group/a_module.rs",
+          "src/native/the_group/mod.rs",
+          "bin/fixture_paths.ts",
+          "README.md",
+          "SPEC.md",
+          "Cargo.toml",
+          "src/a_group_of_two_folders/mod.rs",
+          "layout-allow-list/folder-rule.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/target_one/alpha_summary.rs",
+          "src/a_group_of_two_folders/a_group_folder/beta_summary.rs",
+          "src/target_two/gamma_summary.rs",
+          "src/group_source/grouped_file.rs",
+          "src/group_source/mod.rs",
+          "src/grouped_source/folded_module.rs",
+          "src/grouped_source/grouped_module.rs",
+          "src/grouped_source/lifted_module.rs",
+          "src/lib.rs",
+          "src/main.rs",
+          "src/notes_folder/other.rs",
+          "src/notes_folder/sorts_after.rs",
+          "src/reader_folder/reader.rs",
+          "src/reader_folder/reader_four.rs",
+          "src/reader_folder/reader_three.rs",
+          "src/reader_folder/reader_two.rs",
+          "src/reader_folder/uses/source_folder",
+          "src/reader_folder/uses/split_folder",
+          "src/source_folder/first_module.rs",
+          "src/source_folder/first_module_tests.rs",
+          "src/source_folder/mod.rs",
+          "src/source_folder/odd_guest_tests.rs",
+          "src/source_folder/second_module.rs",
+          "src/source_folder/uses/testing",
+          "src/source_guard/items_nameable_from_outside_release.txt",
+          "src/split_folder/alpha.rs",
+          "src/split_folder/alpha_arm.rs",
+          "src/split_folder/beta.rs",
+          "src/split_folder/gamma.rs",
+          "src/split_folder/mod.rs",
+          "src/summary_entries/alpha_entry.rs",
+          "src/summary_entries/gamma_entry.rs",
+          "src/testing/test_support.rs",
+          "src/the_group/a_child/mod.rs",
+          "src/the_group/a_child/reader.rs",
+          "src/the_group/a_module.rs",
+          "src/the_group/mod.rs",
+          "src/native/summary_source/alpha_summary.rs",
+          "src/native/summary_source/beta_summary.rs",
+          "src/native/summary_source/gamma_summary.rs",
+          "src/native/group_source/grouped_file.rs",
+          "src/native/group_source/mod.rs",
+          "src/native/grouped_source/folded_module.rs",
+          "src/native/grouped_source/grouped_module.rs",
+          "src/native/grouped_source/lifted_module.rs",
+          "src/native/lib.rs",
+          "src/native/main.rs",
+          "src/native/notes_folder/other.rs",
+          "src/native/notes_folder/sorts_after.rs",
+          "src/native/reader_folder/reader.rs",
+          "src/native/reader_folder/reader_four.rs",
+          "src/native/reader_folder/reader_three.rs",
+          "src/native/reader_folder/reader_two.rs",
+          "src/native/reader_folder/uses/source_folder",
+          "src/native/reader_folder/uses/split_folder",
+          "src/native/source_folder/first_module.rs",
+          "src/native/source_folder/first_module_tests.rs",
+          "src/native/source_folder/mod.rs",
+          "src/native/source_folder/odd_guest_tests.rs",
+          "src/native/source_folder/second_module.rs",
+          "src/native/source_folder/uses/testing",
+          "src/native/source_guard/items_nameable_from_outside_release.txt",
+          "src/native/split_folder/alpha.rs",
+          "src/native/split_folder/alpha_arm.rs",
+          "src/native/split_folder/beta.rs",
+          "src/native/split_folder/gamma.rs",
+          "src/native/split_folder/mod.rs",
+          "src/native/summary_entries/alpha_entry.rs",
+          "src/native/summary_entries/gamma_entry.rs",
+          "src/native/testing/test_support.rs",
+          "src/native/the_group/a_child/mod.rs",
+          "src/native/the_group/a_child/reader.rs",
+          "src/native/the_group/a_module.rs",
+          "src/native/the_group/mod.rs",
+          "bin/fixture_paths.ts",
+          "README.md",
+          "SPEC.md",
+          "Cargo.toml",
+          "src/a_group_of_two_folders/mod.rs",
+          "layout-allow-list/folder-rule.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture summary folder moves onto a shelf",
+          "--",
+          "src/target_one/alpha_summary.rs",
+          "src/a_group_of_two_folders/a_group_folder/beta_summary.rs",
+          "src/target_two/gamma_summary.rs",
+          "src/group_source/grouped_file.rs",
+          "src/group_source/mod.rs",
+          "src/grouped_source/folded_module.rs",
+          "src/grouped_source/grouped_module.rs",
+          "src/grouped_source/lifted_module.rs",
+          "src/lib.rs",
+          "src/main.rs",
+          "src/notes_folder/other.rs",
+          "src/notes_folder/sorts_after.rs",
+          "src/reader_folder/reader.rs",
+          "src/reader_folder/reader_four.rs",
+          "src/reader_folder/reader_three.rs",
+          "src/reader_folder/reader_two.rs",
+          "src/reader_folder/uses/source_folder",
+          "src/reader_folder/uses/split_folder",
+          "src/source_folder/first_module.rs",
+          "src/source_folder/first_module_tests.rs",
+          "src/source_folder/mod.rs",
+          "src/source_folder/odd_guest_tests.rs",
+          "src/source_folder/second_module.rs",
+          "src/source_folder/uses/testing",
+          "src/source_guard/items_nameable_from_outside_release.txt",
+          "src/split_folder/alpha.rs",
+          "src/split_folder/alpha_arm.rs",
+          "src/split_folder/beta.rs",
+          "src/split_folder/gamma.rs",
+          "src/split_folder/mod.rs",
+          "src/summary_entries/alpha_entry.rs",
+          "src/summary_entries/gamma_entry.rs",
+          "src/testing/test_support.rs",
+          "src/the_group/a_child/mod.rs",
+          "src/the_group/a_child/reader.rs",
+          "src/the_group/a_module.rs",
+          "src/the_group/mod.rs",
+          "src/native/summary_source/alpha_summary.rs",
+          "src/native/summary_source/beta_summary.rs",
+          "src/native/summary_source/gamma_summary.rs",
+          "src/native/group_source/grouped_file.rs",
+          "src/native/group_source/mod.rs",
+          "src/native/grouped_source/folded_module.rs",
+          "src/native/grouped_source/grouped_module.rs",
+          "src/native/grouped_source/lifted_module.rs",
+          "src/native/lib.rs",
+          "src/native/main.rs",
+          "src/native/notes_folder/other.rs",
+          "src/native/notes_folder/sorts_after.rs",
+          "src/native/reader_folder/reader.rs",
+          "src/native/reader_folder/reader_four.rs",
+          "src/native/reader_folder/reader_three.rs",
+          "src/native/reader_folder/reader_two.rs",
+          "src/native/reader_folder/uses/source_folder",
+          "src/native/reader_folder/uses/split_folder",
+          "src/native/source_folder/first_module.rs",
+          "src/native/source_folder/first_module_tests.rs",
+          "src/native/source_folder/mod.rs",
+          "src/native/source_folder/odd_guest_tests.rs",
+          "src/native/source_folder/second_module.rs",
+          "src/native/source_folder/uses/testing",
+          "src/native/source_guard/items_nameable_from_outside_release.txt",
+          "src/native/split_folder/alpha.rs",
+          "src/native/split_folder/alpha_arm.rs",
+          "src/native/split_folder/beta.rs",
+          "src/native/split_folder/gamma.rs",
+          "src/native/split_folder/mod.rs",
+          "src/native/summary_entries/alpha_entry.rs",
+          "src/native/summary_entries/gamma_entry.rs",
+          "src/native/testing/test_support.rs",
+          "src/native/the_group/a_child/mod.rs",
+          "src/native/the_group/a_child/reader.rs",
+          "src/native/the_group/a_module.rs",
+          "src/native/the_group/mod.rs",
+          "bin/fixture_paths.ts",
+          "README.md",
+          "SPEC.md",
+          "Cargo.toml",
+          "src/a_group_of_two_folders/mod.rs",
+          "layout-allow-list/folder-rule.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "Cargo.toml": {
+          "kind": "file",
+          "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/lib.rs\"\n\n[[bin]]\nname = \"fixture\"\npath = \"src/main.rs\"\n"
+        },
+        "README.md": {
+          "kind": "file",
+          "text": "The fixture lists the folder in `src/source_folder/` for a reader.\n"
+        },
+        "SPEC.md": {
+          "kind": "file",
+          "text": "  in `src/source_folder/`,\n"
+        },
+        "bin/fixture_paths.ts": {
+          "kind": "file",
+          "text": "export const filter: string = 'source_folder::first_module::a_control';\nexport const path: string = 'src/source_folder/first_module.rs';\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/source_folder/uses/testing not-a-source-folder\nmissing-link src/reader_folder -> src/split_folder\nmissing-link src/split_folder -> src/reader_folder\nmissing-link src/the_group/a_child -> src/a_group_of_two_folders/a_group_folder\nsummary-missing src/the_group src/a_group_of_two_folders\nuses src/reader_folder -> src/split_folder\nuses src/split_folder -> src/reader_folder\n"
+        },
+        "src/a_group_of_two_folders": {
+          "kind": "dir"
+        },
+        "src/a_group_of_two_folders/a_group_folder": {
+          "kind": "dir"
+        },
+        "src/a_group_of_two_folders/a_group_folder/beta_summary.rs": {
+          "kind": "file",
+          "text": "//! The summary folder's second module, which goes to a folder inside the fixture's group.\npub fn beta_summary() {}\n"
+        },
+        "src/a_group_of_two_folders/mod.rs": {
+          "kind": "file",
+          "text": "//! The fixture's group of two folders.\n\npub mod a_group_folder;\n"
+        },
+        "src/group_source": {
+          "kind": "dir"
+        },
+        "src/group_source/grouped_file.rs": {
+          "kind": "file",
+          "text": "//! The file the fixture's group folder holds and the move takes out.\npub fn grouped_file() {}\n"
+        },
+        "src/group_source/mod.rs": {
+          "kind": "file",
+          "text": "//! The fixture's folder whose only file leaves it.\n\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `grouped_file.rs`:\n//!   the file the group holds and the move takes out.\n\npub mod grouped_file;\n"
+        },
+        "src/grouped_source": {
+          "kind": "dir"
+        },
+        "src/grouped_source/folded_module.rs": {
+          "kind": "file",
+          "text": "//! The module folded_module, which one row sends out of the source root.\npub fn folded_module() {}\n"
+        },
+        "src/grouped_source/grouped_module.rs": {
+          "kind": "file",
+          "text": "//! The module grouped_module, which one row sends out of the source root.\npub fn grouped_module() {}\n"
+        },
+        "src/grouped_source/lifted_module.rs": {
+          "kind": "file",
+          "text": "//! The module lifted_module, which one row sends out of the source root.\npub fn lifted_module() {}\n"
+        },
+        "src/lib.rs": {
+          "kind": "file",
+          "text": "//! The fixture's crate root, whose `source_folder` folder one row places.\n/// What one folder of the fixture does.\npub mod source_folder;\n\n/// The fixture's folder whose files go into a group, into a lifted library and into a folded one.\npub mod grouped_source;\n"
+        },
+        "src/main.rs": {
+          "kind": "file",
+          "text": "//! The fixture's entry file, which the level take moves beside its crate root.\nfn main() {}\n"
+        },
+        "src/native": null,
+        "src/native/group_source": null,
+        "src/native/group_source/grouped_file.rs": null,
+        "src/native/group_source/mod.rs": null,
+        "src/native/grouped_source": null,
+        "src/native/grouped_source/folded_module.rs": null,
+        "src/native/grouped_source/grouped_module.rs": null,
+        "src/native/grouped_source/lifted_module.rs": null,
+        "src/native/lib.rs": null,
+        "src/native/main.rs": null,
+        "src/native/notes_folder": null,
+        "src/native/notes_folder/other.rs": null,
+        "src/native/notes_folder/sorts_after.rs": null,
+        "src/native/reader_folder": null,
+        "src/native/reader_folder/reader.rs": null,
+        "src/native/reader_folder/reader_four.rs": null,
+        "src/native/reader_folder/reader_three.rs": null,
+        "src/native/reader_folder/reader_two.rs": null,
+        "src/native/reader_folder/uses": null,
+        "src/native/reader_folder/uses/source_folder": null,
+        "src/native/reader_folder/uses/split_folder": null,
+        "src/native/source_folder": null,
+        "src/native/source_folder/first_module.rs": null,
+        "src/native/source_folder/first_module_tests.rs": null,
+        "src/native/source_folder/mod.rs": null,
+        "src/native/source_folder/odd_guest_tests.rs": null,
+        "src/native/source_folder/second_module.rs": null,
+        "src/native/source_folder/uses": null,
+        "src/native/source_folder/uses/testing": null,
+        "src/native/source_guard": null,
+        "src/native/source_guard/items_nameable_from_outside_release.txt": null,
+        "src/native/split_folder": null,
+        "src/native/split_folder/alpha.rs": null,
+        "src/native/split_folder/alpha_arm.rs": null,
+        "src/native/split_folder/beta.rs": null,
+        "src/native/split_folder/gamma.rs": null,
+        "src/native/split_folder/mod.rs": null,
+        "src/native/summary_entries": null,
+        "src/native/summary_entries/alpha_entry.rs": null,
+        "src/native/summary_entries/gamma_entry.rs": null,
+        "src/native/summary_source": null,
+        "src/native/summary_source/alpha_summary.rs": null,
+        "src/native/summary_source/beta_summary.rs": null,
+        "src/native/summary_source/gamma_summary.rs": null,
+        "src/native/testing": null,
+        "src/native/testing/test_support.rs": null,
+        "src/native/the_group": null,
+        "src/native/the_group/a_child": null,
+        "src/native/the_group/a_child/mod.rs": null,
+        "src/native/the_group/a_child/reader.rs": null,
+        "src/native/the_group/a_module.rs": null,
+        "src/native/the_group/mod.rs": null,
+        "src/notes_folder": {
+          "kind": "dir"
+        },
+        "src/notes_folder/other.rs": {
+          "kind": "file",
+          "text": "/// The other value the notes folder's second file uses.\npub struct Other;\n"
+        },
+        "src/notes_folder/sorts_after.rs": {
+          "kind": "file",
+          "text": "//! The file whose two use items the move's rewrite reorders.\nuse crate::notes_folder::other::Other;\nuse crate::testing::test_support::fixture;\n/// Uses both, so neither use is dropped as unused.\npub fn sorts() {\n    let _ = (Other, fixture);\n}\n"
+        },
+        "src/reader_folder": {
+          "kind": "dir"
+        },
+        "src/reader_folder/reader.rs": {
+          "kind": "file",
+          "text": "//! The folder that reads the moved one.\nuse crate::source_folder::first_module::first;\n/// Reads the moved folder's first function.\npub fn read() {\n    first();\n}\n"
+        },
+        "src/reader_folder/reader_four.rs": {
+          "kind": "file",
+          "text": "//! The folder that names an item through the split folder's re-exports.\nuse crate::split_folder::the_split_window;\n/// Reads the window the split folder's index re-exports.\npub fn read_four() {\n    let _ = the_split_window;\n}\n"
+        },
+        "src/reader_folder/reader_three.rs": {
+          "kind": "file",
+          "text": "//! The folder that names the moved folder's own items in a brace group, and one item it re-exports.\nuse crate::source_folder::first as the_first;\nuse crate::source_folder::{first_module::first, second_module::Second};\n/// Reads both items of the moved folder through its own name.\npub fn read_three() {\n    first();\n    let _ = Second;\n}\n"
+        },
+        "src/reader_folder/reader_two.rs": {
+          "kind": "file",
+          "text": "//! The folder that reads both modules of the folder that goes to two targets.\nuse crate::split_folder::alpha::alpha;\nuse crate::split_folder::beta::Beta;\n/// Reads both modules of the split folder.\npub fn read_two() {\n    alpha();\n    let _ = Beta;\n}\n"
+        },
+        "src/reader_folder/uses": {
+          "kind": "dir"
+        },
+        "src/reader_folder/uses/source_folder": {
+          "kind": "link",
+          "target": "../../source_folder"
+        },
+        "src/reader_folder/uses/split_folder": {
+          "kind": "link",
+          "target": "../../split_folder"
+        },
+        "src/source_folder": {
+          "kind": "dir"
+        },
+        "src/source_folder/first_module.rs": {
+          "kind": "file",
+          "text": "//! The first module of the fixture.\nuse crate::source_folder::second_module::Second;\n/// The first function, which hands back the second module's value.\npub fn first() -> Option<Second> {\n    None\n}\n"
+        },
+        "src/source_folder/first_module_tests.rs": {
+          "kind": "file",
+          "text": "use crate::source_folder::first_module::first;\nuse crate::testing::test_support::fixture;\n#[test]\nfn a_control() {\n    let _ = (first, fixture);\n}\n"
+        },
+        "src/source_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture's one-target folder.\n//! Why:\n//!  A folder whose files one row and one folder target place.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first_module.rs`:\n//!   the first module of the fixture.\n//! - `second_module.rs`:\n//!   the second module of the fixture.\n\npub mod first_module;\npub mod second_module;\n\npub use first_module::first;\n"
+        },
+        "src/source_folder/odd_guest_tests.rs": {
+          "kind": "file",
+          "text": "// The sidecar whose name is not its subject's prefix.\n"
+        },
+        "src/source_folder/second_module.rs": {
+          "kind": "file",
+          "text": "//! The second module of the fixture.\n/// The second module's own value.\npub struct Second;\n#[cfg(test)]\n#[path = \"odd_guest_tests.rs\"]\nmod guest_tests;\n"
+        },
+        "src/source_folder/uses": {
+          "kind": "dir"
+        },
+        "src/source_folder/uses/testing": {
+          "kind": "link",
+          "target": "../../testing"
+        },
+        "src/source_guard": {
+          "kind": "dir"
+        },
+        "src/source_guard/items_nameable_from_outside_release.txt": {
+          "kind": "file",
+          "text": "# The fixture's published names.\nsource_folder::first_module fn first\n"
+        },
+        "src/split_folder": {
+          "kind": "dir"
+        },
+        "src/split_folder/alpha.rs": {
+          "kind": "file",
+          "text": "//! The alpha module, which goes to the first target.\nuse crate::reader_folder::reader_two::read_two;\nuse crate::split_folder::beta::Beta;\n/// Uses a sibling of its own folder, which the move sends to another target.\npub fn alpha() {\n    let _ = (read_two, super::beta::Beta);\n}\n"
+        },
+        "src/split_folder/alpha_arm.rs": {
+          "kind": "file",
+          "text": "//! The arm the split folder's index declares by a path of its own.\n/// The arm's own value.\npub fn the_arm() {}\n"
+        },
+        "src/split_folder/beta.rs": {
+          "kind": "file",
+          "text": "//! The beta module, which goes to the second target.\n/// The beta value.\npub struct Beta;\n"
+        },
+        "src/split_folder/gamma.rs": {
+          "kind": "file",
+          "text": "//! The gamma module, which takes another name in its target folder.\n/// The gamma value.\npub struct Gamma;\n"
+        },
+        "src/split_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture's folder whose files go to two target folders.\n//! Why:\n//!  A folder no one target folder holds, so its index is split in two.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`:\n//!   the beta module, which goes to the second target.\n//! - `gamma.rs`:\n//!   the gamma module, which takes another name in its target folder.\n//! - `alpha.rs`:\n//!   the alpha module, which goes to the first target.\n//! - `alpha_arm.rs`:\n//!   the arm the index declares by a path of its own.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // import { alpha } from './split_folder/index.ts'\n//! ```\npub mod beta;\npub mod gamma;\n\n/// The arm the fixture's index declares by a path of its own, which keeps the name its declaration gives.\n#[cfg(test)]\n#[path = \"alpha_arm.rs\"]\npub(crate) mod extra_alpha;\n\npub mod alpha;\n\npub use alpha::alpha;\n\npub use gamma::the_window as the_split_window;\n"
+        },
+        "src/summary_entries": {
+          "kind": "dir"
+        },
+        "src/summary_entries/alpha_entry.rs": {
+          "kind": "file",
+          "text": "//! The entry folder's first module, which goes to the first target folder.\npub fn alpha_entry() {}\n"
+        },
+        "src/summary_entries/gamma_entry.rs": {
+          "kind": "file",
+          "text": "//! The entry folder's second module, which goes to the second target folder and which no summary use reaches.\npub fn gamma_entry() {}\n"
+        },
+        "src/target_one": {
+          "kind": "dir"
+        },
+        "src/target_one/alpha_summary.rs": {
+          "kind": "file",
+          "text": "//! The summary folder's first module, which goes to the first target folder.\npub fn alpha_summary() {}\n"
+        },
+        "src/target_two": {
+          "kind": "dir"
+        },
+        "src/target_two/gamma_summary.rs": {
+          "kind": "file",
+          "text": "//! The summary folder's third module, which goes to the second target folder and which no summary use reaches.\npub fn gamma_summary() {}\n"
+        },
+        "src/testing": {
+          "kind": "dir"
+        },
+        "src/testing/test_support.rs": {
+          "kind": "file",
+          "text": "/// A test support helper the moved folder uses.\npub fn fixture() {}\n"
+        },
+        "src/the_group": {
+          "kind": "dir"
+        },
+        "src/the_group/a_child": {
+          "kind": "dir"
+        },
+        "src/the_group/a_child/mod.rs": {
+          "kind": "file",
+          "text": "//! The child folder of the fixture's group folder.\npub mod reader;\n"
+        },
+        "src/the_group/a_child/reader.rs": {
+          "kind": "file",
+          "text": "//! The child of the group folder, whose uses a summary links.\nuse crate::a_group_of_two_folders::a_group_folder::beta_summary::beta_summary;\n/// Uses the second module, which lands inside the fixture's group.\npub fn reads() {\n    beta_summary();\n}\n"
+        },
+        "src/the_group/a_module.rs": {
+          "kind": "file",
+          "text": "//! The module the group folder holds, which a folder names through the group.\npub struct Named;\n"
+        },
+        "src/the_group/mod.rs": {
+          "kind": "file",
+          "text": "//! The fixture's group folder, which a folder names.\npub mod a_child;\npub mod a_module;\n"
+        }
+      }
+    }
+  ]
+}

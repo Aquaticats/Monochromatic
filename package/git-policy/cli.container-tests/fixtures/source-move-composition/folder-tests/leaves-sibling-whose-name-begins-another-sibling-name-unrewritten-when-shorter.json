@@ -1,0 +1,326 @@
+{
+  "title": "leaves a sibling whose name begins another sibling's name unrewritten when the shorter one is renamed",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/alpha_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the small fixture's renamed module moves whole"
+      },
+      "environment": {},
+      "usesSharedCrate": false,
+      "before": {
+        "Cargo.toml": {
+          "kind": "file",
+          "text": "[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[lib]\npath = \"src/native/lib.rs\"\n"
+        },
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"alpha\": [\n        \"cli\",\n        \"the_alpha\",\n        \"the_alpha\"\n      ],\n      \"alpha_extra\": [\n        \"cli\",\n        \"the_alpha\",\n        \"alpha_extra\"\n      ],\n      \"reader\": [\n        \"cli\",\n        \"the_alpha\",\n        \"reader\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/alpha_folder\": [\n        {\n          \"target\": \"cli/the_alpha\",\n          \"files\": 3\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "decided": {
+          "kind": "dir"
+        },
+        "decided/native.json": {
+          "kind": "file",
+          "text": "{\n  \"native/lib.rs\": {\n    \"crate\": \"cli\",\n    \"folder\": \"\",\n    \"file\": \"lib\",\n    \"why\": \"The fixture keeps the crate root module at the top of src/.\"\n  }\n}\n"
+        },
+        "doc": {
+          "kind": "dir"
+        },
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n"
+        },
+        "layout-allow-list": {
+          "kind": "dir"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The small fixture's allow list.\n"
+        },
+        "lifts.json": {
+          "kind": "file",
+          "text": "{\n  \"lifted, in the order of the lifts\": [],\n  \"folded into the program\": []\n}\n"
+        },
+        "src": {
+          "kind": "dir"
+        },
+        "src/native": {
+          "kind": "dir"
+        },
+        "src/native/alpha_folder": {
+          "kind": "dir"
+        },
+        "src/native/alpha_folder/alpha.rs": {
+          "kind": "file",
+          "text": "//! The module that takes another name.\npub struct Alpha;\n"
+        },
+        "src/native/alpha_folder/alpha_extra.rs": {
+          "kind": "file",
+          "text": "//! The sibling whose name begins the first one's.\npub struct Extra;\n"
+        },
+        "src/native/alpha_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's folder whose module takes another name where it lands.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`:\n//!   the module that takes another name.\n//! - `alpha_extra.rs`:\n//!   the sibling whose name begins the first one's.\n//! - `reader.rs`:\n//!   the file that names both siblings.\n\npub mod alpha;\npub mod alpha_extra;\npub mod reader;\n"
+        },
+        "src/native/alpha_folder/reader.rs": {
+          "kind": "file",
+          "text": "//! The file that names both siblings.\nuse super::alpha::Alpha;\nuse super::alpha_extra::Extra;\n/// Names both siblings.\npub fn read() { let _ = (Alpha, Extra); }\n"
+        },
+        "src/native/lib.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's crate root.\npub mod alpha_folder;\n"
+        },
+        "src/native/source_guard": {
+          "kind": "dir"
+        },
+        "src/native/source_guard/items_nameable_from_outside_release.txt": {
+          "kind": "file",
+          "text": "# The small fixture's published names.\n"
+        },
+        "target-tree.md": {
+          "kind": "file",
+          "text": "# The small fixture's target tree\n"
+        },
+        "the-group-of-each-target-folder.json": {
+          "kind": "file",
+          "text": "{\n  \"shelves\": {\n    \"the_alpha\": {\n      \"kind\": \"entry\",\n      \"purpose\": \"The fixture's the_alpha folder.\",\n      \"children\": [\n        \"the_alpha\"\n      ]\n    }\n  },\n  \"target_folders\": {\n    \"cli/the_alpha\": {\n      \"crate\": \"cli\",\n      \"folder\": \"the_alpha\",\n      \"stands_under\": \"the_alpha\",\n      \"why\": \"The fixture keeps this folder as an entry of one folder.\",\n      \"what_it_holds\": \"The small fixture's folder the renamed module lands in.\"\n    }\n  },\n  \"libraries\": {}\n}\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/alpha_folder",
+          "targetFolders": [
+            "the_alpha"
+          ],
+          "placements": [
+            {
+              "source": "native/alpha_folder/alpha.rs",
+              "module": "alpha",
+              "target": "native/the_alpha/the_alpha.rs",
+              "targetModule": "the_alpha",
+              "targetFolder": "the_alpha",
+              "modulePath": "the_alpha",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/alpha_folder/alpha_extra.rs",
+              "module": "alpha_extra",
+              "target": "native/the_alpha/alpha_extra.rs",
+              "targetModule": "alpha_extra",
+              "targetFolder": "the_alpha",
+              "modulePath": "the_alpha",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/alpha_folder/mod.rs",
+              "module": "mod",
+              "target": "native/the_alpha/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "the_alpha",
+              "modulePath": "the_alpha",
+              "crate": "cli",
+              "rule": "its source folder's one target native/alpha_folder"
+            },
+            {
+              "source": "native/alpha_folder/reader.rs",
+              "module": "reader",
+              "target": "native/the_alpha/reader.rs",
+              "targetModule": "reader",
+              "targetFolder": "the_alpha",
+              "modulePath": "the_alpha",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/alpha_folder/alpha.rs",
+              "to": "src/native/the_alpha/the_alpha.rs"
+            },
+            {
+              "from": "src/native/alpha_folder/alpha_extra.rs",
+              "to": "src/native/the_alpha/alpha_extra.rs"
+            },
+            {
+              "from": "src/native/alpha_folder/mod.rs",
+              "to": "src/native/the_alpha/mod.rs"
+            },
+            {
+              "from": "src/native/alpha_folder/reader.rs",
+              "to": "src/native/the_alpha/reader.rs"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/native/lib.rs",
+              "lines": [
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 0,
+            "afterLines": 0,
+            "beforeByFirstWord": {},
+            "afterByFirstWord": {},
+            "renamed": [],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 1,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/the_alpha/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "alpha_extra.rs",
+                "the_alpha.rs",
+                "reader.rs"
+              ],
+              "wroteList": true
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [
+            "src/native/lib.rs",
+            "src/native/the_alpha/alpha_extra.rs",
+            "src/native/the_alpha/mod.rs",
+            "src/native/the_alpha/reader.rs",
+            "src/native/the_alpha/the_alpha.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the small fixture's renamed module moves whole",
+            "paths": [
+              "src/native/the_alpha/the_alpha.rs",
+              "src/native/the_alpha/alpha_extra.rs",
+              "src/native/the_alpha/mod.rs",
+              "src/native/the_alpha/reader.rs",
+              "src/native/alpha_folder/alpha.rs",
+              "src/native/alpha_folder/alpha_extra.rs",
+              "src/native/alpha_folder/mod.rs",
+              "src/native/alpha_folder/reader.rs",
+              "src/native/lib.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/the_alpha/the_alpha.rs",
+          "src/native/the_alpha/alpha_extra.rs",
+          "src/native/the_alpha/mod.rs",
+          "src/native/the_alpha/reader.rs",
+          "src/native/alpha_folder/alpha.rs",
+          "src/native/alpha_folder/alpha_extra.rs",
+          "src/native/alpha_folder/mod.rs",
+          "src/native/alpha_folder/reader.rs",
+          "src/native/lib.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/the_alpha/the_alpha.rs",
+          "src/native/the_alpha/alpha_extra.rs",
+          "src/native/the_alpha/mod.rs",
+          "src/native/the_alpha/reader.rs",
+          "src/native/alpha_folder/alpha.rs",
+          "src/native/alpha_folder/alpha_extra.rs",
+          "src/native/alpha_folder/mod.rs",
+          "src/native/alpha_folder/reader.rs",
+          "src/native/lib.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the small fixture's renamed module moves whole",
+          "--",
+          "src/native/the_alpha/the_alpha.rs",
+          "src/native/the_alpha/alpha_extra.rs",
+          "src/native/the_alpha/mod.rs",
+          "src/native/the_alpha/reader.rs",
+          "src/native/alpha_folder/alpha.rs",
+          "src/native/alpha_folder/alpha_extra.rs",
+          "src/native/alpha_folder/mod.rs",
+          "src/native/alpha_folder/reader.rs",
+          "src/native/lib.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "src/native/alpha_folder": null,
+        "src/native/alpha_folder/alpha.rs": null,
+        "src/native/alpha_folder/alpha_extra.rs": null,
+        "src/native/alpha_folder/mod.rs": null,
+        "src/native/alpha_folder/reader.rs": null,
+        "src/native/lib.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's crate root.\n/// The fixture's the_alpha folder.\npub mod the_alpha;\n"
+        },
+        "src/native/the_alpha": {
+          "kind": "dir"
+        },
+        "src/native/the_alpha/alpha_extra.rs": {
+          "kind": "file",
+          "text": "//! The sibling whose name begins the first one's.\npub struct Extra;\n"
+        },
+        "src/native/the_alpha/mod.rs": {
+          "kind": "file",
+          "text": "//! The small fixture's folder whose module takes another name where it lands.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha_extra.rs`\n//! - `the_alpha.rs`\n//! - `reader.rs`\n\npub mod alpha;\npub mod alpha_extra;\npub mod reader;\n"
+        },
+        "src/native/the_alpha/reader.rs": {
+          "kind": "file",
+          "text": "//! The file that names both siblings.\nuse super::alpha_extra::Extra;\nuse super::the_alpha::Alpha;\n/// Names both siblings.\npub fn read() {\n    let _ = (Alpha, Extra);\n}\n"
+        },
+        "src/native/the_alpha/the_alpha.rs": {
+          "kind": "file",
+          "text": "//! The module that takes another name.\npub struct Alpha;\n"
+        }
+      }
+    }
+  ]
+}

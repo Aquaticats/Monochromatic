@@ -1,0 +1,116 @@
+{
+  "title": "prints every file with the rule that placed it and changes nothing on disk",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/source_folder",
+        "dryRun": true,
+        "message": "refactor(cli): a dry run, which owes its commit no message and is given one anyway"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {},
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": true,
+          "nothingToMove": false,
+          "sourceFolder": "native/source_folder",
+          "targetFolders": [
+            "target_folder"
+          ],
+          "placements": [
+            {
+              "source": "native/source_folder/first_module.rs",
+              "module": "first_module",
+              "target": "native/target_folder/first_module.rs",
+              "targetModule": "first_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/source_folder/first_module_tests.rs",
+              "module": "first_module_tests",
+              "target": "native/target_folder/first_module_tests.rs",
+              "targetModule": "first_module_tests",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the sidecar rule, which follows first_module (its name, which begins with first_module)"
+            },
+            {
+              "source": "native/source_folder/mod.rs",
+              "module": "mod",
+              "target": "native/target_folder/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "its source folder's one target native/source_folder"
+            },
+            {
+              "source": "native/source_folder/odd_guest_tests.rs",
+              "module": "odd_guest_tests",
+              "target": "native/target_folder/odd_guest_tests.rs",
+              "targetModule": "odd_guest_tests",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the sidecar rule, which follows second_module (its `#[path]` line in native/source_folder/second_module.rs)"
+            },
+            {
+              "source": "native/source_folder/second_module.rs",
+              "module": "second_module",
+              "target": "native/target_folder/second_module.rs",
+              "targetModule": "second_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/source_folder/first_module.rs",
+              "to": "src/native/target_folder/first_module.rs"
+            },
+            {
+              "from": "src/native/source_folder/first_module_tests.rs",
+              "to": "src/native/target_folder/first_module_tests.rs"
+            },
+            {
+              "from": "src/native/source_folder/mod.rs",
+              "to": "src/native/target_folder/mod.rs"
+            },
+            {
+              "from": "src/native/source_folder/odd_guest_tests.rs",
+              "to": "src/native/target_folder/odd_guest_tests.rs"
+            },
+            {
+              "from": "src/native/source_folder/second_module.rs",
+              "to": "src/native/target_folder/second_module.rs"
+            }
+          ],
+          "rewritten": [],
+          "index": [],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          }
+        }
+      },
+      "git": [],
+      "changes": {}
+    }
+  ]
+}

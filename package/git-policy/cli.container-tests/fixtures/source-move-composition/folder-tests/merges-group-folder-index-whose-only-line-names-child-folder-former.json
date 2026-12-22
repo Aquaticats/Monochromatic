@@ -1,0 +1,467 @@
+{
+  "title": "merges a group folder's index, whose only line names the child folder a former move wrote, into the index that stands",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/first_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture first folder writes the target index"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"first_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"first_module\"\n      ],\n      \"child_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"child_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/first_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/parent_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/parent_folder/target_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "src/native/first_folder": {
+          "kind": "dir"
+        },
+        "src/native/first_folder/first_module.rs": {
+          "kind": "file",
+          "text": "//! The first folder's one module.\npub fn first() {}\n"
+        },
+        "src/native/first_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder that reaches the target folder before the group folder does.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first_module.rs`:\n//!   the first folder's one module.\n\npub mod first_module;\n"
+        },
+        "src/native/parent_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture group folder whose index declares one child folder.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `target_folder/`\n\npub mod target_folder;\n"
+        },
+        "src/native/parent_folder/target_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/target_folder/child_module.rs": {
+          "kind": "file",
+          "text": "//! The child folder's one module.\npub fn child() {}\n"
+        },
+        "src/native/parent_folder/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder the group folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\n\npub mod child_module;\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/first_folder",
+          "targetFolders": [
+            "target_folder"
+          ],
+          "placements": [
+            {
+              "source": "native/first_folder/first_module.rs",
+              "module": "first_module",
+              "target": "native/target_folder/first_module.rs",
+              "targetModule": "first_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/first_folder/mod.rs",
+              "module": "mod",
+              "target": "native/target_folder/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "its source folder's one target native/first_folder"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/first_folder/first_module.rs",
+              "to": "src/native/target_folder/first_module.rs"
+            },
+            {
+              "from": "src/native/first_folder/mod.rs",
+              "to": "src/native/target_folder/mod.rs"
+            }
+          ],
+          "rewritten": [],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 5,
+            "afterLines": 5,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "renamed": [],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/target_folder/mod.rs",
+              "blockOrder": [
+                "first_module.rs",
+                "second_module.rs"
+              ],
+              "writtenOrder": [
+                "first_module.rs"
+              ],
+              "wroteList": false,
+              "jobSentence": "The fixture folder's job sentence."
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [],
+          "removed": [],
+          "formatted": [
+            "src/native/target_folder/first_module.rs",
+            "src/native/target_folder/mod.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture first folder writes the target index",
+            "paths": [
+              "src/native/target_folder/first_module.rs",
+              "src/native/target_folder/mod.rs",
+              "src/native/first_folder/first_module.rs",
+              "src/native/first_folder/mod.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_folder/first_module.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/first_folder/first_module.rs",
+          "src/native/first_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_folder/first_module.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/first_folder/first_module.rs",
+          "src/native/first_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture first folder writes the target index",
+          "--",
+          "src/native/target_folder/first_module.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/first_folder/first_module.rs",
+          "src/native/first_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/first_folder": null,
+        "src/native/first_folder/first_module.rs": null,
+        "src/native/first_folder/mod.rs": null,
+        "src/native/target_folder": {
+          "kind": "dir"
+        },
+        "src/native/target_folder/first_module.rs": {
+          "kind": "file",
+          "text": "//! The first folder's one module.\npub fn first() {}\n"
+        },
+        "src/native/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder that reaches the target folder before the group folder does.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first_module.rs`:\n//!   the first folder's one module.\n\npub mod first_module;\n"
+        }
+      }
+    },
+    {
+      "options": {
+        "sourceFolder": "native/parent_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture group folder moves after its child folder"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"first_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"first_module\"\n      ],\n      \"child_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"child_module\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/first_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/parent_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ],\n      \"native/parent_folder/target_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 1\n        }\n      ]\n    },\n    \"new_target_folders\": {},\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/reader_folder -> src/native/split_folder\nmissing-link src/native/split_folder -> src/native/reader_folder\nuses src/native/reader_folder -> src/native/split_folder\nuses src/native/split_folder -> src/native/reader_folder\n"
+        },
+        "src/native/parent_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture group folder whose index declares one child folder.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `target_folder/`\n\npub mod target_folder;\n"
+        },
+        "src/native/parent_folder/target_folder": {
+          "kind": "dir"
+        },
+        "src/native/parent_folder/target_folder/child_module.rs": {
+          "kind": "file",
+          "text": "//! The child folder's one module.\npub fn child() {}\n"
+        },
+        "src/native/parent_folder/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder the group folder holds.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\n\npub mod child_module;\n"
+        },
+        "src/native/target_folder": {
+          "kind": "dir"
+        },
+        "src/native/target_folder/first_module.rs": {
+          "kind": "file",
+          "text": "//! The first folder's one module.\npub fn first() {}\n"
+        },
+        "src/native/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder that reaches the target folder before the group folder does.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `first_module.rs`:\n//!   the first folder's one module.\n\npub mod first_module;\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/parent_folder",
+          "targetFolders": [
+            "target_folder"
+          ],
+          "placements": [
+            {
+              "source": "native/parent_folder/target_folder/child_module.rs",
+              "module": "child_module",
+              "target": "native/target_folder/child_module.rs",
+              "targetModule": "child_module",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/parent_folder/target_folder/mod.rs",
+              "module": "mod",
+              "target": "native/target_folder/mod.rs",
+              "targetModule": "mod",
+              "targetFolder": "target_folder",
+              "modulePath": "target_folder",
+              "crate": "cli",
+              "rule": "its source folder's one target native/parent_folder/target_folder"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/parent_folder/target_folder/child_module.rs",
+              "to": "src/native/target_folder/child_module.rs"
+            },
+            {
+              "from": "src/native/parent_folder/target_folder/mod.rs",
+              "to": "src/native/target_folder/mod.rs"
+            }
+          ],
+          "rewritten": [],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 5,
+            "afterLines": 5,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "renamed": [],
+            "deleted": [],
+            "added": []
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/target_folder/mod.rs",
+              "blockOrder": [
+                "first_module.rs",
+                "second_module.rs"
+              ],
+              "writtenOrder": [
+                "child_module.rs",
+                "first_module.rs"
+              ],
+              "wroteList": true,
+              "jobSentence": "The fixture folder's job sentence."
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [
+            {
+              "source": "src/native/parent_folder/target_folder/mod.rs",
+              "targetFolder": "target_folder",
+              "target": "src/native/target_folder/mod.rs",
+              "modulePath": "target_folder",
+              "text": "//! The fixture folder the one-target cases move into.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\npub mod child_module;\n",
+              "carried": [
+                "pub mod child_module;"
+              ],
+              "reexportedNames": [],
+              "oldParagraph": "//! What:\n//!  The fixture folder the group folder holds.",
+              "oldNoteAfterTheList": ""
+            }
+          ],
+          "removed": [
+            "src/native/parent_folder/mod.rs"
+          ],
+          "formatted": [
+            "src/native/target_folder/child_module.rs",
+            "src/native/target_folder/mod.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture group folder moves after its child folder",
+            "paths": [
+              "src/native/target_folder/child_module.rs",
+              "src/native/target_folder/mod.rs",
+              "src/native/parent_folder/target_folder/child_module.rs",
+              "src/native/parent_folder/target_folder/mod.rs",
+              "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+              "src/native/parent_folder/mod.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_folder/child_module.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/parent_folder/target_folder/child_module.rs",
+          "src/native/parent_folder/target_folder/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/parent_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_folder/child_module.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/parent_folder/target_folder/child_module.rs",
+          "src/native/parent_folder/target_folder/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/parent_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture group folder moves after its child folder",
+          "--",
+          "src/native/target_folder/child_module.rs",
+          "src/native/target_folder/mod.rs",
+          "src/native/parent_folder/target_folder/child_module.rs",
+          "src/native/parent_folder/target_folder/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/parent_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/parent_folder/target_folder/mod.rs`\n\nThe commit `refactor(cli): the fixture group folder moves after its child folder` moved this folder.\n\n````text\n//! What:\n//!  The fixture folder the group folder holds.\n````\n\n### `native/parent_folder/mod.rs`\n\nThe commit `refactor(cli): the fixture group folder moves after its child folder` moved this folder.\n\n````text\n//! What:\n//!  The fixture group folder whose index declares one child folder.\n//!\n//! Child folders,\n//! each using only child folders listed before it:\n//!\n//! - `target_folder/`\n````\n"
+        },
+        "src/native/parent_folder": null,
+        "src/native/parent_folder/mod.rs": null,
+        "src/native/parent_folder/target_folder": null,
+        "src/native/parent_folder/target_folder/child_module.rs": null,
+        "src/native/parent_folder/target_folder/mod.rs": null,
+        "src/native/target_folder/child_module.rs": {
+          "kind": "file",
+          "text": "//! The child folder's one module.\npub fn child() {}\n"
+        },
+        "src/native/target_folder/mod.rs": {
+          "kind": "file",
+          "text": "//! What:\n//!  The fixture folder that reaches the target folder before the group folder does.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `child_module.rs`:\n//!   the child folder's one module.\n//! - `first_module.rs`:\n//!   the first folder's one module.\n\npub mod first_module;\n\npub mod child_module;\n"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,462 @@
+{
+  "title": "writes the `#[path]` of a sibling that lands in another target folder through the move itself",
+  "runs": [
+    {
+      "options": {
+        "sourceFolder": "native/split_folder",
+        "dryRun": false,
+        "message": "refactor(cli): the fixture split folder moves with an arm of its own"
+      },
+      "environment": {},
+      "usesSharedCrate": true,
+      "before": {
+        "data.json": {
+          "kind": "file",
+          "text": "{\n  \"after_the_reformat\": {\n    \"placements\": {\n      \"first_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"first_module\"\n      ],\n      \"second_module\": [\n        \"cli\",\n        \"target_folder\",\n        \"second_module\"\n      ],\n      \"alpha\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha\"\n      ],\n      \"beta\": [\n        \"cli\",\n        \"target_two\",\n        \"beta\"\n      ],\n      \"gamma\": [\n        \"cli\",\n        \"target_two\",\n        \"the_gamma\"\n      ],\n      \"alpha_arm\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha_arm\"\n      ],\n      \"standing_module\": [\n        \"cli\",\n        \"target_two\",\n        \"standing_module\"\n      ],\n      \"a_module_of_a_folded_crate\": [\n        \"a_folded_crate\",\n        \"a_folded_folder\",\n        \"a_module_of_a_folded_crate\"\n      ],\n      \"other\": [\n        \"cli\",\n        \"the_notes\",\n        \"other\"\n      ],\n      \"sorts_after\": [\n        \"cli\",\n        \"the_notes\",\n        \"sorts_after\"\n      ],\n      \"grouped_module\": [\n        \"cli\",\n        \"a_group_folder\",\n        \"grouped_module\"\n      ],\n      \"alpha_summary\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha_summary\"\n      ],\n      \"alpha_entry\": [\n        \"cli\",\n        \"target_one\",\n        \"alpha_entry\"\n      ],\n      \"gamma_entry\": [\n        \"cli\",\n        \"target_two\",\n        \"gamma_entry\"\n      ],\n      \"beta_summary\": [\n        \"cli\",\n        \"a_group_folder\",\n        \"beta_summary\"\n      ],\n      \"gamma_summary\": [\n        \"cli\",\n        \"target_two\",\n        \"gamma_summary\"\n      ],\n      \"grouped_file\": [\n        \"cli\",\n        \"target_one\",\n        \"grouped_file\"\n      ],\n      \"lifted_module\": [\n        \"a_lifted_crate\",\n        \"a_lifted_folder\",\n        \"lifted_module\"\n      ],\n      \"folded_module\": [\n        \"a_folded_crate\",\n        \"a_folded_folder\",\n        \"folded_module\"\n      ],\n      \"an_arm\": [\n        \"cli\",\n        \"target_one\",\n        \"an_arm\"\n      ]\n    },\n    \"folder_placement\": {\n      \"native/source_folder\": [\n        {\n          \"target\": \"cli/target_folder\",\n          \"files\": 2\n        }\n      ],\n      \"native/group_source\": [\n        {\n          \"target\": \"cli/target_one\",\n          \"files\": 2\n        }\n      ]\n    },\n    \"new_target_folders\": {\n      \"cli/target_folder\": \"The fixture folder's job sentence.\"\n    },\n    \"rows_whose_file_is_gone\": []\n  }\n}\n"
+        },
+        "src/native/split_folder/an_arm.rs": {
+          "kind": "file",
+          "text": "//! The arm the fixture beta module declares by a path of its own, which lands in the other target.\npub fn the_arm() {}\n"
+        },
+        "src/native/split_folder/beta.rs": {
+          "kind": "file",
+          "text": "//! The beta module, which goes to the second target.\n/// The beta value.\npub struct Beta;\n#[cfg(test)]\n#[path = \"an_arm.rs\"]\npub(crate) mod an_arm;\n"
+        }
+      },
+      "expected": {
+        "ok": true,
+        "report": {
+          "dryRun": false,
+          "nothingToMove": false,
+          "sourceFolder": "native/split_folder",
+          "targetFolders": [
+            "target_one",
+            "target_two"
+          ],
+          "placements": [
+            {
+              "source": "native/split_folder/alpha.rs",
+              "module": "alpha",
+              "target": "native/target_one/alpha.rs",
+              "targetModule": "alpha",
+              "targetFolder": "target_one",
+              "modulePath": "target_one",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/split_folder/alpha_arm.rs",
+              "module": "alpha_arm",
+              "target": "native/target_one/alpha_arm.rs",
+              "targetModule": "alpha_arm",
+              "targetFolder": "target_one",
+              "modulePath": "target_one",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/split_folder/an_arm.rs",
+              "module": "an_arm",
+              "target": "native/target_one/an_arm.rs",
+              "targetModule": "an_arm",
+              "targetFolder": "target_one",
+              "modulePath": "target_one",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/split_folder/beta.rs",
+              "module": "beta",
+              "target": "native/target_two/beta.rs",
+              "targetModule": "beta",
+              "targetFolder": "target_two",
+              "modulePath": "target_two",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            },
+            {
+              "source": "native/split_folder/gamma.rs",
+              "module": "gamma",
+              "target": "native/target_two/the_gamma.rs",
+              "targetModule": "the_gamma",
+              "targetFolder": "target_two",
+              "modulePath": "target_two",
+              "crate": "cli",
+              "rule": "the planning data's row for this module"
+            }
+          ],
+          "refused": [],
+          "moved": [
+            {
+              "from": "src/native/split_folder/alpha.rs",
+              "to": "src/native/target_one/alpha.rs"
+            },
+            {
+              "from": "src/native/split_folder/alpha_arm.rs",
+              "to": "src/native/target_one/alpha_arm.rs"
+            },
+            {
+              "from": "src/native/split_folder/an_arm.rs",
+              "to": "src/native/target_one/an_arm.rs"
+            },
+            {
+              "from": "src/native/split_folder/beta.rs",
+              "to": "src/native/target_two/beta.rs"
+            },
+            {
+              "from": "src/native/split_folder/gamma.rs",
+              "to": "src/native/target_two/the_gamma.rs"
+            },
+            {
+              "from": "src/native/reader_folder/uses/split_folder",
+              "to": "src/native/reader_folder/uses/target_one"
+            },
+            {
+              "from": "src/native/reader_folder/uses/split_folder",
+              "to": "src/native/reader_folder/uses/target_two"
+            }
+          ],
+          "rewritten": [
+            {
+              "path": "src/native/reader_folder/reader_four.rs",
+              "lines": [
+                2
+              ]
+            },
+            {
+              "path": "src/native/reader_folder/reader_two.rs",
+              "lines": [
+                2,
+                3
+              ]
+            }
+          ],
+          "allowList": {
+            "path": "layout-allow-list/folder-rule.txt",
+            "beforeLines": 5,
+            "afterLines": 5,
+            "beforeByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "afterByFirstWord": {
+              "link": 1,
+              "missing-link": 2,
+              "uses": 2
+            },
+            "renamed": [
+              {
+                "from": "uses src/native/reader_folder -> src/native/split_folder",
+                "to": [
+                  "uses src/native/reader_folder -> src/native/target_one"
+                ]
+              },
+              {
+                "from": "uses src/native/split_folder -> src/native/reader_folder",
+                "to": [
+                  "uses src/native/target_one -> src/native/reader_folder"
+                ]
+              },
+              {
+                "from": "missing-link src/native/split_folder -> src/native/reader_folder",
+                "to": [
+                  "missing-link src/native/target_one -> src/native/reader_folder"
+                ]
+              }
+            ],
+            "deleted": [
+              "missing-link src/native/reader_folder -> src/native/split_folder",
+              "uses src/native/reader_folder -> src/native/target_two"
+            ],
+            "added": [
+              {
+                "line": "missing-link src/native/target_one -> src/native/target_two",
+                "usedBy": [
+                  "src/native/split_folder/alpha.rs"
+                ],
+                "stoodBefore": [
+                  "src/native/split_folder/beta.rs"
+                ]
+              }
+            ]
+          },
+          "itemList": {
+            "path": "src/native/source_guard/items_nameable_from_outside_release.txt",
+            "lines": 2,
+            "renamed": 0
+          },
+          "index": [
+            {
+              "path": "src/native/target_one/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "alpha.rs"
+              ],
+              "wroteList": false
+            },
+            {
+              "path": "src/native/target_two/mod.rs",
+              "blockOrder": [],
+              "writtenOrder": [
+                "beta.rs",
+                "the_gamma.rs"
+              ],
+              "wroteList": false
+            }
+          ],
+          "reportedTargetFolders": [],
+          "splitIndexes": [
+            {
+              "source": "src/native/split_folder/mod.rs",
+              "targetFolder": "target_one",
+              "target": "src/native/target_one/mod.rs",
+              "modulePath": "target_one",
+              "text": "//! The first target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`:\n//!   the alpha module, which goes to the first target.\n//! - `alpha_arm.rs`:\n//!   the arm the index declares by a path of its own.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // import { alpha } from './target_one/index.ts'\n//! ```\n/// The arm the fixture's index declares by a path of its own, which keeps the name its declaration gives.\n#[cfg(test)]\n#[path = \"alpha_arm.rs\"]\npub(crate) mod extra_alpha;\n\npub mod alpha;\n\npub use alpha::alpha;\n",
+              "carried": [
+                "/// The arm the fixture's index declares by a path of its own, which keeps the name its declaration gives.",
+                "#[cfg(test)]",
+                "#[path = \"alpha_arm.rs\"]",
+                "pub(crate) mod extra_alpha;",
+                "",
+                "pub mod alpha;",
+                "",
+                "pub use alpha::alpha;"
+              ],
+              "reexportedNames": [
+                "alpha"
+              ],
+              "oldParagraph": "//! What:\n//!  The fixture's folder whose files go to two target folders.\n//! Why:\n//!  A folder no one target folder holds, so its index is split in two.",
+              "oldNoteAfterTheList": ""
+            },
+            {
+              "source": "src/native/split_folder/mod.rs",
+              "targetFolder": "target_two",
+              "target": "src/native/target_two/mod.rs",
+              "modulePath": "target_two",
+              "text": "//! The second target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`:\n//!   the beta module, which goes to the second target.\n//! - `the_gamma.rs`:\n//!   the gamma module, which takes another name in its target folder.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // import { alpha } from './target_two/index.ts'\n//! ```\npub mod beta;\n\npub mod the_gamma;\n\npub use the_gamma::the_window as the_split_window;\n",
+              "carried": [
+                "pub mod beta;",
+                "",
+                "pub mod the_gamma;",
+                "",
+                "pub use the_gamma::the_window as the_split_window;"
+              ],
+              "reexportedNames": [
+                "the_split_window"
+              ],
+              "oldParagraph": "//! What:\n//!  The fixture's folder whose files go to two target folders.\n//! Why:\n//!  A folder no one target folder holds, so its index is split in two.",
+              "oldNoteAfterTheList": ""
+            }
+          ],
+          "removed": [
+            "src/native/split_folder/mod.rs"
+          ],
+          "formatted": [
+            "src/native/reader_folder/reader_four.rs",
+            "src/native/reader_folder/reader_two.rs",
+            "src/native/target_one/alpha.rs",
+            "src/native/target_one/alpha_arm.rs",
+            "src/native/target_one/an_arm.rs",
+            "src/native/target_one/mod.rs",
+            "src/native/target_two/beta.rs",
+            "src/native/target_two/mod.rs",
+            "src/native/target_two/the_gamma.rs"
+          ],
+          "widened": [],
+          "widenedFields": [],
+          "widening": {
+            "lines": 0,
+            "outsideTests": 0,
+            "fields": 0
+          },
+          "startCommit": "0123456789abcdef0123456789abcdef01234567",
+          "commit": {
+            "message": "refactor(cli): the fixture split folder moves with an arm of its own",
+            "paths": [
+              "src/native/target_one/alpha.rs",
+              "src/native/target_one/alpha_arm.rs",
+              "src/native/target_one/an_arm.rs",
+              "src/native/target_two/beta.rs",
+              "src/native/target_two/the_gamma.rs",
+              "src/native/reader_folder/uses/target_one",
+              "src/native/reader_folder/uses/target_two",
+              "src/native/split_folder/alpha.rs",
+              "src/native/split_folder/alpha_arm.rs",
+              "src/native/split_folder/an_arm.rs",
+              "src/native/split_folder/beta.rs",
+              "src/native/split_folder/gamma.rs",
+              "src/native/reader_folder/uses/split_folder",
+              "src/native/reader_folder/reader_four.rs",
+              "src/native/reader_folder/reader_two.rs",
+              "src/native/target_one/mod.rs",
+              "src/native/target_two/mod.rs",
+              "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+              "src/native/split_folder/mod.rs",
+              "layout-allow-list/folder-rule.txt",
+              "src/native/source_guard/items_nameable_from_outside_release.txt"
+            ],
+            "hash": "0123456789abcdef0123456789abcdef01234567"
+          }
+        }
+      },
+      "git": [
+        [
+          "rev-parse",
+          "HEAD"
+        ],
+        [
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--",
+          "src/native/target_one/alpha.rs",
+          "src/native/target_one/alpha_arm.rs",
+          "src/native/target_one/an_arm.rs",
+          "src/native/target_two/beta.rs",
+          "src/native/target_two/the_gamma.rs",
+          "src/native/reader_folder/uses/target_one",
+          "src/native/reader_folder/uses/target_two",
+          "src/native/split_folder/alpha.rs",
+          "src/native/split_folder/alpha_arm.rs",
+          "src/native/split_folder/an_arm.rs",
+          "src/native/split_folder/beta.rs",
+          "src/native/split_folder/gamma.rs",
+          "src/native/reader_folder/uses/split_folder",
+          "src/native/reader_folder/reader_four.rs",
+          "src/native/reader_folder/reader_two.rs",
+          "src/native/target_one/mod.rs",
+          "src/native/target_two/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/split_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "add",
+          "--",
+          "src/native/target_one/alpha.rs",
+          "src/native/target_one/alpha_arm.rs",
+          "src/native/target_one/an_arm.rs",
+          "src/native/target_two/beta.rs",
+          "src/native/target_two/the_gamma.rs",
+          "src/native/reader_folder/uses/target_one",
+          "src/native/reader_folder/uses/target_two",
+          "src/native/split_folder/alpha.rs",
+          "src/native/split_folder/alpha_arm.rs",
+          "src/native/split_folder/an_arm.rs",
+          "src/native/split_folder/beta.rs",
+          "src/native/split_folder/gamma.rs",
+          "src/native/reader_folder/uses/split_folder",
+          "src/native/reader_folder/reader_four.rs",
+          "src/native/reader_folder/reader_two.rs",
+          "src/native/target_one/mod.rs",
+          "src/native/target_two/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/split_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "commit",
+          "--message",
+          "refactor(cli): the fixture split folder moves with an arm of its own",
+          "--",
+          "src/native/target_one/alpha.rs",
+          "src/native/target_one/alpha_arm.rs",
+          "src/native/target_one/an_arm.rs",
+          "src/native/target_two/beta.rs",
+          "src/native/target_two/the_gamma.rs",
+          "src/native/reader_folder/uses/target_one",
+          "src/native/reader_folder/uses/target_two",
+          "src/native/split_folder/alpha.rs",
+          "src/native/split_folder/alpha_arm.rs",
+          "src/native/split_folder/an_arm.rs",
+          "src/native/split_folder/beta.rs",
+          "src/native/split_folder/gamma.rs",
+          "src/native/reader_folder/uses/split_folder",
+          "src/native/reader_folder/reader_four.rs",
+          "src/native/reader_folder/reader_two.rs",
+          "src/native/target_one/mod.rs",
+          "src/native/target_two/mod.rs",
+          "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md",
+          "src/native/split_folder/mod.rs",
+          "layout-allow-list/folder-rule.txt",
+          "src/native/source_guard/items_nameable_from_outside_release.txt"
+        ],
+        [
+          "rev-parse",
+          "HEAD"
+        ]
+      ],
+      "changes": {
+        "doc/the-top-docs-of-the-folder-indexes-the-move-replaced.md": {
+          "kind": "file",
+          "text": "# The top docs of the folder indexes the move replaced\n\n## The paragraphs\n\n### `native/split_folder/mod.rs`\n\nThe commit `refactor(cli): the fixture split folder moves with an arm of its own` moved this folder.\n\n````text\n//! What:\n//!  The fixture's folder whose files go to two target folders.\n//! Why:\n//!  A folder no one target folder holds, so its index is split in two.\n````\n"
+        },
+        "layout-allow-list/folder-rule.txt": {
+          "kind": "file",
+          "text": "# The fixture's allow list.\nlink src/native/source_folder/uses/testing not-a-source-folder\nmissing-link src/native/target_one -> src/native/reader_folder\nmissing-link src/native/target_one -> src/native/target_two\nuses src/native/reader_folder -> src/native/target_one\nuses src/native/target_one -> src/native/reader_folder\n"
+        },
+        "src/native/reader_folder/reader_four.rs": {
+          "kind": "file",
+          "text": "//! The folder that names an item through the split folder's re-exports.\nuse crate::target_two::the_split_window;\n/// Reads the window the split folder's index re-exports.\npub fn read_four() {\n    let _ = the_split_window;\n}\n"
+        },
+        "src/native/reader_folder/reader_two.rs": {
+          "kind": "file",
+          "text": "//! The folder that reads both modules of the folder that goes to two targets.\nuse crate::target_one::alpha::alpha;\nuse crate::target_two::beta::Beta;\n/// Reads both modules of the split folder.\npub fn read_two() {\n    alpha();\n    let _ = Beta;\n}\n"
+        },
+        "src/native/reader_folder/uses/split_folder": null,
+        "src/native/reader_folder/uses/target_one": {
+          "kind": "link",
+          "target": "../../target_one"
+        },
+        "src/native/reader_folder/uses/target_two": {
+          "kind": "link",
+          "target": "../../target_two"
+        },
+        "src/native/split_folder": null,
+        "src/native/split_folder/alpha.rs": null,
+        "src/native/split_folder/alpha_arm.rs": null,
+        "src/native/split_folder/an_arm.rs": null,
+        "src/native/split_folder/beta.rs": null,
+        "src/native/split_folder/gamma.rs": null,
+        "src/native/split_folder/mod.rs": null,
+        "src/native/target_one": {
+          "kind": "dir"
+        },
+        "src/native/target_one/alpha.rs": {
+          "kind": "file",
+          "text": "//! The alpha module, which goes to the first target.\nuse crate::reader_folder::reader_two::read_two;\nuse crate::target_two::beta::Beta;\n/// Uses a sibling of its own folder, which the move sends to another target.\npub fn alpha() {\n    let _ = (read_two, crate::target_two::beta::Beta);\n}\n"
+        },
+        "src/native/target_one/alpha_arm.rs": {
+          "kind": "file",
+          "text": "//! The arm the split folder's index declares by a path of its own.\n/// The arm's own value.\npub fn the_arm() {}\n"
+        },
+        "src/native/target_one/an_arm.rs": {
+          "kind": "file",
+          "text": "//! The arm the fixture beta module declares by a path of its own, which lands in the other target.\npub fn the_arm() {}\n"
+        },
+        "src/native/target_one/mod.rs": {
+          "kind": "file",
+          "text": "//! The first target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `alpha.rs`:\n//!   the alpha module, which goes to the first target.\n//! - `alpha_arm.rs`:\n//!   the arm the index declares by a path of its own.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // import { alpha } from './target_one/index.ts'\n//! ```\n/// The arm the fixture's index declares by a path of its own, which keeps the name its declaration gives.\n#[cfg(test)]\n#[path = \"alpha_arm.rs\"]\npub(crate) mod extra_alpha;\n\npub mod alpha;\n\npub use alpha::alpha;\n"
+        },
+        "src/native/target_two": {
+          "kind": "dir"
+        },
+        "src/native/target_two/beta.rs": {
+          "kind": "file",
+          "text": "//! The beta module, which goes to the second target.\n/// The beta value.\npub struct Beta;\n#[cfg(test)]\n#[path = \"../target_one/an_arm.rs\"]\npub(crate) mod an_arm;\n"
+        },
+        "src/native/target_two/mod.rs": {
+          "kind": "file",
+          "text": "//! The second target folder of the fixture's split folder.\n//!\n//! Files in this folder,\n//! each using only files listed before it:\n//!\n//! - `beta.rs`:\n//!   the beta module, which goes to the second target.\n//! - `the_gamma.rs`:\n//!   the gamma module, which takes another name in its target folder.\n//!\n//! In TS you'd write (pseudocode):\n//! ```ts\n//! // import { alpha } from './target_two/index.ts'\n//! ```\npub mod beta;\n\npub mod the_gamma;\n\npub use the_gamma::the_window as the_split_window;\n"
+        },
+        "src/native/target_two/the_gamma.rs": {
+          "kind": "file",
+          "text": "//! The gamma module, which takes another name in its target folder.\n/// The gamma value.\npub struct Gamma;\n"
+        }
+      }
+    }
+  ]
+}
