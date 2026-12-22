@@ -8,6 +8,7 @@ Design and measurements:
 ## State at 2026-12-22T05:22:00-05:00
 
 `--screen-reader orca`, the `speech` control command and the lint cleanup are merged on `main`.
+`verify.container` ran the real-Orca test inside the container and passed.
 
 Running as Pi writers,
 each in its own user unit,
@@ -23,8 +24,6 @@ a check with the real binary and its worktree removed.
 
 Also running since 2026-12-22T05:22:30-05:00:
 
-- `pi-orca-test-container`: `verify.container` with the real-Orca tests running
-  (branch `test/nested-wayland-session-cli-orca-test-container`).
 - `pi-orca-slint-qt`: Slint and Qt
   (branch `test/nested-wayland-session-cli-orca-slint-qt`).
 - `pi-orca-browsers-electron`: Chromium, Firefox and Electron
