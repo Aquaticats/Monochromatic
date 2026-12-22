@@ -1,12 +1,17 @@
 {
   "command": "catalog-tighten",
-  "entry": "src/index.ts",
+  "entry": "dist/final/node/cli.mjs",
   "build": [
     {
-      "program": "node",
+      "program": "./node_modules/.bin/rolldown",
       "arguments": [
-        "--check",
-        "package/dependency-catalog/cli-tighten/src/index.ts"
+        "package/dependency-catalog/cli-tighten/src/index.ts",
+        "--platform",
+        "node",
+        "--format",
+        "esm",
+        "--file",
+        "package/dependency-catalog/cli-tighten/dist/final/node/cli.mjs"
       ]
     }
   ]

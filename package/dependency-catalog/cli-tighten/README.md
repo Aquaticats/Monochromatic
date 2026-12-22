@@ -5,6 +5,10 @@ to match the versions actually installed in `node_modules`.
 
 ## What it does
 
+The command typed in these recordings is `catalog-tighten`,
+the short name for `pants --no-pantsd run //:catalog.tighten` in this repository,
+see [Usage](#usage).
+
 Preview the pnpm catalog tightening without writing any file:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/dependency-catalog/cli-tighten/asset/readme/preview-pnpm-catalog.cast">
