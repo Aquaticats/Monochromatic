@@ -176,7 +176,8 @@ async function runOwnedSession(): Promise<Execution> {
    @param received - signal delivered to the outer launcher
    */
   function interrupt(received: NodeJS.Signals,): void {
-    if (stop.signal.aborted) return;
+    if (stop.signal
+      .aborted) return;
     state.interrupted = {
       exitCode: SIGNAL_EXIT_OFFSET + constants.signals[received],
       signal: received,
@@ -185,7 +186,25 @@ async function runOwnedSession(): Promise<Execution> {
     stop.abort();
   }
 
-  for (const name of signals) process.on(name, interrupt,);
+  /**
+   Restore Pi's own signal behavior before a direct fallback or a second invocation.
+   */
+  using listeners = {
+    [Symbol.dispose](): void {
+      for (const name of signals) {
+        process.off(
+          name,
+          interrupt,
+        );
+      }
+    },
+  };
+  for (const name of signals) {
+    process.on(
+      name,
+      interrupt,
+    );
+  }
   try {
     /**
      The marker and group stay owned by this launcher until release finishes.
@@ -197,10 +216,9 @@ async function runOwnedSession(): Promise<Execution> {
     return state.interrupted ?? result;
   } catch (error) {
     if (state.interrupted === undefined) throw error;
-    tagged({ tag: runOwnedSession.name, },).debug(String(error,),);
+    tagged({ tag: runOwnedSession.name, },)
+      .debug(String(error,),);
     return state.interrupted;
-  } finally {
-    for (const name of signals) process.off(name, interrupt,);
   }
 }
 
