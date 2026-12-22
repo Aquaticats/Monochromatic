@@ -14,6 +14,16 @@ their `README.md`,
 `asset/readme/`,
 `package.json` and `tsconfig.json` are being edited there:
 
+- `package/android-exempt-unused/cli`.
+- `package/config/opensnitch-ebpf-module-rebuild`.
+- `package/cpu-temperature/cli`.
+- `package/firewall/ivpn-ipv6-rule-repair`.
+- `package/mutation-test/cli`.
+- `package/repository-move/cli`.
+- `package/vmsync/cli`.
+- `package/wg/cli-quicker-exempt`.
+- `package/browserslist/core-rust`.
+- `package/monorepo-task/pants-build`.
 
 The branches also add entries to `pnpm-lock.yaml` and `sandbox-deps.json`,
 and may change `package/terminal-recording`.
