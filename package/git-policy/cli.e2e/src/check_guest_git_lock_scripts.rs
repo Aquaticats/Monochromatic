@@ -282,7 +282,8 @@ pub fn build_script() -> String {
 ///  requires every expected marker and the absence of a `SKIP` line,
 ///  and copies the arm log into the shared folder.
 ///  `hostname: &str` borrows the guest hostname for this formatting pass
-///  (sibling owned `String` would force a copy), and the result owns the
+///  (sibling owned `String` would force a copy),
+///  and the result owns the
 ///  joined script lines.
 /// Why:
 ///  An arm that returned without running prints `SKIP` and exits zero,

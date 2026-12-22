@@ -226,7 +226,8 @@ pub fn default_log_directory(package_root: &Path) -> String {
     ]);
 }
 
-/// Make the driver's log folder, creating parents with the private mode.
+/// Make the driver's log folder,
+/// creating parents with the private mode.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

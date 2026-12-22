@@ -12,8 +12,8 @@
 
 /// What:
 ///  The shared whole-run reporter trait whose lines the sink formats.
-///  `GuestRunReporter` receives the kept, refused-creation and
-///  refused-destruction events (sibling direct printing would hide them from
+///  `GuestRunReporter` receives the kept,
+///  refused-creation and refused-destruction events (sibling direct printing would hide them from
 ///  tests).
 /// Why:
 ///  The reporter adapter below turns those events into the captured lines.
@@ -63,7 +63,8 @@ use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
 /// type Output = { stdoutLine(line: string): void; stderrLine(line: string): void; stderrText(text: string): void };
 /// ```
 pub trait DriverOutput {
-    /// Write one standard-output line, adding its newline.
+    /// Write one standard-output line,
+    /// adding its newline.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -73,7 +74,8 @@ pub trait DriverOutput {
         &mut self,
         line: &str,
     );
-    /// Write one standard-error line, adding its newline.
+    /// Write one standard-error line,
+    /// adding its newline.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

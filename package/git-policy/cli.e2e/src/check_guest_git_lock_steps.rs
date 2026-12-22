@@ -85,7 +85,8 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_b
 ///  The shared snapshot push and recipe step operations.
 ///  `push_worktree_snapshot` takes an owned package root path (sibling
 ///  `push_worktree_snapshot_in_checkout` resolves the test-fixed manifest
-///  path, which a library test cannot replace).
+///  path,
+///  which a library test cannot replace).
 /// Why:
 ///  The driver pushes the wrapper snapshot and runs the recipe's create,
 ///  prepare and destroy steps.
@@ -116,7 +117,8 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 ///  The shared step command helpers and log reader.
 ///  `run_step_command` returns the exit status of a logged command (sibling
 ///  `run_required_step_command` keeps failed output and throws its own
-///  refusal, which the guest script step does not do).
+///  refusal,
+///  which the guest script step does not do).
 /// Why:
 ///  Guest script steps and the pull's guest probe use these wrappers.
 ///
@@ -374,7 +376,8 @@ pub struct ManagedLockGuestContext<'a> {
     pub package_root: &'a Path,
 }
 
-/// The provider word a virtual-provider machine's record names, or empty text.
+/// The provider word a virtual-provider machine's record names,
+/// or empty text.
 fn recorded_provider_for(
     context: &ManagedLockGuestContext<'_>,
     name: &str,
@@ -611,7 +614,9 @@ impl<Runner: ProgramRunner> GuestRunStepSet for ManagedLockRunSteps<'_, '_, Runn
     }
 }
 
-/// Create, prepare, work and destroy through the shared whole-run order.
+/// Create,
+/// prepare,
+/// work and destroy through the shared whole-run order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

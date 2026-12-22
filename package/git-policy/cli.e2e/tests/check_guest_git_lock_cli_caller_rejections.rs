@@ -86,7 +86,8 @@ struct RejectionCase {
     _scratch: TempDir,
     /// The case folder used as the child's working directory and home.
     case_dir: PathBuf,
-    /// The empty fixed PATH folder, since a rejection starts no program.
+    /// The empty fixed PATH folder,
+    /// since a rejection starts no program.
     empty_bin: PathBuf,
 }
 
